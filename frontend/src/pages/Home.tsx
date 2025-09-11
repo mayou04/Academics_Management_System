@@ -1,26 +1,15 @@
 import { useState } from "react";
-import axios from "axios";
+import { healthCheck } from "../api";
 import viteLogo from "/vite.svg";
 
 const Home = () => {
   const [healthResult, setHealthResult] = useState<string | null>("");
-  const [loading, setLoading] = useState(false);
 
   const handleHealthCheck = async () => {
-    setLoading(true);
     try {
-      const [host, port] = [import.meta.env.VITE_EXPRESS_HOST, import.meta.env.VITE_EXPRESS_PORT];
-      const url = `http://${host}:${port}/health-check?t=${Date.now()}`;
-      const response = await axios.get(url);
-      setHealthResult(JSON.stringify(response.data, null, 2));
-    } catch (err: unknown) {
-      if (axios.isAxiosError(err)) {
-        setHealthResult(err.message);
-      } else {
-        setHealthResult(String(err));
-      }
-    } finally {
-      setLoading(false);
+      setHealthResult(JSON.stringify(await healthCheck(), null, 2));
+    } catch (err) {
+      setHealthResult(err instanceof Error ? err.message : String(err));
     }
   };
 
@@ -40,7 +29,6 @@ const Home = () => {
         <div className="flex justify-center">
           <button
             onClick={handleHealthCheck}
-            disabled={loading}
             className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 transition"
           >
             Click To Ping The Backend

@@ -11,8 +11,8 @@ const Navbar = () => {
   return (
     <nav className="bg-white text-black px-4 py-2 flex gap-4">
       <RouterLink to="/">Home</RouterLink>
-      <RouterLink to="/about">About</RouterLink>
-      <RouterLink to="/test/martin/likes/ice-cream?flavor=chocolate">Test Dynamic Routes</RouterLink>
+      <RouterLink to="/sample/users">Users</RouterLink>
+      <RouterLink to="/sample/test/martin/likes/ice-cream?flavor=chocolate">Test Dynamic Routes</RouterLink>
     </nav>
   );
 };

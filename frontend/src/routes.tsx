@@ -1,8 +1,8 @@
 import type { RouteObject } from "react-router-dom";
 import Home from "./pages/Home";
-import About from "./pages/About";
 import NotFound from "./pages/NotFound";
-import Test from "./pages/Test";
+import Test from "./pages/sample/Test";
+import Users from "./pages/sample/Users";
 
 const routes: RouteObject[] = [
   {
@@ -10,12 +10,12 @@ const routes: RouteObject[] = [
     element: <Home />,
   },
   {
-    path: "/about",
-    element: <About />,
+    path: "/sample/test/*",
+    element: <Test />,
   },
   {
-    path: "/test/*",
-    element: <Test />,
+    path: "/sample/users",
+    element: <Users />,
   },
   {
     path: "*",

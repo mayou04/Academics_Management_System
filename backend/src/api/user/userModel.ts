@@ -1,9 +1,18 @@
-import { extendZodWithOpenApi } from "@asteasolutions/zod-to-openapi";
+// Input Validation for 'POST /users' endpoint
+export const CreateUserSchema = z.object({
+	body: z.object({
+		name: z.string(),
+		email: z.string().email(),
+		age: z.number(),
+	}),
+});
+
+// Input Validation for 'DELETE /users/:id' endpoint
+export const DeleteUserSchema = z.object({
+	params: z.object({ id: commonValidations.id }),
+});
 import { z } from "zod";
-
 import { commonValidations } from "@/common/utils/commonValidation";
-
-extendZodWithOpenApi(z);
 
 export type User = z.infer<typeof UserSchema>;
 export const UserSchema = z.object({

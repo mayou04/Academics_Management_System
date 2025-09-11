@@ -13,6 +13,17 @@ class UserController {
 		const serviceResponse = await userService.findById(id);
 		res.status(serviceResponse.statusCode).send(serviceResponse);
 	};
+
+	public addUser: RequestHandler = async (req: Request, res: Response) => {
+		const result = await userService.addUser(req.body);
+		res.status(result.statusCode).json(result);
+	};
+
+	public deleteUser: RequestHandler = async (req: Request, res: Response) => {
+		const id = Number(req.params.id);
+		const result = await userService.deleteUser(id);
+		res.status(result.statusCode).json(result);
+	};
 }
 
 export const userController = new UserController();
