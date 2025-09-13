@@ -1,4 +1,11 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
+import Link from "@mui/material/Link";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
+
 import { healthCheck } from "../api";
 import viteLogo from "/vite.svg";
 
@@ -6,45 +13,49 @@ const Home = () => {
   const [healthResult, setHealthResult] = useState<string | null>("");
 
   const handleHealthCheck = async () => {
-    try {
-      setHealthResult(JSON.stringify(await healthCheck(), null, 2));
-    } catch (err) {
+    const res = await healthCheck().catch((err) => {
       setHealthResult(err instanceof Error ? err.message : String(err));
+      return null;
+    });
+    if (res) {
+      setHealthResult(JSON.stringify(res, null, 2));
     }
   };
 
   return (
-    <div className="w-full mx-auto">
-      <div className="flex gap-4 mb-6 justify-center">
-        <a href="#" className="group">
+    <Box className="w-full mx-auto">
+      <Box className="flex gap-4 mb-6 justify-center">
+        <Link href="#" underline="none" className="group">
           <img
             src={viteLogo}
             className="h-24 transition-filter duration-300 group-hover:drop-shadow-[0_0_2em_#646cffaa]"
             alt="Vite logo"
           />
-        </a>
-      </div>
-      <h1 className="text-3xl font-bold mb-4 text-center">Vite + React</h1>
-      <div className="bg-white rounded-lg shadow p-6 w-full max-w-lg flex flex-col gap-4 mx-auto">
-        <div className="flex justify-center">
-          <button
-            onClick={handleHealthCheck}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 transition"
-          >
-            Click To Ping The Backend
-          </button>
-        </div>
-        <div className="min-h-[48px]">
-          <code
-            className={`block whitespace-pre text-left font-mono text-base rounded bg-gray-100 p-4 ${
-              healthResult ? (healthResult.startsWith("Error") ? "text-red-600" : "text-green-700") : "text-gray-400"
-            }`}
-          >
-            {healthResult || "Send the network request"}
-          </code>
-        </div>
-      </div>
-    </div>
+        </Link>
+      </Box>
+      <Typography variant="h3" component="h1" className="mb-4 text-center font-bold">
+        Vite + React
+      </Typography>
+      <Card className="w-full max-w-lg mx-auto">
+        <CardContent className="flex flex-col gap-4">
+          <Box className="flex justify-center">
+            <Button onClick={handleHealthCheck} variant="contained" color="primary" className="px-4 py-2 rounded">
+              Click To Ping The Backend
+            </Button>
+          </Box>
+          <Box className="min-h-[48px]">
+            <Typography
+              component="code"
+              className={`block whitespace-pre text-left font-mono text-base rounded bg-gray-100 p-4 ${
+                healthResult ? (healthResult.startsWith("Error") ? "text-red-600" : "text-green-700") : "text-gray-400"
+              }`}
+            >
+              {healthResult || "Send the network request"}
+            </Typography>
+          </Box>
+        </CardContent>
+      </Card>
+    </Box>
   );
 };
 

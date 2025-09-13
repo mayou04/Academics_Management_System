@@ -26,5 +26,10 @@
     "[markdown]": {
         "editor.insertSpaces": true,
         "editor.tabSize": 2
-    }
+    },
+    "tailwindCSS.experimental.classRegex": [
+        [
+            "className\\s*:\\s*['\"]([^'\"]*)['\"]"
+        ]
+    ]
 }

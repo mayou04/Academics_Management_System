@@ -1,19 +1,40 @@
-import { Link, type LinkProps } from "react-router-dom";
-import { twMerge } from "tailwind-merge";
+import AppBar from "@mui/material/AppBar";
+import Toolbar from "@mui/material/Toolbar";
+import Button from "@mui/material/Button";
+import { Link as RouterLink, type Path } from "react-router-dom";
 
-const linkClass = "no-underline font-semibold text-blue-600 hover:underline hover:text-blue-800";
+type NavLinkProps = {
+  to: string | Partial<Path>;
+  children: React.ReactNode;
+};
 
-const RouterLink = (props: LinkProps) => {
-  return <Link {...props} className={twMerge(linkClass, props.className)} />;
+const NavLink = (props: NavLinkProps) => {
+  return (
+    <Button
+      component={RouterLink}
+      to={props.to}
+      color="primary"
+      variant="text"
+      className="font-semibold px-[0.75rem] text-base min-w-0 rounded transition-colors duration-150 hover:bg-blue-100 hover:text-blue-700 focus:bg-blue-200 focus:text-blue-800"
+    >
+      {props.children}
+    </Button>
+  );
 };
 
 const Navbar = () => {
   return (
-    <nav className="bg-white text-black px-4 py-2 flex gap-4">
-      <RouterLink to="/">Home</RouterLink>
-      <RouterLink to="/sample/users">Users</RouterLink>
-      <RouterLink to="/sample/test/martin/likes/ice-cream?flavor=chocolate">Test Dynamic Routes</RouterLink>
-    </nav>
+    <AppBar
+      position="static"
+      elevation={0}
+      className="bg-white/90 border-b border-gray-200 shadow-sm !h-[3rem] backdrop-blur-[0.25rem] flex justify-center text-[#213547]"
+    >
+      <Toolbar className="gap-6 min-h-0 !h-[3rem]">
+        <NavLink to="/">Home</NavLink>
+        <NavLink to="/sample/users">Users</NavLink>
+        <NavLink to="/sample/test/martin/likes/ice-cream?flavor=chocolate">Test Dynamic Routes</NavLink>
+      </Toolbar>
+    </AppBar>
   );
 };
 
