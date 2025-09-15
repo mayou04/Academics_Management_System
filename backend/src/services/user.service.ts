@@ -3,7 +3,6 @@ import { StatusCodes } from "http-status-codes";
 import { commonValidations } from "@/common/utils/commonValidation";
 import { ServiceResponse } from "@/common/utils/serviceResponse";
 import { multiLogger } from "@/common/middleware/requestLogger";
-
 import { User } from "@/types/user.types";
 
 import {
@@ -51,10 +50,9 @@ export async function addUser(data: { name: string; email: string; age: number }
 export async function deleteUser(id: number): Promise<ServiceResponse<null>> {
   try {
     const deleted = await repoDeleteUser(id);
-    if (!deleted) {
-      return ServiceResponse.failure("User not found", null, StatusCodes.NOT_FOUND);
-    }
-    return ServiceResponse.success<null>("User deleted", null);
+    return !deleted
+      ? ServiceResponse.failure("User not found", null, StatusCodes.NOT_FOUND)
+      : ServiceResponse.success<null>("User deleted", null);
   } catch (ex) {
     const errorMessage = `Error deleting user with id ${id}: ${(ex as Error).message}`;
     multiLogger.error(errorMessage);
@@ -66,10 +64,9 @@ export async function deleteUser(id: number): Promise<ServiceResponse<null>> {
 export async function findAll(): Promise<ServiceResponse<User[] | null>> {
   try {
     const allUsers = await getAllUsers();
-    if (!allUsers || allUsers.length === 0) {
-      return ServiceResponse.failure("No Users found", null, StatusCodes.NOT_FOUND);
-    }
-    return ServiceResponse.success<User[]>("Users found", allUsers);
+    return (!allUsers || allUsers.length === 0)
+      ? ServiceResponse.failure("No Users found", null, StatusCodes.NOT_FOUND)
+      : ServiceResponse.success<User[]>("Users found", allUsers);
   } catch (ex) {
     const errorMessage = `Error finding all users: $${(ex as Error).message}`;
     multiLogger.error(errorMessage);
@@ -85,10 +82,9 @@ export async function findAll(): Promise<ServiceResponse<User[] | null>> {
 export async function findById(id: number): Promise<ServiceResponse<User | null>> {
   try {
     const user = await getUserById(id);
-    if (!user) {
-      return ServiceResponse.failure("User not found", null, StatusCodes.NOT_FOUND);
-    }
-    return ServiceResponse.success<User>("User found", user);
+    return user
+      ? ServiceResponse.success<User>("User found", user)
+      : ServiceResponse.failure("User not found", null, StatusCodes.NOT_FOUND);
   } catch (ex) {
     const errorMessage = `Error finding user with id ${id}:, ${(ex as Error).message}`;
     multiLogger.error(errorMessage);

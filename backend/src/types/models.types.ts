@@ -1,6 +1,12 @@
 import { Requisite } from "@/types/requisite.types";
 
 //#region Enums
+export enum ComparisonOps {
+  gte = ">=",
+  lte = "<=",
+  eq = "=="
+}
+
 /** Defines the different types of users in the system. */
 export enum UserRole {
   Student,

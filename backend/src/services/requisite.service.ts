@@ -1,4 +1,4 @@
-import { AcademicRecord, Student, StudentSemester, StudentSemesterEntry } from "@/types/models.types";
+import { AcademicRecord, ComparisonOps, Student, StudentSemester, StudentSemesterEntry } from "@/types/models.types";
 import { Requisite } from "@/types/requisite.types";
 import { getCourse } from "@/repository/course.repository";
 import { getGradeBySymbol } from "@/repository/grade.repository";
@@ -180,8 +180,8 @@ function isTakingCourse(
 }
 
 /** Performs a numeric comparison based on an operator string. */
-function compare(value1: number, op: 'gte' | 'lte' | 'eq', value2: number): boolean {
-  if (op === 'gte') return value1 >= value2;
-  if (op === 'lte') return value1 <= value2;
+function compare(value1: number, op: ComparisonOps, value2: number): boolean {
+  if (op === ComparisonOps.gte) return value1 >= value2;
+  if (op === ComparisonOps.lte) return value1 <= value2;
   return value1 === value2;
 }

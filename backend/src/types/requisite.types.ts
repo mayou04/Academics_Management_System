@@ -1,3 +1,5 @@
+import { ComparisonOps } from "./models.types";
+
 /**
  * A discriminated union representing any possible node in a requirement Abstract Syntax Tree (AST).
  */
@@ -70,7 +72,7 @@ export interface AttributeNode {
   type: "ATTRIBUTE";
   attribute: "GPA" | "CREDITS" | "MAJOR" | "STANDING";
   value: number | string;
-  comparison: "gte" | "lte" | "eq";
+  comparison: ComparisonOps;
 }
 
 /**
