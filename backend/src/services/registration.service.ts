@@ -1,13 +1,7 @@
-import {
-  AcademicRecord,
-  Student,
-  StudentSemester,
-  StudentSemesterEntry,
-} from "../models/models.types";
-import {
-  Requisite,
-} from "../models/requisite.types";
-import { getCourse } from "../repository/course.repository";
+import { AcademicRecord, Student, StudentSemester, StudentSemesterEntry } from "@/types/models.types";
+import { Requisite } from "@/types/requisite.types";
+import { getCourse } from "@/repository/course.repository";
+import { getGradeBySymbol } from "@/repository/grade.repository";
 
 export interface ValidationResult {
   /** A boolean indicating if the entire schedule is valid for registration. */
@@ -98,7 +92,7 @@ async function evaluate(
 
     case "COURSE":
       if (context === "PREREQUISITE")
-        return hasPassedCourse(requisite.courseId, constraints.minGrade, getCompletedCourses(record));
+        return await hasPassedCourse(requisite.courseId, constraints.minGrade, getCompletedCourses(record));
 
       else if (context === "COREQUISITE")
         return isTakingCourse(requisite.courseId, schedule.courses);
@@ -158,20 +152,22 @@ function getCompletedCourses(record: AcademicRecord): StudentSemesterEntry[] {
 }
 
 /** Checks if a student has passed a specific course with an optional minimum grade. */
-function hasPassedCourse(
+async function hasPassedCourse(
   courseId: string,
   minGrade: string | undefined,
   completedCourses: StudentSemesterEntry[]
-): boolean {
-  const entry = completedCourses.find((c) => c.courseSection.courseId === courseId && c.status === "Completed");
+): Promise<boolean> {
+  const entry = completedCourses.find(
+    (c) => c.courseSection.courseId === courseId && c.status === "Completed");
   if (!entry?.grade?.isPassing) return false;
 
   if (minGrade) {
-    // A real system needs a robust grade-to-number mapping
-    const gradeValue = mapGradeToValue(entry.grade.gradeSymbol);
-    const requiredValue = mapGradeToValue(minGrade);
-    return gradeValue >= requiredValue;
+    const gradeObj = await getGradeBySymbol(entry.grade.gradeSymbol);
+    const requiredObj = await getGradeBySymbol(minGrade);
+    if (!gradeObj || !requiredObj) return false;
+    return gradeObj.gpaValue >= requiredObj.gpaValue;
   }
+
   return true;
 }
 
@@ -188,13 +184,4 @@ function compare(value1: number, op: 'gte' | 'lte' | 'eq', value2: number): bool
   if (op === 'gte') return value1 >= value2;
   if (op === 'lte') return value1 <= value2;
   return value1 === value2;
-}
-
-/** A simplified mapping of grade symbols to numeric values for comparison. */
-function mapGradeToValue(grade: string): number {
-  const gradeMap: Record<string, number> = {
-    'A': 4.0, 'A-': 3.7, 'B+': 3.3, 'B': 3.0, 'B-': 2.7,
-    'C+': 2.3, 'C': 2.0, 'C-': 1.7, 'D+': 1.3, 'D': 1.0, 'F': 0.0
-  };
-  return gradeMap[grade.toUpperCase()] ?? -1;
 }

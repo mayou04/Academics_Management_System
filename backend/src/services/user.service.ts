@@ -1,28 +1,18 @@
 import { z } from "zod";
 import { StatusCodes } from "http-status-codes";
-import { User } from "@/models/user";
 import { commonValidations } from "@/common/utils/commonValidation";
-import { ServiceResponse } from "@/models/serviceResponse";
+import { ServiceResponse } from "@/common/utils/serviceResponse";
 import { multiLogger } from "@/common/middleware/requestLogger";
 
-const users: User[] = [
-  {
-    id: 1,
-    name: "Alice",
-    email: "alice@example.com",
-    age: 42,
-    createdAt: new Date(),
-    updatedAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000), // 5 days later
-  },
-  {
-    id: 2,
-    name: "Robert",
-    email: "Robert@example.com",
-    age: 21,
-    createdAt: new Date(),
-    updatedAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000), // 5 days later
-  },
-];
+import { User } from "@/types/user.types";
+
+import {
+  getAllUsers,
+  getUserById,
+  createUser,
+  updateUser,
+  deleteUser as repoDeleteUser
+} from "@/repository/user.repository";
 
 export const requestSchemas = {
   // Input Validation for 'POST /users' endpoint
@@ -48,15 +38,7 @@ export const requestSchemas = {
 // Add a new user
 export async function addUser(data: { name: string; email: string; age: number }): Promise<ServiceResponse<User | null>> {
   try {
-    const newId = users.length > 0 ? Math.max(...users.map(u => u.id)) + 1 : 1;
-    const now = new Date();
-    const newUser: User = {
-      id: newId,
-      createdAt: now,
-      updatedAt: now,
-      ...data,
-    };
-    users.push(newUser);
+    const newUser = await createUser(data);
     return ServiceResponse.success<User>("User created", newUser, StatusCodes.CREATED);
   } catch (ex) {
     const errorMessage = `Error creating user: ${(ex as Error).message}`;
@@ -68,11 +50,10 @@ export async function addUser(data: { name: string; email: string; age: number }
 // Delete a user by ID
 export async function deleteUser(id: number): Promise<ServiceResponse<null>> {
   try {
-    const idx = users.findIndex(u => u.id === id);
-    if (idx === -1) {
+    const deleted = await repoDeleteUser(id);
+    if (!deleted) {
       return ServiceResponse.failure("User not found", null, StatusCodes.NOT_FOUND);
     }
-    users.splice(idx, 1);
     return ServiceResponse.success<null>("User deleted", null);
   } catch (ex) {
     const errorMessage = `Error deleting user with id ${id}: ${(ex as Error).message}`;
@@ -84,10 +65,11 @@ export async function deleteUser(id: number): Promise<ServiceResponse<null>> {
 // Retrieves all users from the database
 export async function findAll(): Promise<ServiceResponse<User[] | null>> {
   try {
-    if (!users || users.length === 0) {
+    const allUsers = await getAllUsers();
+    if (!allUsers || allUsers.length === 0) {
       return ServiceResponse.failure("No Users found", null, StatusCodes.NOT_FOUND);
     }
-    return ServiceResponse.success<User[]>("Users found", users);
+    return ServiceResponse.success<User[]>("Users found", allUsers);
   } catch (ex) {
     const errorMessage = `Error finding all users: $${(ex as Error).message}`;
     multiLogger.error(errorMessage);
@@ -102,7 +84,7 @@ export async function findAll(): Promise<ServiceResponse<User[] | null>> {
 // Retrieves a single user by their ID
 export async function findById(id: number): Promise<ServiceResponse<User | null>> {
   try {
-    const user = users.find((user) => user.id === id) || null;
+    const user = await getUserById(id);
     if (!user) {
       return ServiceResponse.failure("User not found", null, StatusCodes.NOT_FOUND);
     }

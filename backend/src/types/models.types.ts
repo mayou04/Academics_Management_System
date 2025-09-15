@@ -1,4 +1,4 @@
-import { Requisite } from "./requisite.types";
+import { Requisite } from "@/types/requisite.types";
 
 //#region Enums
 /** Defines the different types of users in the system. */
@@ -163,7 +163,7 @@ export interface Semester {
 }
 
 /**
- * Represents the properties of a final grade. This is a static "lookup" type.
+ * Represents the properties of a grade. This is a static "lookup" type.
  */
 export interface Grade {
   /** The numeric value used for GPA calculations. @example 4.0 */
