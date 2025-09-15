@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { StatusCodes } from "http-status-codes";
-import { User } from "@/common/models/user";
+import { User } from "@/models/user";
 import { commonValidations } from "@/common/utils/commonValidation";
-import { ServiceResponse } from "@/common/models/serviceResponse";
+import { ServiceResponse } from "@/models/serviceResponse";
 import { multiLogger } from "@/common/middleware/requestLogger";
 
 const users: User[] = [

@@ -350,7 +350,7 @@ export interface StudentSemester {
  */
 export interface StudentSemesterEntry {
   /** A reference to the specific course section. */
-  course: CourseSection;
+  courseSection: CourseSection;
 
   /** The student's enrollment status in the course. */
   status: EnrollmentStatus;
@@ -434,8 +434,8 @@ export interface CourseSection {
   /** A reference to the semester this section is offered in. */
   semester: Semester;
 
-  /** A reference to the course catalog entry for this section. */
-  course: Course;
+  /** A reference to the courseId catalog entry for this section. */
+  courseId: string;
 
   /** The section number. @example 1 */
   sectionNumber: number;

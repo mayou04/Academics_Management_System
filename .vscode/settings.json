@@ -31,5 +31,9 @@
         [
             "className\\s*:\\s*['\"]([^'\"]*)['\"]"
         ]
-    ]
+    ],
+    "material-icon-theme.files.associations": {
+        "*.service.ts": "typescript",
+        "*.router.ts": "routing"
+    }
 }
