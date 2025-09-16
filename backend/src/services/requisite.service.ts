@@ -1,21 +1,13 @@
-import { AcademicRecord, ComparisonOps, Student, StudentSemester, StudentSemesterEntry } from "@/types/models.types";
-import { Requisite } from "@/types/requisite.types";
-import { getCourse } from "@/repository/course.repository";
-import { getGradeBySymbol } from "@/repository/grade.repository";
+import { getCourse } from "@/repositories/course.repository";
+import { getGradeBySymbol } from "@/repositories/grade.repository";
 
-export interface ValidationResult {
-  /** A boolean indicating if the entire schedule is valid for registration. */
-  isValid: boolean;
-  /** A list of critical errors that prevent registration. */
-  errors: string[];
-  /** A list of non-critical warnings (e.g., exceeding credit limit). */
-  warnings: string[];
-  /** A list of courses in the schedule that passed all checks. */
-  successfulCourses: string[];
-}
+import { AcademicRecord, Student, StudentSemester, StudentSemesterEntry } from "@/types/models.types";
+import { Requisite, ValidationResult } from "@/types/requisite.types";
+import { ComparisonOps, EnrollmentStatus, ProgramType } from "@/types/enums";
 
 /**
- * The main entry point for validating a student's planned semester schedule.
+ * Validates a student's planned semester schedule against all course requisites.
+ * It assumes the repository layer returns plain objects, not Mongoose documents.
  */
 export async function validateStudentSchedule(
   student: Student,
@@ -24,20 +16,22 @@ export async function validateStudentSchedule(
   const errors: string[] = [];
   const successfulCourses: string[] = [];
   const warnings: string[] = [];
+  const academicRecord = student.academicRecord;
 
-  if (student.academicRecord.accountHolds.length > 0) {
+  if (academicRecord.accountHolds.length > 0) {
     errors.push("Account Hold prevents registration.");
     return { isValid: false, errors, warnings, successfulCourses };
   }
 
-  for (const semesterEntry of schedule.courses) {
-    const course = await getCourse(semesterEntry.courseSection.courseId);
+  for (const semesterEntry of schedule.courseEntries) {
+    // The repository returns a plain Course object, so we access its properties directly
+    const course = await getCourse(semesterEntry.courseSection.course.id);
     if (!course) {
-      errors.push(`Course ${semesterEntry.courseSection.courseId} not found in catalog.`);
+      errors.push(`Course ${semesterEntry.courseSection.course.id} not found in catalog.`);
       continue;
     }
 
-    const isMet = await evaluate(course.requisite, student.academicRecord, schedule, "PREREQUISITE");
+    const isMet = await evaluate(course.requisite, academicRecord, schedule, "PREREQUISITE");
 
     if (isMet) {
       successfulCourses.push(course.id);
@@ -46,18 +40,14 @@ export async function validateStudentSchedule(
     }
   }
 
-  return {
-    isValid: errors.length === 0,
-    errors,
-    warnings,
-    successfulCourses,
-  };
+  return { isValid: errors.length === 0, errors, warnings, successfulCourses };
 }
 
 /**
- * Recursively evaluates a Requisite AST against a student's record.
+ * Recursively evaluates a Requisite AST against a student's record and a
+ * given semester schedule for checking co-requisites.
  */
-async function evaluate(
+export async function evaluate(
   requisite: Requisite,
   record: AcademicRecord,
   schedule: StudentSemester,
@@ -68,7 +58,7 @@ async function evaluate(
     case "AND":
       for (const child of requisite.children) {
         if (!(await evaluate(child, record, schedule, context, constraints))) {
-          return false; // short-circuit
+          return false;
         }
       }
       return true;
@@ -76,7 +66,7 @@ async function evaluate(
     case "OR":
       for (const child of requisite.children) {
         if (await evaluate(child, record, schedule, context, constraints)) {
-          return true; // short-circuit
+          return true;
         }
       }
       return false;
@@ -93,10 +83,8 @@ async function evaluate(
     case "COURSE":
       if (context === "PREREQUISITE")
         return await hasPassedCourse(requisite.courseId, constraints.minGrade, getCompletedCourses(record));
-
-      else if (context === "COREQUISITE")
-        return isTakingCourse(requisite.courseId, schedule.courses);
-
+      if (context === "COREQUISITE")
+        return isTakingCourse(requisite.courseId, schedule.courseEntries);
       return false;
 
     case "ATTRIBUTE":
@@ -104,35 +92,10 @@ async function evaluate(
         case "GPA": return compare(record.cumulativeGpa, requisite.comparison, requisite.value as number);
         case "CREDITS": return compare(record.cumulativeCredits, requisite.comparison, requisite.value as number);
         case "STANDING": return record.standing === requisite.value;
-        case "MAJOR": return record.programs.some((p) => p.type === "major" && p.name === requisite.value);
+        case "MAJOR":
+          return record.programs.some(p => p.type === ProgramType.Major && p.name === requisite.value);
       }
       return false;
-
-    case "QUERY":
-      const completedCourses = getCompletedCourses(record);
-      const matchedCourses: StudentSemesterEntry[] = [];
-
-      for (const entry of completedCourses) {
-        const course = await getCourse(entry.courseSection.courseId);
-        if (requisite.department && course.department !== requisite.department) continue;
-        if (requisite.minNumber && course.number < requisite.minNumber) continue;
-        if (requisite.maxNumber && course.number > requisite.maxNumber) continue;
-        if (requisite.sbc && !course.SBCs.some(s => s.id === requisite.sbc)) continue;
-        if (requisite.exclusions?.includes(course.id)) continue;
-        matchedCourses.push(entry);
-      }
-
-      const count = matchedCourses.length;
-      let credits = 0;
-      for (const entry of matchedCourses) {
-        const courseObj = await getCourse(entry.courseSection.courseId);
-        credits += Array.isArray(courseObj.credits) ? courseObj.credits[1] : courseObj.credits;
-      }
-
-      if (requisite.minCount && count < requisite.minCount) return false;
-      if (requisite.minCredits && credits < requisite.minCredits) return false;
-
-      return true;
 
     case "MINIMUM_OF":
       const results = await Promise.all(requisite.children.map(child => evaluate(child, record, schedule, context, constraints)));
@@ -144,11 +107,13 @@ async function evaluate(
   }
 }
 
-//#region Helpers
+// =============================================================================
+// ## Helper Functions ##
+// =============================================================================
 
-/** Flattens the nested semester structure into a single list of completed courses. */
+/** Flattens the nested semester structure into a single list of completed course entries. */
 function getCompletedCourses(record: AcademicRecord): StudentSemesterEntry[] {
-  return record.completedSemesters.flatMap((semester) => semester.courses);
+  return record.completedSemesters.flatMap((semester) => semester.courseEntries);
 }
 
 /** Checks if a student has passed a specific course with an optional minimum grade. */
@@ -158,30 +123,35 @@ async function hasPassedCourse(
   completedCourses: StudentSemesterEntry[]
 ): Promise<boolean> {
   const entry = completedCourses.find(
-    (c) => c.courseSection.courseId === courseId && c.status === "Completed");
-  if (!entry?.grade?.isPassing) return false;
+    (c) => c.courseSection.course.id === courseId && c.status === EnrollmentStatus.COMPLETED);
 
+  // If no entry, no grade, or grade is not passing, requirement is not met.
+  if (!entry?.gradeSymbol) return false;
+  const grade = await getGradeBySymbol(entry.gradeSymbol);
+  if (!grade?.isPassing) return false;
+
+  // If a minimum grade is required, check it.
   if (minGrade) {
-    const gradeObj = await getGradeBySymbol(entry.grade.gradeSymbol);
-    const requiredObj = await getGradeBySymbol(minGrade);
-    if (!gradeObj || !requiredObj) return false;
-    return gradeObj.gpaValue >= requiredObj.gpaValue;
+    const requiredGrade = await getGradeBySymbol(minGrade);
+    if (!requiredGrade) return false; // Invalid minGrade constraint
+    return grade.gpaValue >= requiredGrade.gpaValue;
   }
 
-  return true;
+  return true; // Passed and no minimum grade required
 }
 
-/** Checks if a student is planning to take a course in the current schedule. */
+/** Checks if a student is planning to take a course in the current semester's schedule. */
 function isTakingCourse(
   courseId: string,
   plannedCourses: StudentSemesterEntry[]
 ): boolean {
-  return plannedCourses.some((c) => c.courseSection.courseId === courseId);
+  return plannedCourses.some((c) => c.courseSection.course.id === courseId);
 }
 
 /** Performs a numeric comparison based on an operator string. */
 function compare(value1: number, op: ComparisonOps, value2: number): boolean {
   if (op === ComparisonOps.gte) return value1 >= value2;
   if (op === ComparisonOps.lte) return value1 <= value2;
-  return value1 === value2;
+  if (op === ComparisonOps.eq) return value1 === value2;
+  return false;
 }

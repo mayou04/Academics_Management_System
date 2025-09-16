@@ -11,7 +11,7 @@ const logsDir = path.resolve(process.cwd(), "./logs");
 if (!fs.existsSync(logsDir)) {
 	fs.mkdirSync(logsDir, { recursive: true });
 }
-const logFile = path.join(logsDir, dayjs().format('YY-MM-DDTHH-mm-ss') + '.log');
+const logFile = path.join(logsDir, dayjs().format("YY-MM-DDTHH-mm-ss") + ".log");
 
 const fileLogger = pino({
 	level: "info",
@@ -35,7 +35,7 @@ const consoleLogger = pino({
 type LoggerMethods = keyof typeof fileLogger;
 const _multiLogger: any = {};
 
-(['fatal', 'error', 'warn', 'info', 'debug', 'trace'] as LoggerMethods[]).forEach(level => {
+(["fatal", "error", "warn", "info", "debug", "trace"] as LoggerMethods[]).forEach(level => {
 	_multiLogger[level] = (...args: any[]) => {
 		((fileLogger as pino.Logger)[level] as (...args: any[]) => void)(...args);
 		((consoleLogger as pino.Logger)[level] as (...args: any[]) => void)(...args);
@@ -87,8 +87,8 @@ export const requestFileLogger = pinoHttp({
 export const requestConsoleLogger = (req: Request, res: Response, next: NextFunction) => {
 	const start = process.hrtime.bigint();
 	const done = () => {
-		res.removeListener('finish', done);
-		res.removeListener('close', done);
+		res.removeListener("finish", done);
+		res.removeListener("close", done);
 		const end = process.hrtime.bigint();
 		const responseTimeMs = Number(end - start) / 1e6;
 		consoleLogger.info({
@@ -104,7 +104,7 @@ export const requestConsoleLogger = (req: Request, res: Response, next: NextFunc
 			responseTimeMs: Math.round(responseTimeMs),
 		});
 	};
-	res.on('finish', done);
-	res.on('close', done);
+	res.on("finish", done);
+	res.on("close", done);
 	next();
 };

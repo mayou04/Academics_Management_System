@@ -11,10 +11,10 @@ import {
   createUser,
   updateUser,
   deleteUser as repoDeleteUser
-} from "@/repository/user.repository";
+} from "@/repositories/user.repository";
 
 export const requestSchemas = {
-  // Input Validation for 'POST /users' endpoint
+  // Input Validation for "POST /users" endpoint
   create: z.object({
     body: z.object({
       name: z.string(),
@@ -23,12 +23,12 @@ export const requestSchemas = {
     }),
   }),
 
-  // Input Validation for 'DELETE /users/:id' endpoint
+  // Input Validation for "DELETE /users/:id" endpoint
   delete: z.object({
     params: z.object({ id: commonValidations.id }),
   }),
 
-  // Input Validation for 'GET users/:id' endpoint
+  // Input Validation for "GET users/:id" endpoint
   get: z.object({
     params: z.object({ id: commonValidations.id }),
   })

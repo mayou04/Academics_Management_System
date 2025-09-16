@@ -8,7 +8,7 @@ import { addRequestId, captureResponseBody, requestFileLogger, requestConsoleLog
 
 const app: Express = express();
 // Allow CORS from any origin (must be first middleware)
-app.use(cors({ origin: '*', credentials: false }));
+app.use(cors({ origin: "*", credentials: false }));
 
 // Set the application to trust the reverse proxy
 app.set("trust proxy", true);

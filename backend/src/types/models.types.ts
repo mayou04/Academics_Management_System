@@ -1,87 +1,15 @@
 import { Requisite } from "@/types/requisite.types";
-
-//#region Enums
-export enum ComparisonOps {
-  gte = ">=",
-  lte = "<=",
-  eq = "=="
-}
-
-/** Defines the different types of users in the system. */
-export enum UserRole {
-  Student,
-  Instructor,
-  Registrar,
-  AcademicAdvisor,
-}
-
-/** Represents the academic standing of a student based on earned credits. */
-export enum Standing {
-  Freshman = "U1",
-  Sophomore = "U2",
-  Junior = "U3",
-  Senior = "U4",
-}
-
-/** Defines the different types of course sections, such as lectures or labs. */
-export enum CourseSectionType {
-  LEC = "LEC",
-  REC = "REC",
-  LAB = "LAB",
-}
-
-/** Specifies the mode of delivery for a course section. */
-export enum InstructionMode {
-  IN_PERSON = "in person",
-  REMOTE = "remote",
-  HYBRID = "hybrid",
-}
-
-/** Represents the current enrollment availability of a course section. */
-export enum CourseStatus {
-  WAITLIST = "waitlist",
-  OPEN = "open",
-  CLOSED = "closed",
-}
-
-/** Defines a student's status within a specific course for a given semester. */
-export enum EnrollmentStatus {
-  /** For a future course in a schedule */
-  PLANNED = "Planned",
-
-  /** For a current course in a schedule */
-  ENROLLED = "Enrolled",
-
-  WAITLISTED = "Waitlisted",
-
-  DROPPED = "Dropped",
-
-  WITHDREW = "Withdrew",
-
-  /** For a past course in a schedule */
-  COMPLETED = "Completed",
-}
-
-/** Represents the academic terms within a calendar year. */
-export enum Term {
-  FALL = "Fall",
-  SPRING = "Spring",
-  SUMMER_I = "Summer I",
-  SUMMER_II = "Summer II",
-  WINTER = "Winter",
-}
-
-/** Defines the days of the week. */
-export enum DayOfWeek {
-  SUNDAY,
-  MONDAY,
-  TUESDAY,
-  WEDNESDAY,
-  THURSDAY,
-  FRIDAY,
-  SATURDAY,
-}
-//#endregion
+import {
+  Term,
+  UserRole,
+  Standing,
+  EnrollmentStatus,
+  CourseSectionType,
+  DayOfWeek,
+  InstructionMode,
+  CourseStatus,
+  ProgramType,
+} from "@/types/enums";
 
 //---------------------------------------------
 
@@ -105,8 +33,8 @@ export interface Course {
   /** The structured AST (Abstract Syntax Tree) for validating all requisites. */
   requisite: Requisite;
 
-  /** A list of Stony Brook Curriculum requirements this course satisfies. */
-  SBCs: SBC[];
+  /** A list of Stony Brook Curriculum requirement IDs this course satisfies. */
+  sbcs: string[];
 
   /** The official name of the course. */
   name: string;
@@ -172,6 +100,9 @@ export interface Semester {
  * Represents the properties of a grade. This is a static "lookup" type.
  */
 export interface Grade {
+  /** The symbol for the grade. @example "A", "C+", "S" */
+  gradeSymbol: string;
+
   /** The numeric value used for GPA calculations. @example 4.0 */
   gpaValue: number;
 
@@ -180,9 +111,6 @@ export interface Grade {
 
   /** A boolean indicating if this grade should be included in GPA calculations. */
   includeInGpa: boolean;
-
-  /** The symbol for the grade. @example "A", "C+", "S" */
-  gradeSymbol: string;
 }
 
 /**
@@ -200,6 +128,9 @@ export interface SBC {
  * Represents a physical location for a course section meeting.
  */
 export interface Location {
+  /** The unique identifier for the location. */
+  id: number;
+
   /** The name or code of the building. @example "New Computer Science" */
   building: string;
 
@@ -289,46 +220,52 @@ export interface Registrar extends User {
  * Represents the complete academic record for a single student.
  */
 export interface AcademicRecord {
-  /** A list of all academic programs the student is enrolled in. */
+  /** The unique identifier for the academic record. */
+  id: string;
+
+  /** A list of the academic programs the student is enrolled in. */
   programs: Program[];
 
-  /** A list of all past semesters the student has completed. */
+  /** A list of the past semesters the student has completed. */
   completedSemesters: StudentSemester[];
 
-  /** The student's cumulative Grade Point Average. */
+  /** The student's cumulative GPA. */
   cumulativeGpa: number;
 
-  /** The total number of credits the student has earned. */
+  /** The total number of cumulative credits the student has earned. */
   cumulativeCredits: number;
 
   /** The semester the student is expected to graduate. */
   graduationTerm: Semester;
 
-  /** A list of future semester schedules the student has planned. */
+  /** A list of the future semester schedules the student has planned. */
   plannedSchedules: StudentSemester[];
 
-  /** The student's current academic standing (e.g., Freshman, Senior). */
+  /** The student's academic standing. */
   standing: Standing;
 
   /** A list of any active holds on the student's account. */
   accountHolds: AccountHold[];
 
-  /** A log of important events and changes related to the student's record. */
-  auditLog: LogEntry[];
+  /** A list of important events in the student's record. */
+  auditLogs: LogEntry[];
 }
 
 /**
  * Represents a student's declared academic program (e.g., major, minor).
  */
 export interface Program {
-  /** The type of academic program. */
-  type: "major" | "minor" | "specialization" | "honors";
-
   /** The unique identifier for the program. */
   id: number;
 
+  /** The type of academic program. */
+  type: ProgramType;
+
   /** The name of the program. @example "Computer Science" or "University Scholars" */
   name: string;
+
+  /** The requisite requirements for the program. */
+  requisite: Requisite;
 }
 
 /**
@@ -342,9 +279,9 @@ export interface StudentSemester {
   credits: number;
 
   /** A list of all courses the student was enrolled in during this semester. */
-  courses: StudentSemesterEntry[];
+  courseEntries: StudentSemesterEntry[];
 
-  /** A reference to the semester this record applies to. */
+  /** The semester this record applies to. */
   semester: Semester;
 
   /** A list of any special course permissions granted during this semester. */
@@ -355,22 +292,25 @@ export interface StudentSemester {
  * Represents a student's enrollment in a single course for a given semester.
  */
 export interface StudentSemesterEntry {
-  /** A reference to the specific course section. */
+  /** The unique identifier for this enrollment entry. */
+  id: number;
+
+  /** The specific course section. */
   courseSection: CourseSection;
 
   /** The student's enrollment status in the course. */
   status: EnrollmentStatus;
 
-  /** The final grade for the course. Only present if status is 'COMPLETED'. */
-  grade?: Grade;
+  /** The symbol of the final grade. Only present if status is "COMPLETED". */
+  gradeSymbol?: string;
 
   /** A student's rating of the course workload. Only present after completion. */
   workload?: number;
 
-  /** Populated if the student's status is 'WAITLISTED'. */
+  /** Populated if the student"s status is "WAITLISTED'. */
   waitlistPosition?: number;
 
-  /** Any special permissions or waivers for this enrollment. */
+  /** A list of any special permissions or waivers for this enrollment. */
   waivers?: Waiver[];
 }
 
@@ -378,14 +318,17 @@ export interface StudentSemesterEntry {
  * Represents an entry in a student's audit log.
  */
 export interface LogEntry {
+  /** The unique identifier for the log entry. */
+  id: number;
+
   /** The date and time the log entry was created. */
   timestamp: Date;
 
   /** The note or description of the logged event. */
   note: string;
 
-  /** The ID of the student this log entry belongs to. */
-  studentId: string;
+  /** The student this log entry belongs to. */
+  student: Student;
 }
 
 /**
@@ -393,11 +336,14 @@ export interface LogEntry {
  * authorized user like an academic advisor or registrar.
  */
 export interface Waiver {
+  /** The unique identifier for the waiver. */
+  id: number;
+
   /** A human-readable description of the specific rule that was waived. */
   description: string;
 
-  /** The ID of the user who granted the waiver. */
-  grantedByUserId: string;
+  /** The user who granted the waiver. */
+  grantedByUser: User;
 
   /** The date and time the waiver was officially granted. */
   grantedAt: Date;
@@ -410,11 +356,14 @@ export interface Waiver {
  * Represents a hold placed on a student's account, typically by a department or administrator.
  */
 export interface AccountHold {
+  /** The unique identifier for the hold. */
+  id: number;
+
   /** A human-readable description of the hold. */
   description: string;
 
-  /** The ID of the user who placed the hold. */
-  placedByUserId: string;
+  /** The user who placed the hold. */
+  placedByUser: User;
 
   /** The date and time the hold was placed. */
   placedAt: Date;
@@ -437,11 +386,11 @@ export interface CourseSection {
   /** The unique 5-digit identifier for this specific section. */
   id: number;
 
-  /** A reference to the semester this section is offered in. */
+  /** The semester this section is offered in. */
   semester: Semester;
 
-  /** A reference to the courseId catalog entry for this section. */
-  courseId: string;
+  /** A reference to the course catalog entry for this section. */
+  course: Course;
 
   /** The section number. @example 1 */
   sectionNumber: number;
@@ -449,7 +398,7 @@ export interface CourseSection {
   /** The type of the section (e.g., Lecture, Lab). */
   type: CourseSectionType;
 
-  /** A list of final grade entries for all students in the section. */
+  /** A list of the final grade entries for all students in the section. */
   gradeEntries: GradeEntry[];
 
   /** The start time for the class meeting. */
@@ -464,7 +413,7 @@ export interface CourseSection {
   /** A reference to the physical location of the class. */
   location: Location;
 
-  /** A list of other sections that are associated with this one (e.g., a lab for a lecture). */
+  /** A list of other sections that are associated with this one. */
   associatedSections: CourseSection[];
 
   /** The mode of instruction for the course. */
@@ -476,19 +425,22 @@ export interface CourseSection {
   /** A list of instructors teaching this section. */
   instructors: Instructor[];
 
-  /** An ordered list of student IDs on the waitlist for this section. */
-  waitlist: string[];
+  /** An ordered list of students on the waitlist for this section. */
+  waitlist: Student[];
 }
 
 /**
  * Represents the final grade for a specific student in a course section.
  */
 export interface GradeEntry {
-  /** A reference to the student receiving the grade. */
+  /** The unique identifier for the grade entry. */
+  id: number;
+
+  /** The student receiving the grade. */
   student: Student;
 
-  /** A reference to the student's semester entry, which contains the grade object. */
-  gradeObject: StudentSemesterEntry;
+  /** The student's semester entry, which contains the grade object. */
+  studentSemesterEntry: StudentSemesterEntry;
 }
 
 /**
@@ -509,5 +461,78 @@ export interface CoursePermission {
 
   /** A record of approvals, keyed by the approver's user ID. */
   approvals: Record<string, boolean>;
+}
+//#endregion
+
+//---------------------------------------------
+
+//#region Planning Models
+/**
+ * Represents a student's multi-semester academic plan, including all
+ * constraints and preferences for the auto-planner.
+ */
+export interface Plan {
+  /** The unique identifier for the plan. */
+  id: string;
+  /** The student this plan belongs to. */
+  student: Student;
+  /** The name of the plan, chosen by the student. */
+  name: string;
+
+  /** The list of future semesters that make up the plan. */
+  semesters: StudentSemester[];
+
+  /** The student's intended graduation term, a key constraint for the auto-planner. */
+  graduationTerm: Semester;
+
+  /** A map of semester IDs to their maximum workload limit. */
+  workloadLimits: Record<string, number>;
+
+  /** A list of course IDs the student explicitly wants to include in their plan. */
+  desiredCourses: string[];
+
+  /** A list of course IDs the student explicitly wants to avoid. */
+  avoidedCourses: string[];
+}
+
+/**
+ * The detailed result of a full plan validation.
+ */
+export interface PlanValidationResult {
+  /** A boolean indicating if the plan is currently valid. */
+  isValid: boolean;
+  /** A list of reasons why the plan is invalid. */
+  errors: string[];
+  /** The projected outcome of all degree requirements upon plan completion. */
+  degreeAuditResult: DegreeAuditResult;
+  /** A list of course IDs in the plan that do not satisfy any specific requirement. */
+  nonContributingCourses: string[];
+}
+
+/**
+ * Represents the final, projected status of a student's degree progress
+ * after completing all courses in their plan.
+ */
+export interface DegreeAuditResult {
+  /** The projected cumulative GPA upon completion. */
+  projectedGpa: number;
+  /** The projected cumulative credits upon completion. */
+  projectedCredits: number;
+  /** The projected status of each individual requirement. */
+  requirementResults: RequirementStatus[];
+}
+
+/**
+ * Represents the projected status of a single requirement tree.
+ */
+export interface RequirementStatus {
+  /** A description of the requirement, e.g., "Technical Electives". */
+  description: string;
+  /** The requirement AST that was evaluated. */
+  requirement: Requisite;
+  /** Whether the requirement is projected to be satisfied. */
+  isSatisfied: boolean;
+  /** A list of course IDs from the student's history and plan that satisfy this requirement. */
+  satisfyingCourses: string[];
 }
 //#endregion

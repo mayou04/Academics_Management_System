@@ -1,4 +1,4 @@
-import { ComparisonOps } from "./models.types";
+import { ComparisonOps } from "@/types/enums";
 
 /**
  * A discriminated union representing any possible node in a requirement Abstract Syntax Tree (AST).
@@ -91,4 +91,13 @@ export interface ConstraintNode {
   type: "CONSTRAINT";
   minGrade: string;
   child: Requisite;
+}
+
+//#region Other
+
+export interface ValidationResult {
+  isValid: boolean;
+  errors: string[];
+  warnings: string[];
+  successfulCourses: string[];
 }

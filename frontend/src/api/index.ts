@@ -17,8 +17,8 @@ export async function apiFetch(
     ...options,
     headers: {
       ...(options.headers || {}),
-      // ...(API_KEY ? { 'Authorization': `Bearer ${API_KEY}` } : {}), // Auth disabled for now
-      'Content-Type': 'application/json',
+      // ...(API_KEY ? { "Authorization": `Bearer ${API_KEY}` } : {}), // Auth disabled for now
+      "Content-Type": "application/json",
     },
   });
 }
