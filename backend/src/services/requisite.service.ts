@@ -6,32 +6,28 @@ import { Requisite, ValidationResult } from "@/types/requisite.types";
 import { ComparisonOps, EnrollmentStatus, ProgramType } from "@/types/enums";
 
 /**
- * Validates a student's planned semester schedule against all course requisites.
- * It assumes the repository layer returns plain objects, not Mongoose documents.
+ * CORE VALIDATION ENGINE: Checks a semester's schedule against a given academic record.
+ * This function is the reusable heart of all validation logic.
+ * @param schedule The single semester to validate.
+ * @param record The academic record (real or projected) to validate against.
+ * @returns A promise resolving to an object of errors and successes.
  */
-export async function validateStudentSchedule(
-  student: Student,
-  schedule: StudentSemester
-): Promise<ValidationResult> {
+export async function validateScheduleAgainstRecord(
+  schedule: StudentSemester,
+  record: AcademicRecord
+): Promise<{ errors: string[]; successfulCourses: string[] }> {
   const errors: string[] = [];
   const successfulCourses: string[] = [];
-  const warnings: string[] = [];
-  const academicRecord = student.academicRecord;
-
-  if (academicRecord.accountHolds.length > 0) {
-    errors.push("Account Hold prevents registration.");
-    return { isValid: false, errors, warnings, successfulCourses };
-  }
 
   for (const semesterEntry of schedule.courseEntries) {
-    // The repository returns a plain Course object, so we access its properties directly
     const course = await getCourse(semesterEntry.courseSection.course.id);
     if (!course) {
       errors.push(`Course ${semesterEntry.courseSection.course.id} not found in catalog.`);
       continue;
     }
 
-    const isMet = await evaluate(course.requisite, academicRecord, schedule, "PREREQUISITE");
+    // The core 'evaluate' call remains the same
+    const isMet = await evaluate(course.requisite, record, schedule, "PREREQUISITE");
 
     if (isMet) {
       successfulCourses.push(course.id);
@@ -39,8 +35,39 @@ export async function validateStudentSchedule(
       errors.push(`Requisite not met for ${course.id}.`);
     }
   }
+  return { errors, successfulCourses };
+}
 
-  return { isValid: errors.length === 0, errors, warnings, successfulCourses };
+/**
+ * Validates a student's eligibility to register for a single, upcoming semester.
+ */
+export async function validateStudentSchedule(
+  student: Student,
+  schedule: StudentSemester
+): Promise<ValidationResult> {
+  // 1. Perform checks specific to immediate registration
+  if (student.academicRecord.accountHolds.length > 0) {
+    return {
+      isValid: false,
+      errors: ["Account Hold prevents registration."],
+      warnings: [],
+      successfulCourses: [],
+    };
+  }
+
+  // 2. Call the core engine with the student's real academic record
+  const { errors, successfulCourses } = await validateScheduleAgainstRecord(
+    schedule,
+    student.academicRecord
+  );
+
+  // 3. Format the result and return
+  return {
+    isValid: errors.length === 0,
+    errors,
+    warnings: [], // Warnings can be implemented here later
+    successfulCourses,
+  };
 }
 
 /**

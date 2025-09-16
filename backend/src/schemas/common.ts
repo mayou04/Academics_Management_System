@@ -1,8 +1,8 @@
 /**
  * Common Mongoose schema options.
- * - Adds `createdAt` and `updatedAt` timestamps.
  * - Enables virtuals for `toJSON` and `toObject` transformations.
  * - Removes `_id` and `__v` from the output, replacing `_id` with a virtual `id`.
+ * - Adds `createdAt` and `updatedAt` timestamps.
  */
 export const schemaOptions = {
   timestamps: true,
