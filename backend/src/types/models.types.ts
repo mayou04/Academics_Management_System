@@ -50,6 +50,9 @@ export interface Course {
 
   /** A human-readable string describing corequisites, for display purposes only. */
   corequisites: string;
+
+  /** A human-readable string describing advisoryPrerequisites, for display purposes only. */
+  advisoryPrerequisites: string;
 }
 
 /**

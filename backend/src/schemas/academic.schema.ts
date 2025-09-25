@@ -1,8 +1,10 @@
-import { Schema, model, InferSchemaType } from "mongoose";
+import { Schema, model } from "mongoose";
 import { schemaOptions } from "@/schemas/common";
 import { RequisiteSchema } from "@/schemas/requisite.schema";
-import { Standing, ProgramType } from "@/types/enums";
+import { Standing, ProgramType, HoldType, LogAction, WaiverType } from "@/types/enums";
 
+// PRIMARY INDEX: _id (ObjectId) - auto-generated
+// SECONDARY INDICES: programs, standing (recommended for queries)
 const AcademicRecordSchema = new Schema({
   programs: [{ type: Schema.Types.ObjectId, ref: "Program" }],
   completedSemesters: [{ type: Schema.Types.ObjectId, ref: "StudentSemester" }],
@@ -13,14 +15,41 @@ const AcademicRecordSchema = new Schema({
   standing: { type: String, enum: Object.values(Standing) },
   accountHolds: [{ type: Schema.Types.ObjectId, ref: "AccountHold" }],
   auditLog: [{ type: Schema.Types.ObjectId, ref: "LogEntry" }],
+  degreeRequirementWaivers: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
+  programDeclarationRequests: [{ type: Schema.Types.ObjectId, ref: "ProgramDeclarationRequest" }],
+  waivedTimeConflicts: [{ type: Schema.Types.ObjectId, ref: "Waiver" }]
 }, schemaOptions);
 
-const ProgramSchema = new Schema({
-  type: { type: String, enum: Object.values(ProgramType), required: true },
-  name: { type: String, required: true },
+// PRIMARY INDEX: _id (ObjectId) - auto-generated
+// SECONDARY INDICES: type (recommended for filtering by requirement type)
+const UniversityRequirementSchema = new Schema({
+  type: { type: String, enum: ["SBC", "CREDITS_TOTAL"], required: true },
   requisite: { type: RequisiteSchema, required: true },
 }, schemaOptions);
 
+// PRIMARY INDEX: _id (ObjectId) - auto-generated
+// SECONDARY INDICES: (type, name), effectiveTerm (for program queries)
+const ProgramSchema = new Schema({
+  type: { type: String, enum: Object.values(ProgramType), required: true },
+  name: { type: String, required: true },
+  admissionRequisite: { type: RequisiteSchema },
+  degreeRequisite: { type: RequisiteSchema, required: true },
+  effectiveTerm: { type: Number, ref: "Semester", required: true },
+  waivers: [{ type: Schema.Types.ObjectId, ref: "Waiver" }]
+}, schemaOptions);
+
+// PRIMARY INDEX: _id (ObjectId) - auto-generated
+// SECONDARY INDICES: student, program, (student, isApproved)
+const ProgramDeclarationRequestSchema = new Schema({
+  student: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  program: { type: Schema.Types.ObjectId, ref: "Program", required: true },
+  effectiveTerm: { type: Number, ref: "Semester", required: true },
+  isApproved: { type: Boolean, default: false },
+  approvals: { type: Map, of: Boolean, default: {} },
+}, schemaOptions);
+
+// PRIMARY INDEX: _id (ObjectId) - auto-generated
+// SECONDARY INDICES: courseSection, status (for enrollment queries)
 const StudentSemesterEntrySchema = new Schema({
   courseSection: { type: Number, ref: "CourseSection", required: true },
   status: { type: String, required: true },
@@ -28,8 +57,11 @@ const StudentSemesterEntrySchema = new Schema({
   workload: Number,
   waitlistPosition: Number,
   waivers: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
+  timeConflictRequest: { type: Schema.Types.ObjectId, ref: "CoursePermission" }
 }, schemaOptions);
 
+// PRIMARY INDEX: _id (ObjectId) - auto-generated
+// SECONDARY INDICES: semester, courses (for semester-based queries)
 const StudentSemesterSchema = new Schema({
   termGpa: { type: Number, default: 0 },
   credits: { type: Number, default: 0 },
@@ -38,31 +70,45 @@ const StudentSemesterSchema = new Schema({
   permissions: [{ type: Schema.Types.ObjectId, ref: "CoursePermission" }],
 }, schemaOptions);
 
+// PRIMARY INDEX: _id (ObjectId) - auto-generated
+// SECONDARY INDICES: placedByUser, department, type, placedAt (for hold management queries)
 const AccountHoldSchema = new Schema({
   description: { type: String, required: true },
   placedByUser: { type: Schema.Types.ObjectId, ref: "User", required: true },
   placedAt: { type: Date, default: Date.now },
   department: { type: String, required: true },
   note: String,
+  type: { type: String, enum: Object.values(HoldType), required: true }
 }, schemaOptions);
 
+// PRIMARY INDEX: _id (ObjectId) - auto-generated
+// SECONDARY INDICES: type, grantedByUser, grantedAt (for waiver tracking queries)
 const WaiverSchema = new Schema({
+  type: { type: String, enum: Object.values(WaiverType), required: true },
   description: { type: String, required: true },
   grantedByUser: { type: Schema.Types.ObjectId, ref: "User", required: true },
   grantedAt: { type: Date, default: Date.now },
   note: String,
+  target: { type: Schema.Types.Mixed },
 }, schemaOptions);
 
+// PRIMARY INDEX: _id (ObjectId) - auto-generated
+// SECONDARY INDICES: student, performingUser, action, (student, createdAt) for audit trail queries
 const LogEntrySchema = new Schema({
-  note: { type: String, required: true },
+  action: { type: String, enum: Object.values(LogAction), required: true },
+  note: { type: String },
+  performingUser: { type: Schema.Types.ObjectId, ref: "User", required: true },
   student: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  target: { type: Schema.Types.Mixed }
 }, schemaOptions);
 
 
 // --- Model & Type Exports ---
 
 export const AcademicRecord = model("AcademicRecord", AcademicRecordSchema);
+export const UniversityRequirement = model("UniversityRequirement", UniversityRequirementSchema);
 export const Program = model("Program", ProgramSchema);
+export const ProgramDeclarationRequest = model("ProgramDeclarationRequest", ProgramDeclarationRequestSchema);
 export const StudentSemesterEntry = model("StudentSemesterEntry", StudentSemesterEntrySchema);
 export const StudentSemester = model("StudentSemester", StudentSemesterSchema);
 export const AccountHold = model("AccountHold", AccountHoldSchema);

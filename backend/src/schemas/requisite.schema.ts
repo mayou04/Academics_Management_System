@@ -1,7 +1,9 @@
-import { Schema, InferSchemaType } from "mongoose";
-import { ComparisonOps } from "@/types/enums"; // Assuming enums are in a shared file
+import { Schema } from "mongoose";
+import { ComparisonOps } from "@/types/enums";
 
 // Base schema for any node in the AST. It's not used directly but helps structure the recursive definition.
+// EMBEDDED SCHEMA
+// Discriminator queries use the "type" field for node type identification
 const RequisiteSchema = new Schema({}, { _id: false, discriminatorKey: "type" });
 
 // Self-referential definition for recursive structures like AND/OR/NOT nodes.

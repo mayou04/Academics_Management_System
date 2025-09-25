@@ -1,10 +1,19 @@
-// schemas/course.schema.ts
-
-import { Schema, model, InferSchemaType } from "mongoose";
-import { schemaOptions } from "./common";
-import { RequisiteSchema } from "./requisite.schema";
+import { Schema, model } from "mongoose";
+import { schemaOptions } from "@/schemas/common";
+import { RequisiteSchema } from "@/schemas/requisite.schema";
 import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus } from "@/types/enums";
 
+// New sub-schema for repeating meeting times and locations
+// EMBEDDED SCHEMA
+const MeetingTimeSchema = new Schema({
+  timeStart: Date,
+  timeEnd: Date,
+  weekdays: [{ type: String, enum: Object.values(DayOfWeek) }],
+  location: { type: Schema.Types.ObjectId, ref: "Location" },
+}, { _id: false });
+
+// PRIMARY INDEX: _id (String) - Course code (e.g., "CSE300")
+// SECONDARY INDICES: (department, number), sbcs (for SBC requirement queries)
 const CourseSchema = new Schema({
   _id: { type: String, alias: "id" }, // Using course code like "CSE300" as the ID
   department: { type: String, required: true },
@@ -14,8 +23,14 @@ const CourseSchema = new Schema({
   sbcs: [{ type: String, ref: "SBC" }],
   name: { type: String, required: true },
   description: { type: String, required: true },
+  antirequisites: { type: String },
+  prerequisites: { type: String },
+  corequisites: { type: String },
+  advisoryPrerequisites: { type: String },
 }, { ...schemaOptions, _id: false });
 
+// PRIMARY INDEX: _id (Number) - 5-digit class number
+// SECONDARY INDICES: (semester, course), instructors, courseStatus, waitlist
 const CourseSectionSchema = new Schema({
   _id: { type: Number, alias: "id" }, // The 5-digit class number
   semester: { type: Number, ref: "Semester", required: true },
@@ -23,27 +38,33 @@ const CourseSectionSchema = new Schema({
   sectionNumber: { type: Number, required: true },
   type: { type: String, enum: Object.values(CourseSectionType), required: true },
   gradeEntries: [{ type: Schema.Types.ObjectId, ref: "GradeEntry" }],
-  timeStart: Date,
-  timeEnd: Date,
-  weekdays: [{ type: String, enum: Object.values(DayOfWeek) }],
-  location: { type: Schema.Types.ObjectId, ref: "Location" },
+  meetingTimes: [MeetingTimeSchema],
   associatedSections: [{ type: Number, ref: "CourseSection" }],
   instructionMode: { type: String, enum: Object.values(InstructionMode), required: true },
   courseStatus: { type: String, enum: Object.values(CourseStatus), required: true },
   instructors: [{ type: Schema.Types.ObjectId, ref: "User" }],
   waitlist: [{ type: Schema.Types.ObjectId, ref: "User" }],
+  waitlistCapacity: { type: Number, required: true },
+  capacity: { type: Number, required: true }
 }, { ...schemaOptions, _id: false });
 
+// PRIMARY INDEX: _id (ObjectId) - auto-generated
+// SECONDARY INDICES: student, studentSemesterEntry, (student, studentSemesterEntry)
 const GradeEntrySchema = new Schema({
   student: { type: Schema.Types.ObjectId, ref: "User", required: true },
   studentSemesterEntry: { type: Schema.Types.ObjectId, ref: "StudentSemesterEntry", required: true },
+  incompleteDeadline: Date,
 }, schemaOptions);
 
+// PRIMARY INDEX: _id (String) - SBC code
+// SECONDARY INDICES: none needed (small collection, queried by _id)
 const SBCSchema = new Schema({
   _id: { type: String },
   name: { type: String, required: true },
 }, { ...schemaOptions, _id: false });
 
+// PRIMARY INDEX: _id (String) - Grade symbol (e.g., "A", "C+")
+// SECONDARY INDICES: gpaValue, isPassing (for GPA calculations and filtering)
 const GradeSchema = new Schema({
   _id: { type: String, alias: "id" }, // The grade symbol like "A" or "C+"
   gpaValue: { type: Number, required: true },
@@ -51,6 +72,8 @@ const GradeSchema = new Schema({
   includeInGpa: { type: Boolean, required: true },
 }, { ...schemaOptions, _id: false });
 
+// PRIMARY INDEX: _id (ObjectId) - auto-generated
+// SECONDARY INDICES: (building, room) for location searches
 const LocationSchema = new Schema({
   building: { type: String, required: true },
   room: { type: String, required: true },

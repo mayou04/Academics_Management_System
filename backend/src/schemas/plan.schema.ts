@@ -1,6 +1,8 @@
 import mongoose, { Schema } from "mongoose";
 import { schemaOptions } from "@/schemas/common";
 
+// PRIMARY INDEX: _id (ObjectId) - auto-generated
+// SECONDARY INDICES: student (for user's plans), graduationTerm (for term-based queries)
 const PlanSchema = new Schema({
   student: { type: Schema.Types.ObjectId, ref: "User", required: true },
   name: { type: String, required: true, default: "My Plan" },
