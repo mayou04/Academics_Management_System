@@ -6,7 +6,7 @@ import CardContent from "@mui/material/CardContent";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 
-import { healthCheck } from "../api";
+import { healthCheck } from "@/api";
 import viteLogo from "/vite.svg";
 
 const Home = () => {
@@ -46,9 +46,8 @@ const Home = () => {
           <Box className="min-h-[48px]">
             <Typography
               component="code"
-              className={`block whitespace-pre text-left font-mono text-base rounded bg-gray-100 p-4 ${
-                healthResult ? (healthResult.startsWith("Error") ? "text-red-600" : "text-green-700") : "text-gray-400"
-              }`}
+              className={`block whitespace-pre text-left font-mono text-base rounded bg-gray-100 p-4 ${healthResult ? (healthResult.startsWith("Error") ? "text-red-600" : "text-green-700") : "text-gray-400"
+                }`}
             >
               {healthResult || "Send the network request"}
             </Typography>

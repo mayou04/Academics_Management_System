@@ -57,7 +57,7 @@ export const healthCheck = async (): Promise<{
   responseObject: unknown;
   statusCode: number;
 }> => {
-  const response = await apiFetch("/health-check");
+  const response = await apiFetch("/health");
   if (!response.ok) throw new Error(`Error: ${response.status}`);
   const data = await response.json();
   if (!data.success) throw new Error(data.message || "Health check failed");
