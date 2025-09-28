@@ -47,11 +47,9 @@ Before you begin, ensure you have the following tools installed on your system.
 
 **Important:**
 
-Before running the frontend locally or deploying, you must add a `.env.local` file to the `frontend` directory. The contents of this file are pinned in Discord. This file contains sensitive configuration such as API keys and OAuth client IDs.
+Before running the frontend locally or deploying, you must add a `.env.local` file to the `frontend` directory. The contents of this file are in the [Links & Credentials Google Doc](https://docs.google.com/document/d/11SmNBX5Y5y6bq7DxBO8XtkOyZk9UQn5BwibUIaRfgJc/edit?tab=t.x5skog3lkh6u). This file contains sensitive configuration such as API keys and OAuth client IDs.
 
 For Docker deployment, ensure you use the same `.env.local` file in the container or mount it as needed.
-
-
 
 ## Development Setup
 
