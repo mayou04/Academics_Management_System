@@ -8,7 +8,13 @@ import envCheckPlugin from "./src/plugins/vite.plugins.envCheck.js";
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [tsconfigPaths(), react(), tailwindcss(), ViteYaml(), envCheckPlugin(["VITE_API_BASE_URL"])],
+  plugins: [
+    tsconfigPaths(),
+    react(),
+    tailwindcss(),
+    ViteYaml(),
+    envCheckPlugin(["VITE_API_BASE_URL", "VITE_GOOGLE_CLIENT_ID"]),
+  ],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

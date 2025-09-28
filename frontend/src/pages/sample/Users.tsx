@@ -11,7 +11,7 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
-import CodeBlock from "@/components/CodeBlock";
+import CodeBlock from "@/components/misc/CodeBlock";
 
 interface RouteConfig {
   value: string;

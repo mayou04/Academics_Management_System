@@ -1,19 +1,15 @@
-import Container from "@mui/material/Container";
-import Typography from "@mui/material/Typography";
-import Box from "@mui/material/Box";
+import { useNavigate } from "react-router-dom";
+import FullPageMessage from "@/components/misc/FullPageMessage";
 
 const NotFound = () => {
+  const navigate = useNavigate();
   return (
-    <Container maxWidth="sm" sx={{ py: 8 }}>
-      <Box textAlign="center">
-        <Typography variant="h2" fontWeight={700} gutterBottom>
-          404 - Not Found
-        </Typography>
-        <Typography variant="body1" color="text.secondary">
-          The page you are looking for does not exist.
-        </Typography>
-      </Box>
-    </Container>
+    <FullPageMessage
+      title="404 - Not Found"
+      message="The page you are looking for does not exist."
+      buttonText="Go Back"
+      onButtonClick={() => navigate(-1)}
+    />
   );
 };
 
