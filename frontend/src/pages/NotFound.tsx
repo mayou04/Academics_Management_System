@@ -1,9 +1,19 @@
+import Container from "@mui/material/Container";
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
+
 const NotFound = () => {
   return (
-    <div className="w-full mx-auto">
-      <h1 className="text-3xl font-bold mb-4 text-center">404 - Not Found</h1>
-      <p className="text-center">The page you are looking for does not exist.</p>
-    </div>
+    <Container maxWidth="sm" sx={{ py: 8 }}>
+      <Box textAlign="center">
+        <Typography variant="h2" fontWeight={700} gutterBottom>
+          404 - Not Found
+        </Typography>
+        <Typography variant="body1" color="text.secondary">
+          The page you are looking for does not exist.
+        </Typography>
+      </Box>
+    </Container>
   );
 };
 

@@ -2,6 +2,15 @@ import { useState, useEffect } from "react";
 import { useManualApiResource } from "@/hooks/api";
 import viteLogo from "/vite.svg";
 
+import Container from "@mui/material/Container";
+import Typography from "@mui/material/Typography";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import CircularProgress from "@mui/material/CircularProgress";
+import CodeBlock from "@/components/CodeBlock";
+
 const Home = () => {
   const { data, loading, error, fetchNow } = useManualApiResource<unknown>("/health");
   const [showLoading, setShowLoading] = useState<boolean>(false);
@@ -22,44 +31,54 @@ const Home = () => {
   };
 
   return (
-    <div className="w-full mx-auto">
-      <div className="flex gap-4 mb-6 justify-center">
-        <a href="#" className="group">
-          <img
-            src={viteLogo}
-            className="h-24 transition-filter duration-300 group-hover:drop-shadow-[0_0_2em_#646cffaa]"
-            alt="Vite logo"
-          />
+    <Container maxWidth="sm" sx={{ py: 6 }}>
+      <Box display="flex" justifyContent="center" mb={6}>
+        <a href="#">
+          <img src={viteLogo} style={{ height: "6rem", transition: "filter 0.3s" }} alt="Vite logo" />
         </a>
-      </div>
-      <h1 className="text-3xl font-bold mb-4 text-center">Vite + React</h1>
-      <div className="bg-white rounded-lg shadow p-6 w-full max-w-lg flex flex-col gap-4 mx-auto">
-        <div className="flex justify-center">
-          <button
-            onClick={handleHealthCheck}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 transition"
-          >
-            Click To Ping The Backend
-          </button>
-        </div>
-        <div className="min-h-[48px]">
-          {showLoading ? (
-            <div className="flex items-center gap-2 p-4">
-              <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-t-2 border-gray-400 border-t-blue-500"></span>
-              <span className="text-sm">Loading...</span>
-            </div>
-          ) : (
-            <code
-              className={`block whitespace-pre text-left font-mono text-base rounded bg-gray-100 p-4 ${
-                error ? "text-red-600" : data ? "text-green-700" : "text-gray-400"
-              }`}
+      </Box>
+      <Typography variant="h3" component="h1" align="center" fontWeight={700} gutterBottom>
+        Vite + React
+      </Typography>
+      <Card sx={{ borderRadius: 3, boxShadow: 3, mt: 4 }}>
+        <CardContent>
+          <Box display="flex" justifyContent="center" mb={2}>
+            <Button
+              onClick={handleHealthCheck}
+              variant="contained"
+              color="primary"
+              disabled={loading}
+              sx={{ px: 4, py: 1.5, fontWeight: 600 }}
             >
-              {error ? `Error: ${error}` : data ? JSON.stringify(data, null, 2) : "Send the network request"}
-            </code>
-          )}
-        </div>
-      </div>
-    </div>
+              Click To Ping The Backend
+            </Button>
+          </Box>
+          <Box minHeight={48}>
+            {showLoading ? (
+              <Box display="flex" alignItems="center" gap={2} p={2}>
+                <CircularProgress size={24} color="primary" />
+                <Typography variant="body2">Loading...</Typography>
+              </Box>
+            ) : (
+              <CodeBlock
+                sx={{
+                  display: "block",
+                  whiteSpace: "pre",
+                  textAlign: "left",
+                  fontSize: "1rem",
+                  p: 2,
+                  borderRadius: 2,
+                  bgcolor: "grey.100",
+                  color: error ? "error.main" : data ? "success.main" : "grey.600",
+                }}
+              >
+                {error ? `Error: ${error}` : data ? JSON.stringify(data, null, 2) : "Send the network request"}
+              </CodeBlock>
+            )}
+          </Box>
+        </CardContent>
+      </Card>
+    </Container>
   );
 };
 

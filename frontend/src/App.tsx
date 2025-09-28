@@ -1,17 +1,20 @@
 import { useRoutes } from "react-router-dom";
-import routes from "@/Routes";
-import Navbar from "@/components/Navbar";
+import Box from "@mui/material/Box";
+import Container from "@mui/material/Container";
 
-function App() {
+import Navbar from "@/components/Navbar";
+import routes from "@/routes";
+
+const App = () => {
   const element = useRoutes(routes);
   return (
-    <div className="min-h-screen w-screen flex flex-col overflow-x-hidden">
+    <Box minHeight="100vh" width="100vw" display="flex" flexDirection="column" sx={{ overflowX: "hidden" }}>
       <Navbar />
-      <main className="flex-1 flex justify-center items-center p-8">
-        <div className="w-full max-w-2xl">{element}</div>
-      </main>
-    </div>
+      <Box component="main" flex={1} display="flex" justifyContent="center" alignItems="center" px={4} py={4}>
+        <Container maxWidth="md">{element}</Container>
+      </Box>
+    </Box>
   );
-}
+};
 
 export default App;

@@ -1,6 +1,17 @@
 import { useState, useEffect } from "react";
 import { useManualApiResource } from "@/hooks/api";
-import { cn } from "@/lib/utils";
+
+import Container from "@mui/material/Container";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Accordion from "@mui/material/Accordion";
+import AccordionSummary from "@mui/material/AccordionSummary";
+import AccordionDetails from "@mui/material/AccordionDetails";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import TextField from "@mui/material/TextField";
+import Button from "@mui/material/Button";
+import CircularProgress from "@mui/material/CircularProgress";
+import CodeBlock from "@/components/CodeBlock";
 
 interface RouteConfig {
   value: string;
@@ -15,44 +26,11 @@ interface RouteConfig {
   buttonText?: string;
 }
 
-interface AccordionItemProps {
-  route: RouteConfig;
-  isOpen: boolean;
-  onToggle: () => void;
-}
-
-function AccordionItem({ route, isOpen, onToggle }: AccordionItemProps) {
-  return (
-    <div className="border border-gray-200 dark:border-gray-700 rounded-lg mb-2">
-      <button
-        onClick={onToggle}
-        className="w-full px-4 py-3 text-left bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-t-lg flex justify-between items-center font-medium"
-      >
-        <span>{route.title}</span>
-        <svg
-          className={cn("w-5 h-5 transition-transform", isOpen && "rotate-180")}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-      {isOpen && (
-        <div className="px-4 py-3 border-t border-gray-200 dark:border-gray-700">
-          <ApiAccordion route={route} />
-        </div>
-      )}
-    </div>
-  );
-}
-
 function ApiAccordion({ route }: { route: RouteConfig }) {
   const { data, loading, error, fetchNow } = useManualApiResource<unknown>("");
   const [fieldValue, setFieldValue] = useState<string>(route.textarea ? route.default || "" : "");
   const [showLoading, setShowLoading] = useState<boolean>(false);
 
-  // Delay loading indicator to prevent flicker
   useEffect(() => {
     let timer: NodeJS.Timeout;
     if (loading) {
@@ -84,79 +62,92 @@ function ApiAccordion({ route }: { route: RouteConfig }) {
   };
 
   const result = showLoading ? (
-    <div className="mt-2 flex items-center gap-2">
-      <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-t-2 border-gray-400 border-t-blue-500"></span>
-      <span className="text-sm">Loading...</span>
-    </div>
+    <Box mt={2} display="flex" alignItems="center" gap={2}>
+      <CircularProgress size={24} color="primary" />
+      <Typography variant="body2">Loading...</Typography>
+    </Box>
   ) : (
-    <pre className="mt-2 min-h-[5rem] w-full overflow-x-auto rounded-md bg-slate-100 dark:bg-neutral-800 p-3 text-sm">
+    <CodeBlock
+      sx={{
+        mt: 2,
+        minHeight: "5rem",
+        width: "100%",
+        overflowX: "auto",
+        borderRadius: 2,
+        bgcolor: "grey.100",
+        fontSize: "0.95rem",
+        p: 2,
+      }}
+      colorClass="bg-slate-100"
+      multiline
+    >
       {error
         ? `Error: ${error}`
         : data === null || data === undefined
           ? "API Response Will Appear Here"
-          : JSON.stringify(data, null, 2)}
-    </pre>
+          : typeof data === "string"
+            ? data
+            : JSON.stringify(data, null, 2)}
+    </CodeBlock>
   );
 
   return (
     <>
-      <p className="text-gray-600 dark:text-gray-400 mb-4 text-sm">{route.description}</p>
+      <Typography variant="body2" color="text.secondary" mb={2}>
+        {route.description}
+      </Typography>
       {route.input && (
-        <div className="mb-4 flex items-center gap-3">
-          <input
+        <Box mb={2} display="flex" alignItems="center" gap={2}>
+          <TextField
             placeholder={route.input.placeholder}
             value={fieldValue}
             onChange={(e) => setFieldValue(e.target.value)}
             type={route.input.type || "text"}
-            className="max-w-xs px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            size="small"
+            sx={{ maxWidth: 200 }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && fieldValue) {
                 onSend();
               }
             }}
           />
-          <button
-            onClick={onSend}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
+          <Button onClick={onSend} variant="contained" color="primary" sx={{ fontWeight: 600 }}>
             {route.buttonText || "Send Request"}
-          </button>
-        </div>
+          </Button>
+        </Box>
       )}
       {route.textarea && (
-        <div className="mb-4 flex flex-col items-start gap-3">
-          <textarea
+        <Box mb={2} display="flex" flexDirection="column" gap={2}>
+          <TextField
             value={fieldValue}
             onChange={(e) => setFieldValue(e.target.value)}
-            className="w-full h-28 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            multiline
+            minRows={6}
+            fullWidth
+            size="small"
+            sx={{ fontFamily: "monospace" }}
           />
-          <button
-            onClick={onSend}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
+          <Button onClick={onSend} variant="contained" color="primary" sx={{ fontWeight: 600 }}>
             {route.buttonText || "Send Request"}
-          </button>
-        </div>
+          </Button>
+        </Box>
       )}
       {!route.input && !route.textarea && (
-        <button
-          onClick={onSend}
-          className="mb-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
+        <Button onClick={onSend} variant="contained" color="primary" sx={{ mb: 2, fontWeight: 600 }}>
           {route.buttonText || "Send Request"}
-        </button>
+        </Button>
       )}
-      <div className="mt-4">
-        <h3 className="text-sm font-semibold mb-2">Response</h3>
+      <Box mt={2}>
+        <Typography variant="subtitle2" fontWeight={600} mb={1}>
+          Response
+        </Typography>
         {result}
-      </div>
+      </Box>
     </>
   );
 }
 
 export default function Users() {
-  const [openItems, setOpenItems] = useState<string[]>(["health", "getAll"]);
-
   const routes: RouteConfig[] = [
     {
       value: "health",
@@ -190,28 +181,29 @@ export default function Users() {
     },
   ];
 
-  const toggleItem = (value: string) => {
-    setOpenItems((prev) => (prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]));
-  };
-
   return (
-    <div className="p-6 bg-white dark:bg-neutral-900 min-h-screen text-gray-900 dark:text-white">
-      <div className="max-w-4xl mx-auto">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold">API Test Page</h1>
-        </div>
-
-        <div className="space-y-2">
-          {routes.map((route) => (
-            <AccordionItem
-              key={route.value}
-              route={route}
-              isOpen={openItems.includes(route.value)}
-              onToggle={() => toggleItem(route.value)}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
+    <Container maxWidth="md" sx={{ py: 6 }}>
+      <Box maxWidth={800} mx="auto">
+        <Box mb={4}>
+          <Typography variant="h4" fontWeight={700}>
+            API Test Page
+          </Typography>
+        </Box>
+        {routes.map((route) => (
+          <Accordion
+            key={route.value}
+            defaultExpanded={route.value === "health" || route.value === "getAll"}
+            sx={{ mb: 2 }}
+          >
+            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+              <Typography fontWeight={600}>{route.title}</Typography>
+            </AccordionSummary>
+            <AccordionDetails>
+              <ApiAccordion route={route} />
+            </AccordionDetails>
+          </Accordion>
+        ))}
+      </Box>
+    </Container>
   );
 }

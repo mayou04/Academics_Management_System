@@ -1,5 +1,10 @@
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 
+import Container from "@mui/material/Container";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import CodeBlock from "@/components/CodeBlock";
+
 const Test = () => {
   const location = useLocation();
   const params = useParams();
@@ -12,26 +17,38 @@ const Test = () => {
   }
 
   return (
-    <div className="w-full mx-auto">
-      <h1 className="text-3xl font-bold mb-6 text-center">Test Page</h1>
-      <div className="mb-2 flex text-left">
-        <span className="font-semibold min-w-[140px]">Current Path:</span>
-        <code className="text-blue-600 bg-blue-50 px-1 rounded">{location.pathname}</code>
-      </div>
-      <div className="mb-2 flex text-left">
-        <span className="font-semibold min-w-[140px]">Path Params:</span>
-        <code className="text-green-700 bg-green-50 px-1 rounded">{JSON.stringify(params, null, 2)}</code>
-      </div>
-      <div className="flex text-left">
-        <span className="font-semibold min-w-[140px]">Query Params:</span>
-        <code className="text-purple-700 bg-purple-50 px-1 rounded">{JSON.stringify(query, null, 2)}</code>
-      </div>
-      <div className="mt-4 text-left">
-        <span>
-          Try changing the route after <code className="text-pink-700 bg-pink-50 px-1 rounded">/test/</code>
-        </span>
-      </div>
-    </div>
+    <Container maxWidth="sm" sx={{ py: 4 }}>
+      <Typography variant="h3" component="h1" align="center" fontWeight={700} gutterBottom>
+        Test Page
+      </Typography>
+      <Box mb={2} display="flex" alignItems="center">
+        <Typography fontWeight={600} minWidth={140}>
+          Current Path:
+        </Typography>
+        <CodeBlock colorClass="text-blue-600 bg-blue-50">{location.pathname}</CodeBlock>
+      </Box>
+      <Box mb={2} display="flex" alignItems="center">
+        <Typography fontWeight={600} minWidth={140}>
+          Path Params:
+        </Typography>
+        <CodeBlock colorClass="text-green-700 bg-green-50" multiline>
+          {JSON.stringify(params, null, 2)}
+        </CodeBlock>
+      </Box>
+      <Box display="flex" alignItems="center">
+        <Typography fontWeight={600} minWidth={140}>
+          Query Params:
+        </Typography>
+        <CodeBlock colorClass="text-purple-700 bg-purple-50" multiline>
+          {JSON.stringify(query, null, 2)}
+        </CodeBlock>
+      </Box>
+      <Box mt={4} textAlign="left">
+        <Typography>
+          Try changing the route after <CodeBlock colorClass="text-pink-700 bg-pink-50">/test/</CodeBlock>
+        </Typography>
+      </Box>
+    </Container>
   );
 };
 
