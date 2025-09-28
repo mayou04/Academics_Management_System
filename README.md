@@ -8,9 +8,10 @@ This document provides all the necessary instructions for setting up the develop
   - [Table of Contents](#table-of-contents)
   - [Tech Stack](#tech-stack)
   - [Prerequisites](#prerequisites)
+  - [Note on Environment Variables](#note-on-environment-variables)
   - [Development Setup](#development-setup)
-    - [1. Clone \& Install Dependencies](#1-clone--install-dependencies)
-    - [2. VS Code Configuration](#2-vs-code-configuration)
+      - [1. Clone \& Install Dependencies](#1-clone--install-dependencies)
+      - [2. VS Code Configuration](#2-vs-code-configuration)
   - [Available Scripts](#available-scripts)
   - [Running for Development](#running-for-development)
   - [Production Deployment with Docker](#production-deployment-with-docker)
@@ -42,6 +43,16 @@ Before you begin, ensure you have the following tools installed on your system.
 
 ---
 
+## Note on Environment Variables
+
+**Important:**
+
+Before running the frontend locally or deploying, you must add a `.env.local` file to the `frontend` directory. The contents of this file are pinned in Discord. This file contains sensitive configuration such as API keys and OAuth client IDs.
+
+For Docker deployment, ensure you use the same `.env.local` file in the container or mount it as needed.
+
+
+
 ## Development Setup
 
 #### 1. Clone & Install Dependencies
@@ -55,6 +66,9 @@ cd <your-repository-name>
 
 # Install all dependencies
 pnpm install
+
+# Add your .env.local file to the frontend directory
+# (see Discord for the pinned file)
 ```
 
 #### 2. VS Code Configuration
