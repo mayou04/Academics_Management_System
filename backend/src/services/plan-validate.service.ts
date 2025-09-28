@@ -1,4 +1,4 @@
-import {
+import type {
   Student,
   Plan,
   PlanValidationResult,
@@ -6,23 +6,18 @@ import {
   DegreeAuditResult,
   RequirementStatus,
 } from "@/types/models.types";
-import { evaluate, validateScheduleAgainstRecord } from "./requisite.service";
+import { evaluate, validateScheduleAgainstRecord } from "@/services/requisite.service";
 
 /**
  * Validates a student's entire multi-semester plan and generates a
  * projected degree audit.
  */
-export async function validatePlan(
-  student: Student,
-  plan: Plan
-): Promise<PlanValidationResult> {
+export async function validatePlan(student: Student, plan: Plan): Promise<PlanValidationResult> {
   const allErrors: string[] = [];
 
   // 1. Create a deep copy of the academic record to modify as we project into the future.
   // Using JSON.parse/stringify is a simple way to deep clone.
-  let projectedRecord: AcademicRecord = JSON.parse(
-    JSON.stringify(student.academicRecord)
-  );
+  let projectedRecord: AcademicRecord = JSON.parse(JSON.stringify(student.academicRecord));
 
   // 2. Loop through each semester in the plan, validating and updating the projected record.
   for (const semester of plan.semesters) {
@@ -30,9 +25,7 @@ export async function validatePlan(
 
     if (result.errors.length > 0) {
       // Add context to the errors
-      const semesterErrors = result.errors.map(
-        (e) => `[${semester.semester.term} ${semester.semester.year}]: ${e}`
-      );
+      const semesterErrors = result.errors.map((e) => `[${semester.semester.term} ${semester.semester.year}]: ${e}`);
       allErrors.push(...semesterErrors);
     }
 
@@ -51,11 +44,7 @@ export async function validatePlan(
   const degreeAuditResult = await generateDegreeAudit(projectedRecord);
 
   // 4. Identify non-contributing courses by passing the original student and plan.
-  const nonContributingCourses = await findNonContributingCourses(
-    student,
-    plan,
-    degreeAuditResult
-  );
+  const nonContributingCourses = await findNonContributingCourses(student, plan, degreeAuditResult);
 
   return {
     isValid: allErrors.length === 0,
@@ -76,7 +65,7 @@ async function generateDegreeAudit(finalRecord: AcademicRecord): Promise<DegreeA
       program.requisite,
       finalRecord,
       { courseEntries: [] } as any, // Empty schedule for this check
-      "PREREQUISITE"
+      "PREREQUISITE",
     );
 
     requirementResults.push({
@@ -106,21 +95,17 @@ async function generateDegreeAudit(finalRecord: AcademicRecord): Promise<DegreeA
 async function findNonContributingCourses(
   student: Student,
   plan: Plan,
-  originalAuditResult: DegreeAuditResult
+  originalAuditResult: DegreeAuditResult,
 ): Promise<string[]> {
   const nonContributingCourseIds: string[] = [];
-  const allCoursesInPlan = plan.semesters.flatMap((s) =>
-    s.courseEntries.map((e) => e.courseSection.course.id)
-  );
+  const allCoursesInPlan = plan.semesters.flatMap((s) => s.courseEntries.map((e) => e.courseSection.course.id));
 
   // Test each course by temporarily removing it
   for (const courseIdToRemove of allCoursesInPlan) {
     // 1. Create a deep copy of the plan with the target course removed
     const testPlan: Plan = JSON.parse(JSON.stringify(plan));
     for (const semester of testPlan.semesters) {
-      semester.courseEntries = semester.courseEntries.filter(
-        (e) => e.courseSection.course.id !== courseIdToRemove
-      );
+      semester.courseEntries = semester.courseEntries.filter((e) => e.courseSection.course.id !== courseIdToRemove);
     }
 
     // 2. Re-run the degree audit on this temporary, reduced plan
@@ -149,10 +134,7 @@ async function projectAndAuditPlan(student: Student, plan: Plan): Promise<Degree
   for (const semester of plan.semesters) {
     // Simulate completing the courses to update the record
     projectedRecord.completedSemesters.push(semester);
-    const creditsEarned = semester.courseEntries.reduce(
-      (sum, entry) => sum + entry.courseSection.course.credits,
-      0
-    );
+    const creditsEarned = semester.courseEntries.reduce((sum, entry) => sum + entry.courseSection.course.credits, 0);
     projectedRecord.cumulativeCredits += creditsEarned;
   }
 
@@ -174,9 +156,7 @@ function areAuditsEquivalent(auditA: DegreeAuditResult, auditB: DegreeAuditResul
 
   for (const resultA of auditA.requirementResults) {
     // Find the corresponding requirement in the second audit
-    const resultB = auditB.requirementResults.find(
-      (r) => r.description === resultA.description
-    );
+    const resultB = auditB.requirementResults.find((r) => r.description === resultA.description);
 
     // If the requirement is missing or the satisfaction status differs, they are not equivalent
     if (!resultB || resultA.isSatisfied !== resultB.isSatisfied) {

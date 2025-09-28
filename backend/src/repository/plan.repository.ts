@@ -1,4 +1,4 @@
-import { Plan } from "@/types/plan.types";
+import type { Plan } from "@/types/models.types";
 
 /**
  * Finds a single academic plan by its unique ID.
@@ -7,7 +7,8 @@ import { Plan } from "@/types/plan.types";
  */
 export async function findPlanById(planId: string): Promise<Plan | null> {
   // MongoDB findOne() logic here
-  return null
+  console.log(planId);
+  return null;
 }
 
 /**
@@ -17,7 +18,8 @@ export async function findPlanById(planId: string): Promise<Plan | null> {
  */
 export async function findPlansByStudentId(studentId: string): Promise<Plan[]> {
   // MongoDB find() logic here
-  return []
+  console.log(studentId);
+  return [];
 }
 
 /**
@@ -27,6 +29,7 @@ export async function findPlansByStudentId(studentId: string): Promise<Plan[]> {
  */
 export async function createPlan(planData: Omit<Plan, "id">): Promise<Plan> {
   // MongoDB insertOne() logic here
+  console.log(planData);
   return {} as Plan;
 }
 
@@ -36,12 +39,10 @@ export async function createPlan(planData: Omit<Plan, "id">): Promise<Plan> {
  * @param updateData - An object containing the fields to be updated.
  * @returns A promise that resolves to the updated Plan object, or null if not found.
  */
-export async function updatePlan(
-  planId: string,
-  updateData: Partial<Plan>
-): Promise<Plan | null> {
+export async function updatePlan(planId: string, updateData: Partial<Plan>): Promise<Plan | null> {
   // MongoDB findOneAndUpdate() logic here
-  return null
+  console.log(planId, updateData);
+  return null;
 }
 
 /**
@@ -51,5 +52,6 @@ export async function updatePlan(
  */
 export async function deletePlan(planId: string): Promise<boolean> {
   // MongoDB deleteOne() logic here
+  console.log(planId);
   return true;
 }

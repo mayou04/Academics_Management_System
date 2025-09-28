@@ -1,8 +1,8 @@
-import { getCourse } from "@/repositories/course.repository";
-import { getGradeBySymbol } from "@/repositories/grade.repository";
+import { getCourse } from "@/repository/course.repository";
+import { getGradeBySymbol } from "@/repository/grade.repository";
 
-import { AcademicRecord, Student, StudentSemester, StudentSemesterEntry } from "@/types/models.types";
-import { Requisite, ValidationResult } from "@/types/requisite.types";
+import type { AcademicRecord, Student, StudentSemester, StudentSemesterEntry } from "@/types/models.types";
+import type { Requisite, ValidationResult } from "@/types/requisite.types";
 import { ComparisonOps, EnrollmentStatus, ProgramType } from "@/types/enums";
 
 /**
@@ -14,7 +14,7 @@ import { ComparisonOps, EnrollmentStatus, ProgramType } from "@/types/enums";
  */
 export async function validateScheduleAgainstRecord(
   schedule: StudentSemester,
-  record: AcademicRecord
+  record: AcademicRecord,
 ): Promise<{ errors: string[]; successfulCourses: string[] }> {
   const errors: string[] = [];
   const successfulCourses: string[] = [];
@@ -41,10 +41,7 @@ export async function validateScheduleAgainstRecord(
 /**
  * Validates a student's eligibility to register for a single, upcoming semester.
  */
-export async function validateStudentSchedule(
-  student: Student,
-  schedule: StudentSemester
-): Promise<ValidationResult> {
+export async function validateStudentSchedule(student: Student, schedule: StudentSemester): Promise<ValidationResult> {
   // 1. Perform checks specific to immediate registration
   if (student.academicRecord.accountHolds.length > 0) {
     return {
@@ -56,10 +53,7 @@ export async function validateStudentSchedule(
   }
 
   // 2. Call the core engine with the student's real academic record
-  const { errors, successfulCourses } = await validateScheduleAgainstRecord(
-    schedule,
-    student.academicRecord
-  );
+  const { errors, successfulCourses } = await validateScheduleAgainstRecord(schedule, student.academicRecord);
 
   // 3. Format the result and return
   return {
@@ -79,7 +73,7 @@ export async function evaluate(
   record: AcademicRecord,
   schedule: StudentSemester,
   context: "PREREQUISITE" | "COREQUISITE",
-  constraints: { minGrade?: string } = {}
+  constraints: { minGrade?: string } = {},
 ): Promise<boolean> {
   switch (requisite.type) {
     case "AND":
@@ -110,23 +104,27 @@ export async function evaluate(
     case "COURSE":
       if (context === "PREREQUISITE")
         return await hasPassedCourse(requisite.courseId, constraints.minGrade, getCompletedCourses(record));
-      if (context === "COREQUISITE")
-        return isTakingCourse(requisite.courseId, schedule.courseEntries);
+      if (context === "COREQUISITE") return isTakingCourse(requisite.courseId, schedule.courseEntries);
       return false;
 
     case "ATTRIBUTE":
       switch (requisite.attribute) {
-        case "GPA": return compare(record.cumulativeGpa, requisite.comparison, requisite.value as number);
-        case "CREDITS": return compare(record.cumulativeCredits, requisite.comparison, requisite.value as number);
-        case "STANDING": return record.standing === requisite.value;
+        case "GPA":
+          return compare(record.cumulativeGpa, requisite.comparison, requisite.value as number);
+        case "CREDITS":
+          return compare(record.cumulativeCredits, requisite.comparison, requisite.value as number);
+        case "STANDING":
+          return record.standing === requisite.value;
         case "MAJOR":
-          return record.programs.some(p => p.type === ProgramType.Major && p.name === requisite.value);
+          return record.programs.some((p) => p.type === ProgramType.Major && p.name === requisite.value);
       }
       return false;
 
     case "MINIMUM_OF":
-      const results = await Promise.all(requisite.children.map(child => evaluate(child, record, schedule, context, constraints)));
-      const metCount = results.filter(res => res === true).length;
+      const results = await Promise.all(
+        requisite.children.map((child) => evaluate(child, record, schedule, context, constraints)),
+      );
+      const metCount = results.filter((res) => res === true).length;
       return metCount >= requisite.count;
 
     default:
@@ -147,10 +145,11 @@ function getCompletedCourses(record: AcademicRecord): StudentSemesterEntry[] {
 async function hasPassedCourse(
   courseId: string,
   minGrade: string | undefined,
-  completedCourses: StudentSemesterEntry[]
+  completedCourses: StudentSemesterEntry[],
 ): Promise<boolean> {
   const entry = completedCourses.find(
-    (c) => c.courseSection.course.id === courseId && c.status === EnrollmentStatus.COMPLETED);
+    (c) => c.courseSection.course.id === courseId && c.status === EnrollmentStatus.COMPLETED,
+  );
 
   // If no entry, no grade, or grade is not passing, requirement is not met.
   if (!entry?.gradeSymbol) return false;
@@ -168,10 +167,7 @@ async function hasPassedCourse(
 }
 
 /** Checks if a student is planning to take a course in the current semester's schedule. */
-function isTakingCourse(
-  courseId: string,
-  plannedCourses: StudentSemesterEntry[]
-): boolean {
+function isTakingCourse(courseId: string, plannedCourses: StudentSemesterEntry[]): boolean {
   return plannedCourses.some((c) => c.courseSection.course.id === courseId);
 }
 

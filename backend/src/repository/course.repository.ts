@@ -1,6 +1,8 @@
-import { Course, Term } from "@/types/models.types";
+import type { Course } from "@/types/models.types";
+import type { Term } from "@/types/enums";
 
 export async function getCourse(id: string): Promise<Course> {
+  console.log(id);
   return {} as Course;
 }
 
@@ -15,10 +17,8 @@ export async function getAllCourses(): Promise<Course[]> {
  * @param year - The year to look for (e.g., 2025).
  * @returns A promise that resolves to an array of Course objects offered in that term.
  */
-export async function findCourseOfferings(
-  term: Term,
-  year: number
-): Promise<Course[]> {
+export async function findCourseOfferings(term: Term, year: number): Promise<Course[]> {
   // Logic to query the database for historical course section data.
+  console.log(term, year);
   return [];
 }

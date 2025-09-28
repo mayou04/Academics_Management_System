@@ -1,26 +1,21 @@
 {
-	"compilerOptions": {
-		"target": "ESNext",
-		"module": "ESNext",
-		"baseUrl": "./src",
-		"paths": {
-			"@/*": [
-				"*"
-			]
-		},
-		"moduleResolution": "Node",
-		"outDir": "dist",
-		"importsNotUsedAsValues": "remove",
-		"strict": true,
-		"esModuleInterop": true,
-		"skipLibCheck": true,
-		"forceConsistentCasingInFileNames": true,
-		"types": []
-	},
-	"include": [
-		"src/**/*"
-	],
-	"exclude": [
-		"node_modules"
-	]
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    /* Modules and Transforms */
+    "module": "ESNext",
+    "target": "es2020",
+    "moduleResolution": "Bundler",
+    "verbatimModuleSyntax": true,
+    /* Global Libraries */
+    "lib": ["esnext"],
+    /* Path Aliases */
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    },
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "noEmit": false
+  },
+  "include": ["src/**/*"]
 }

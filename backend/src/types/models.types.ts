@@ -1,4 +1,4 @@
-import { Requisite } from "@/types/requisite.types";
+import type { Requisite } from "@/types/requisite.types";
 import {
   Term,
   UserRole,

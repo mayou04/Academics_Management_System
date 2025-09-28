@@ -1,3 +1,5 @@
+import type { Document } from "mongoose";
+
 /**
  * Common Mongoose schema options.
  * - Enables virtuals for `toJSON` and `toObject` transformations.
@@ -8,7 +10,7 @@ export const schemaOptions = {
   timestamps: true,
   toJSON: {
     virtuals: true,
-    transform: (_: any, ret: any) => {
+    transform: (_: Document, ret: Record<string, unknown>) => {
       delete ret._id;
       delete ret.__v;
     },

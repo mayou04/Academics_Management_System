@@ -1,39 +1,23 @@
 {
-    "[javascript]": {
-        "editor.insertSpaces": true,
-        "editor.tabSize": 2
-    },
-    "[typescript]": {
-        "editor.insertSpaces": true,
-        "editor.tabSize": 2
-    },
-    "[javascriptreact]": {
-        "editor.insertSpaces": true,
-        "editor.tabSize": 2
-    },
-    "[typescriptreact]": {
-        "editor.insertSpaces": true,
-        "editor.tabSize": 2
-    },
-    "[json]": {
-        "editor.insertSpaces": true,
-        "editor.tabSize": 2
-    },
-    "[jsonc]": {
-        "editor.insertSpaces": true,
-        "editor.tabSize": 2
-    },
-    "[markdown]": {
-        "editor.insertSpaces": true,
-        "editor.tabSize": 2
-    },
-    "tailwindCSS.experimental.classRegex": [
-        [
-            "className\\s*:\\s*['\"]([^'\"]*)['\"]"
-        ]
-    ],
-    "material-icon-theme.files.associations": {
-        "*.service.ts": "typescript",
-        "*.router.ts": "routing"
-    }
+  // --- Formatting & Linting ---
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+  // --- File-Specific Settings ---
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  // --- Project Consistency ---
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "eslint.validate": ["javascript", "typescript", "javascriptreact", "typescriptreact"],
+  "material-icon-theme.files.associations": {
+    "*.service.ts": "typescript",
+    "*.router.ts": "routing"
+  },
+  "todo-tree.filtering.excludeGlobs": ["**/node_modules/*/**"]
 }

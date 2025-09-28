@@ -1,4 +1,3 @@
-
 import { OpenAPIRegistry, OpenApiGeneratorV3 } from "@asteasolutions/zod-to-openapi";
 import { userRegistry } from "@/types/user.types";
 import { env } from "@/common/utils/envConfig";
@@ -13,10 +12,10 @@ export function generateOpenAPIDocument(): OpenAPIDocument {
   if (env.isDev) {
     servers.push({ url: `http://localhost${env.BASE_PATH}` });
   }
-  // TODO: add domain
-  // if (env.isProd) {
-  //   servers.push({ url: `https://willcontact.me${env.BASE_PATH}` });
-  // }
+  if (env.isProd) {
+    // TODO: update domain
+    servers.push({ url: `https://domain.com${env.BASE_PATH}` });
+  }
 
   return generator.generateDocument({
     openapi: "3.0.0",
@@ -26,7 +25,7 @@ export function generateOpenAPIDocument(): OpenAPIDocument {
     },
     servers,
     externalDocs: {
-      description: "View the raw OpenAPI Speciafication in JSON format",
+      description: "View the raw OpenAPI Specification in JSON format",
       url: "/swagger.json",
     },
   });

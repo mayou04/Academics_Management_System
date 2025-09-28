@@ -8,16 +8,18 @@ import { UserRole } from "@/types/enums";
  * PRIMARY INDEX: _id (ObjectId) - auto-generated
  * SECONDARY INDICES: email (unique), role (for discriminator queries)
  */
-const UserSchema = new Schema({
-  name: { type: String, required: true },
-  email: { type: String, required: true, unique: true },
-  role: {
-    type: String,
-    enum: Object.values(UserRole),
-    required: true
+const UserSchema = new Schema(
+  {
+    name: { type: String, required: true },
+    email: { type: String, required: true, unique: true },
+    role: {
+      type: String,
+      enum: Object.values(UserRole),
+      required: true,
+    },
   },
-}, { ...schemaOptions, discriminatorKey: "role" });
-
+  { ...schemaOptions, discriminatorKey: "role" },
+);
 
 // --- Discriminators ---
 
@@ -33,7 +35,7 @@ const InstructorSchema = new Schema({
   // Key: Semester ID (as a string), Value: Array of CourseSection numeric IDs
   schedules: { type: Map, of: [Number] },
   permissionRequests: [{ type: Schema.Types.ObjectId, ref: "CoursePermission" }],
-  incompleteDeadlineRequests: [{ type: Schema.Types.ObjectId, ref: "IncompleteDeadlineRequest" }]
+  incompleteDeadlineRequests: [{ type: Schema.Types.ObjectId, ref: "IncompleteDeadlineRequest" }],
 });
 
 // PRIMARY INDEX: inherited from User (_id)
@@ -43,26 +45,29 @@ const AcademicAdvisorSchema = new Schema({
   academicUnit: { type: String, required: true },
   permissionRequests: [{ type: Schema.Types.ObjectId, ref: "CoursePermission" }],
 
-  programDeclarationRequests: [{ type: Schema.Types.ObjectId, ref: "ProgramDeclarationRequest" }]
+  programDeclarationRequests: [{ type: Schema.Types.ObjectId, ref: "ProgramDeclarationRequest" }],
 });
 
 // PRIMARY INDEX: inherited from User (_id)
 // SECONDARY INDICES: incompleteDeadlineRequests (for deadline request management)
 const RegistrarSchema = new Schema({
-  incompleteDeadlineRequests: [{ type: Schema.Types.ObjectId, ref: "IncompleteDeadlineRequest" }]
+  incompleteDeadlineRequests: [{ type: Schema.Types.ObjectId, ref: "IncompleteDeadlineRequest" }],
 });
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
 // SECONDARY INDICES: gradeEntry, instructor, registrar, (instructor, isApproved)
-const IncompleteDeadlineRequestSchema = new Schema({
-  gradeEntry: { type: Schema.Types.ObjectId, ref: "GradeEntry", required: true },
-  newDeadline: { type: Date, required: true },
-  justification: { type: String, required: true },
-  instructor: { type: Schema.Types.ObjectId, ref: "User", required: true },
-  isApproved: { type: Boolean, default: false },
-  registrar: { type: Schema.Types.ObjectId, ref: "User" },
-  approvedAt: Date,
-}, schemaOptions);
+const IncompleteDeadlineRequestSchema = new Schema(
+  {
+    gradeEntry: { type: Schema.Types.ObjectId, ref: "GradeEntry", required: true },
+    newDeadline: { type: Date, required: true },
+    justification: { type: String, required: true },
+    instructor: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    isApproved: { type: Boolean, default: false },
+    registrar: { type: Schema.Types.ObjectId, ref: "User" },
+    approvedAt: Date,
+  },
+  schemaOptions,
+);
 
 export const User = model("User", UserSchema);
 export const Student = User.discriminator(UserRole.Student, StudentSchema);

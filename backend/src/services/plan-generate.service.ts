@@ -1,8 +1,8 @@
-import { getCourse } from "@/repositories/course.repository";
+import { getCourse } from "@/repository/course.repository";
 import { evaluate } from "@/services/requisite.service";
 
-import { Student, AcademicRecord, StudentSemester, Course, Plan } from "@/types/models.types";
-import { Requisite } from "@/types/requisite.types";
+import type { Student, AcademicRecord, StudentSemester, Course, Plan } from "@/types/models.types";
+import type { Requisite } from "@/types/requisite.types";
 import { EnrollmentStatus } from "@/types/enums";
 
 // Type aliases for our main data structures
@@ -13,10 +13,7 @@ type UnlockScores = Map<string, number>;
  * Generates a full, valid, multi-semester plan that satisfies all of a
  * student's outstanding degree requirements.
  */
-export async function generatePlan(
-  student: Student,
-  planConstraints: Plan
-): Promise<Plan | null> {
+export async function generatePlan(student: Student, planConstraints: Plan): Promise<Plan | null> {
   const academicRecord = student.academicRecord;
   const program = academicRecord.programs.find((p) => p.type === "Major");
   if (!program) {
@@ -25,13 +22,8 @@ export async function generatePlan(
   }
 
   // --- 1. One-time analysis at the beginning ---
-  const { mandatory, electives } = await analyzeUnsatisfiedRequirements(
-    academicRecord,
-    program.requisite
-  );
-  let neededMandatoryIds = new Set(
-    [...mandatory].filter((id) => !planConstraints.avoidedCourses.includes(id))
-  );
+  const { mandatory, electives } = await analyzeUnsatisfiedRequirements(academicRecord, program.requisite);
+  let neededMandatoryIds = new Set([...mandatory].filter((id) => !planConstraints.avoidedCourses.includes(id)));
   // A full implementation would also handle elective planning
   let neededElectiveGroups = [...electives];
 
@@ -52,12 +44,12 @@ export async function generatePlan(
       currentPlan,
       semester,
       neededMandatoryIds,
-      unlockScores
+      unlockScores,
     );
 
     // Replace the old semester object with the newly populated one
     currentPlan.semesters = currentPlan.semesters.map((s: StudentSemester) =>
-      s.semester.id === semester.semester.id ? semesterPlan : s
+      s.semester.id === semester.semester.id ? semesterPlan : s,
     );
 
     // Update the set of needed courses based on what was just planned
@@ -68,10 +60,7 @@ export async function generatePlan(
 
   // A final validation check is prudent
   if (neededMandatoryIds.size > 0) {
-    console.warn(
-      "Planner could not satisfy all mandatory requirements:",
-      [...neededMandatoryIds]
-    );
+    console.warn("Planner could not satisfy all mandatory requirements:", [...neededMandatoryIds]);
     return null; // Or return the partial plan
   }
 
@@ -86,7 +75,7 @@ export async function generateSemesterPlan(
   currentPlan: Plan,
   targetSemester: StudentSemester,
   neededMandatoryIds: Set<string>,
-  unlockScores: UnlockScores
+  unlockScores: UnlockScores,
 ): Promise<StudentSemester> {
   const populatedSemester: StudentSemester = {
     ...targetSemester,
@@ -95,18 +84,13 @@ export async function generateSemesterPlan(
 
   let currentWorkload = populatedSemester.courseEntries.reduce(
     (sum, entry) => sum + (entry.workload ?? entry.courseSection.course.credits),
-    0
+    0,
   );
 
-  const workloadLimit =
-    currentPlan.workloadLimits[targetSemester.semester.id.toString()] ?? 19;
+  const workloadLimit = currentPlan.workloadLimits[targetSemester.semester.id.toString()] ?? 19;
 
   // Find courses whose prerequisites are met by historical + already planned courses
-  let placeableMandatory = await findPlaceableCourses(
-    neededMandatoryIds,
-    baseRecord,
-    currentPlan
-  );
+  let placeableMandatory = await findPlaceableCourses(neededMandatoryIds, baseRecord, currentPlan);
 
   // Prioritize courses that are desired, then by unlock score
   placeableMandatory.sort((a, b) => {
@@ -143,7 +127,7 @@ export async function generateSemesterPlan(
 /** Analyzes the requirement AST to categorize unsatisfied needs. */
 async function analyzeUnsatisfiedRequirements(
   record: AcademicRecord,
-  requisite: Requisite
+  requisite: Requisite,
 ): Promise<{ mandatory: Set<string>; electives: Requisite[] }> {
   const mandatory = new Set<string>();
   const electives: Requisite[] = [];
@@ -223,7 +207,7 @@ async function calculateUnlockScores(graph: DependencyGraph): Promise<UnlockScor
 async function findPlaceableCourses(
   neededCourseIds: Set<string>,
   baseRecord: AcademicRecord,
-  currentPlan: Plan
+  currentPlan: Plan,
 ): Promise<Course[]> {
   const placeable: Course[] = [];
 

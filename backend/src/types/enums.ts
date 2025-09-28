@@ -2,7 +2,7 @@
 export enum ComparisonOps {
   gte = ">=",
   lte = "<=",
-  eq = "=="
+  eq = "==",
 }
 
 /** Defines the different types of users in the system. */
