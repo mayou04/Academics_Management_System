@@ -8,7 +8,6 @@ This document provides all the necessary instructions for setting up the develop
   - [Table of Contents](#table-of-contents)
   - [Tech Stack](#tech-stack)
   - [Prerequisites](#prerequisites)
-  - [Note on Environment Variables](#note-on-environment-variables)
   - [Development Setup](#development-setup)
     - [1. Clone \& Install Dependencies](#1-clone--install-dependencies)
     - [2. VS Code Configuration](#2-vs-code-configuration)
@@ -35,21 +34,13 @@ This is a monorepo project built with the following core technologies:
 
 Before you begin, ensure you have the following tools installed on your system.
 
-1.  **Node.js**: This project uses Node.js v22 (LTS) or later. It's recommended to use a version manager like [nvm-windows](https://github.com/coreybutler/nvm-windows) to manage Node versions. If you do install nvm, you must uninstall any existing Node.js installations to avoid conflicts.
+1.  **Node.js**: This project uses Node.js v22 (LTS) or later. If you have multiple Node.js version, it's recommended to use a version manager like [nvm-windows](https://github.com/coreybutler/nvm-windows). If you do install nvm, you must uninstall any existing Node.js installations to avoid conflicts.
 2.  **pnpm**: This project uses pnpm for fast and efficient package management. Install it globally via npm:
     ```bash
-    npm install -g pnpm
+    npm install -g pnpm@latest-10
     ```
 
 ---
-
-## Note on Environment Variables
-
-**Important:**
-
-Before running the frontend locally or deploying, you must add a `.env.local` file to the `frontend` directory. The contents of this file are in the [Links & Credentials Google Doc](https://docs.google.com/document/d/11SmNBX5Y5y6bq7DxBO8XtkOyZk9UQn5BwibUIaRfgJc/edit?tab=t.x5skog3lkh6u). This file contains sensitive configuration such as API keys and OAuth client IDs.
-
-For Docker deployment, ensure you use the same `.env.local` file in the container or mount it as needed.
 
 ## Development Setup
 
@@ -64,9 +55,6 @@ cd <your-repository-name>
 
 # Install all dependencies
 pnpm install
-
-# Add your .env.local file to the frontend directory
-# (see Discord for the pinned file)
 ```
 
 #### 2. VS Code Configuration
