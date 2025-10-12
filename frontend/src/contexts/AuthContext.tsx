@@ -18,6 +18,7 @@ interface AuthContextType {
   login: (userData: User, credential: string) => void;
   logout: () => void;
   isAuthenticated: boolean;
+  isLoading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -25,6 +26,7 @@ const AuthContext = createContext<AuthContextType | null>(null);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [credential, setCredential] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -39,6 +41,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setCredential(null);
       }
     }
+    setIsLoading(false);
   }, []);
 
   const login = (userData: User, credential: string) => {
@@ -57,7 +60,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const isAuthenticated = !!user && !!credential;
 
   return (
-    <AuthContext.Provider value={{ user, credential, login, logout, isAuthenticated }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, credential, login, logout, isAuthenticated, isLoading }}>
+      {children}
+    </AuthContext.Provider>
   );
 };
 

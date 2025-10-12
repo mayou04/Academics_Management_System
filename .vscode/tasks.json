@@ -1,4 +1,3 @@
-// .vscode/tasks.json
 {
   "version": "2.0.0",
   "tasks": [
@@ -12,11 +11,26 @@
         "reveal": "always",
         "panel": "dedicated",
         "clear": true,
-        "group": "dev-servers"
       },
       "group": {
         "kind": "build",
         "isDefault": true
+      }
+    },
+    {
+      "label": "Scrape Courses",
+      "type": "shell",
+      "command": "pnpm scrape:courses",
+      "options": {
+        "cwd": "${workspaceRoot}/backend"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+      },
+      "group": {
+        "kind": "build",
       }
     }
   ]

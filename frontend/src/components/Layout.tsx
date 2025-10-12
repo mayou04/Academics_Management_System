@@ -1,27 +1,21 @@
 import { Outlet } from "react-router-dom";
-import { Box } from "@mui/material";
 import Sidebar from "@/components/Sidebar";
 import Header from "@/components/Header";
 
+// TODO: Adjust padding and background as needed for shadcn
 const Layout = () => {
   return (
-    <Box sx={{ display: "flex", height: "100vh" }}>
+    <div className="flex h-screen">
       <Sidebar />
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          display: "flex",
-          flexDirection: "column",
-          overflow: "auto",
-        }}
-      >
-        <Header />
-        <Box sx={{ p: 3, flexGrow: 1, backgroundColor: "background.default" }}>
+      <main className="flex flex-col flex-1 overflow-auto">
+        <div className="sticky top-0 z-30 bg-background border-b">
+          <Header />
+        </div>
+        <div className="p-6 flex-1 bg-background">
           <Outlet />
-        </Box>
-      </Box>
-    </Box>
+        </div>
+      </main>
+    </div>
   );
 };
 

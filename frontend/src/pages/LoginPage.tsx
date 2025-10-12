@@ -1,10 +1,9 @@
 import { useNavigate, useLocation } from "react-router-dom";
+import { useEffect } from "react";
 import { GoogleLogin } from "@react-oauth/google";
 import { jwtDecode } from "jwt-decode";
-import { Box, Paper, Typography, Link, Avatar } from "@mui/material";
-
 import { useAuth } from "@/contexts/AuthContext";
-import FullPageContainer from "@/components/misc/FullPageContainer";
+import FullPageContainer from "@/components/FullPageContainer";
 
 export interface GoogleCredentialResponse {
   credential?: string;
@@ -18,10 +17,16 @@ export interface GoogleJwtPayload {
 }
 
 const LoginPage = () => {
-  const { login } = useAuth();
+  const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || "/profile";
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(from, { replace: true });
+    }
+  }, [isAuthenticated, navigate, from]);
 
   const handleGoogleLoginSuccess = (credentialResponse: GoogleCredentialResponse) => {
     if (credentialResponse.credential) {
@@ -43,51 +48,23 @@ const LoginPage = () => {
   };
 
   return (
-    <FullPageContainer sx={{ backgroundColor: "grey.50" }} fullViewport>
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          flexGrow: 1,
-          width: "100%",
-        }}
-      >
-        <Box sx={{ textAlign: "center", mb: 4 }}>
-          <Avatar
+    <FullPageContainer fullViewport>
+      <div className="flex flex-col items-center justify-center w-full h-full">
+        <div className="text-center mb-6">
+          <img
             src="https://www.stonybrook.edu/far-beyond/img/branding/logo/sbu/primary/300/stony-brook-university-logo-horizontal-300.png"
-            sx={{ width: 150, height: "auto", margin: "0 auto 16px", borderRadius: 0 }}
-            imgProps={{ style: { objectFit: "contain" } }}
+            alt="Stony Brook University Logo"
+            className="mx-auto mb-4 w-40 h-auto object-contain"
+            style={{ borderRadius: 0 }}
           />
-          <Typography variant="h4" component="h1" fontWeight="bold">
-            SAM
-          </Typography>
-          <Typography variant="h6" color="text.secondary">
-            SBU Academics Management
-          </Typography>
-          <Typography variant="body1" color="text.secondary">
-            Stony Brook University
-          </Typography>
-        </Box>
-
-        <Paper
-          elevation={3}
-          sx={{
-            padding: 4,
-            width: "100%",
-            maxWidth: 400,
-            textAlign: "center",
-            borderRadius: 3,
-          }}
-        >
-          <Typography variant="h5" component="h2" fontWeight="600" gutterBottom>
-            Sign in to your account
-          </Typography>
-          <Typography color="text.secondary" sx={{ mb: 3 }}>
-            Access your academic dashboard and manage your courses
-          </Typography>
-          <Box display="flex" justifyContent="center" width="100%" mb={2}>
+          <h1 className="text-3xl font-bold mb-1">SAM</h1>
+          <h2 className="text-lg text-muted-foreground mb-1">SBU Academics Management</h2>
+          <p className="text-sm text-muted-foreground">Stony Brook University</p>
+        </div>
+        <div className="rounded-lg shadow-md p-6 w-full max-w-md text-center">
+          <h2 className="text-xl font-semibold mb-2">Sign in to your account</h2>
+          <p className="text-muted-foreground mb-4">Access your academic dashboard and manage your courses</p>
+          <div className="flex justify-center w-full mb-4">
             <GoogleLogin
               onSuccess={handleGoogleLoginSuccess}
               onError={() => {
@@ -95,19 +72,18 @@ const LoginPage = () => {
               }}
               width="100%"
             />
-          </Box>
-          <Typography variant="caption" color="text.secondary" sx={{ mt: 2, display: "block" }}>
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">
             By signing in, you agree to the university's terms of service and privacy policy.
-          </Typography>
-        </Paper>
-
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 4 }}>
+          </p>
+        </div>
+        <p className="text-xs text-muted-foreground mt-6">
           Need help? Contact{" "}
-          <Link href="#" color="primary" fontWeight="bold">
+          <a href="#" className="text-primary font-bold">
             IT Support
-          </Link>
-        </Typography>
-      </Box>
+          </a>
+        </p>
+      </div>
     </FullPageContainer>
   );
 };

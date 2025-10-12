@@ -7,15 +7,16 @@
     "moduleResolution": "Bundler",
     "verbatimModuleSyntax": true,
     /* Global Libraries */
-    "lib": ["esnext"],
+    "lib": ["esnext", "dom"],
+    "types": ["node"],
     /* Path Aliases */
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"]
     },
     "outDir": "./dist",
-    "rootDir": "./src",
+    "rootDir": ".",
     "noEmit": false
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*", "scripts/**/*"]
 }

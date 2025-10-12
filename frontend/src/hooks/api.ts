@@ -106,12 +106,15 @@ interface ManualApiResourceReturn<T> {
  * @param options - Default fetch options.
  * @returns API resource state and manual fetch function.
  */
-export function useManualApiResource<T = unknown>(path: string, options?: RequestInit): ManualApiResourceReturn<T> {
+export function useManualApiResource<T = unknown>(): ManualApiResourceReturn<T> {
   const { data, loading, error, fetchResource } = useApiResourceState<T>();
 
   const fetchNow = useCallback(
-    (newPath: string = path, newOptions: RequestInit = options || {}) => fetchResource(newPath, newOptions),
-    [fetchResource, path, options],
+    async (newPath?: string, newOptions?: RequestInit) => {
+      if (newPath === null || newPath === undefined) return;
+      await fetchResource(newPath, newOptions);
+    },
+    [fetchResource],
   );
 
   return { data, loading, error, fetchNow };

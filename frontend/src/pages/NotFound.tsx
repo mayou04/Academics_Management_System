@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import FullPageMessage from "@/components/misc/FullPageMessage";
+import FullPageMessage from "@/components/FullPageMessage";
 
 const NotFound = () => {
   const navigate = useNavigate();

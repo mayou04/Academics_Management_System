@@ -9,8 +9,8 @@ This document provides all the necessary instructions for setting up the develop
   - [Tech Stack](#tech-stack)
   - [Prerequisites](#prerequisites)
   - [Development Setup](#development-setup)
-    - [1. Clone \& Install Dependencies](#1-clone--install-dependencies)
-    - [2. VS Code Configuration](#2-vs-code-configuration)
+      - [1. Clone \& Install Dependencies](#1-clone--install-dependencies)
+      - [2. VS Code Configuration](#2-vs-code-configuration)
   - [Available Scripts](#available-scripts)
   - [Running for Development](#running-for-development)
   - [Production Deployment with Docker](#production-deployment-with-docker)
@@ -23,10 +23,10 @@ This document provides all the necessary instructions for setting up the develop
 
 This is a monorepo project built with the following core technologies:
 
-- **Frontend**: React, TypeScript, Vite, Tailwind CSS
+- **Frontend**: React, TypeScript, Vite, Tailwind CSS, Shadcn
 - **Backend**: Express.js, TypeScript, Mongoose
 - **Build & Tooling**: pnpm Workspaces, ESLint, Prettier
-- **Deployment**: Docker, Nginx (as a reverse proxy)
+- **Deployment**: GitHub Runners, Docker, Nginx
 
 ---
 
@@ -37,7 +37,7 @@ Before you begin, ensure you have the following tools installed on your system.
 1.  **Node.js**: This project uses Node.js v22 (LTS) or later. If you have multiple Node.js version, it's recommended to use a version manager like [nvm-windows](https://github.com/coreybutler/nvm-windows). If you do install nvm, you must uninstall any existing Node.js installations to avoid conflicts.
 2.  **pnpm**: This project uses pnpm for fast and efficient package management. Install it globally via npm:
     ```bash
-    npm install -g pnpm@latest-10
+    npm install -g pnpm@latest
     ```
 
 ---
@@ -95,7 +95,10 @@ You can run both the frontend and backend development servers with a single comm
 pnpm dev
 ```
 
-The frontend will be available at `http://localhost:3010`, and the backend API will be running on port `3000`.
+
+The frontend will be available at `http://localhost:5173`, and the backend API will be running on port `8050`.
+
+**Note:** You do not need to worry about the backend port when developing the frontend. Vite is configured to automatically proxy all `/api` requests to the backend server, so you can make API calls using relative paths (e.g., `/api/health`) and they will be routed correctly.
 
 Alternatively, if you are using VS Code, you can press `Ctrl + Shift + B` to run the default build task, which will also start both servers.
 
@@ -108,7 +111,7 @@ This guide outlines how to build and run the application as a Docker container.
 ### Prerequisites
 
 1.  **Docker**: The production server must have Docker installed.
-2.  **Reverse Proxy (Nginx)**: A reverse proxy like Nginx must be installed and configured on the host server to forward traffic to the application container's port (3000).
+2.  **Reverse Proxy (Nginx)**: A reverse proxy like Nginx must be installed and configured on the host server to forward traffic to the application container's port.
 
 ### Deployment Steps
 
@@ -138,6 +141,4 @@ This guide outlines how to build and run the application as a Docker container.
       docker run -d -p 3000:3000 --name <container-name> --restart unless-stopped --env-file /opt/secrets/prod.env <image-name>
       ```
 
-Your application will now start, load the base configuration from the files inside the image, and then override them with the secrets you provided at runtime. This is a secure and robust pattern that perfectly matches your code.
-
-Your application is now running. Your pre-configured Nginx instance will handle routing external traffic to the Node.js application running inside the Docker container.
+Your application will now start, load the base configuration from the files inside the image, and then override them with the secrets you provided at runtime.

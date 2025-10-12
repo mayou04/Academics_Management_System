@@ -1,9 +1,11 @@
-// User type matching backend User model
 export interface IUser {
   id: number;
   name: string;
   email: string;
-  age: number;
+  role: string;
+  major?: string;
+  graduationTerm?: string | null;
+  picture?: string; // Assuming picture might be available
   createdAt: string;
   updatedAt: string;
 }

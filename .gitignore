@@ -1,5 +1,7 @@
-# Logs
-logs
+# =========================
+# Logs & Debug Output
+# =========================
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -7,19 +9,42 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-coverage
-node_modules
-dist
-build
-dist-ssr
-*.local
+# =========================
+# Dependency Folders
+# =========================
+node_modules/
 
-# Editor directories and files
-!.vscode/extensions.json
-.idea
+# =========================
+# Build Output
+# =========================
+dist/
+build/
+dist-ssr/
+coverage/
+
+# =========================
+# Environment & Secrets
+# =========================
+.env.local
+.env.*.local
+
+# =========================
+# Editor & OS Files
+# =========================
+.idea/
 .DS_Store
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+
+# =========================
+# Playwright & Test Artifacts
+# =========================
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+playwright/.auth/
+.github/copilot-instructions.md

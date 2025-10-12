@@ -10,6 +10,7 @@
     "dbaeumer.vscode-eslint",
     "mikestead.dotenv",
     "mongodb.mongodb-vscode",
-    "Gruntfuggly.todo-tree"
+    "Gruntfuggly.todo-tree",
+    "editorconfig.editorconfig"
   ]
 }

@@ -21,7 +21,7 @@ export function cn(...inputs: Parameters<typeof clsx>): string {
 /**
  * The base URL for API requests, from Vite environment variables.
  */
-export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL;
+const API_BASE_URL: string = "/api";
 
 // =====================
 // Cookie Utilities
@@ -141,8 +141,9 @@ export async function apiFetch<T = unknown>(path: string, options: RequestInit =
   // Parse and return JSON body, or return the response for non-JSON content
   const responseContentType = response.headers.get("content-type");
   if (responseContentType && responseContentType.includes("application/json")) {
-    return response.json() as Promise<T>;
+    const jsonResponse = await response.json();
+    return jsonResponse as T;
   }
 
-  return response; // Return the raw response for other content types (e.g., file downloads)
+  return response;
 }

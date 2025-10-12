@@ -5,8 +5,7 @@ ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable && corepack prepare pnpm@latest --activate
 
 # ---- Builder Stage ----
-# This stage now copies the source code first, then installs all dependencies
-# This is a more robust pattern for pnpm workspaces in Docker.
+# Copies source code first then installs all dependencies
 FROM base AS builder
 WORKDIR /app
 COPY . .

@@ -1,14 +1,16 @@
-import { useLocation, useParams, useSearchParams } from "react-router-dom";
+import { useEffect } from "react";
+import { useLocation, useParams, useSearchParams, useNavigate } from "react-router-dom";
+import CodeBlock from "@/components/CodeBlock";
 
-import Container from "@mui/material/Container";
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import CodeBlock from "@/components/misc/CodeBlock";
+const randomFrom = (arr: string[]) => arr[Math.floor(Math.random() * arr.length)];
+
+const randomString = () => Math.random().toString(36).substring(2, 8);
 
 const Test = () => {
   const location = useLocation();
   const params = useParams();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   // Get all query params as an object
   const query: Record<string, string> = {};
@@ -16,39 +18,41 @@ const Test = () => {
     query[key] = value;
   }
 
+  // If there are no path params (params is empty or just "*": "") and no query params, redirect
+  const hasNoPathParams = Object.keys(params).length === 0 || (Object.keys(params).length === 1 && params["*"] === "");
+  const hasNoQueryParams = Object.keys(query).length === 0;
+
+  // Only run redirect on first render
+  useEffect(() => {
+    if (hasNoPathParams && hasNoQueryParams) {
+      // Generate a random depth-2 path
+      const segments = [randomString(), randomString()];
+      // Generate random query params
+      const qp = new URLSearchParams({
+        person: randomFrom(["alice", "bob", "carol", "dave"]),
+        meal: randomFrom(["pizza", "sushi", "burger", "salad"]),
+        drink: randomFrom(["water", "coffee", "tea", "juice"]),
+      });
+      navigate(`/sample/test/${segments.join("/")}?${qp.toString()}`, { replace: true });
+    }
+  }, []);
+
   return (
-    <Container maxWidth="sm" sx={{ py: 4 }}>
-      <Typography variant="h3" component="h1" align="center" fontWeight={700} gutterBottom>
-        Test Page
-      </Typography>
-      <Box mb={2} display="flex" alignItems="center">
-        <Typography fontWeight={600} minWidth={140}>
-          Current Path:
-        </Typography>
-        <CodeBlock colorClass="text-blue-600 bg-blue-50">{location.pathname}</CodeBlock>
-      </Box>
-      <Box mb={2} display="flex" alignItems="center">
-        <Typography fontWeight={600} minWidth={140}>
-          Path Params:
-        </Typography>
-        <CodeBlock colorClass="text-green-700 bg-green-50" multiline>
-          {JSON.stringify(params, null, 2)}
-        </CodeBlock>
-      </Box>
-      <Box display="flex" alignItems="center">
-        <Typography fontWeight={600} minWidth={140}>
-          Query Params:
-        </Typography>
-        <CodeBlock colorClass="text-purple-700 bg-purple-50" multiline>
-          {JSON.stringify(query, null, 2)}
-        </CodeBlock>
-      </Box>
-      <Box mt={4} textAlign="left">
-        <Typography>
-          Try changing the route after <CodeBlock colorClass="text-pink-700 bg-pink-50">/test/</CodeBlock>
-        </Typography>
-      </Box>
-    </Container>
+    <div className="max-w-xl mx-auto py-8">
+      <h1 className="text-2xl font-bold text-center mb-6">Test Page</h1>
+      <div className="mb-4 flex items-center">
+        <span className="font-semibold min-w-[140px]">Current Path:</span>
+        <CodeBlock code={location.pathname} className="text-blue-600 bg-blue-50 ml-2" />
+      </div>
+      <div className="mb-4 flex items-center">
+        <span className="font-semibold min-w-[140px]">Path Params:</span>
+        <CodeBlock code={JSON.stringify(params, null, 2)} className="text-green-700 bg-green-50 ml-2" />
+      </div>
+      <div className="flex items-center">
+        <span className="font-semibold min-w-[140px]">Query Params:</span>
+        <CodeBlock code={JSON.stringify(query, null, 2)} className="text-purple-700 bg-purple-50 ml-2" />
+      </div>
+    </div>
   );
 };
 

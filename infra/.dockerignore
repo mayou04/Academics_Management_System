@@ -1,26 +1,38 @@
-# Git and OS files
-.git
+# =========================
+# Git & OS Files
+# =========================
 .DS_Store
+.git
 
-# Local dependencies
+# =========================
+# Editor & IDE Settings
+# =========================
+.vscode
+
+# =========================
+# Local Dependencies
+# =========================
 node_modules
 **/node_modules
 
-# Build artifacts (will be generated inside the container)
-dist
-**/dist
+# =========================
+# Build Artifacts
+# =========================
 build
 **/build
-.turbo
+dist
+**/dist
 .svelte-kit
+.turbo
 
-# Local environment variables
+# =========================
+# Local Environment Variables
+# =========================
 .env.local
 .env.*.local
 
-# VS Code settings
-.vscode
-
-# Log files and temp files
+# =========================
+# Logs & Temp Files
+# =========================
 *.log
 npm-debug.log*

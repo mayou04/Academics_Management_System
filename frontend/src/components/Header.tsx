@@ -1,32 +1,22 @@
-import { AppBar, Toolbar, Typography, Box, Breadcrumbs, Link } from "@mui/material";
-import { Home, NavigateNext } from "@mui/icons-material";
+import { Link } from "react-router-dom";
+import { Home } from "lucide-react";
 
+// TODO: Add dynamic breadcrumbs if needed
 const Header = () => {
   return (
-    <AppBar
-      position="static"
-      color="default"
-      elevation={0}
-      sx={{
-        backgroundColor: "background.paper",
-        borderBottom: "1px solid #E0E0E0",
-      }}
-    >
-      <Toolbar>
-        <Box sx={{ flexGrow: 1 }}>
-          <Breadcrumbs separator={<NavigateNext fontSize="small" />} aria-label="breadcrumb">
-            <Link underline="hover" sx={{ display: "flex", alignItems: "center" }} color="inherit" href="/">
-              <Home sx={{ mr: 0.5 }} fontSize="inherit" />
-              My Profile
-            </Link>
-            <Typography color="text.primary">Overview</Typography>
-          </Breadcrumbs>
-        </Box>
-        <Typography variant="subtitle1" color="text.secondary">
-          Stony Brook University
-        </Typography>
-      </Toolbar>
-    </AppBar>
+    <header className="w-full bg-background border-b">
+      <div className="flex items-center justify-between px-4 py-2">
+        <nav className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Link to="/" className="flex items-center gap-1 hover:underline">
+            <Home className="w-4 h-4 mr-1" />
+            My Profile
+          </Link>
+          <span className="mx-1">/</span>
+          <span>Overview</span>
+        </nav>
+        <span className="text-xs text-muted-foreground">Stony Brook University</span>
+      </div>
+    </header>
   );
 };
 

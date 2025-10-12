@@ -1,17 +1,11 @@
 import { useState, useEffect } from "react";
 import { useManualApiResource } from "@/hooks/api";
-
-import Container from "@mui/material/Container";
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import Accordion from "@mui/material/Accordion";
-import AccordionSummary from "@mui/material/AccordionSummary";
-import AccordionDetails from "@mui/material/AccordionDetails";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import TextField from "@mui/material/TextField";
-import Button from "@mui/material/Button";
-import CircularProgress from "@mui/material/CircularProgress";
-import CodeBlock from "@/components/misc/CodeBlock";
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Loader2 } from "lucide-react";
+import CodeBlock from "@/components/CodeBlock";
 
 interface RouteConfig {
   value: string;
@@ -26,8 +20,8 @@ interface RouteConfig {
   buttonText?: string;
 }
 
-function ApiAccordion({ route }: { route: RouteConfig }) {
-  const { data, loading, error, fetchNow } = useManualApiResource<unknown>("");
+const ApiAccordion = ({ route }: { route: RouteConfig }) => {
+  const { data, loading, error, fetchNow } = useManualApiResource<unknown>();
   const [fieldValue, setFieldValue] = useState<string>(route.textarea ? route.default || "" : "");
   const [showLoading, setShowLoading] = useState<boolean>(false);
 
@@ -62,148 +56,124 @@ function ApiAccordion({ route }: { route: RouteConfig }) {
   };
 
   const result = showLoading ? (
-    <Box mt={2} display="flex" alignItems="center" gap={2}>
-      <CircularProgress size={24} color="primary" />
-      <Typography variant="body2">Loading...</Typography>
-    </Box>
+    <div className="flex items-center gap-2 mt-2">
+      <Loader2 className="w-5 h-5 animate-spin text-primary" />
+      <span className="text-sm">Loading...</span>
+    </div>
   ) : (
     <CodeBlock
-      sx={{
-        mt: 2,
-        minHeight: "5rem",
-        width: "100%",
-        overflowX: "auto",
-        borderRadius: 2,
-        bgcolor: "grey.100",
-        fontSize: "0.95rem",
-        p: 2,
-      }}
-      colorClass="bg-slate-100"
-      multiline
-    >
-      {error
-        ? `Error: ${error}`
-        : data === null || data === undefined
-          ? "API Response Will Appear Here"
-          : typeof data === "string"
-            ? data
-            : JSON.stringify(data, null, 2)}
-    </CodeBlock>
+      code={
+        error
+          ? `Error: ${error}`
+          : data === null || data === undefined
+            ? "API Response Will Appear Here"
+            : typeof data === "string"
+              ? data
+              : JSON.stringify(data, null, 2)
+      }
+      className="mt-2 min-h-[5rem] w-full overflow-x-auto rounded bg-muted text-sm p-2"
+    />
   );
 
   return (
-    <>
-      <Typography variant="body2" color="text.secondary" mb={2}>
-        {route.description}
-      </Typography>
+    <div className="mb-4">
+      <div className="text-muted-foreground mb-2 text-sm">{route.description}</div>
       {route.input && (
-        <Box mb={2} display="flex" alignItems="center" gap={2}>
-          <TextField
+        <div className="flex items-center gap-2 mb-2">
+          <Input
             placeholder={route.input.placeholder}
             value={fieldValue}
-            onChange={(e) => setFieldValue(e.target.value)}
+            onChange={(e) => {
+              if ("value" in e.target) setFieldValue((e.target as HTMLInputElement).value);
+            }}
             type={route.input.type || "text"}
-            size="small"
-            sx={{ maxWidth: 200 }}
+            className="max-w-xs"
             onKeyDown={(e) => {
               if (e.key === "Enter" && fieldValue) {
                 onSend();
               }
             }}
           />
-          <Button onClick={onSend} variant="contained" color="primary" sx={{ fontWeight: 600 }}>
+          <Button onClick={onSend} variant="default">
             {route.buttonText || "Send Request"}
           </Button>
-        </Box>
+        </div>
       )}
       {route.textarea && (
-        <Box mb={2} display="flex" flexDirection="column" gap={2}>
-          <TextField
+        <div className="flex flex-col gap-2 mb-2">
+          <Textarea
             value={fieldValue}
-            onChange={(e) => setFieldValue(e.target.value)}
-            multiline
-            minRows={6}
-            fullWidth
-            size="small"
-            sx={{ fontFamily: "monospace" }}
+            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setFieldValue(e.target.value)}
+            rows={6}
+            className="font-mono"
           />
-          <Button onClick={onSend} variant="contained" color="primary" sx={{ fontWeight: 600 }}>
+          <Button onClick={onSend} variant="default">
             {route.buttonText || "Send Request"}
           </Button>
-        </Box>
+        </div>
       )}
       {!route.input && !route.textarea && (
-        <Button onClick={onSend} variant="contained" color="primary" sx={{ mb: 2, fontWeight: 600 }}>
+        <Button onClick={onSend} variant="default" className="mb-2">
           {route.buttonText || "Send Request"}
         </Button>
       )}
-      <Box mt={2}>
-        <Typography variant="subtitle2" fontWeight={600} mb={1}>
-          Response
-        </Typography>
+      <div className="mt-2">
+        <div className="font-semibold text-xs mb-1">Response</div>
         {result}
-      </Box>
-    </>
+      </div>
+    </div>
   );
-}
+};
 
-export default function Users() {
-  const routes: RouteConfig[] = [
-    {
-      value: "health",
-      title: "GET /health",
-      description: "Checks if the service is running and healthy.",
-    },
-    {
-      value: "getAll",
-      title: "GET /users",
-      description: "Retrieves a list of all users.",
-    },
-    {
-      value: "getById",
-      title: "GET /users/:id",
-      description: "Retrieves a single user by their ID.",
-      input: { placeholder: "User ID (e.g., 1)", type: "number" },
-    },
-    {
-      value: "create",
-      title: "POST /users",
-      description: "Creates a new user. The body must be valid JSON.",
-      textarea: true,
-      default: JSON.stringify({ name: "New User", age: 25, email: "new.user@example.com" }, null, 2),
-    },
-    {
-      value: "delete",
-      title: "DELETE /users/:id",
-      description: "Deletes a user by their ID.",
-      input: { placeholder: "User ID (e.g., 1)", type: "number" },
-      buttonText: "Send Request",
-    },
-  ];
+const routes: RouteConfig[] = [
+  {
+    value: "health",
+    title: "GET /health",
+    description: "Checks if the service is running and healthy.",
+  },
+  {
+    value: "getAll",
+    title: "GET /users",
+    description: "Retrieves a list of all users.",
+  },
+  {
+    value: "getById",
+    title: "GET /users/:id",
+    description: "Retrieves a single user by their ID.",
+    input: { placeholder: "User ID (e.g., 1)", type: "number" },
+  },
+  {
+    value: "create",
+    title: "POST /users",
+    description: "Creates a new user. The body must be valid JSON.",
+    textarea: true,
+    default: JSON.stringify({ name: "New User", age: 25, email: "new.user@example.com" }, null, 2),
+  },
+  {
+    value: "delete",
+    title: "DELETE /users/:id",
+    description: "Deletes a user by their ID.",
+    input: { placeholder: "User ID (e.g., 1)", type: "number" },
+    buttonText: "Send Request",
+  },
+];
 
+const Users = () => {
   return (
-    <Container maxWidth="md" sx={{ py: 6 }}>
-      <Box maxWidth={800} mx="auto">
-        <Box mb={4}>
-          <Typography variant="h4" fontWeight={700}>
-            API Test Page
-          </Typography>
-        </Box>
+    <div className="max-w-2xl mx-auto py-8">
+      <h1 className="text-2xl font-bold mb-6">API Test Page</h1>
+      <Accordion type="multiple" className="space-y-2">
         {routes.map((route) => (
-          <Accordion
-            key={route.value}
-            defaultExpanded={route.value === "health" || route.value === "getAll"}
-            sx={{ mb: 2 }}
-          >
-            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              <Typography fontWeight={600}>{route.title}</Typography>
-            </AccordionSummary>
-            <AccordionDetails>
+          <AccordionItem key={route.value} value={route.value}>
+            <AccordionTrigger>{route.title}</AccordionTrigger>
+            <AccordionContent>
               <ApiAccordion route={route} />
-            </AccordionDetails>
-          </Accordion>
+            </AccordionContent>
+          </AccordionItem>
         ))}
-      </Box>
-    </Container>
+      </Accordion>
+    </div>
   );
-}
+};
+
+export default Users;

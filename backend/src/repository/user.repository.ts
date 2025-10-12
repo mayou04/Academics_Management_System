@@ -1,25 +1,91 @@
-import type { User } from "@/types/user.types";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import yaml from "js-yaml";
+import type { User } from "@/router/user.types";
 
-export const users: User[] = [
-  {
-    id: 1,
-    name: "Alice",
-    email: "alice@example.com",
-    age: 42,
-    createdAt: new Date(),
-    updatedAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000), // 5 days later
-  },
-  {
-    id: 2,
-    name: "Robert",
-    email: "Robert@example.com",
-    age: 21,
-    createdAt: new Date(),
-    updatedAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days later
-  },
-];
+interface YamlUser {
+  SBU_ID?: number;
+  first_name: string;
+  last_name: string;
+  email: string;
+  majors?: string[];
+  graduation?: string;
+}
+
+interface YamlData {
+  registrars: YamlUser[];
+  academic_advisors: YamlUser[];
+  instructors: YamlUser[];
+  students: YamlUser[];
+}
+
+// ESM-compatible way to get __dirname
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Load users from the YAML file
+const loadUsers = (): User[] => {
+  try {
+    const yamlPath = path.join(__dirname, "..", "data", "users1.yaml");
+    const fileContents = fs.readFileSync(yamlPath, "utf8");
+    const data = yaml.load(fileContents) as YamlData;
+
+    let idCounter = 1;
+    const allUsers: User[] = [];
+
+    const processUsers = (users: YamlUser[], role: string) => {
+      if (users) {
+        users.forEach((user) => {
+          allUsers.push({
+            id: user.SBU_ID || idCounter++,
+            name: `${user.first_name} ${user.last_name}`,
+            email: user.email,
+            role: role,
+            major: user.majors ? user.majors.join(", ") : undefined,
+            graduationTerm: user.graduation,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          });
+        });
+      }
+    };
+
+    processUsers(data.registrars, "Registrar");
+    processUsers(data.academic_advisors, "Academic Advisor");
+    processUsers(data.instructors, "Instructor");
+    processUsers(data.students, "Student");
+
+    return allUsers;
+  } catch (e) {
+    console.error("Failed to load or parse users1.yaml:", e);
+    return [];
+  }
+};
+
+export const users: User[] = loadUsers();
 
 // Simulate MongoDB-like database operations
+
+export async function searchUsers(name?: string, major?: string, gradTerm?: string): Promise<User[]> {
+  let filteredUsers = users.filter((u) => u.role === "Student");
+
+  if (name) {
+    filteredUsers = filteredUsers.filter((u) => u.name.toLowerCase().includes(name.toLowerCase()));
+  }
+
+  if (major) {
+    filteredUsers = filteredUsers.filter((u) => u.major && u.major.toLowerCase().includes(major.toLowerCase()));
+  }
+
+  if (gradTerm) {
+    filteredUsers = filteredUsers.filter(
+      (u) => u.graduationTerm && u.graduationTerm.toLowerCase().includes(gradTerm.toLowerCase()),
+    );
+  }
+
+  return filteredUsers;
+}
 
 export async function getAllUsers(): Promise<User[]> {
   return users;

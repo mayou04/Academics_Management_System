@@ -1,13 +1,18 @@
-import type { RouteObject } from "react-router-dom";
-import { Navigate } from "react-router-dom";
-import RequireAuth from "@/components/misc/RequireAuth";
-import NotFound from "@/pages/NotFound";
+import { type RouteObject, Navigate } from "react-router-dom";
+import ProtectedRoute from "@/components/ProtectedRoute";
+import Layout from "@/components/Layout";
+import LoginPage from "@/pages/LoginPage";
+import CourseCatalogPage from "@/pages/course-catalog/CourseCatalogPage";
+import AdvisorDashboardPage from "@/pages/advisory/AdvisorDashboardPage";
+import StudentSearchPage from "@/pages/student-search/StudentSearchPage";
+import MyClassPage from "@/pages/MyClassPage";
+import ConsolePage from "@/pages/console/ConsolePage";
+import ProfilePage from "@/pages/profile/ProfilePage";
 import Test from "@/pages/sample/Test";
 import Users from "@/pages/sample/Users";
-import Layout from "@/components/Layout";
-import ProfilePage from "@/pages/ProfilePage";
-import LoginPage from "@/pages/LoginPage";
-import CourseCatalogPage from "@/pages/CourseCatalogPage";
+import ClassSearchPage from "@/pages/class-search/ClassSearchPage";
+import InstructorRosterPage from "@/pages/instructor-roster/InstructorRosterPage";
+import NotFound from "@/pages/NotFound";
 
 const routes: RouteObject[] = [
   {
@@ -15,41 +20,78 @@ const routes: RouteObject[] = [
     element: <LoginPage />,
   },
   {
-    path: "/",
-    element: (
-      <RequireAuth>
-        <Layout />
-      </RequireAuth>
-    ),
+    // This is the key change: ProtectedRoute is a parent element.
+    // All its children are protected routes.
+    element: <ProtectedRoute />,
     children: [
       {
-        index: true,
-        element: <Navigate to="/profile" replace />,
-      },
-      {
-        path: "profile",
-        element: <ProfilePage />,
-      },
-      {
-        path: "course-catalog",
-        element: <CourseCatalogPage />,
+        // Nest a main UI Layout here if you have one
+        element: <Layout />,
+        children: [
+          {
+            path: "/",
+            element: <Navigate to="/profile" replace />,
+          },
+          {
+            path: "profile",
+            children: [
+              {
+                index: true,
+                element: <ProfilePage />,
+              },
+              {
+                path: ":userId",
+                element: <ProfilePage />,
+              },
+            ],
+          },
+          {
+            path: "course-catalog",
+            element: <CourseCatalogPage />,
+          },
+          {
+            path: "class-search",
+            element: <ClassSearchPage />,
+          },
+          {
+            path: "my-class",
+            element: <MyClassPage />,
+          },
+          {
+            path: "instructor/roster",
+            element: <InstructorRosterPage />,
+          },
+          {
+            path: "console",
+            element: <ConsolePage />,
+          },
+          {
+            path: "student-search",
+            element: <StudentSearchPage />,
+          },
+          {
+            path: "advisor/review",
+            element: <AdvisorDashboardPage />,
+          },
+          {
+            path: "sample",
+            children: [
+              {
+                path: "test/*",
+                element: <Test />,
+              },
+              {
+                path: "users",
+                element: <Users />,
+              },
+            ],
+          },
+        ],
       },
     ],
   },
   {
-    path: "sample",
-    children: [
-      {
-        path: "test/*",
-        element: <Test />,
-      },
-      {
-        path: "users",
-        element: <Users />,
-      },
-    ],
-  },
-  {
+    // Fallback route to redirect any unknown paths to the homepage
     path: "*",
     element: <NotFound />,
   },
