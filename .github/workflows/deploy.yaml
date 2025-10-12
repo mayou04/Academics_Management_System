@@ -9,6 +9,7 @@ on:
       - "frontend/**"
       - "infra/**"
       - "package.json"
+      - ".github/workflows/deploy.yaml"
 
   workflow_dispatch:
 
