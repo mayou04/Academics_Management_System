@@ -23,8 +23,10 @@ jobs:
     runs-on: self-hosted
 
     steps:
-      - name: Checkout main branch
+      - name: Checkout triggering branch
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
 
       - name: Deploy with Docker Compose
         run: |
