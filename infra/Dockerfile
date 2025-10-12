@@ -25,9 +25,10 @@ RUN pnpm prune --prod
 # Copy the built backend and frontend assets from the builder stage
 COPY --from=builder /app/backend/dist ./dist
 COPY --from=builder /app/frontend/dist ./dist/public
+COPY --from=builder /app/backend/src/data ./data
 
 # Copy the non-secret environment files for the backend.
 COPY backend/.env* ./
 
-EXPOSE 3000
+EXPOSE 5173
 CMD [ "pnpm", "start" ]
