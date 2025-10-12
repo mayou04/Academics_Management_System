@@ -41,17 +41,23 @@ const CourseSearchForm = ({ onSearch }: { onSearch: (filters: SearchFilters) => 
 
   return (
     <div>
-      <h2 className="text-lg font-semibold mb-4">Course Search & Filters</h2>
+      <h2 className="text-lg font-semibold mb-4 text-text">Course Search & Filters</h2>
       <form className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
         <div>
-          <Input name="subject" placeholder="Subject" value={filters.subject} onChange={handleChange} />
+          <Input
+            name="subject"
+            placeholder="Subject"
+            value={filters.subject}
+            onChange={handleChange}
+            className="bg-background"
+          />
         </div>
         <div className="flex gap-2">
           <Select
             value={filters.numberOperator}
             onValueChange={(value) => setFilters((prev) => ({ ...prev, numberOperator: value }))}
           >
-            <SelectTrigger className="w-36" name="numberOperator">
+            <SelectTrigger className="w-36 bg-background" name="numberOperator">
               <SelectValue placeholder="Operator" />
             </SelectTrigger>
             <SelectContent>
@@ -61,7 +67,13 @@ const CourseSearchForm = ({ onSearch }: { onSearch: (filters: SearchFilters) => 
               <SelectItem value="lte">less than or equal to</SelectItem>
             </SelectContent>
           </Select>
-          <Input name="courseNumber" placeholder="Course Number" value={filters.courseNumber} onChange={handleChange} />
+          <Input
+            name="courseNumber"
+            placeholder="Course Number"
+            value={filters.courseNumber}
+            onChange={handleChange}
+            className="bg-background"
+          />
         </div>
         <div className="col-span-1 md:col-span-1">
           <Input
@@ -69,11 +81,12 @@ const CourseSearchForm = ({ onSearch }: { onSearch: (filters: SearchFilters) => 
             placeholder="Course Description"
             value={filters.description}
             onChange={handleChange}
+            className="bg-background"
           />
         </div>
         <div>
           <Select value={filters.sbc} onValueChange={(value) => setFilters((prev) => ({ ...prev, sbc: value }))}>
-            <SelectTrigger className="w-full" name="sbc">
+            <SelectTrigger className="w-full bg-background" name="sbc">
               <SelectValue placeholder="SBC Categories" />
             </SelectTrigger>
             <SelectContent>
@@ -86,10 +99,10 @@ const CourseSearchForm = ({ onSearch }: { onSearch: (filters: SearchFilters) => 
           </Select>
         </div>
         <div className="col-span-1 md:col-span-4 flex justify-end gap-2 mt-2">
-          <Button type="button" variant="outline" onClick={handleClear}>
+          <Button type="button" variant="outline" onClick={handleClear} className="border-border text-text">
             Clear All Filters
           </Button>
-          <Button type="button" onClick={handleSearch}>
+          <Button type="button" onClick={handleSearch} className="bg-primary text-primary-onPrimary">
             Search
           </Button>
         </div>

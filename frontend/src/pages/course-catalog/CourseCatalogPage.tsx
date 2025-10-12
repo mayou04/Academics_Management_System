@@ -59,8 +59,8 @@ const CourseCatalogPage = () => {
   return (
     <FullPageContainer>
       <div className="w-full max-w-5xl mx-auto">
-        <h1 className="text-2xl font-bold mb-4">Course Catalog</h1>
-        <div className="rounded-lg shadow p-6 mb-6">
+        <h1 className="text-2xl font-bold mb-4 text-text">Course Catalog</h1>
+        <div className="rounded-lg bg-background-card shadow-sm p-6 mb-6">
           <CourseSearchForm onSearch={handleSearch} />
         </div>
         <CourseResults courses={searchResults} />

@@ -20,7 +20,7 @@ const ProfilePage = () => {
             <TabsTrigger value="degree">Degree Status</TabsTrigger>
             <TabsTrigger value="audit">Audit Log</TabsTrigger>
           </TabsList>
-          <TabsContent value="overview">
+          <TabsContent value="overview" className="mt-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="md:col-span-3">
                 <ProfileHeader />

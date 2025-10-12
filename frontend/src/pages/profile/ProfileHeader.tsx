@@ -5,19 +5,19 @@ import { Badge } from "@/components/ui/badge";
 const ProfileHeader = () => {
   const { user } = useAuth();
   return (
-    <div className="rounded-lg shadow p-6 flex items-center gap-6">
-      <Avatar className="w-16 h-16 text-xl">
+    <div className="rounded-lg bg-primary-light p-6 flex items-center gap-6">
+      <Avatar className="w-16 h-16 text-xl bg-primary text-primary-onPrimary flex items-center justify-center">
         {user?.picture ? (
-          <img src={user.picture} alt={user?.name || "?"} />
+          <img src={user.picture} alt={user?.name || "?"} className="rounded-full" />
         ) : (
           <span>{user?.name ? user.name[0] : "?"}</span>
         )}
       </Avatar>
       <div className="flex-1">
-        <h2 className="text-2xl font-bold mb-1">{user?.name || "Student"}</h2>
-        <div className="text-muted-foreground mb-1">Computer Science Major, AMS Double Major</div>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Badge variant="default" className="font-bold">
+        <h2 className="text-2xl font-bold mb-1 text-text">{user?.name || "Student"}</h2>
+        <div className="text-text-light mb-1">Computer Science Major, AMS Double Major</div>
+        <div className="flex items-center gap-2 text-xs text-text-light">
+          <Badge variant="default" className="font-bold bg-primary text-primary-onPrimary">
             U3
           </Badge>
           <span>ID: 114831223</span>
@@ -25,16 +25,16 @@ const ProfileHeader = () => {
         </div>
       </div>
       <div className="text-right">
-        <div className="text-2xl font-bold text-primary">3.85</div>
-        <div className="text-xs text-muted-foreground">Term GPA</div>
+        <div className="text-2xl font-bold text-green-600">3.85</div>
+        <div className="text-xs text-text-light">Term GPA</div>
       </div>
       <div className="text-right">
-        <div className="text-2xl font-bold">3.77</div>
-        <div className="text-xs text-muted-foreground">Cumulative GPA</div>
+        <div className="text-2xl font-bold text-text">3.77</div>
+        <div className="text-xs text-text-light">Cumulative GPA</div>
       </div>
       <div className="text-right">
-        <div className="text-2xl font-bold">97</div>
-        <div className="text-xs text-muted-foreground">Cumulative Credits</div>
+        <div className="text-2xl font-bold text-text">97</div>
+        <div className="text-xs text-text-light">Cumulative Credits</div>
       </div>
     </div>
   );
