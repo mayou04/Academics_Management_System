@@ -55,13 +55,12 @@ jobs:
       - name: Wait for service to be ready (show logs)
         run: |
           echo "Waiting for service to be ready..."
-          start=$(date +%s)
+          since=$(date +%s)
           for i in {1..10}; do
-            now=$(date +%s)
-            since=$((now - start))
-            # Show only new logs since the last second
-            docker logs --since ${since}s app 2>&1 || true
             sleep 1
+            now=$(date +%s)
+            docker logs --since $since --until $now app 2>&1 || true
+            since=$now
           done
 
       - name: Check Docker logs for 'server started'
