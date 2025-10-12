@@ -43,7 +43,7 @@ const serveDir = path.isAbsolute(env.SERVE_DIR) ? env.SERVE_DIR : path.join(proc
 const indexHtml = path.join(serveDir, "index.html");
 
 router.use(express.static(serveDir));
-router.get("/*", (_req: Request, res: Response) => {
+router.get("/*splash", (_req: Request, res: Response) => {
   res.sendFile(indexHtml);
 });
 
