@@ -30,5 +30,6 @@ COPY --from=builder /app/backend/src/data ./data
 # Copy the non-secret environment files for the backend.
 COPY backend/.env* ./
 
-EXPOSE 5173
+# Annotate backend port
+EXPOSE 8050
 CMD [ "pnpm", "start" ]
