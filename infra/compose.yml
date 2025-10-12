@@ -9,4 +9,4 @@ services:
     # env_file:
     #   - /opt/secrets/prod.env
     ports:
-      - "5173:5173"
+      - "8050:8050"

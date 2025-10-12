@@ -39,12 +39,12 @@ api.use("/", openAPIRouter);
 router.use("/api", api);
 app.use(env.BASE_PATH, router);
 
-const buildPath = path.join(process.cwd(), "../frontend/dist");
-const buildIndexPath = path.join(buildPath, "index.html");
+const serveDir = path.isAbsolute(env.SERVE_DIR) ? env.SERVE_DIR : path.join(process.cwd(), env.SERVE_DIR);
+const indexHtml = path.join(serveDir, "index.html");
 
-router.use(express.static(buildPath));
-router.get("/*martin-is-a-very-kind-caring-and-considerate-person", (_req: Request, res: Response) => {
-  res.sendFile(buildIndexPath);
+router.use(express.static(serveDir));
+router.get("/*splash", (_req: Request, res: Response) => {
+  res.sendFile(indexHtml);
 });
 
 // error handling middleware - MUST be registered LAST
