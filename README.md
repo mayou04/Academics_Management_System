@@ -126,19 +126,14 @@ This guide outlines how to build and run the application as a Docker container.
     JWT_SECRET=YOUR_PRODUCTION_JWT_SECRET
     ```
 
-2.  **Build and Run the Docker Container**
+2.  **Build and Run with Docker Compose**
 
-    From your project's root directory on the server, run the following commands.
-    - First, build the Docker image:
+    From your project's root directory on the server, use Docker Compose to build and run the application:
 
-      ```bash
-      docker build . -f ./infra/Dockerfile -t <image-name>
-      ```
+    ```bash
+    docker compose -f infra/compose.yml up -d --build
+    ```
 
-    - Then, run the container, securely injecting your secrets file using the `--env-file` flag:
-
-      ```bash
-      docker run -d -p 3000:3000 --name <container-name> --restart unless-stopped --env-file /opt/secrets/prod.env <image-name>
-      ```
+    This will build the image, start the container, and automatically inject your secrets from `/opt/secrets/prod.env` as configured in `infra/compose.yml`.
 
 Your application will now start, load the base configuration from the files inside the image, and then override them with the secrets you provided at runtime.

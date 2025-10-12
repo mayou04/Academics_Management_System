@@ -1,0 +1,12 @@
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    image: app
+    container_name: app
+    restart: unless-stopped
+    # env_file:
+    #   - /opt/secrets/prod.env
+    ports:
+      - "5173:5173"
