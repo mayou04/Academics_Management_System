@@ -11,11 +11,6 @@ on:
       - "package.json"
 
   workflow_dispatch:
-    inputs:
-      branch:
-        description: "Branch to deploy (main or dev)"
-        required: false
-        default: main
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
