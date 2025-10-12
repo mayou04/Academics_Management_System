@@ -59,14 +59,14 @@ const Sidebar = () => {
 
   return (
     <aside
-      className={`flex flex-col h-screen border-r bg-background transition-all duration-200 ${collapsed ? "w-16" : "w-72"}`}
+      className={`flex flex-col h-screen border-r bg-background-sidebar transition-all duration-200 ${collapsed ? "w-16" : "w-72"}`}
       style={{ width }}
     >
       <div className="flex items-center gap-2 p-4">
         {!collapsed && (
           <>
             <span className="text-primary font-bold text-xl">SAM</span>
-            <span className="text-xs text-muted-foreground">SBU Academics Management</span>
+            <span className="text-xs text-text-light">SBU Academics Management</span>
           </>
         )}
         <Button
@@ -92,7 +92,9 @@ const Sidebar = () => {
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium transition-colors ${
                     collapsed ? "justify-center" : "justify-start"
-                  } ${isActive ? "bg-primary text-primary-foreground" : "hover:bg-muted hover:text-foreground"}`
+                  } ${
+                    isActive ? "bg-primary-light text-primary" : "text-text hover:bg-secondary-light hover:text-text"
+                  }`
                 }
               >
                 <Icon className="w-5 h-5" />
@@ -115,7 +117,7 @@ const Sidebar = () => {
           {!collapsed && (
             <div>
               <div className="font-semibold text-sm">{user?.name || "Student"}</div>
-              <div className="text-xs text-muted-foreground">{user?.email || ""}</div>
+              <div className="text-xs text-text-light">{user?.email || ""}</div>
             </div>
           )}
         </div>

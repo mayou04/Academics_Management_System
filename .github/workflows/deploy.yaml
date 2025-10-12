@@ -1,14 +1,14 @@
 name: Deploy to Production Server
 
 on:
-  # push:
-  #   branches:
-  #     - main
-  #   paths:
-  #     - "backend/**"
-  #     - "frontend/**"
-  #     - "infra/Dockerfile"
-  #     - "package.json"
+  push:
+    branches:
+      - main
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "infra/**"
+      - "package.json"
 
   workflow_dispatch:
 
@@ -25,13 +25,7 @@ jobs:
       - name: Checkout main branch
         uses: actions/checkout@v4
 
-      - name: Build Docker Image
-        run: docker build . -f ./infra/Dockerfile -t app
-
-      - name: Stop and Remove Existing Container
+      - name: Deploy with Docker Compose
         run: |
-          docker stop app || true
-          docker rm app || true
-
-      - name: Run New Container
-        run: docker run -d -p 3000:3000 --name app --restart unless-stopped app
+          docker compose -f infra/compose.yml down || true
+          docker compose -f infra/compose.yml up -d --build
