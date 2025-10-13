@@ -1,5 +1,5 @@
 import { Schema, model } from "mongoose";
-import { schemaOptions } from "@/schemas/common";
+import schemaOptions from "@/db/schemaOptions";
 import { Term } from "@/types/enums";
 
 // PRIMARY INDEX: _id (Number) - Numeric semester ID (e.g., 202509 for Fall 2025)

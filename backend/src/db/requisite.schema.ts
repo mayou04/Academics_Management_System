@@ -1,9 +1,9 @@
-import { Schema } from "mongoose";
+import { Schema, model } from "mongoose";
 import { ComparisonOps } from "@/types/enums";
 
 // Base schema for any node in the AST. It's not used directly but helps structure the recursive definition.
-// EMBEDDED SCHEMA
 // Discriminator queries use the "type" field for node type identification
+// EMBEDDED SCHEMA
 const RequisiteSchema = new Schema({}, { _id: false, discriminatorKey: "type" });
 
 // Self-referential definition for recursive structures like AND/OR/NOT nodes.
@@ -89,6 +89,7 @@ export const ConstraintNodeSchema = new Schema(
 );
 
 // Add the specific node schemas as discriminators to the base RequisiteSchema.
+const Requisite = model("Requisite", RequisiteSchema);
 RequisiteSchema.discriminator("AND", AndOrNodeSchema);
 RequisiteSchema.discriminator("OR", AndOrNodeSchema);
 RequisiteSchema.discriminator("NOT", NotNodeSchema);
@@ -98,4 +99,5 @@ RequisiteSchema.discriminator("QUERY", QueryNodeSchema);
 RequisiteSchema.discriminator("ATTRIBUTE", AttributeNodeSchema);
 RequisiteSchema.discriminator("CONTEXT", ContextNodeSchema);
 RequisiteSchema.discriminator("CONSTRAINT", ConstraintNodeSchema);
-export { RequisiteSchema };
+
+export { Requisite, RequisiteSchema };

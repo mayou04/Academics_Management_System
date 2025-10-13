@@ -1,6 +1,6 @@
 import { Schema, model } from "mongoose";
-import { schemaOptions } from "@/schemas/common";
-import { RequisiteSchema } from "@/schemas/requisite.schema";
+import schemaOptions from "@/db/schemaOptions";
+import { RequisiteSchema } from "@/db/requisite.schema";
 import { Standing, ProgramType, HoldType, LogAction, WaiverType } from "@/types/enums";
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
@@ -140,3 +140,14 @@ export const StudentSemester = model("StudentSemester", StudentSemesterSchema);
 export const AccountHold = model("AccountHold", AccountHoldSchema);
 export const Waiver = model("Waiver", WaiverSchema);
 export const LogEntry = model("LogEntry", LogEntrySchema);
+
+export const ensureAcademicCollections = async () => {
+  await AcademicRecord.createCollection();
+  await AccountHold.createCollection();
+  await LogEntry.createCollection();
+  await Program.createCollection();
+  await ProgramDeclarationRequest.createCollection();
+  await StudentSemester.createCollection();
+  await StudentSemesterEntry.createCollection();
+  await UniversityRequirement.createCollection();
+};

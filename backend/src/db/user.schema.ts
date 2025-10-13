@@ -1,5 +1,5 @@
 import { Schema, model } from "mongoose";
-import { schemaOptions } from "@/schemas/common";
+import schemaOptions from "@/db/schemaOptions";
 import { UserRole } from "@/types/enums";
 
 /**

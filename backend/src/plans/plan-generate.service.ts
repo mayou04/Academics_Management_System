@@ -1,8 +1,8 @@
-import { getCourse } from "@/repository/course.repository";
-import { evaluate } from "@/plan/requisite.service";
+import { getCourse } from "@/courses/course.repository";
+import { evaluate } from "@/requisites/requisite.service";
 
 import type { Student, AcademicRecord, StudentSemester, Course, Plan } from "@/types/models.types";
-import type { Requisite } from "@/plan/requisite.types";
+import type { Requisite } from "@/requisites/requisite.types";
 import { EnrollmentStatus } from "@/types/enums";
 
 // Type aliases for our main data structures
