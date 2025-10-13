@@ -10,8 +10,8 @@ import {
   updateUser as repoUpdateUser,
   deleteUser as repoDeleteUser,
   searchUsers as repoSearchUsers,
-} from "@/repository/user.repository";
-import { type User } from "@/router/user.types";
+} from "@/users/user.repository";
+import { type User } from "@/users/user.types";
 
 export const requestSchemas = {
   create: z.object({

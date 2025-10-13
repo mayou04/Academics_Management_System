@@ -1,8 +1,8 @@
-import { getCourse } from "@/repository/course.repository";
-import { getGradeBySymbol } from "@/repository/grade.repository";
+import { getCourse } from "@/courses/course.repository";
+import { getGradeBySymbol } from "@/grades/grade.repository";
 
 import type { AcademicRecord, Student, StudentSemester, StudentSemesterEntry } from "@/types/models.types";
-import type { Requisite, ValidationResult } from "@/plan/requisite.types";
+import type { Requisite, ValidationResult } from "@/requisites/requisite.types";
 import { ComparisonOps, EnrollmentStatus, ProgramType } from "@/types/enums";
 
 /**

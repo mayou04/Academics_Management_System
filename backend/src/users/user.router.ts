@@ -1,7 +1,7 @@
 import express, { type Router, type Request, type Response } from "express";
 
 import { validateRequest } from "@/utils/httpHandlers";
-import { requestSchemas, findAll, findById, addUser, deleteUser, searchUsers } from "@/router/user.service";
+import { requestSchemas, findAll, findById, addUser, deleteUser, searchUsers } from "@/users/user.service";
 
 export const userRouter: Router = express.Router();
 

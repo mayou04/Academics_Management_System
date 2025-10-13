@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "clean": "rimraf dist coverage",
-    "scrape:courses": "tsx src/scraper/scrape-courses.ts"
+    "scrape:courses": "tsx src/scraper/scrape-courses.ts",
+    "mongo": "mongod --dbpath ./db_data"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "7.3.4",
