@@ -4,6 +4,8 @@ import { GoogleLogin } from "@react-oauth/google";
 import { jwtDecode } from "jwt-decode";
 import { useAuth } from "@/contexts/AuthContext";
 import FullPageContainer from "@/components/FullPageContainer";
+import { apiFetch } from "@/lib/utils";
+import type { IUser } from "@/types/user";
 
 export interface GoogleCredentialResponse {
   credential?: string;
@@ -28,19 +30,27 @@ const LoginPage = () => {
     }
   }, [isAuthenticated, navigate, from]);
 
-  const handleGoogleLoginSuccess = (credentialResponse: GoogleCredentialResponse) => {
+  const handleGoogleLoginSuccess = async (credentialResponse: GoogleCredentialResponse) => {
     if (credentialResponse.credential) {
       const decoded = jwtDecode<GoogleJwtPayload>(credentialResponse.credential);
       if (decoded?.email.endsWith("@stonybrook.edu")) {
-        login(
-          {
-            email: decoded.email,
-            name: decoded.name,
-            picture: decoded.picture,
-          },
-          credentialResponse.credential,
-        );
-        navigate(from, { replace: true });
+        try {
+          const response = await apiFetch<{ data: IUser }>("/users/session", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${credentialResponse.credential}`,
+            },
+          });
+
+          if (response && "data" in response && response.data) {
+            login(response.data, credentialResponse.credential);
+            navigate(from, { replace: true });
+          } else {
+            alert("Failed to retrieve user session.");
+          }
+        } catch (error) {
+          alert(`Login failed: ${error instanceof Error ? error.message : "Unknown error"}`);
+        }
       } else {
         alert("Only stonybrook.edu accounts are allowed.");
       }

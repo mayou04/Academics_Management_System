@@ -1,4 +1,10 @@
-const AcademicInfoCard = () => {
+import type { IUser } from "@/types/user";
+
+interface AcademicInfoCardProps {
+  user: IUser;
+}
+
+const AcademicInfoCard = ({ user }: AcademicInfoCardProps) => {
   return (
     <div className="rounded-lg bg-background-card shadow-sm p-6 h-full">
       <h3 className="text-lg font-semibold mb-4 text-text">Academic Information</h3>
@@ -7,7 +13,7 @@ const AcademicInfoCard = () => {
           <span className="font-medium text-text">College:</span> College of Engineering and Applied Sciences
         </li>
         <li>
-          <span className="font-medium text-text">Declared Major:</span> Computer Science
+          <span className="font-medium text-text">Declared Major:</span> {user.major || "N/A"}
         </li>
         <li>
           <span className="font-medium text-text">Declared Double Major:</span> Applied Mathematics & Statistics
@@ -22,7 +28,7 @@ const AcademicInfoCard = () => {
           <span className="font-medium text-text">Entry Term:</span> Fall 2022
         </li>
         <li>
-          <span className="font-medium text-text">Expected Graduation Term:</span> Fall 2026
+          <span className="font-medium text-text">Expected Graduation Term:</span> {user.graduationTerm || "N/A"}
         </li>
       </ul>
     </div>
