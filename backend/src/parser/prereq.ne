@@ -11,7 +11,7 @@
 
 # --- Main Entry Point ---
 # A prerequisite is a logical expression.
-Main -> _ Expr _ {% (d) => d[1] %}
+Main -> _ Expr _ {% (d) => { const { deepFlatten } = require('./prereq-postprocess.cjs'); return deepFlatten(d[1]); } %}
 
 
 # --- Logical Expressions ---
@@ -46,7 +46,7 @@ SpecialRequirement -> %MAJOR_REQ {% (d) => toAST('MAJOR', d[0]) %}
 
 # --- Modifier Rules ---
 # Handles grade requirements, e.g., "C or higher in CSE 114"
-GradeRequirement -> %GRADE _ "or" _ "higher" _ "in" _ Term {% (d) => toAST('GRADE', d[8], { grade: d[0].value }) %}
+GradeRequirement -> %GRADE _ "or" _ "higher" _ "in" _ Term {% (d) => toAST('CONSTRAINT', d[8], { grade: d[0].value || d[0].text || d[0] }) %}
 
 # --- Whitespace ---
 # Define what "_" means: zero or more whitespace characters

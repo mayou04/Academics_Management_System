@@ -40,7 +40,7 @@ const lexer = moo.compile({
 var grammar = {
     Lexer: lexer,
     ParserRules: [
-    {"name": "Main", "symbols": ["_", "Expr", "_"], "postprocess": (d) => d[1]},
+    {"name": "Main", "symbols": ["_", "Expr", "_"], "postprocess": (d) => { const { deepFlatten } = require('./prereq-postprocess.cjs'); return deepFlatten(d[1]); }},
     {"name": "Expr", "symbols": ["AndExpr"]},
     {"name": "Expr", "symbols": ["Expr", "_", {"literal":"or"}, "_", "AndExpr"], "postprocess": (d) => toAST('OR', [d[0], d[4]])},
     {"name": "AndExpr", "symbols": ["Term"]},
@@ -58,7 +58,7 @@ var grammar = {
     {"name": "SpecialRequirement", "symbols": [(lexer.has("PERMISSION_REQ") ? {type: "PERMISSION_REQ"} : PERMISSION_REQ)], "postprocess": (d) => toAST('PERMISSION', d[0])},
     {"name": "SpecialRequirement", "symbols": [(lexer.has("STANDING_REQ") ? {type: "STANDING_REQ"} : STANDING_REQ)], "postprocess": (d) => toAST('STANDING', d[0])},
     {"name": "SpecialRequirement", "symbols": [(lexer.has("PLACEMENT_REQ") ? {type: "PLACEMENT_REQ"} : PLACEMENT_REQ)], "postprocess": (d) => toAST('PLACEMENT', d[0])},
-    {"name": "GradeRequirement", "symbols": [(lexer.has("GRADE") ? {type: "GRADE"} : GRADE), "_", {"literal":"or"}, "_", {"literal":"higher"}, "_", {"literal":"in"}, "_", "Term"], "postprocess": (d) => toAST('GRADE', d[8], { grade: d[0].value })},
+    {"name": "GradeRequirement", "symbols": [(lexer.has("GRADE") ? {type: "GRADE"} : GRADE), "_", {"literal":"or"}, "_", {"literal":"higher"}, "_", {"literal":"in"}, "_", "Term"], "postprocess": (d) => toAST('CONSTRAINT', d[8], { grade: d[0].value || d[0].text || d[0] })},
     {"name": "_$ebnf$1", "symbols": []},
     {"name": "_$ebnf$1", "symbols": ["_$ebnf$1", (lexer.has("WS") ? {type: "WS"} : WS)], "postprocess": function arrpush(d) {return d[0].concat([d[1]]);}},
     {"name": "_", "symbols": ["_$ebnf$1"], "postprocess": () => null}
