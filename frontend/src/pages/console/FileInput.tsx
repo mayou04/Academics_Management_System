@@ -1,19 +1,20 @@
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Upload } from "lucide-react";
 
-export const FileInput = () => {
+interface FileInputProps {
+  file: File | null;
+  onFileChange: (file: File | null) => void;
+  accept?: string;
+}
+
+export const FileInput = ({ file, onFileChange, accept = ".yaml,.yml" }: FileInputProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [fileName, setFileName] = useState("Browse... No file selected.");
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setFileName(file.name);
-    } else {
-      setFileName("Browse... No file selected.");
-    }
+    const selectedFile = event.target.files?.[0];
+    onFileChange(selectedFile || null);
   };
 
   const handleClick = () => {
@@ -23,9 +24,9 @@ export const FileInput = () => {
   return (
     <div className="flex items-center gap-2">
       <Button variant="outline" onClick={handleClick} className="flex-1 justify-start text-muted-foreground">
-        {fileName}
+        {file ? file.name : "Browse... No file selected."}
       </Button>
-      <Input type="file" ref={inputRef} onChange={handleFileChange} className="hidden" />
+      <Input type="file" ref={inputRef} onChange={handleFileChange} className="hidden" accept={accept} />
       <Button size="icon" variant="outline" onClick={handleClick}>
         <Upload className="h-4 w-4" />
       </Button>

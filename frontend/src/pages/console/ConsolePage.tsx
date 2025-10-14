@@ -4,6 +4,7 @@ import {
   ClassScheduleImportCard,
   AcademicCalendarImportCard,
   DegreeRequirementsImportCard,
+  RoomsImportCard,
 } from "./DataImportCards";
 
 const ConsolePage = () => {
@@ -24,6 +25,7 @@ const ConsolePage = () => {
             <ClassScheduleImportCard />
             <AcademicCalendarImportCard />
             <DegreeRequirementsImportCard />
+            <RoomsImportCard />
           </div>
         </TabsContent>
         {/* Add other TabsContent components here */}
