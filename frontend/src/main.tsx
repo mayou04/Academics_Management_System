@@ -6,6 +6,7 @@ import App from "@/App";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { RoleProvider } from "@/contexts/RoleContext";
+import { Toaster } from "@/components/ui/sonner";
 import "@/global.css";
 
 const root = document.getElementById("root")!;
@@ -17,6 +18,7 @@ createRoot(root).render(
         <AuthProvider>
           <RoleProvider>
             <App />
+            <Toaster />
           </RoleProvider>
         </AuthProvider>
       </BrowserRouter>

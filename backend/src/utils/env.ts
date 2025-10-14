@@ -21,6 +21,10 @@ const schema = z.object({
   PORT: z.coerce.number().int().positive().default(8050),
   BASE_URL: z.string().url().default("http://localhost:8050"),
 
+  // MongoDB configuration
+  MONGODB_URI: z.string().default("mongodb://localhost:27017"),
+  DB_NAME: z.string().default("sam_db"),
+
   // frontend static serve
   SERVE_DIR: z.string(),
 
