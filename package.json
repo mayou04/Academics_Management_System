@@ -36,5 +36,7 @@
       "unrs-resolver"
     ]
   },
-  "dependencies": {}
+  "dependencies": {
+    "pdf-parse": "^1.1.1"
+  }
 }

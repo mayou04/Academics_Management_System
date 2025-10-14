@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { FileInput } from "./FileInput";
 import { toast } from "sonner";
 import axios from "axios";
@@ -85,38 +87,102 @@ export const UserDataImportCard = () => {
   );
 };
 
-export const ClassScheduleImportCard = () => (
-  <Card>
-    <CardHeader>
-      <CardTitle>Class Schedule Import</CardTitle>
-      <CardDescription>Import undergraduate class schedule from SBU Course Offerings PDF</CardDescription>
-    </CardHeader>
-    <CardContent>
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <label className="font-medium">Term</label>
-          <Select>
-            <SelectTrigger>
-              <SelectValue placeholder="Select Term" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="fall-2025">Fall 2025</SelectItem>
-              <SelectItem value="spring-2026">Spring 2026</SelectItem>
-            </SelectContent>
-          </Select>
+export const ClassScheduleImportCard = () => {
+  const [file, setFile] = useState<File | null>(null);
+  const [semester, setSemester] = useState<string>("");
+  const [subjects, setSubjects] = useState<string>("");
+  const [loading, setLoading] = useState(false);
+
+  const handleImport = async () => {
+    if (!file || !semester) {
+      toast.error("Please select both term and PDF file");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const params = new URLSearchParams({ semester });
+      const trimmedSubjects = subjects.trim();
+      if (trimmedSubjects) {
+        params.append("subjects", trimmedSubjects);
+      }
+
+      const response = await axios.post(`/api/schedule/import?${params.toString()}`, formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+
+      if (response.data.success) {
+        toast.success(response.data.message);
+        if (response.data.data?.warnings?.length > 0) {
+          response.data.data.warnings.forEach((warning: string) => toast.warning(warning));
+        }
+        setFile(null);
+      } else {
+        toast.error(response.data.message);
+      }
+    } catch (error) {
+      toast.error(`Import failed: ${error instanceof Error ? error.message : "Unknown error"}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Class Schedule Import</CardTitle>
+        <CardDescription>Import undergraduate class schedule from SBU Course Offerings PDF</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <label className="font-medium">Term</label>
+            <Select value={semester} onValueChange={setSemester}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select Term" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fall-2025">Fall 2025 (202509)</SelectItem>
+                <SelectItem value="spring-2026">Spring 2026 (202601)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="subjects" className="font-medium">
+              Subjects
+            </Label>
+            <Input
+              id="subjects"
+              value={subjects}
+              onChange={(e) => setSubjects(e.target.value)}
+              placeholder="CSE,MAT,AMS"
+            />
+            <p className="text-xs text-muted-foreground">
+              Comma-separated subject codes. Leave blank to import all subjects.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <label className="font-medium">Course Offerings PDF</label>
+            <FileInput file={file} onFileChange={setFile} accept=".pdf" />
+            <p className="text-xs text-muted-foreground">PDF from SBU's Course Offerings by Term page</p>
+          </div>
         </div>
-        <div className="space-y-2">
-          <label className="font-medium">Course Offerings PDF</label>
-          <FileInput file={null} onFileChange={() => {}} accept=".pdf" />
-          <p className="text-xs text-muted-foreground">PDF from SBU's Course Offerings by Term page</p>
-        </div>
-      </div>
-      <Button className="mt-4 w-full bg-red-600 hover:bg-red-700 text-white" disabled>
-        Import Class Schedule (Not Implemented)
-      </Button>
-    </CardContent>
-  </Card>
-);
+        <Button
+          className="mt-4 w-full bg-red-600 hover:bg-red-700 text-white"
+          onClick={handleImport}
+          disabled={loading || !file || !semester}
+        >
+          {loading ? "Importing..." : "Import Class Schedule"}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+};
 
 export const AcademicCalendarImportCard = () => {
   const [file, setFile] = useState<File | null>(null);

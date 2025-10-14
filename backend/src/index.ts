@@ -19,6 +19,8 @@ import env from "@/utils/env";
 import { healthRouter } from "@/health/health.router";
 import { userRouter } from "@/users/user.router";
 import { openAPIRouter } from "@/docs/openAPI.router";
+import { scheduleRouter } from "@/schedule/schedule.router";
+import { sectionsRouter } from "@/sections/sections.router";
 import { importRouter } from "@/import/import.router";
 
 const app: Express = express();
@@ -39,6 +41,8 @@ initMongoose();
 const api = Router();
 api.use("/health", healthRouter);
 api.use("/users", userRouter);
+api.use("/schedule", scheduleRouter);
+api.use("/sections", sectionsRouter);
 api.use("/import", importRouter);
 api.use("/", openAPIRouter);
 router.use("/api", api);
