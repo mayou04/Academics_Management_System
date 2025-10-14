@@ -7,6 +7,7 @@ extendZodWithOpenApi(z);
 export type User = z.infer<typeof UserSchema>;
 export const UserSchema = z.object({
   id: z.string(),
+  SBU_ID: z.number(),
   name: z.string(),
   email: z.string().email(),
   role: z.string(),

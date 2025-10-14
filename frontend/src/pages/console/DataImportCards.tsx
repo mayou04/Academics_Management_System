@@ -13,7 +13,9 @@ interface ImportResponse {
     success: boolean;
     message: string;
     imported: number;
+    skipped: number;
     errors?: string[];
+    warnings?: string[];
   };
 }
 
@@ -42,8 +44,11 @@ export const UserDataImportCard = () => {
       const result = await importYamlFile("users", file);
       if (result.data.success) {
         toast.success(result.data.message);
+        if (result.data.warnings && result.data.warnings.length > 0) {
+          result.data.warnings.forEach((warning) => toast.warning(warning));
+        }
         if (result.data.errors && result.data.errors.length > 0) {
-          result.data.errors.forEach((error) => toast.warning(error));
+          result.data.errors.forEach((error) => toast.error(error));
         }
         setFile(null);
       } else {

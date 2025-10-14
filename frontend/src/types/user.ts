@@ -1,5 +1,6 @@
 export interface IUser {
   id: string;
+  SBU_ID: number;
   name: string;
   email: string;
   role: string;
