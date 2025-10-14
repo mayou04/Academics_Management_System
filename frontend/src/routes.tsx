@@ -65,6 +65,7 @@ const routes: RouteObject[] = [
             path: "console",
             element: <ConsolePage />,
           },
+
           {
             path: "student-search",
             element: <StudentSearchPage />,
