@@ -5,9 +5,6 @@ import { StatusCodes } from "http-status-codes";
 import { ServiceResponse } from "@/utils/serviceResponse";
 import { Course, CourseSection, Location } from "@/db/course.schema";
 import { User } from "@/db/user.schema";
-import { readFileSync } from "fs";
-import { load as parseYaml } from "js-yaml";
-import { join } from "path";
 
 // Minimal parser for SBU UGRD schedule PDFs (best-effort; accepts unknown instructors)
 // Expected to extract: classNumber, course code (e.g., CSE 214), sectionNumber, type, capacity, instructor name
@@ -38,28 +35,36 @@ interface RoomCapacityData {
   }>;
 }
 
-// Cache for room capacity data to avoid re-reading file
+// Cache for room capacity data to avoid re-querying database
 let roomCapacityCache: RoomCapacityData | null = null;
 
-function loadRoomCapacities(): RoomCapacityData {
+async function loadRoomCapacities(): Promise<RoomCapacityData> {
   if (roomCapacityCache) {
     return roomCapacityCache;
   }
 
-  // [ ] Change to real file path
+  // Read room capacities from database (populated by Room Capacities Import feature)
   try {
-    const roomsFilePath = join(process.cwd(), "backend/src/data/rooms1.yaml");
-    const yamlContent = readFileSync(roomsFilePath, "utf8");
-    roomCapacityCache = parseYaml(yamlContent) as RoomCapacityData;
-    console.log(`Loaded ${roomCapacityCache.rooms.length} room capacities from ${roomsFilePath}`);
+    const locations = await Location.find({}, { building: 1, room: 1, capacity: 1 }).exec();
+    roomCapacityCache = {
+      rooms: locations.map((loc) => ({
+        building: loc.building,
+        room: loc.room,
+        capacity: loc.capacity,
+      })),
+    };
+    console.log(`Loaded ${roomCapacityCache.rooms.length} room capacities from database`);
     return roomCapacityCache;
   } catch (error) {
-    console.warn("Could not load room capacities, using default capacity of 20:", error);
+    console.warn("Could not load room capacities from database, using default capacity of 20:", error);
     return { rooms: [] };
   }
 }
 
-function calculateCapacity(building?: string, room?: string): { capacity: number; waitlistCapacity: number } {
+async function calculateCapacity(
+  building?: string,
+  room?: string,
+): Promise<{ capacity: number; waitlistCapacity: number }> {
   const DEFAULT_CAPACITY = 20;
 
   if (!building || !room) {
@@ -70,7 +75,7 @@ function calculateCapacity(building?: string, room?: string): { capacity: number
     };
   }
 
-  const roomData = loadRoomCapacities();
+  const roomData = await loadRoomCapacities();
   const foundRoom = roomData.rooms.find((r) => r.building.toLowerCase() === building.toLowerCase() && r.room === room);
 
   const capacity = foundRoom ? foundRoom.capacity : DEFAULT_CAPACITY;
@@ -128,7 +133,7 @@ interface ParsedSectionRow {
   building?: string;
 }
 
-function parseScheduleText(text: string): ParsedSectionRow[] {
+async function parseScheduleText(text: string): Promise<ParsedSectionRow[]> {
   const lines = text
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -250,7 +255,7 @@ function parseScheduleText(text: string): ParsedSectionRow[] {
     return { instructorName: withoutDates };
   }
 
-  function parseMeetingLine(remainder: string, hasClassNumber: boolean): ParsedSectionRow | null {
+  async function parseMeetingLine(remainder: string, hasClassNumber: boolean): Promise<ParsedSectionRow | null> {
     let component = "";
     let actualRemainder = remainder;
     let extractedDays = "";
@@ -300,7 +305,7 @@ function parseScheduleText(text: string): ParsedSectionRow[] {
       const weekdays = parseDays(daysStr);
       const { timeStart, timeEnd } = parseTime(timeStr);
       const { room, building, instructorName } = extractRoomAndInstructor(locationAndInstructor);
-      const { capacity, waitlistCapacity } = calculateCapacity(building, room);
+      const { capacity, waitlistCapacity } = await calculateCapacity(building, room);
 
       const instructionMode =
         daysStr === "ONLINE" ? "online" : daysStr === "APPT" ? "appointment" : timeStr === "TBA" ? "tba" : "in person";
@@ -372,7 +377,7 @@ function parseScheduleText(text: string): ParsedSectionRow[] {
 
       console.log("Processing meeting line:", { classNumber, remainder, currentCourse });
 
-      const parsed = parseMeetingLine(remainder, true);
+      const parsed = await parseMeetingLine(remainder, true);
       if (parsed) {
         parsed.id = classNumber;
 
@@ -397,7 +402,7 @@ function parseScheduleText(text: string): ParsedSectionRow[] {
       console.log("Processing meeting line without class number:", { line, currentCourse });
 
       const trimmedLine = line.trim();
-      const parsed = parseMeetingLine(trimmedLine, false);
+      const parsed = await parseMeetingLine(trimmedLine, false);
 
       if (parsed) {
         console.log("Parsed section without class number:", {
@@ -444,7 +449,7 @@ export async function importScheduleFromPdf(semesterId: number, pdfBuffer: Buffe
     sampleMiddle: text.split("\n").slice(50, 60),
   });
 
-  const rows = parseScheduleText(text);
+  const rows = await parseScheduleText(text);
   console.log("Parsed rows:", {
     totalRows: rows.length,
     sampleRows: rows.slice(0, 3),
@@ -589,7 +594,7 @@ export async function importScheduleFromPdf(semesterId: number, pdfBuffer: Buffe
 }
 
 // [x] what's the gradeEntries filed?
-// [ ] why meetingTimes is a list?
+// [x] why meetingTimes is a list?
 // [ ] Implement logic to add and assign associatedSections (reference by 5-digit id)
 // [ ] Currently creating a course document if the course does not exist when importing data.
 //    If the course already exists, the import process should reference the existing course via its _id
