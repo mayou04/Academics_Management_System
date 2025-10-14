@@ -1,128 +1,135 @@
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
-import yaml from "js-yaml";
+import { Student, User as UserModel } from "@/db/user.schema";
 import type { User } from "@/users/user.types";
 
-interface YamlUser {
-  SBU_ID?: number;
-  first_name: string;
-  last_name: string;
-  email: string;
-  majors?: string[];
-  graduation?: string;
-}
-
-interface YamlData {
-  registrars: YamlUser[];
-  academic_advisors: YamlUser[];
-  instructors: YamlUser[];
-  students: YamlUser[];
-}
-
-// ESM-compatible way to get __dirname
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Load users from the YAML file
-const loadUsers = (): User[] => {
-  try {
-    const yamlPath = path.join(__dirname, "..", "data", "users1.yaml");
-    const fileContents = fs.readFileSync(yamlPath, "utf8");
-    const data = yaml.load(fileContents) as YamlData;
-
-    let idCounter = 1;
-    const allUsers: User[] = [];
-
-    const processUsers = (users: YamlUser[], role: string) => {
-      if (users) {
-        users.forEach((user) => {
-          allUsers.push({
-            id: user.SBU_ID || idCounter++,
-            name: `${user.first_name} ${user.last_name}`,
-            email: user.email,
-            role: role,
-            major: user.majors ? user.majors.join(", ") : undefined,
-            graduationTerm: user.graduation,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          });
-        });
-      }
-    };
-
-    processUsers(data.registrars, "Registrar");
-    processUsers(data.academic_advisors, "Academic Advisor");
-    processUsers(data.instructors, "Instructor");
-    processUsers(data.students, "Student");
-
-    return allUsers;
-  } catch (e) {
-    console.error("Failed to load or parse users1.yaml:", e);
-    return [];
-  }
-};
-
-export const users: User[] = loadUsers();
-
-// Simulate MongoDB-like database operations
+// MongoDB-based operations
 
 export async function searchUsers(name?: string, major?: string, gradTerm?: string): Promise<User[]> {
-  let filteredUsers = users.filter((u) => u.role === "Student");
+  const query: Record<string, unknown> = { role: "0" }; // Student role
 
   if (name) {
-    filteredUsers = filteredUsers.filter((u) => u.name.toLowerCase().includes(name.toLowerCase()));
+    query.name = { $regex: name, $options: "i" };
   }
 
-  if (major) {
-    filteredUsers = filteredUsers.filter((u) => u.major && u.major.toLowerCase().includes(major.toLowerCase()));
-  }
-
-  if (gradTerm) {
-    filteredUsers = filteredUsers.filter(
-      (u) => u.graduationTerm && u.graduationTerm.toLowerCase().includes(gradTerm.toLowerCase()),
-    );
-  }
-
-  return filteredUsers;
+  const users = await UserModel.find(query).lean();
+  return users.map((u) => ({
+    id: u._id.toString(),
+    name: u.name,
+    email: u.email,
+    role: u.role.toString(),
+    createdAt: u.createdAt,
+    updatedAt: u.updatedAt,
+  }));
 }
 
 export async function getAllUsers(): Promise<User[]> {
-  return users;
+  const users = await UserModel.find().lean();
+  return users.map((u) => ({
+    id: u._id.toString(),
+    name: u.name,
+    email: u.email,
+    role: u.role.toString(),
+    createdAt: u.createdAt,
+    updatedAt: u.updatedAt,
+  }));
 }
 
-export async function getUserById(id: number): Promise<User | undefined> {
-  return users.find((u) => u.id === id);
+export async function getUserById(id: string): Promise<User | null> {
+  const user = await Student.findById(id)
+    .populate({
+      path: "academicRecord",
+      populate: [
+        { path: "programs" },
+        { path: "completedSemesters", populate: { path: "courses" } },
+        { path: "accountHolds" },
+        { path: "waivedTimeConflicts" },
+      ],
+    })
+    .lean();
+
+  if (!user) {
+    return null;
+  }
+
+  return {
+    id: user._id.toString(),
+    name: user.name,
+    email: user.email,
+    role: user.role.toString(),
+    academicRecord: user.academicRecord,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  } as unknown as User;
+}
+
+export async function getUserByEmail(email: string): Promise<User | null> {
+  const user = await Student.findOne({ email })
+    .populate({
+      path: "academicRecord",
+      populate: [
+        { path: "programs" },
+        { path: "completedSemesters", populate: { path: "courses" } },
+        { path: "accountHolds" },
+        { path: "waivedTimeConflicts" },
+      ],
+    })
+    .lean();
+
+  if (!user) {
+    return null;
+  }
+
+  return {
+    id: user._id.toString(),
+    name: user.name,
+    email: user.email,
+    role: user.role.toString(),
+    academicRecord: user.academicRecord,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  } as unknown as User;
 }
 
 export async function createUser(user: Omit<User, "id" | "createdAt" | "updatedAt">): Promise<User> {
-  const newUser: User = {
-    ...user,
-    id: users.length > 0 ? Math.max(...users.map((u) => u.id)) + 1 : 1,
-    createdAt: new Date(),
-    updatedAt: new Date(),
+  const newUserDoc = await UserModel.create({
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  });
+
+  return {
+    id: newUserDoc._id.toString(),
+    name: newUserDoc.name,
+    email: newUserDoc.email,
+    role: newUserDoc.role.toString(),
+    createdAt: newUserDoc.createdAt,
+    updatedAt: newUserDoc.updatedAt,
   };
-  users.push(newUser);
-  return newUser;
 }
 
-export async function updateUser(
-  id: number,
-  updates: Partial<Omit<User, "id" | "createdAt">>,
-): Promise<User | undefined> {
-  const idx = users.findIndex((u) => u.id === id);
-  if (idx === -1) return undefined;
-  users[idx] = {
-    ...users[idx],
-    ...updates,
-    updatedAt: new Date(),
+export async function updateUser(id: string, updates: Partial<Omit<User, "id" | "createdAt">>): Promise<User | null> {
+  const updated = await UserModel.findByIdAndUpdate(id, updates, { new: true }).lean();
+  if (!updated) return null;
+
+  return {
+    id: updated._id.toString(),
+    name: updated.name,
+    email: updated.email,
+    role: updated.role.toString(),
+    createdAt: updated.createdAt,
+    updatedAt: updated.updatedAt,
   };
-  return users[idx];
 }
 
-export async function deleteUser(id: number): Promise<User | undefined> {
-  const idx = users.findIndex((u) => u.id === id);
-  if (idx === -1) return undefined;
-  const [deleted] = users.splice(idx, 1);
-  return deleted;
+export async function deleteUser(id: string): Promise<User | null> {
+  const deleted = await UserModel.findByIdAndDelete(id).lean();
+  if (!deleted) return null;
+
+  return {
+    id: deleted._id.toString(),
+    name: deleted.name,
+    email: deleted.email,
+    role: deleted.role.toString(),
+    createdAt: deleted.createdAt,
+    updatedAt: deleted.updatedAt,
+  };
 }

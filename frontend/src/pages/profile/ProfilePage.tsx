@@ -14,10 +14,14 @@ const ProfilePage = () => {
   const { userId } = useParams<{ userId: string }>();
   const { user: currentUser } = useAuth();
 
-  // If a userId is in the URL, use it; otherwise, fall back to the current user's ID.
-  const targetUserId = userId || currentUser?.id;
+  // Determine API endpoint based on whether we have a userId or should fetch by email
+  const apiEndpoint = userId
+    ? `/users/${userId}`
+    : currentUser?.email
+      ? `/users/email?email=${encodeURIComponent(currentUser.email)}`
+      : null;
 
-  const { data: user, loading, error } = useAutoApiResource<IUser>(targetUserId ? `/users/${targetUserId}` : null);
+  const { data: user, loading, error } = useAutoApiResource<IUser>(apiEndpoint);
 
   if (loading) {
     return <div className="p-6">Loading profile...</div>;

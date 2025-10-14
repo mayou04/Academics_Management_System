@@ -1,4 +1,5 @@
-import { Card, CardContent, Typography, Skeleton, List, ListItem, ListItemText } from "@mui/material";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import { type IUser } from "@/types/user";
 
@@ -7,27 +8,32 @@ interface AcademicInfoCardProps {
   isLoading?: boolean;
 }
 
+const InfoRow = ({ label, value }: { label: string; value: React.ReactNode }) => (
+  <div className="flex justify-between py-1.5">
+    <p className="text-sm font-medium text-muted-foreground">{label}</p>
+    <p className="text-sm text-right">{value || "N/A"}</p>
+  </div>
+);
+
 const AcademicInfoCard = ({ user: propUser, isLoading }: AcademicInfoCardProps) => {
   const { user: authUser } = useAuth();
   const user = propUser || authUser;
 
   if (isLoading) {
     return (
-      <Card sx={{ height: "100%" }}>
+      <Card className="h-full">
+        <CardHeader>
+          <CardTitle>Academic Information</CardTitle>
+        </CardHeader>
         <CardContent>
-          <Typography variant="h6" gutterBottom>
-            Academic Information
-          </Typography>
-          <List dense>
+          <div className="space-y-3">
             {[...Array(7)].map((_, index) => (
-              <ListItem key={index} sx={{ py: 0.5 }}>
-                <ListItemText
-                  primary={<Skeleton variant="text" width="40%" />}
-                  secondary={<Skeleton variant="text" width="60%" />}
-                />
-              </ListItem>
+              <div key={index} className="flex justify-between py-1.5">
+                <Skeleton className="h-5 w-1/3" />
+                <Skeleton className="h-5 w-1/2" />
+              </div>
             ))}
-          </List>
+          </div>
         </CardContent>
       </Card>
     );
@@ -36,45 +42,31 @@ const AcademicInfoCard = ({ user: propUser, isLoading }: AcademicInfoCardProps) 
   if (!user) {
     return (
       <Card>
+        <CardHeader>
+          <CardTitle>Academic Information</CardTitle>
+        </CardHeader>
         <CardContent>
-          <Typography variant="h6" gutterBottom>
-            Academic Information
-          </Typography>
-          <Typography>User not found.</Typography>
+          <p>User not found.</p>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card sx={{ height: "100%" }}>
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle>Academic Information</CardTitle>
+      </CardHeader>
       <CardContent>
-        <Typography variant="h6" gutterBottom>
-          Academic Information
-        </Typography>
-        <List dense>
-          <ListItem>
-            <ListItemText primary="College" secondary={(user as any).college || "N/A"} />
-          </ListItem>
-          <ListItem>
-            <ListItemText primary="Declared Major" secondary={user.major || "N/A"} />
-          </ListItem>
-          <ListItem>
-            <ListItemText primary="Declared Double Major" secondary={(user as any).doubleMajor || "N/A"} />
-          </ListItem>
-          <ListItem>
-            <ListItemText primary="Planned Majors" secondary={(user as any).plannedMajors?.join(", ") || "N/A"} />
-          </ListItem>
-          <ListItem>
-            <ListItemText primary="Planned Minors" secondary={(user as any).plannedMinors?.join(", ") || "N/A"} />
-          </ListItem>
-          <ListItem>
-            <ListItemText primary="Entry Term" secondary={(user as any).entryTerm || "N/A"} />
-          </ListItem>
-          <ListItem>
-            <ListItemText primary="Expected Graduation Term" secondary={user.graduationTerm || "N/A"} />
-          </ListItem>
-        </List>
+        <div className="space-y-1">
+          <InfoRow label="College" value={(user as any).college} />
+          <InfoRow label="Declared Major" value={user.major} />
+          <InfoRow label="Declared Double Major" value={(user as any).doubleMajor} />
+          <InfoRow label="Planned Majors" value={(user as any).plannedMajors?.join(", ")} />
+          <InfoRow label="Planned Minors" value={(user as any).plannedMinors?.join(", ")} />
+          <InfoRow label="Entry Term" value={(user as any).entryTerm} />
+          <InfoRow label="Expected Graduation Term" value={user.graduationTerm} />
+        </div>
       </CardContent>
     </Card>
   );

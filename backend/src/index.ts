@@ -18,7 +18,7 @@ import env from "@/utils/env";
 // Routers
 import { healthRouter } from "@/health/health.router";
 import { userRouter } from "@/users/user.router";
-import { openAPIRouter } from "@/docs/openApi.router";
+import { openAPIRouter } from "@/docs/openAPI.router";
 import { importRouter } from "@/import/import.router";
 
 const app: Express = express();

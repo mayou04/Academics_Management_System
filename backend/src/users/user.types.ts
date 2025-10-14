@@ -1,24 +1,24 @@
 import { z } from "zod";
 import { extendZodWithOpenApi, OpenAPIRegistry } from "@asteasolutions/zod-to-openapi";
-import { commonValidations } from "@/utils/commonValidation";
 import { createApiResponse, openAPIRequestBody } from "@/docs/openApi.types";
 
 extendZodWithOpenApi(z);
 
 export type User = z.infer<typeof UserSchema>;
 export const UserSchema = z.object({
-  id: z.number(),
+  id: z.string(),
   name: z.string(),
   email: z.string().email(),
   role: z.string(),
   major: z.string().optional(),
   graduationTerm: z.string().optional().nullable(),
+  academicRecord: z.any().optional(),
   createdAt: z.date(),
   updatedAt: z.date(),
 });
 
 export const GetUserSchema = z.object({
-  params: z.object({ id: commonValidations.id }),
+  params: z.object({ id: z.string() }),
 });
 
 export const userRegistry = new OpenAPIRegistry();
