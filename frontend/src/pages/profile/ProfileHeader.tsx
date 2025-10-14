@@ -35,7 +35,7 @@ const ProfileHeader = ({ user }: ProfileHeaderProps) => {
           <Badge variant="default" className="font-bold bg-primary text-primary-onPrimary">
             {standing}
           </Badge>
-          <span>ID: {user.id}</span>
+          <span>SBU ID: {user.SBU_ID}</span>
           <span>Email: {user?.email || ""}</span>
         </div>
       </div>

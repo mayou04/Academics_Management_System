@@ -5,6 +5,10 @@ import ProfileHeader from "@/pages/profile/ProfileHeader";
 import AcademicInfoCard from "@/pages/profile/AcademicInfoCard";
 import HoldsCard from "@/pages/profile/HoldsCard";
 import NotificationsCard from "@/pages/profile/NotificationsCard";
+import ClassScheduleTab from "@/pages/profile/ClassScheduleTab";
+import AcademicHistoryTab from "@/pages/profile/AcademicHistoryTab";
+import DegreeStatusTab from "@/pages/profile/DegreeStatusTab";
+import AuditLogTab from "@/pages/profile/AuditLogTab";
 import { useAutoApiResource } from "@/hooks/api";
 import type { IUser } from "@/types/user";
 import { useAuth } from "@/contexts/AuthContext";
@@ -62,7 +66,18 @@ const ProfilePage = () => {
               </div>
             </div>
           </TabsContent>
-          {/* TODO: Add content for other tabs */}
+          <TabsContent value="schedule" className="mt-4">
+            <ClassScheduleTab user={user} />
+          </TabsContent>
+          <TabsContent value="history" className="mt-4">
+            <AcademicHistoryTab user={user} />
+          </TabsContent>
+          <TabsContent value="degree" className="mt-4">
+            <DegreeStatusTab user={user} />
+          </TabsContent>
+          <TabsContent value="audit" className="mt-4">
+            <AuditLogTab user={user} />
+          </TabsContent>
         </Tabs>
       </div>
     </div>

@@ -11,32 +11,42 @@ interface ImportResult {
   success: boolean;
   message: string;
   imported: number;
+  skipped: number;
   errors?: string[];
+  warnings?: string[];
 }
 
 /**
  * Import users from YAML content
  * Handles students, instructors, academic advisors, and registrars
+ * Checks for existing users by SBU_ID and warns/skips duplicates
  */
 export async function importUsers(yamlContent: string): Promise<ServiceResponse<ImportResult>> {
   try {
     const data = yaml.parse(yamlContent);
     let imported = 0;
+    let skipped = 0;
     const errors: string[] = [];
+    const warnings: string[] = [];
 
     // Import registrars
     if (data.registrars && Array.isArray(data.registrars)) {
       for (const registrar of data.registrars) {
         try {
-          await Registrar.findOneAndUpdate(
-            { email: registrar.email },
-            {
-              name: `${registrar.first_name} ${registrar.last_name}`,
-              email: registrar.email,
-              role: UserRole.Registrar,
-            },
-            { upsert: true, new: true },
-          );
+          // Check if user already exists by SBU_ID
+          const existing = await Registrar.findOne({ SBU_ID: registrar.SBU_ID });
+          if (existing) {
+            warnings.push(`User with SBU_ID ${registrar.SBU_ID} already exists - skipped`);
+            skipped++;
+            continue;
+          }
+
+          await Registrar.create({
+            SBU_ID: registrar.SBU_ID,
+            name: `${registrar.first_name} ${registrar.last_name}`,
+            email: registrar.email,
+            role: UserRole.Registrar,
+          });
           imported++;
         } catch (err: unknown) {
           errors.push(
@@ -50,17 +60,22 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
     if (data.academic_advisors && Array.isArray(data.academic_advisors)) {
       for (const advisor of data.academic_advisors) {
         try {
-          await AcademicAdvisor.findOneAndUpdate(
-            { email: advisor.email },
-            {
-              name: `${advisor.first_name} ${advisor.last_name}`,
-              email: advisor.email,
-              role: UserRole.AcademicAdvisor,
-              level: advisor.level,
-              academicUnit: advisor.academic_unit,
-            },
-            { upsert: true, new: true },
-          );
+          // Check if user already exists by SBU_ID
+          const existing = await AcademicAdvisor.findOne({ SBU_ID: advisor.SBU_ID });
+          if (existing) {
+            warnings.push(`User with SBU_ID ${advisor.SBU_ID} already exists - skipped`);
+            skipped++;
+            continue;
+          }
+
+          await AcademicAdvisor.create({
+            SBU_ID: advisor.SBU_ID,
+            name: `${advisor.first_name} ${advisor.last_name}`,
+            email: advisor.email,
+            role: UserRole.AcademicAdvisor,
+            level: advisor.level,
+            academicUnit: advisor.academic_unit,
+          });
           imported++;
         } catch (err: unknown) {
           errors.push(`Failed to import advisor ${advisor.email}: ${err instanceof Error ? err.message : String(err)}`);
@@ -72,15 +87,20 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
     if (data.instructors && Array.isArray(data.instructors)) {
       for (const instructor of data.instructors) {
         try {
-          await Instructor.findOneAndUpdate(
-            { email: instructor.email },
-            {
-              name: `${instructor.first_name} ${instructor.last_name}`,
-              email: instructor.email,
-              role: UserRole.Instructor,
-            },
-            { upsert: true, new: true },
-          );
+          // Check if user already exists by SBU_ID
+          const existing = await Instructor.findOne({ SBU_ID: instructor.SBU_ID });
+          if (existing) {
+            warnings.push(`User with SBU_ID ${instructor.SBU_ID} already exists - skipped`);
+            skipped++;
+            continue;
+          }
+
+          await Instructor.create({
+            SBU_ID: instructor.SBU_ID,
+            name: `${instructor.first_name} ${instructor.last_name}`,
+            email: instructor.email,
+            role: UserRole.Instructor,
+          });
           imported++;
         } catch (err: unknown) {
           errors.push(
@@ -94,25 +114,79 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
     if (data.students && Array.isArray(data.students)) {
       for (const student of data.students) {
         try {
-          // Create academic record first
+          // Check if user already exists by SBU_ID
+          const existing = await Student.findOne({ SBU_ID: student.SBU_ID });
+          if (existing) {
+            warnings.push(`User with SBU_ID ${student.SBU_ID} already exists - skipped`);
+            skipped++;
+            continue;
+          }
+
+          // Calculate GPA and credits from classes
+          const completedClasses = student.classes?.filter((c: any) => c.grade && c.grade !== null) || [];
+          const gradePoints: Record<string, number> = {
+            A: 4.0,
+            "A-": 3.67,
+            "B+": 3.33,
+            B: 3.0,
+            "B-": 2.67,
+            "C+": 2.33,
+            C: 2.0,
+            "C-": 1.67,
+            "D+": 1.33,
+            D: 1.0,
+            F: 0.0,
+            P: 0.0, // Pass doesn't count toward GPA
+          };
+
+          let totalCredits = 0;
+          let totalGradePoints = 0;
+          let gpaCourseCount = 0;
+
+          for (const cls of completedClasses) {
+            if (cls.grade === "P" || cls.GPNC) {
+              // Pass/No Credit courses don't affect GPA
+              totalCredits += cls.credits || 0;
+            } else if (gradePoints[cls.grade] !== undefined) {
+              const credits = cls.credits || 0;
+              totalCredits += credits;
+              totalGradePoints += gradePoints[cls.grade] * credits;
+              gpaCourseCount++;
+            }
+          }
+
+          // Add transfer credits
+          if (student.transfer_courses && Array.isArray(student.transfer_courses)) {
+            for (const transfer of student.transfer_courses) {
+              totalCredits += transfer.credits || 0;
+              // Transfer courses typically don't affect GPA at the new institution
+            }
+          }
+
+          const cumulativeGpa = gpaCourseCount > 0 ? totalGradePoints / totalCredits : 0.0;
+
+          // Create academic record with student data
           const academicRecord = new AcademicRecord({
-            cumulativeGpa: 0, // Calculate from classes
-            cumulativeCredits: 0,
+            cumulativeGpa: parseFloat(cumulativeGpa.toFixed(2)),
+            cumulativeCredits: totalCredits,
             completedSemesters: [],
             programs: [],
+            // Store additional student metadata as custom fields (will need schema extension)
+            // For now, we'll store what we can in the existing structure
           });
           await academicRecord.save();
 
-          await Student.findOneAndUpdate(
-            { email: student.email },
-            {
-              name: `${student.first_name} ${student.last_name}`,
-              email: student.email,
-              role: UserRole.Student,
-              academicRecord: academicRecord._id,
-            },
-            { upsert: true, new: true },
-          );
+          // Create the student user
+          await Student.create({
+            SBU_ID: student.SBU_ID,
+            name: `${student.first_name} ${student.last_name}`,
+            email: student.email,
+            role: UserRole.Student,
+            academicRecord: academicRecord._id,
+            // Note: Additional fields like university_entry, majors, minors, etc.
+            // need to be stored in a more structured way (Programs, StudentSemesters)
+            // For now, we're creating a basic record that can be enhanced later
+          });
           imported++;
         } catch (err: unknown) {
           errors.push(`Failed to import student ${student.email}: ${err instanceof Error ? err.message : String(err)}`);
@@ -121,15 +195,19 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
     }
 
     const message =
-      errors.length > 0
-        ? `Imported ${imported} users with ${errors.length} errors`
+      errors.length > 0 || warnings.length > 0
+        ? `Imported ${imported} users with ${warnings.length} warnings and ${errors.length} errors`
         : `Successfully imported ${imported} users`;
 
-    return ServiceResponse.success(message, { success: true, message, imported, errors }, StatusCodes.OK);
+    return ServiceResponse.success(
+      message,
+      { success: true, message, imported, skipped, warnings, errors },
+      StatusCodes.OK,
+    );
   } catch (err: unknown) {
     return ServiceResponse.failure(
       `Failed to parse YAML: ${err instanceof Error ? err.message : String(err)}`,
-      { success: false, message: "Failed to parse YAML", imported: 0 },
+      { success: false, message: "Failed to parse YAML", imported: 0, skipped: 0 },
       StatusCodes.BAD_REQUEST,
     );
   }
@@ -147,7 +225,7 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Servi
     if (!calendar) {
       return ServiceResponse.failure(
         "Invalid YAML format: missing 'academic_calendar' key",
-        { success: false, message: "Invalid format", imported: 0 },
+        { success: false, message: "Invalid format", imported: 0, skipped: 0 },
         StatusCodes.BAD_REQUEST,
       );
     }
@@ -177,13 +255,13 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Servi
 
     return ServiceResponse.success(
       "Successfully imported academic calendar",
-      { success: true, message: "Academic calendar imported", imported: 1 },
+      { success: true, message: "Academic calendar imported", imported: 1, skipped: 0 },
       StatusCodes.OK,
     );
   } catch (err: unknown) {
     return ServiceResponse.failure(
       `Failed to import academic calendar: ${err instanceof Error ? err.message : String(err)}`,
-      { success: false, message: "Failed to import", imported: 0 },
+      { success: false, message: "Failed to import", imported: 0, skipped: 0 },
       StatusCodes.BAD_REQUEST,
     );
   }
@@ -201,7 +279,7 @@ export async function importGraduationRequirements(yamlContent: string): Promise
     if (!requirements) {
       return ServiceResponse.failure(
         "Invalid YAML format: missing 'graduation_requirements' key",
-        { success: false, message: "Invalid format", imported: 0 },
+        { success: false, message: "Invalid format", imported: 0, skipped: 0 },
         StatusCodes.BAD_REQUEST,
       );
     }
@@ -212,13 +290,13 @@ export async function importGraduationRequirements(yamlContent: string): Promise
 
     return ServiceResponse.success(
       `Successfully parsed graduation requirements (${requirements.minimum_credits} credits, ${requirements.SBCs?.length || 0} SBCs)`,
-      { success: true, message: "Graduation requirements imported", imported: 1 },
+      { success: true, message: "Graduation requirements imported", imported: 1, skipped: 0 },
       StatusCodes.OK,
     );
   } catch (err: unknown) {
     return ServiceResponse.failure(
       `Failed to import graduation requirements: ${err instanceof Error ? err.message : String(err)}`,
-      { success: false, message: "Failed to import", imported: 0 },
+      { success: false, message: "Failed to import", imported: 0, skipped: 0 },
       StatusCodes.BAD_REQUEST,
     );
   }
@@ -237,7 +315,7 @@ export async function importRooms(yamlContent: string): Promise<ServiceResponse<
     if (!data.rooms || !Array.isArray(data.rooms)) {
       return ServiceResponse.failure(
         "Invalid YAML format: missing 'rooms' array",
-        { success: false, message: "Invalid format", imported: 0 },
+        { success: false, message: "Invalid format", imported: 0, skipped: 0 },
         StatusCodes.BAD_REQUEST,
       );
     }
@@ -266,11 +344,11 @@ export async function importRooms(yamlContent: string): Promise<ServiceResponse<
         ? `Imported ${imported} rooms with ${errors.length} errors`
         : `Successfully imported ${imported} rooms`;
 
-    return ServiceResponse.success(message, { success: true, message, imported, errors }, StatusCodes.OK);
+    return ServiceResponse.success(message, { success: true, message, imported, skipped: 0, errors }, StatusCodes.OK);
   } catch (err: unknown) {
     return ServiceResponse.failure(
       `Failed to import rooms: ${err instanceof Error ? err.message : String(err)}`,
-      { success: false, message: "Failed to import", imported: 0 },
+      { success: false, message: "Failed to import", imported: 0, skipped: 0 },
       StatusCodes.BAD_REQUEST,
     );
   }

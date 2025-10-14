@@ -3,7 +3,7 @@ import type { User } from "@/users/user.types";
 
 // MongoDB-based operations
 
-export async function searchUsers(name?: string, major?: string, gradTerm?: string): Promise<User[]> {
+export async function searchUsers(name?: string, _major?: string, _gradTerm?: string): Promise<User[]> {
   const query: Record<string, unknown> = { role: "0" }; // Student role
 
   if (name) {
@@ -13,11 +13,12 @@ export async function searchUsers(name?: string, major?: string, gradTerm?: stri
   const users = await UserModel.find(query).lean();
   return users.map((u) => ({
     id: u._id.toString(),
+    SBU_ID: u.SBU_ID,
     name: u.name,
     email: u.email,
     role: u.role.toString(),
-    createdAt: u.createdAt,
-    updatedAt: u.updatedAt,
+    createdAt: (u as any).createdAt,
+    updatedAt: (u as any).updatedAt,
   }));
 }
 
@@ -25,11 +26,12 @@ export async function getAllUsers(): Promise<User[]> {
   const users = await UserModel.find().lean();
   return users.map((u) => ({
     id: u._id.toString(),
+    SBU_ID: u.SBU_ID,
     name: u.name,
     email: u.email,
     role: u.role.toString(),
-    createdAt: u.createdAt,
-    updatedAt: u.updatedAt,
+    createdAt: (u as any).createdAt,
+    updatedAt: (u as any).updatedAt,
   }));
 }
 
@@ -52,12 +54,13 @@ export async function getUserById(id: string): Promise<User | null> {
 
   return {
     id: user._id.toString(),
+    SBU_ID: user.SBU_ID,
     name: user.name,
     email: user.email,
     role: user.role.toString(),
     academicRecord: user.academicRecord,
-    createdAt: user.createdAt,
-    updatedAt: user.updatedAt,
+    createdAt: (user as any).createdAt,
+    updatedAt: (user as any).updatedAt,
   } as unknown as User;
 }
 
@@ -80,17 +83,19 @@ export async function getUserByEmail(email: string): Promise<User | null> {
 
   return {
     id: user._id.toString(),
+    SBU_ID: user.SBU_ID,
     name: user.name,
     email: user.email,
     role: user.role.toString(),
     academicRecord: user.academicRecord,
-    createdAt: user.createdAt,
-    updatedAt: user.updatedAt,
+    createdAt: (user as any).createdAt,
+    updatedAt: (user as any).updatedAt,
   } as unknown as User;
 }
 
 export async function createUser(user: Omit<User, "id" | "createdAt" | "updatedAt">): Promise<User> {
   const newUserDoc = await UserModel.create({
+    SBU_ID: user.SBU_ID,
     name: user.name,
     email: user.email,
     role: user.role,
@@ -98,11 +103,12 @@ export async function createUser(user: Omit<User, "id" | "createdAt" | "updatedA
 
   return {
     id: newUserDoc._id.toString(),
+    SBU_ID: newUserDoc.SBU_ID,
     name: newUserDoc.name,
     email: newUserDoc.email,
     role: newUserDoc.role.toString(),
-    createdAt: newUserDoc.createdAt,
-    updatedAt: newUserDoc.updatedAt,
+    createdAt: (newUserDoc as any).createdAt,
+    updatedAt: (newUserDoc as any).updatedAt,
   };
 }
 
@@ -112,11 +118,12 @@ export async function updateUser(id: string, updates: Partial<Omit<User, "id" | 
 
   return {
     id: updated._id.toString(),
+    SBU_ID: updated.SBU_ID,
     name: updated.name,
     email: updated.email,
     role: updated.role.toString(),
-    createdAt: updated.createdAt,
-    updatedAt: updated.updatedAt,
+    createdAt: (updated as any).createdAt,
+    updatedAt: (updated as any).updatedAt,
   };
 }
 
@@ -126,10 +133,11 @@ export async function deleteUser(id: string): Promise<User | null> {
 
   return {
     id: deleted._id.toString(),
+    SBU_ID: deleted.SBU_ID,
     name: deleted.name,
     email: deleted.email,
     role: deleted.role.toString(),
-    createdAt: deleted.createdAt,
-    updatedAt: deleted.updatedAt,
+    createdAt: (deleted as any).createdAt,
+    updatedAt: (deleted as any).updatedAt,
   };
 }
