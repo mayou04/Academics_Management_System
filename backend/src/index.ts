@@ -13,12 +13,10 @@ import {
   addRequestId,
 } from "@/utils/requestLogger";
 import env from "@/utils/env";
-import { connectDB, disconnectDB } from "@/utils/db";
 
 // Routers
 import { healthRouter } from "@/health/health.router";
 import { userRouter } from "@/router/user.router";
-import { importRouter } from "@/router/import.router";
 import { openAPIRouter } from "@/docs/openAPI.router";
 
 const app: Express = express();
@@ -37,7 +35,6 @@ app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addReques
 const api = Router();
 api.use("/health", healthRouter);
 api.use("/users", userRouter);
-api.use("/import", importRouter);
 api.use("/", openAPIRouter);
 router.use("/api", api);
 app.use(env.BASE_PATH, router);
@@ -53,28 +50,14 @@ router.get("/*martin-is-a-very-kind-caring-and-considerate-person", (_req: Reque
 // error handling middleware - MUST be registered LAST
 app.use(errorHandler());
 
-// Connect to MongoDB before starting server
-connectDB()
-  .then(() => {
-    // start server
-    const server = app.listen(env.PORT, env.HOST, () =>
-      logger.info({ host: env.HOST, port: env.PORT, url: env.BASE_URL }, "server started"),
-    );
+// start server
+const server = app.listen(env.PORT, env.HOST, () =>
+  logger.info({ host: env.HOST, port: env.PORT, url: env.BASE_URL }, "server started"),
+);
 
-    const shutdown = () => {
-      logger.info("Shutting down server...");
-      server.close(() => {
-        logger.info("Server stopped");
-        disconnectDB()
-          .then(() => process.exit(0))
-          .catch(() => process.exit(1));
-      });
-    };
+const shutdown = () => {
+  server.close(() => logger.info("Server Stopped"));
+};
 
-    process.on("SIGINT", shutdown);
-    process.on("SIGTERM", shutdown);
-  })
-  .catch((error) => {
-    logger.fatal({ err: error }, "Failed to connect to database, exiting");
-    process.exit(1);
-  });
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
