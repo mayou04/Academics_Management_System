@@ -2,7 +2,7 @@
 # CSE416, Software Engineering, Scott D. Stoller.
 
 rooms:
-  - building: FREY HALL # buildings are identified by the same names as in the Schedule of Classes
+  - building: FREY HALL  # buildings are identified by the same names as in the Schedule of Classes
     room: 317
     capacity: 60
   - building: HARRIMAN HLL
