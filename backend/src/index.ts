@@ -21,6 +21,7 @@ import { userRouter } from "@/users/user.router";
 import { openAPIRouter } from "@/docs/openAPI.router";
 import { scheduleRouter } from "@/schedule/schedule.router";
 import { sectionsRouter } from "@/sections/sections.router";
+import { importRouter } from "@/import/import.router";
 
 const app: Express = express();
 const router = Router(); // root router - routed under the BASE env var
@@ -42,6 +43,7 @@ api.use("/health", healthRouter);
 api.use("/users", userRouter);
 api.use("/schedule", scheduleRouter);
 api.use("/sections", sectionsRouter);
+api.use("/import", importRouter);
 api.use("/", openAPIRouter);
 router.use("/api", api);
 app.use(env.BASE_PATH, router);

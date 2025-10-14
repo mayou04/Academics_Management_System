@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { StatusCodes } from "http-status-codes";
-import { commonValidations } from "@/utils/commonValidation";
 import { ServiceResponse } from "@/utils/serviceResponse";
 import { logger } from "@/utils/requestLogger";
 import {
   getAllUsers,
   getUserById,
+  getUserByEmail,
   createUser,
   updateUser as repoUpdateUser,
   deleteUser as repoDeleteUser,
@@ -22,7 +22,7 @@ export const requestSchemas = {
     }),
   }),
   update: z.object({
-    params: z.object({ id: commonValidations.id }),
+    params: z.object({ id: z.string() }),
     body: z
       .object({
         name: z.string(),
@@ -32,10 +32,13 @@ export const requestSchemas = {
       .partial(),
   }),
   get: z.object({
-    params: z.object({ id: commonValidations.id }),
+    params: z.object({ id: z.string() }),
+  }),
+  getByEmail: z.object({
+    query: z.object({ email: z.string().email() }),
   }),
   delete: z.object({
-    params: z.object({ id: commonValidations.id }),
+    params: z.object({ id: z.string() }),
   }),
   search: z.object({
     query: z.object({
@@ -85,7 +88,7 @@ export async function addUser(data: {
 
 // ... (rest of the file remains the same)
 // Update an existing user
-export async function updateUser(id: number, data: Partial<User>): Promise<ServiceResponse<User | null>> {
+export async function updateUser(id: string, data: Partial<User>): Promise<ServiceResponse<User | null>> {
   try {
     const updatedUser = await repoUpdateUser(id, data);
     if (!updatedUser) {
@@ -100,7 +103,7 @@ export async function updateUser(id: number, data: Partial<User>): Promise<Servi
 }
 
 // Delete a user by ID
-export async function deleteUser(id: number): Promise<ServiceResponse<{ deleted: boolean }>> {
+export async function deleteUser(id: string): Promise<ServiceResponse<{ deleted: boolean }>> {
   try {
     const deleted = await repoDeleteUser(id);
     if (!deleted) {
@@ -115,6 +118,36 @@ export async function deleteUser(id: number): Promise<ServiceResponse<{ deleted:
       { deleted: false },
       StatusCodes.INTERNAL_SERVER_ERROR,
     );
+  }
+}
+
+// Retrieves a single user by their ID
+export async function findById(id: string): Promise<ServiceResponse<User | null>> {
+  try {
+    const user = await getUserById(id);
+    if (!user) {
+      return ServiceResponse.failure("User not found", null, StatusCodes.NOT_FOUND);
+    }
+    return ServiceResponse.success<User>("User found", user);
+  } catch (ex) {
+    const errorMessage = `Error finding user with id ${id}: ${(ex as Error).message}`;
+    logger.error({ err: ex as Error }, errorMessage);
+    return ServiceResponse.failure("An error occurred while finding user.", null, StatusCodes.INTERNAL_SERVER_ERROR);
+  }
+}
+
+// Retrieves a single user by their email
+export async function findByEmail(email: string): Promise<ServiceResponse<User | null>> {
+  try {
+    const user = await getUserByEmail(email);
+    if (!user) {
+      return ServiceResponse.failure("User not found", null, StatusCodes.NOT_FOUND);
+    }
+    return ServiceResponse.success<User>("User found", user);
+  } catch (ex) {
+    const errorMessage = `Error finding user with email ${email}: ${(ex as Error).message}`;
+    logger.error({ err: ex as Error }, errorMessage);
+    return ServiceResponse.failure("An error occurred while finding user.", null, StatusCodes.INTERNAL_SERVER_ERROR);
   }
 }
 
@@ -134,20 +167,5 @@ export async function findAll(): Promise<ServiceResponse<User[] | null>> {
       null,
       StatusCodes.INTERNAL_SERVER_ERROR,
     );
-  }
-}
-
-// Retrieves a single user by their ID
-export async function findById(id: number): Promise<ServiceResponse<User | null>> {
-  try {
-    const user = await getUserById(id);
-    if (!user) {
-      return ServiceResponse.failure("User not found", null, StatusCodes.NOT_FOUND);
-    }
-    return ServiceResponse.success<User>("User found", user);
-  } catch (ex) {
-    const errorMessage = `Error finding user with id ${id}: ${(ex as Error).message}`;
-    logger.error({ err: ex as Error }, errorMessage);
-    return ServiceResponse.failure("An error occurred while finding user.", null, StatusCodes.INTERNAL_SERVER_ERROR);
   }
 }

@@ -36,7 +36,9 @@ const StudentSearchPage = () => {
       type: searchType,
       value: searchValue,
     }).toString();
-    fetchNow(`/users/search?${query}`);
+    const searchUrl = `/users/search?${query}`;
+    console.log("Searching with URL:", searchUrl);
+    fetchNow(searchUrl);
     setHasSearched(true);
   };
 
