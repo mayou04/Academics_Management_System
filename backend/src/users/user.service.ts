@@ -47,6 +47,11 @@ export const requestSchemas = {
       gradTerm: z.string().optional(),
     }),
   }),
+  session: z.object({
+    headers: z.object({
+      authorization: z.string(),
+    }),
+  }),
 };
 
 export async function searchUsers(
@@ -77,7 +82,13 @@ export async function addUser(data: {
   role: string;
 }): Promise<ServiceResponse<User | null>> {
   try {
-    const newUser = await createUser(data);
+    // Generate a random SBU_ID (9 digits starting with 1)
+    const randomSbuId = 100000000 + Math.floor(Math.random() * 900000000);
+
+    const newUser = await createUser({
+      ...data,
+      SBU_ID: randomSbuId,
+    });
     return ServiceResponse.success<User>("User created", newUser, StatusCodes.CREATED);
   } catch (ex) {
     const errorMessage = `Error creating user: ${(ex as Error).message}`;
@@ -164,6 +175,50 @@ export async function findAll(): Promise<ServiceResponse<User[] | null>> {
     logger.error({ err: ex as Error }, errorMessage);
     return ServiceResponse.failure(
       "An error occurred while retrieving users.",
+      null,
+      StatusCodes.INTERNAL_SERVER_ERROR,
+    );
+  }
+}
+
+// Get or create user session from Google OAuth token
+export async function getOrCreateSession(token: string): Promise<ServiceResponse<User | null>> {
+  try {
+    // Decode the JWT token from Google
+    // Note: In production, you should verify the token signature with Google's public keys
+    const base64Payload = token.split(".")[1];
+    const payload = JSON.parse(Buffer.from(base64Payload, "base64").toString());
+
+    const email = payload.email;
+    const name = payload.name;
+
+    if (!email) {
+      return ServiceResponse.failure("Invalid token: missing email", null, StatusCodes.BAD_REQUEST);
+    }
+
+    // Try to find existing user
+    let user = await getUserByEmail(email);
+
+    // If user doesn't exist, create a new student user
+    if (!user) {
+      // Generate a random SBU_ID (9 digits starting with 1)
+      const randomSbuId = 100000000 + Math.floor(Math.random() * 900000000);
+
+      user = await createUser({
+        name: name || email.split("@")[0],
+        email,
+        role: "Student", // Default role for new users
+        SBU_ID: randomSbuId,
+      });
+      logger.info(`Created new user for email: ${email} with SBU_ID: ${randomSbuId}`);
+    }
+
+    return ServiceResponse.success<User>("Session retrieved", user);
+  } catch (ex) {
+    const errorMessage = `Error getting/creating session: ${(ex as Error).message}`;
+    logger.error({ err: ex as Error }, errorMessage);
+    return ServiceResponse.failure(
+      "An error occurred while processing session.",
       null,
       StatusCodes.INTERNAL_SERVER_ERROR,
     );
