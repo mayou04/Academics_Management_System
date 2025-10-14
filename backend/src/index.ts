@@ -4,6 +4,7 @@ import express, { Router, type Express, type Request, type Response } from "expr
 import path from "path";
 
 // Utils / Middlewares
+import { initMongoose } from "@/db/initMongoose";
 import errorHandler from "@/utils/errorHandler";
 import {
   logger,
@@ -16,8 +17,8 @@ import env from "@/utils/env";
 
 // Routers
 import { healthRouter } from "@/health/health.router";
-import { userRouter } from "@/router/user.router";
-import { openAPIRouter } from "@/docs/openAPI.router";
+import { userRouter } from "@/users/user.router";
+import { openAPIRouter } from "@/docs/openApi.router";
 
 const app: Express = express();
 const router = Router(); // root router - routed under the BASE env var
@@ -31,6 +32,8 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addRequestId]);
 
+initMongoose();
+
 // --- Routes ---
 const api = Router();
 api.use("/health", healthRouter);
@@ -39,12 +42,12 @@ api.use("/", openAPIRouter);
 router.use("/api", api);
 app.use(env.BASE_PATH, router);
 
-const buildPath = path.join(process.cwd(), "../frontend/dist");
-const buildIndexPath = path.join(buildPath, "index.html");
+const serveDir = path.isAbsolute(env.SERVE_DIR) ? env.SERVE_DIR : path.join(process.cwd(), env.SERVE_DIR);
+const indexHtml = path.join(serveDir, "index.html");
 
-router.use(express.static(buildPath));
-router.get("/*martin-is-a-very-kind-caring-and-considerate-person", (_req: Request, res: Response) => {
-  res.sendFile(buildIndexPath);
+router.use(express.static(serveDir));
+router.get("/*splash", (_req: Request, res: Response) => {
+  res.sendFile(indexHtml);
 });
 
 // error handling middleware - MUST be registered LAST

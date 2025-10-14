@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import yaml from "js-yaml";
-import type { User } from "@/router/user.types";
+import type { User } from "@/users/user.types";
 
 interface YamlUser {
   SBU_ID?: number;

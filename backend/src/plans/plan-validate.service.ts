@@ -6,7 +6,7 @@ import type {
   DegreeAuditResult,
   RequirementStatus,
 } from "@/types/models.types";
-import { evaluate, validateScheduleAgainstRecord } from "@/plan/requisite.service";
+import { evaluate, validateScheduleAgainstRecord } from "@/requisites/requisite.service";
 
 /**
  * Validates a student's entire multi-semester plan and generates a

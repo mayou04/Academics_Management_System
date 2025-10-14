@@ -1,5 +1,5 @@
 import mongoose, { Schema } from "mongoose";
-import { schemaOptions } from "@/schemas/common";
+import schemaOptions from "@/db/schemaOptions";
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
 // SECONDARY INDICES: student (for user's plans), graduationTerm (for term-based queries)

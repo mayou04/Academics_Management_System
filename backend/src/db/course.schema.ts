@@ -1,6 +1,6 @@
 import { Schema, model } from "mongoose";
-import { schemaOptions } from "@/schemas/common";
-import { RequisiteSchema } from "@/schemas/requisite.schema";
+import schemaOptions from "@/db/schemaOptions";
+import { RequisiteSchema } from "@/db/requisite.schema";
 import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus } from "@/types/enums";
 
 // New sub-schema for repeating meeting times and locations
@@ -101,9 +101,45 @@ const LocationSchema = new Schema(
   schemaOptions,
 );
 
+// PRIMARY INDEX: _id (String) - Unique group name (e.g., "APPROVED_NATURAL_SCIENCES")
+// SECONDARY INDICES: courseIds (for course membership queries)
+const CourseGroupSchema = new Schema(
+  {
+    _id: { type: String, alias: "id" }, // The unique name of the group, e.g., "APPROVED_NATURAL_SCIENCES"
+    description: { type: String, required: true },
+    courseIds: [{ type: String, ref: "Course" }],
+  },
+  { ...schemaOptions, _id: false },
+);
+
+// PRIMARY INDEX: _id (ObjectId) - auto-generated
+// SECONDARY INDICES: (section, student), student (for permission lookups)
+const CoursePermissionSchema = new Schema(
+  {
+    section: { type: Number, ref: "CourseSection", required: true },
+    student: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    conflictingSection: { type: Number, ref: "CourseSection" },
+    approvals: { type: Map, of: Boolean, default: {} },
+  },
+  schemaOptions,
+);
+
 export const Course = model("Course", CourseSchema);
 export const CourseSection = model("CourseSection", CourseSectionSchema);
 export const GradeEntry = model("GradeEntry", GradeEntrySchema);
 export const SBC = model("SBC", SBCSchema);
 export const Grade = model("Grade", GradeSchema);
 export const Location = model("Location", LocationSchema);
+export const CourseGroup = model("CourseGroup", CourseGroupSchema);
+export const CoursePermission = model("CoursePermission", CoursePermissionSchema);
+
+export const ensureCourseCollections = async () => {
+  await Course.createCollection();
+  await CourseSection.createCollection();
+  await GradeEntry.createCollection();
+  await SBC.createCollection();
+  await Grade.createCollection();
+  await Location.createCollection();
+  await CourseGroup.createCollection();
+  await CoursePermission.createCollection();
+};

@@ -6,7 +6,7 @@ import type { Document } from "mongoose";
  * - Removes `_id` and `__v` from the output, replacing `_id` with a virtual `id`.
  * - Adds `createdAt` and `updatedAt` timestamps.
  */
-export const schemaOptions = {
+const schemaOptions = {
   timestamps: true,
   toJSON: {
     virtuals: true,
@@ -19,3 +19,5 @@ export const schemaOptions = {
     virtuals: true,
   },
 };
+
+export default schemaOptions;
