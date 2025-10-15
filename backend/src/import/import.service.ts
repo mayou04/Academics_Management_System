@@ -13,6 +13,7 @@ import {
   Program,
 } from "@/db/academic.schema";
 import { UserRole, Term } from "@/types/enums";
+import { Types } from "mongoose";
 
 interface ImportResult {
   success: boolean;
@@ -203,14 +204,14 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
           }
 
           // Create StudentSemester documents for each term
-          const studentSemesterIds: string[] = [];
+          const studentSemesterIds: Types.ObjectId[] = [];
           for (const [semesterId, classes] of semesterMap.entries()) {
             // Calculate term GPA and credits
             let termCredits = 0;
             let termGradePoints = 0;
             let termGpaCourseCount = 0;
 
-            const courseEntryIds: string[] = [];
+            const courseEntryIds: Types.ObjectId[] = [];
 
             for (const cls of classes) {
               // Create StudentSemesterEntry for each course
@@ -221,7 +222,7 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
                 workload: cls.credits,
               });
               await entry.save();
-              courseEntryIds.push(entry._id.toString());
+              courseEntryIds.push(entry._id);
 
               // Calculate term GPA
               if (cls.grade && cls.grade !== "P" && !cls.GPNC) {
@@ -247,11 +248,11 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
               semester: semesterId,
             });
             await studentSemester.save();
-            studentSemesterIds.push(studentSemester._id.toString());
+            studentSemesterIds.push(studentSemester._id);
           }
 
           // --- Create AccountHold documents ---
-          const accountHoldIds: string[] = [];
+          const accountHoldIds: Types.ObjectId[] = [];
           if (student.account_holds && Array.isArray(student.account_holds)) {
             for (const hold of student.account_holds) {
               // For imported holds, we'll use a system user or the first registrar
@@ -276,13 +277,13 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
                   type: holdType,
                 });
                 await accountHold.save();
-                accountHoldIds.push(accountHold._id.toString());
+                accountHoldIds.push(accountHold._id);
               }
             }
           }
 
           // --- Create Waiver documents for time conflicts ---
-          const waiverIds: string[] = [];
+          const waiverIds: Types.ObjectId[] = [];
           if (student.waived_time_conflicts && Array.isArray(student.waived_time_conflicts)) {
             for (const waiver of student.waived_time_conflicts) {
               const systemUser = await Registrar.findOne();
@@ -307,13 +308,13 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
                   target: courses, // Store course list
                 });
                 await waiverDoc.save();
-                waiverIds.push(waiverDoc._id.toString());
+                waiverIds.push(waiverDoc._id);
               }
             }
           }
 
           // --- Link to existing Program documents ---
-          const programIds: string[] = [];
+          const programIds: Types.ObjectId[] = [];
 
           // Handle declared majors
           if (student.majors && Array.isArray(student.majors)) {
@@ -333,7 +334,7 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
                   type: "MAJOR",
                 });
                 if (program) {
-                  programIds.push(program._id.toString());
+                  programIds.push(program._id);
                 }
               }
             }
@@ -356,7 +357,7 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
                   type: "MINOR",
                 });
                 if (program) {
-                  programIds.push(program._id.toString());
+                  programIds.push(program._id);
                 }
               }
             }

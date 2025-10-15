@@ -99,7 +99,7 @@ const ProfilePage = () => {
                 <AcademicInfoCard user={user} />
               </div>
               <div className="md:col-span-1">
-                <HoldsCard />
+                <HoldsCard user={user} />
               </div>
               <div className="md:col-span-1">
                 <NotificationsCard />

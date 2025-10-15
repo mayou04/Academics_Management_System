@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { IUser } from "@/types/user";
+import type { IUser, ICourseSection } from "@/types/user";
 
 interface AcademicHistoryTabProps {
   user: IUser;
@@ -25,65 +25,67 @@ interface CourseRecord {
 }
 
 const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
-  // Sample data structure - will be populated from backend
-  const semesters: SemesterRecord[] = [
-    {
-      semester: "Fall",
-      year: 2022,
-      termGpa: 3.76,
-      termCredits: 14,
-      cumulativeGpa: 3.76,
-      cumulativeCredits: 14,
-      courses: [
-        { department: "CSE", courseNum: 101, credits: 3, grade: "A", gpnc: false },
-        { department: "MAT", courseNum: 125, credits: 4, grade: "A-", gpnc: false },
-        { department: "PHY", courseNum: 131, credits: 4, grade: "B+", gpnc: false },
-        { department: "WRT", courseNum: 102, credits: 3, grade: "A", gpnc: false },
-      ],
-    },
-    {
-      semester: "Spring",
-      year: 2023,
-      termGpa: 3.82,
-      termCredits: 15,
-      cumulativeGpa: 3.79,
-      cumulativeCredits: 29,
-      courses: [
-        { department: "CSE", courseNum: 114, credits: 4, grade: "A", gpnc: false },
-        { department: "MAT", courseNum: 126, credits: 4, grade: "A", gpnc: false },
-        { department: "PHY", courseNum: 132, credits: 4, grade: "B+", gpnc: false },
-        { department: "AMS", courseNum: 151, credits: 3, grade: "A-", gpnc: false },
-      ],
-    },
-    {
-      semester: "Fall",
-      year: 2023,
-      termGpa: 3.62,
-      termCredits: 13,
-      cumulativeGpa: 3.73,
-      cumulativeCredits: 42,
-      courses: [
-        { department: "CSE", courseNum: 214, credits: 4, grade: "A-", gpnc: false },
-        { department: "CSE", courseNum: 215, credits: 3, grade: "B+", gpnc: false },
-        { department: "AMS", courseNum: 210, credits: 3, grade: "A", gpnc: false },
-        { department: "MAT", courseNum: 211, credits: 3, grade: "B+", gpnc: false },
-      ],
-    },
-    {
-      semester: "Spring",
-      year: 2024,
-      termGpa: 3.7,
-      termCredits: 13,
-      cumulativeGpa: 3.72,
-      cumulativeCredits: 55,
-      courses: [
-        { department: "CSE", courseNum: 216, credits: 3, grade: "A", gpnc: false },
-        { department: "CSE", courseNum: 220, credits: 4, grade: "A-", gpnc: false },
-        { department: "AMS", courseNum: 301, credits: 3, grade: "B+", gpnc: false },
-        { department: "EST", courseNum: 201, credits: 3, grade: "A", gpnc: false },
-      ],
-    },
-  ];
+  // Convert semester ID to readable format
+  const parseSemesterId = (semId: number): { semester: string; year: number } => {
+    const semesterStr = semId.toString();
+    const year = parseInt(semesterStr.substring(0, 4));
+    const semesterCode = semesterStr.substring(4, 6);
+
+    let semester = "Unknown";
+    if (semesterCode === "01") semester = "Spring";
+    else if (semesterCode === "05") semester = "Summer";
+    else if (semesterCode === "09") semester = "Fall";
+
+    return { semester, year };
+  };
+
+  // Build semester records from user's academic record
+  const semesters: SemesterRecord[] = [];
+  const completedSemesters = user.academicRecord?.completedSemesters || [];
+
+  let runningGpa = 0;
+  let runningCredits = 0;
+
+  for (const sem of completedSemesters) {
+    const { semester, year } = parseSemesterId(sem.semester);
+    const courses: CourseRecord[] = [];
+
+    // Extract course data
+    for (const entry of sem.courses || []) {
+      const courseSection = entry.courseSection;
+
+      if (typeof courseSection === "object" && courseSection !== null) {
+        const section = courseSection as ICourseSection;
+        const courseParts = section.course?.split(" ") || [];
+
+        courses.push({
+          department: courseParts[0] || "Unknown",
+          courseNum: parseInt(courseParts[1] || "0"),
+          credits: entry.workload || 3,
+          grade: entry.gradeSymbol || "IP",
+          gpnc: false, // TODO: Determine from data
+        });
+      }
+    }
+
+    runningCredits += sem.credits || 0;
+
+    semesters.push({
+      semester,
+      year,
+      termGpa: sem.termGpa || 0,
+      termCredits: sem.credits || 0,
+      cumulativeGpa: runningGpa,
+      cumulativeCredits: runningCredits,
+      courses,
+    });
+  }
+
+  // Use final cumulative values from academic record
+  if (semesters.length > 0 && user.academicRecord) {
+    semesters[semesters.length - 1].cumulativeGpa = user.academicRecord.cumulativeGpa;
+    semesters[semesters.length - 1].cumulativeCredits = user.academicRecord.cumulativeCredits;
+  }
 
   const getGradeColor = (grade: string) => {
     if (grade === "A" || grade === "A-") return "bg-green-100 text-green-800 border-green-300";
@@ -93,9 +95,22 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
     return "bg-gray-100 text-gray-800 border-gray-300";
   };
 
+  if (semesters.length === 0) {
+    return (
+      <Card>
+        <CardContent className="py-8">
+          <div className="text-center text-muted-foreground">
+            <p>No academic history available.</p>
+            <p className="text-sm mt-2">Course history will appear here once data is imported.</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      {semesters.map((semester, index) => (
+      {semesters.map((semester) => (
         <Card key={`${semester.semester}-${semester.year}`}>
           <CardHeader>
             <div className="flex items-center justify-between">
@@ -160,12 +175,12 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
           <div className="grid grid-cols-3 gap-6 text-center">
             <div>
               <p className="text-3xl font-bold text-primary">
-                {semesters[semesters.length - 1]?.cumulativeGpa.toFixed(2) || "N/A"}
+                {user.academicRecord?.cumulativeGpa.toFixed(2) || "N/A"}
               </p>
               <p className="text-sm text-muted-foreground mt-1">Cumulative GPA</p>
             </div>
             <div>
-              <p className="text-3xl font-bold">{semesters[semesters.length - 1]?.cumulativeCredits || 0}</p>
+              <p className="text-3xl font-bold">{user.academicRecord?.cumulativeCredits || 0}</p>
               <p className="text-sm text-muted-foreground mt-1">Total Credits</p>
             </div>
             <div>
