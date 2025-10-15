@@ -5,6 +5,7 @@ import { logger } from "@/utils/requestLogger";
 import {
   getAllUsers,
   getUserById,
+  getUserBySbuId,
   getUserByEmail,
   createUser,
   updateUser as repoUpdateUser,
@@ -55,12 +56,13 @@ export const requestSchemas = {
 };
 
 export async function searchUsers(
-  name?: string,
+  searchType?: string,
+  searchValue?: string,
   major?: string,
   gradTerm?: string,
 ): Promise<ServiceResponse<User[] | null>> {
   try {
-    const users = await repoSearchUsers(name, major, gradTerm);
+    const users = await repoSearchUsers(searchType, searchValue, major, gradTerm);
     if (!users || users.length === 0) {
       return ServiceResponse.success<User[]>("No matching students found.", []);
     }
@@ -135,7 +137,18 @@ export async function deleteUser(id: string): Promise<ServiceResponse<{ deleted:
 // Retrieves a single user by their ID
 export async function findById(id: string): Promise<ServiceResponse<User | null>> {
   try {
-    const user = await getUserById(id);
+    // Check if ID is numeric (SBU_ID) or MongoDB ObjectID
+    const numericId = parseInt(id);
+    let user;
+
+    if (!isNaN(numericId) && numericId >= 100000000) {
+      // Looks like an SBU_ID (9 digits starting with 1)
+      user = await getUserBySbuId(numericId);
+    } else {
+      // Treat as MongoDB ObjectID
+      user = await getUserById(id);
+    }
+
     if (!user) {
       return ServiceResponse.failure("User not found", null, StatusCodes.NOT_FOUND);
     }

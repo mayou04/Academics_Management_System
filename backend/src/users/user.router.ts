@@ -33,8 +33,18 @@ userRouter.post("/session", async (req: Request, res: Response) => {
 });
 
 userRouter.get("/search", validateRequest(requestSchemas.search), async (req: Request, res: Response) => {
-  const { name, major, gradTerm } = req.query;
-  const serviceResponse = await searchUsers(name as string, major as string, gradTerm as string);
+  const { type, value, name, major, gradTerm } = req.query;
+
+  // Support both old format (name, major, gradTerm) and new format (type, value)
+  const searchType = (type as string) || "name";
+  const searchValue = (value as string) || (name as string);
+
+  const serviceResponse = await searchUsers(
+    searchType as string,
+    searchValue as string,
+    major as string,
+    gradTerm as string,
+  );
   res.status(serviceResponse.statusCode).send(serviceResponse);
 });
 

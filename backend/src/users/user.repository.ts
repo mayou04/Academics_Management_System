@@ -3,11 +3,30 @@ import type { User } from "@/users/user.types";
 
 // MongoDB-based operations
 
-export async function searchUsers(name?: string, _major?: string, _gradTerm?: string): Promise<User[]> {
-  const query: Record<string, unknown> = { role: "0" }; // Student role
+export async function searchUsers(
+  searchType?: string,
+  searchValue?: string,
+  _major?: string,
+  _gradTerm?: string,
+): Promise<User[]> {
+  const query: Record<string, unknown> = { role: 0 }; // Student role (numeric)
 
-  if (name) {
-    query.name = { $regex: name, $options: "i" };
+  if (searchType && searchValue) {
+    switch (searchType) {
+      case "name":
+        query.name = { $regex: searchValue, $options: "i" };
+        break;
+      case "studentId":
+      case "SBU_ID":
+        query.SBU_ID = parseInt(searchValue) || 0;
+        break;
+      case "email":
+        query.email = { $regex: searchValue, $options: "i" };
+        break;
+      // Add other search types as needed
+      default:
+        query.name = { $regex: searchValue, $options: "i" };
+    }
   }
 
   const users = await UserModel.find(query).lean();
@@ -37,6 +56,35 @@ export async function getAllUsers(): Promise<User[]> {
 
 export async function getUserById(id: string): Promise<User | null> {
   const user = await Student.findById(id)
+    .populate({
+      path: "academicRecord",
+      populate: [
+        { path: "programs" },
+        { path: "completedSemesters", populate: { path: "courses" } },
+        { path: "accountHolds" },
+        { path: "waivedTimeConflicts" },
+      ],
+    })
+    .lean();
+
+  if (!user) {
+    return null;
+  }
+
+  return {
+    id: user._id.toString(),
+    SBU_ID: user.SBU_ID,
+    name: user.name,
+    email: user.email,
+    role: user.role.toString(),
+    academicRecord: user.academicRecord,
+    createdAt: (user as any).createdAt,
+    updatedAt: (user as any).updatedAt,
+  } as unknown as User;
+}
+
+export async function getUserBySbuId(sbuId: number): Promise<User | null> {
+  const user = await Student.findOne({ SBU_ID: sbuId })
     .populate({
       path: "academicRecord",
       populate: [

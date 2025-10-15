@@ -185,13 +185,20 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
             }>
           >();
 
+          // Helper function to convert semester name + year to semester ID
+          const getSemesterId = (semester: string, year: number): number => {
+            const semesterCode = semester === "Spring" ? "01" : semester === "Summer" ? "05" : "09"; // Fall = 09
+            return parseInt(`${year}${semesterCode}`);
+          };
+
           // Group classes by semester
           if (student.classes && Array.isArray(student.classes)) {
             for (const cls of student.classes) {
-              if (!semesterMap.has(cls.semester)) {
-                semesterMap.set(cls.semester, []);
+              const semesterId = getSemesterId(cls.semester, cls.year);
+              if (!semesterMap.has(semesterId)) {
+                semesterMap.set(semesterId, []);
               }
-              semesterMap.get(cls.semester)!.push(cls);
+              semesterMap.get(semesterId)!.push(cls);
             }
           }
 
@@ -250,12 +257,23 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
               // For imported holds, we'll use a system user or the first registrar
               const systemUser = await Registrar.findOne();
               if (systemUser) {
+                // Map YAML hold types to enum values (use the enum VALUE strings, not keys)
+                let holdType = "Academic Advising Hold"; // Default
+                if (hold.type) {
+                  const typeStr = hold.type.toLowerCase();
+                  if (typeStr.includes("financial") || typeStr === "financial") {
+                    holdType = "Financial Hold";
+                  } else if (typeStr.includes("advis") || typeStr === "academic_advising") {
+                    holdType = "Academic Advising Hold";
+                  }
+                }
+
                 const accountHold = new AccountHold({
                   description: hold.description,
                   placedByUser: systemUser._id,
                   placedAt: hold.placed_at ? new Date(hold.placed_at) : new Date(),
                   department: hold.department,
-                  type: hold.type || "ACADEMIC_ADVISING",
+                  type: holdType,
                 });
                 await accountHold.save();
                 accountHoldIds.push(accountHold._id.toString());
@@ -269,12 +287,24 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
             for (const waiver of student.waived_time_conflicts) {
               const systemUser = await Registrar.findOne();
               if (systemUser) {
+                // Build description from reason or generate from courses
+                const description =
+                  waiver.reason ||
+                  waiver.description ||
+                  `Time conflict waiver for ${waiver.course1} and ${waiver.course2}`;
+
+                // Build courses array from course1/course2 or use courses field
+                const courses = waiver.courses || [waiver.course1, waiver.course2].filter(Boolean);
+
                 const waiverDoc = new Waiver({
-                  type: "TIME_CONFLICT",
-                  description: waiver.description,
+                  type: "TIMECONFLICT", // Use enum value without underscore
+                  description: description,
                   grantedByUser: systemUser._id,
-                  grantedAt: waiver.granted_at ? new Date(waiver.granted_at) : new Date(),
-                  target: waiver.courses, // Store course list
+                  grantedAt:
+                    waiver.approved_at || waiver.granted_at
+                      ? new Date(waiver.approved_at || waiver.granted_at)
+                      : new Date(),
+                  target: courses, // Store course list
                 });
                 await waiverDoc.save();
                 waiverIds.push(waiverDoc._id.toString());
@@ -289,12 +319,22 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
           if (student.majors && Array.isArray(student.majors)) {
             for (const major of student.majors) {
               // Try to find program by name or code
-              const program = await Program.findOne({
-                $or: [{ name: { $regex: major.name, $options: "i" } }, { name: { $regex: major.code, $options: "i" } }],
-                type: "MAJOR",
-              });
-              if (program) {
-                programIds.push(program._id.toString());
+              const searchConditions = [];
+              if (major.name && typeof major.name === "string") {
+                searchConditions.push({ name: { $regex: major.name, $options: "i" } });
+              }
+              if (major.code && typeof major.code === "string") {
+                searchConditions.push({ name: { $regex: major.code, $options: "i" } });
+              }
+
+              if (searchConditions.length > 0) {
+                const program = await Program.findOne({
+                  $or: searchConditions,
+                  type: "MAJOR",
+                });
+                if (program) {
+                  programIds.push(program._id.toString());
+                }
               }
             }
           }
@@ -302,12 +342,22 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
           // Handle declared minors
           if (student.minors && Array.isArray(student.minors)) {
             for (const minor of student.minors) {
-              const program = await Program.findOne({
-                $or: [{ name: { $regex: minor.name, $options: "i" } }, { name: { $regex: minor.code, $options: "i" } }],
-                type: "MINOR",
-              });
-              if (program) {
-                programIds.push(program._id.toString());
+              const searchConditions = [];
+              if (minor.name && typeof minor.name === "string") {
+                searchConditions.push({ name: { $regex: minor.name, $options: "i" } });
+              }
+              if (minor.code && typeof minor.code === "string") {
+                searchConditions.push({ name: { $regex: minor.code, $options: "i" } });
+              }
+
+              if (searchConditions.length > 0) {
+                const program = await Program.findOne({
+                  $or: searchConditions,
+                  type: "MINOR",
+                });
+                if (program) {
+                  programIds.push(program._id.toString());
+                }
               }
             }
           }
