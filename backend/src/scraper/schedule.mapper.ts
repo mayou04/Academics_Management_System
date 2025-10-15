@@ -5,7 +5,7 @@
 
 import { Course, Location } from "@/db/course.schema";
 import { User } from "@/db/user.schema";
-import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus } from "@/types/enums";
+import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus, UserRole } from "@/types/enums";
 import type { ParsedSection } from "./parser-pdfjs";
 
 // Cache for room capacity data
@@ -158,7 +158,8 @@ function parseTimeToDate(timeStr?: string): Date | undefined {
 }
 
 /**
- * Find instructor by name (case-insensitive)
+ * Find or create instructor by name (case-insensitive)
+ * Creates temporary instructor User objects for instructors not in database // TODO: Implement proper user creation or make sure it's done elsewhere
  */
 async function findInstructorIds(instructorNames: string[]): Promise<{
   ids: string[];
@@ -170,15 +171,39 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
   for (const name of instructorNames) {
     if (!name || name === "TBA") continue;
 
+    const trimmedName = name.trim();
     const instructors = await User.find({
-      name: { $regex: new RegExp(`^${name.trim()}$`, "i") },
-      role: "instructor",
+      name: { $regex: new RegExp(`^${trimmedName}$`, "i") },
+      role: UserRole.Instructor,
     }).exec();
 
     if (instructors.length === 0) {
-      warnings.push(`Instructor "${name}" not found in user database`);
+      // Create temporary instructor user
+      console.log(`Creating temporary instructor: ${trimmedName}`);
+
+      // Generate a temporary SBU_ID (using negative numbers to avoid conflicts with real IDs)
+      const tempSbuId = -Math.abs(Math.floor(Math.random() * 1000000000));
+
+      // Generate a temporary email from name
+      const emailSafeName = trimmedName.toLowerCase().replace(/[^a-z0-9]/g, ".");
+      const tempEmail = `${emailSafeName}@temp.stonybrook.edu`;
+
+      try {
+        const newInstructor = await User.create({
+          SBU_ID: tempSbuId,
+          name: trimmedName,
+          email: tempEmail,
+          role: UserRole.Instructor,
+        });
+
+        ids.push(newInstructor._id.toString());
+        warnings.push(`Created temporary instructor: ${trimmedName} (SBU_ID: ${tempSbuId})`);
+      } catch (error) {
+        console.error(`Failed to create temporary instructor "${trimmedName}":`, error);
+        warnings.push(`Failed to create temporary instructor "${trimmedName}"`);
+      }
     } else if (instructors.length > 1) {
-      warnings.push(`Multiple instructors named "${name}" found, using first match`);
+      warnings.push(`Multiple instructors named "${trimmedName}" found, using first match`);
       ids.push(instructors[0]._id.toString());
     } else {
       ids.push(instructors[0]._id.toString());
@@ -200,6 +225,11 @@ export async function mapParsedSectionToDocument(
   capacity: number;
 }> {
   const warnings: string[] = [];
+
+  console.log(`\n=== Mapping Section ${parsed.classNbr} ===`);
+  console.log(`Course: ${parsed.subject} ${parsed.courseNumber} - ${parsed.title}`);
+  console.log(`Component: ${parsed.component}, Section: ${parsed.sectionCode}`);
+  console.log(`Meetings: ${parsed.meetings.length}`);
 
   if (!parsed.classNbr) {
     throw new Error("Cannot map section without class number");
@@ -237,8 +267,8 @@ export async function mapParsedSectionToDocument(
   let instructionMode = InstructionMode.IN_PERSON;
 
   for (const meeting of parsed.meetings) {
-    // Map days
-    const weekdays = meeting.days.map(mapDayToEnum);
+    // Map days to enum values, then convert to strings for schema
+    const weekdays = meeting.days.map(mapDayToEnum).map(String);
 
     // Handle special cases (APPT, ONLINE)
     if (meeting.days.length === 0) {
@@ -246,7 +276,7 @@ export async function mapParsedSectionToDocument(
         // Online course - no weekdays
       } else {
         // APPT scheduling
-        weekdays.push(DayOfWeek.APPT);
+        weekdays.push(String(DayOfWeek.APPT));
       }
     }
 
@@ -267,10 +297,15 @@ export async function mapParsedSectionToDocument(
     let capacity = 20;
 
     if (meeting.building && meeting.room && meeting.building !== "ONLINE" && meeting.building !== "TBA") {
+      console.log(`    Looking up location: ${meeting.building} ${meeting.room}`);
       locationId = await findLocationId(meeting.building, meeting.room);
+      console.log(`      Location ID: ${locationId || "NOT FOUND"}`);
       const capacityInfo = await calculateCapacity(meeting.building, meeting.room);
       capacity = capacityInfo.capacity;
+      console.log(`      Capacity: ${capacity}`);
       maxCapacity = Math.max(maxCapacity, capacity);
+    } else {
+      console.log(`    Skipping location lookup (building: "${meeting.building}", room: "${meeting.room}")`);
     }
 
     meetingTimes.push({
@@ -279,6 +314,9 @@ export async function mapParsedSectionToDocument(
       weekdays,
       ...(locationId && { location: locationId }),
     });
+    console.log(
+      `    Meeting time object: ${JSON.stringify({ timeStart, timeEnd, weekdays, location: locationId }, null, 2)}`,
+    );
   }
 
   // Find all unique instructors across all meetings

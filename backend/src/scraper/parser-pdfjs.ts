@@ -206,7 +206,20 @@ function detectColumnMapOnPage(lines: Line[]): ColumnMap | null {
   for (let i = 0; i < points.length; i++) {
     const x0 = points[i].x;
     const x1 = i < points.length - 1 ? points[i + 1].x - gap : Number.POSITIVE_INFINITY;
-    map[points[i].key] = [x0, x1] as [number, number];
+
+    // Special handling for misaligned columns
+    if (points[i].key === "bldg") {
+      // Building column - data appears ~15px left of header
+      map[points[i].key] = [x0 - 20, x1] as [number, number];
+    } else if (points[i].key === "instructor") {
+      // Instructor column - data appears ~7px left of header
+      map[points[i].key] = [x0 - 10, x1] as [number, number];
+    } else if (points[i].key === "room") {
+      // Room column - narrow the range to avoid capturing instructor
+      map[points[i].key] = [x0, Math.min(x1, x0 + 40)] as [number, number];
+    } else {
+      map[points[i].key] = [x0, x1] as [number, number];
+    }
   }
 
   return map as ColumnMap;
@@ -249,7 +262,8 @@ function inferColumnMapFromSamples(lines: Line[]): ColumnMap | null {
   const cmpX = avg(xs.cmp);
   const startX = avg(xs.date);
 
-  // heuristic widths
+  // heuristic widths - adjust building column to start earlier due to header misalignment
+  // Room and instructor columns need careful separation to avoid overlap
   const map: ColumnMap = {
     classNbr: [classX, cmpX - 6],
     cmp: [cmpX, cmpX + 60],
@@ -258,9 +272,9 @@ function inferColumnMapFromSamples(lines: Line[]): ColumnMap | null {
     time: [cmpX + 180, startX - 6],
     startDt: [startX, startX + 90],
     endDt: [startX + 90, startX + 180],
-    bldg: [startX + 180, startX + 260],
-    room: [startX + 260, startX + 320],
-    instructor: [startX + 320, Number.POSITIVE_INFINITY],
+    bldg: [startX + 160, startX + 280], // Start earlier due to misalignment with header
+    room: [startX + 260, startX + 310], // Narrower range to avoid capturing instructor
+    instructor: [startX + 305, Number.POSITIVE_INFINITY], // Start earlier to capture instructor names
   };
 
   return map;
@@ -271,7 +285,9 @@ function inferColumnMapFromSamples(lines: Line[]): ColumnMap | null {
  */
 function extractColumn(line: Line, colRange: [number, number]): string {
   const [xStart, xEnd] = colRange;
-  const relevantSpans = line.spans.filter((s) => s.x >= xStart && s.x < xEnd);
+  // Use a small tolerance (0.1px) to handle floating-point precision issues
+  const tolerance = 0.1;
+  const relevantSpans = line.spans.filter((s) => s.x >= xStart - tolerance && s.x < xEnd);
   return relevantSpans
     .map((s) => s.text)
     .join(" ")
@@ -465,15 +481,37 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       continue;
     }
 
-    // Full-line metadata (Note, Prerequisite, etc.)
-    if (text.match(/^(Note|Prerequisite|Advisory Prerequisite|Corequisite|Offered as):/i)) {
+    // Full-line metadata (Note, Prerequisite, etc.) and their continuations
+    const isMetadataStart = text.match(
+      /^(Note|Prerequisite|Advisory Prerequisite|Pre- or corequisite|Corequisite|Offered as):/i,
+    );
+    const isMetadataContinuation =
+      currentCourse &&
+      text.length > 0 &&
+      !text.match(/^\d{5}/) && // Not a section line
+      !text.match(/^([A-Z]{2,4})\s*(\d{2,3})[A-Z]?\s+(.+?)Credit\(s\):/i) && // Not a course header
+      !text.includes("Cls Nbr") && // Not a column header
+      !text.match(/^[_-]{5,}$/) && // Not a separator
+      !text.includes("Undergraduate Courses") && // Not page header
+      currentCourse.prereqRaw &&
+      currentCourse.prereqRaw.length > 0; // We have started collecting prerequisites
+
+    if (isMetadataStart || isMetadataContinuation) {
       if (currentCourse) {
-        if (text.startsWith("Note:")) {
-          if (!currentCourse.notes) currentCourse.notes = [];
-          currentCourse.notes.push(text.substring(5).trim());
-        } else if (text.match(/Prerequisite/i)) {
-          if (!currentCourse.prereqRaw) currentCourse.prereqRaw = [];
-          currentCourse.prereqRaw.push(text);
+        if (isMetadataStart) {
+          if (text.match(/^Note:/i)) {
+            if (!currentCourse.notes) currentCourse.notes = [];
+            currentCourse.notes.push(text.substring(text.indexOf(":") + 1).trim());
+          } else if (text.match(/Prerequisite/i)) {
+            if (!currentCourse.prereqRaw) currentCourse.prereqRaw = [];
+            currentCourse.prereqRaw.push(text);
+          }
+        } else if (isMetadataContinuation) {
+          // Continuation of prerequisite text
+          if (currentCourse.prereqRaw && currentCourse.prereqRaw.length > 0) {
+            const lastIndex = currentCourse.prereqRaw.length - 1;
+            currentCourse.prereqRaw[lastIndex] += " " + text.trim();
+          }
         }
       }
       continue;
@@ -483,18 +521,60 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
     const classNbrText = extractColumn(line, columnMap.classNbr);
     const isClassNbrLine = /^\d{5}$/.test(classNbrText);
 
-    // Debug: Show what we're extracting for lines with 5-digit numbers
-    if (text.match(/\b\d{5}\b/)) {
-      console.log(`Line with 5-digit number: "${text.substring(0, 80)}..."`);
-      console.log(`  Extracted classNbr: "${classNbrText}" (valid: ${isClassNbrLine})`);
-      if (isClassNbrLine) {
-        console.log(`  Component: "${extractColumn(line, columnMap.cmp)}"`);
-        console.log(`  Section: "${extractColumn(line, columnMap.sct)}"`);
-      }
+    // Only extract columns and debug for actual section lines
+    if (isClassNbrLine) {
+      // Extract daysStr and other columns
+      const daysStr = extractColumn(line, columnMap.days);
+      const component = extractColumn(line, columnMap.cmp);
+      const sectionCode = extractColumn(line, columnMap.sct);
+      const timeStr = extractColumn(line, columnMap.time);
+      const startDtStr = extractColumn(line, columnMap.startDt);
+      const endDtStr = extractColumn(line, columnMap.endDt);
+      const building = extractColumn(line, columnMap.bldg);
+      const room = extractColumn(line, columnMap.room);
+      const instructor = extractColumn(line, columnMap.instructor);
+
+      // Debug output for each line entry is commented out. Uncomment if needed for troubleshooting.
+      // // Debug: Show what we're extracting for section lines
+      //   console.log(`Section line: "${text.substring(0, 80)}..."`);
+      //   console.log(`  Extracted classNbr: "${classNbrText}" (valid: ${isClassNbrLine})`);
+      //   console.log(`  Component: "${component}"`);
+      //   console.log(`  Section: "${sectionCode}"`);
+      //   console.log(`  DaysStr: "${daysStr}"`);
+      //
+      //   if (!daysStr || !component || !timeStr) {
+      //     console.warn("  [WARN] Missing core section data! Dumping all extracted columns:");
+      //     console.log(`    Component: "${component}"`);
+      //     console.log(`    Section: "${sectionCode}"`);
+      //     console.log(`    DaysStr: "${daysStr}"`);
+      //     console.log(`    Time: "${timeStr}"`);
+      //     console.log(`    StartDt: "${startDtStr}"`);
+      //     console.log(`    EndDt: "${endDtStr}"`);
+      //     console.log(`    Building: "${building}"`);
+      //     console.log(`    Room: "${room}"`);
+      //     console.log(`    Instructor: "${instructor}"`);
+      //     console.log(`    FullText: "${text}"`);
+      //     console.log(`    Column map for this page:`, {
+      //       classNbr: columnMap.classNbr,
+      //       cmp: columnMap.cmp,
+      //       sct: columnMap.sct,
+      //       days: columnMap.days,
+      //       time: columnMap.time,
+      //       startDt: columnMap.startDt,
+      //       endDt: columnMap.endDt,
+      //       bldg: columnMap.bldg,
+      //       room: columnMap.room,
+      //       instructor: columnMap.instructor,
+      //     });
+      //     console.log(`    Spans with x-positions:`);
+      //     line.spans.forEach((span, i) => {
+      //       console.log(`      [${i}] x=${span.x}: "${span.text}"`);
+      //     });
+      //   }
     }
 
     if (isClassNbrLine && currentCourse) {
-      // Extract all columns
+      // Extract all columns (already extracted above in debug section)
       const component = extractColumn(line, columnMap.cmp);
       const sectionCode = extractColumn(line, columnMap.sct);
       const daysStr = extractColumn(line, columnMap.days);
@@ -519,6 +599,15 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       const dateStart = parseDate(startDtStr);
       const dateEnd = parseDate(endDtStr);
 
+      // Debug: Show parsed meeting data
+      console.log(`  Parsed meeting data:`);
+      console.log(`    Days (parsed): ${JSON.stringify(days)}`);
+      console.log(`    Time: ${timeStart || "N/A"} - ${timeEnd || "N/A"}`);
+      console.log(`    Dates: ${dateStart} to ${dateEnd}`);
+      console.log(`    Building (raw): "${building}"`);
+      console.log(`    Room (raw): "${room}"`);
+      console.log(`    Instructor (raw): "${instructor}"`);
+
       // Check if this class number already exists (multi-meeting case)
       let section = sections.find((s) => s.classNbr === classNbrText);
 
@@ -531,11 +620,14 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
           sectionCode,
           meetings: [],
         } as ParsedSection;
+        console.log(
+          `  Created new section: ${currentCourse?.subject} ${currentCourse?.courseNumber} - ${currentCourse?.title}`,
+        );
         sections.push(section);
       }
 
       // Add meeting
-      section.meetings.push({
+      const meetingData = {
         days,
         timeStart,
         timeEnd,
@@ -544,7 +636,9 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
         building: building === "TBA" ? undefined : building,
         room: room === "TBA" ? undefined : room,
         instructors: instructor && instructor !== "TBA" ? [instructor] : [],
-      });
+      };
+      section.meetings.push(meetingData);
+      console.log(`  Meeting object: ${JSON.stringify(meetingData, null, 2)}`);
 
       lastSection = section;
     } else if (lastSection && !isClassNbrLine && classNbrText === "") {
