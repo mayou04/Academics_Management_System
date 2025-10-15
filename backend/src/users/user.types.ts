@@ -1,8 +1,11 @@
 import { z } from "zod";
 import { extendZodWithOpenApi, OpenAPIRegistry } from "@asteasolutions/zod-to-openapi";
 import { createApiResponse, openAPIRequestBody } from "@/docs/openApi.types";
+import { UserRole } from "@/types/enums";
 
 extendZodWithOpenApi(z);
+
+/** Defines the different types of users in the system. */
 
 export type User = z.infer<typeof UserSchema>;
 export const UserSchema = z.object({
@@ -10,7 +13,8 @@ export const UserSchema = z.object({
   SBU_ID: z.number(),
   name: z.string(),
   email: z.string().email(),
-  role: z.string(),
+  picture: z.string().optional(),
+  role: z.nativeEnum(UserRole),
   major: z.string().optional(),
   graduationTerm: z.string().optional().nullable(),
   academicRecord: z.any().optional(),

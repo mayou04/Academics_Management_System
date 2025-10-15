@@ -18,6 +18,9 @@ const UserSchema = new Schema(
       enum: Object.values(UserRole),
       required: true,
     },
+    picture: { type: String, required: false },
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { ...schemaOptions, discriminatorKey: "role" },
 );

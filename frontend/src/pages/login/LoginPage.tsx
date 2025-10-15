@@ -1,21 +1,18 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { GoogleLogin } from "@react-oauth/google";
-import { jwtDecode } from "jwt-decode";
 import { useAuth } from "@/contexts/AuthContext";
 import FullPageContainer from "@/components/FullPageContainer";
-import { apiFetch } from "@/lib/utils";
+import { useManualApiResource } from "@/hooks/api";
 import type { IUser } from "@/types/user";
 
 export interface GoogleCredentialResponse {
   credential?: string;
 }
 
-export interface GoogleJwtPayload {
-  email: string;
-  name: string;
-  picture: string;
-  [key: string]: unknown;
+interface LoginResponse {
+  user: IUser;
+  token: string;
 }
 
 const LoginPage = () => {
@@ -24,36 +21,40 @@ const LoginPage = () => {
   const location = useLocation();
   const from = location.state?.from?.pathname || "/profile";
 
+  const { data: loginData, loading, error, fetchNow } = useManualApiResource<LoginResponse>();
+
   useEffect(() => {
     if (isAuthenticated) {
       navigate(from, { replace: true });
     }
   }, [isAuthenticated, navigate, from]);
 
+  // Handle successful login response
+  useEffect(() => {
+    if (loginData?.user && loginData?.token) {
+      login(loginData.user, loginData.token);
+      navigate(from, { replace: true });
+    }
+  }, [loginData, login, navigate, from]);
+
+  // Handle login errors
+  useEffect(() => {
+    if (error) {
+      alert(`Login failed: ${error}`);
+    }
+  }, [error]);
+
   const handleGoogleLoginSuccess = async (credentialResponse: GoogleCredentialResponse) => {
     if (credentialResponse.credential) {
-      const decoded = jwtDecode<GoogleJwtPayload>(credentialResponse.credential);
-      if (decoded?.email.endsWith("@stonybrook.edu")) {
-        try {
-          const response = await apiFetch<{ data: IUser }>("/users/session", {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${credentialResponse.credential}`,
-            },
-          });
-
-          if (response && "data" in response && response.data) {
-            login(response.data, credentialResponse.credential);
-            navigate(from, { replace: true });
-          } else {
-            alert("Failed to retrieve user session.");
-          }
-        } catch (error) {
-          alert(`Login failed: ${error instanceof Error ? error.message : "Unknown error"}`);
-        }
-      } else {
-        alert("Only stonybrook.edu accounts are allowed.");
-      }
+      await fetchNow("/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          credential: credentialResponse.credential,
+        }),
+      });
     }
   };
 
@@ -78,11 +79,12 @@ const LoginPage = () => {
             <GoogleLogin
               onSuccess={handleGoogleLoginSuccess}
               onError={() => {
-                // Optionally handle error
+                alert("Google login failed. Please try again.");
               }}
               width="100%"
             />
           </div>
+          {loading && <p className="text-sm text-muted-foreground">Signing in...</p>}
           <p className="text-xs text-muted-foreground mt-2">
             By signing in, you agree to the university's terms of service and privacy policy.
           </p>
