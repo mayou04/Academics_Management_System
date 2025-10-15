@@ -32,11 +32,51 @@ const ProfilePage = () => {
   }
 
   if (error) {
-    return <div className="p-6 text-destructive">Failed to load profile: {error}</div>;
+    return (
+      <div className="p-6 max-w-2xl mx-auto">
+        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
+          <h2 className="text-xl font-semibold text-yellow-900 mb-2">Profile Not Found</h2>
+          <p className="text-yellow-700 mb-4">Your account has not been imported into the system yet.</p>
+          <p className="text-sm text-yellow-600">
+            Please contact a registrar to import your student data, or use the import feature if you have access.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   if (!user) {
-    return <div className="p-6">User not found.</div>;
+    return (
+      <div className="p-6 max-w-2xl mx-auto">
+        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
+          <h2 className="text-xl font-semibold text-yellow-900 mb-2">Profile Not Found</h2>
+          <p className="text-yellow-700 mb-4">Your account has not been imported into the system yet.</p>
+          <p className="text-sm text-yellow-600">
+            Please contact a registrar to import your student data, or use the import feature if you have access.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Check if user has been properly imported (has SBU_ID)
+  if (!user.SBU_ID || user.SBU_ID === 0) {
+    return (
+      <div className="p-6 max-w-2xl mx-auto">
+        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
+          <h2 className="text-xl font-semibold text-yellow-900 mb-2">Profile Not Imported</h2>
+          <p className="text-yellow-700 mb-4">
+            Your account exists but has not been fully imported into the system yet.
+          </p>
+          <p className="text-sm text-yellow-600 mb-2">
+            <strong>Email:</strong> {user.email}
+          </p>
+          <p className="text-sm text-yellow-600">
+            Please contact a registrar to import your student data with a valid SBU ID.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   return (

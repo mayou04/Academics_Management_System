@@ -4,7 +4,14 @@ import { StatusCodes } from "http-status-codes";
 import { Student, Instructor, AcademicAdvisor, Registrar } from "@/db/user.schema";
 import { Semester } from "@/db/semester.schema";
 import { Location } from "@/db/course.schema";
-import { AcademicRecord } from "@/db/academic.schema";
+import {
+  AcademicRecord,
+  StudentSemester,
+  StudentSemesterEntry,
+  AccountHold,
+  Waiver,
+  Program,
+} from "@/db/academic.schema";
 import { UserRole, Term } from "@/types/enums";
 
 interface ImportResult {
@@ -123,7 +130,8 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
           }
 
           // Calculate GPA and credits from classes
-          const completedClasses = student.classes?.filter((c: any) => c.grade && c.grade !== null) || [];
+          const completedClasses =
+            student.classes?.filter((c: { grade: string | null }) => c.grade && c.grade !== null) || [];
           const gradePoints: Record<string, number> = {
             A: 4.0,
             "A-": 3.67,
@@ -165,14 +173,158 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
 
           const cumulativeGpa = gpaCourseCount > 0 ? totalGradePoints / totalCredits : 0.0;
 
-          // Create academic record with student data
+          // --- Create StudentSemester documents grouped by term ---
+          const semesterMap = new Map<
+            number,
+            Array<{
+              department: string;
+              course_number: number;
+              grade: string | null;
+              credits: number;
+              GPNC?: boolean;
+            }>
+          >();
+
+          // Group classes by semester
+          if (student.classes && Array.isArray(student.classes)) {
+            for (const cls of student.classes) {
+              if (!semesterMap.has(cls.semester)) {
+                semesterMap.set(cls.semester, []);
+              }
+              semesterMap.get(cls.semester)!.push(cls);
+            }
+          }
+
+          // Create StudentSemester documents for each term
+          const studentSemesterIds: string[] = [];
+          for (const [semesterId, classes] of semesterMap.entries()) {
+            // Calculate term GPA and credits
+            let termCredits = 0;
+            let termGradePoints = 0;
+            let termGpaCourseCount = 0;
+
+            const courseEntryIds: string[] = [];
+
+            for (const cls of classes) {
+              // Create StudentSemesterEntry for each course
+              const entry = new StudentSemesterEntry({
+                courseSection: 0, // Will need to link to actual CourseSection if available
+                status: cls.grade ? "COMPLETED" : "ENROLLED",
+                gradeSymbol: cls.grade || undefined,
+                workload: cls.credits,
+              });
+              await entry.save();
+              courseEntryIds.push(entry._id.toString());
+
+              // Calculate term GPA
+              if (cls.grade && cls.grade !== "P" && !cls.GPNC) {
+                const grade = cls.grade;
+                if (gradePoints[grade] !== undefined) {
+                  const credits = cls.credits || 0;
+                  termCredits += credits;
+                  termGradePoints += gradePoints[grade] * credits;
+                  termGpaCourseCount++;
+                }
+              } else if (cls.grade === "P" || cls.GPNC) {
+                termCredits += cls.credits || 0;
+              }
+            }
+
+            const termGpa = termGpaCourseCount > 0 ? termGradePoints / termCredits : 0.0;
+
+            // Create StudentSemester document
+            const studentSemester = new StudentSemester({
+              termGpa: parseFloat(termGpa.toFixed(2)),
+              credits: termCredits,
+              courses: courseEntryIds,
+              semester: semesterId,
+            });
+            await studentSemester.save();
+            studentSemesterIds.push(studentSemester._id.toString());
+          }
+
+          // --- Create AccountHold documents ---
+          const accountHoldIds: string[] = [];
+          if (student.account_holds && Array.isArray(student.account_holds)) {
+            for (const hold of student.account_holds) {
+              // For imported holds, we'll use a system user or the first registrar
+              const systemUser = await Registrar.findOne();
+              if (systemUser) {
+                const accountHold = new AccountHold({
+                  description: hold.description,
+                  placedByUser: systemUser._id,
+                  placedAt: hold.placed_at ? new Date(hold.placed_at) : new Date(),
+                  department: hold.department,
+                  type: hold.type || "ACADEMIC_ADVISING",
+                });
+                await accountHold.save();
+                accountHoldIds.push(accountHold._id.toString());
+              }
+            }
+          }
+
+          // --- Create Waiver documents for time conflicts ---
+          const waiverIds: string[] = [];
+          if (student.waived_time_conflicts && Array.isArray(student.waived_time_conflicts)) {
+            for (const waiver of student.waived_time_conflicts) {
+              const systemUser = await Registrar.findOne();
+              if (systemUser) {
+                const waiverDoc = new Waiver({
+                  type: "TIME_CONFLICT",
+                  description: waiver.description,
+                  grantedByUser: systemUser._id,
+                  grantedAt: waiver.granted_at ? new Date(waiver.granted_at) : new Date(),
+                  target: waiver.courses, // Store course list
+                });
+                await waiverDoc.save();
+                waiverIds.push(waiverDoc._id.toString());
+              }
+            }
+          }
+
+          // --- Link to existing Program documents ---
+          const programIds: string[] = [];
+
+          // Handle declared majors
+          if (student.majors && Array.isArray(student.majors)) {
+            for (const major of student.majors) {
+              // Try to find program by name or code
+              const program = await Program.findOne({
+                $or: [{ name: { $regex: major.name, $options: "i" } }, { name: { $regex: major.code, $options: "i" } }],
+                type: "MAJOR",
+              });
+              if (program) {
+                programIds.push(program._id.toString());
+              }
+            }
+          }
+
+          // Handle declared minors
+          if (student.minors && Array.isArray(student.minors)) {
+            for (const minor of student.minors) {
+              const program = await Program.findOne({
+                $or: [{ name: { $regex: minor.name, $options: "i" } }, { name: { $regex: minor.code, $options: "i" } }],
+                type: "MINOR",
+              });
+              if (program) {
+                programIds.push(program._id.toString());
+              }
+            }
+          }
+
+          // Note: planned_majors and planned_minors could be stored similarly
+          // or in a separate structure for future program declarations
+
+          // --- Create academic record with all populated data ---
           const academicRecord = new AcademicRecord({
             cumulativeGpa: parseFloat(cumulativeGpa.toFixed(2)),
             cumulativeCredits: totalCredits,
-            completedSemesters: [],
-            programs: [],
-            // Store additional student metadata as custom fields (will need schema extension)
-            // For now, we'll store what we can in the existing structure
+            completedSemesters: studentSemesterIds,
+            programs: programIds,
+            standing: student.standing || undefined,
+            graduationTerm: student.expected_graduation || undefined,
+            accountHolds: accountHoldIds,
+            waivedTimeConflicts: waiverIds,
           });
           await academicRecord.save();
 
@@ -183,9 +335,6 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
             email: student.email,
             role: UserRole.Student,
             academicRecord: academicRecord._id,
-            // Note: Additional fields like university_entry, majors, minors, etc.
-            // need to be stored in a more structured way (Programs, StudentSemesters)
-            // For now, we're creating a basic record that can be enhanced later
           });
           imported++;
         } catch (err: unknown) {
