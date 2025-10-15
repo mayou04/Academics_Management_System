@@ -172,10 +172,10 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
           <CardTitle>Academic Summary</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-3 gap-6 text-center">
+          <div className="grid grid-cols-4 gap-6 text-center">
             <div>
               <p className="text-3xl font-bold text-primary">
-                {user.academicRecord?.cumulativeGpa.toFixed(2) || "N/A"}
+                {user.academicRecord?.cumulativeGpa?.toFixed(2) || "N/A"}
               </p>
               <p className="text-sm text-muted-foreground mt-1">Cumulative GPA</p>
             </div>
@@ -186,6 +186,10 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
             <div>
               <p className="text-3xl font-bold">{semesters.length}</p>
               <p className="text-sm text-muted-foreground mt-1">Semesters Completed</p>
+            </div>
+            <div>
+              <p className="text-3xl font-bold">{user.academicRecord?.standing || "N/A"}</p>
+              <p className="text-sm text-muted-foreground mt-1">Standing</p>
             </div>
           </div>
         </CardContent>

@@ -7,7 +7,7 @@ import { Standing, ProgramType, HoldType, LogAction, WaiverType } from "@/types/
 // SECONDARY INDICES: programs, standing (recommended for queries)
 const AcademicRecordSchema = new Schema(
   {
-    programs: [{ type: Schema.Types.ObjectId, ref: "Program" }],
+    programs: [{ type: Schema.Types.ObjectId, ref: "Program" }], // Declared majors/minors
     completedSemesters: [{ type: Schema.Types.ObjectId, ref: "StudentSemester" }],
     cumulativeGpa: { type: Number, default: 0 },
     cumulativeCredits: { type: Number, default: 0 },
@@ -19,6 +19,16 @@ const AcademicRecordSchema = new Schema(
     degreeRequirementWaivers: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
     programDeclarationRequests: [{ type: Schema.Types.ObjectId, ref: "ProgramDeclarationRequest" }],
     waivedTimeConflicts: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
+    // New fields for full import support:
+    declaredMajors: [{ type: String }], // e.g. ["CSE", "AMS"]
+    declaredMinors: [{ type: String }],
+    plannedMajors: [{ type: String }],
+    plannedMinors: [{ type: String }],
+    degrees: [{ type: String }], // e.g. ["BS", "BA"]
+    majorRequirementVersions: [{ type: Object }],
+    minorRequirementVersions: [{ type: Object }],
+    plannedMajorRequirementVersions: [{ type: Object }],
+    plannedMinorRequirementVersions: [{ type: Object }],
   },
   schemaOptions,
 );
@@ -84,6 +94,9 @@ const StudentSemesterSchema = new Schema(
     courses: [{ type: Schema.Types.ObjectId, ref: "StudentSemesterEntry" }],
     semester: { type: Number, ref: "Semester", required: true },
     permissions: [{ type: Schema.Types.ObjectId, ref: "CoursePermission" }],
+    // Optionally store cumulativeGpa and cumulativeCredits as of this term for fast lookup
+    cumulativeGpa: { type: Number },
+    cumulativeCredits: { type: Number },
   },
   schemaOptions,
 );

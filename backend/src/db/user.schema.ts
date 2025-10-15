@@ -28,6 +28,11 @@ const UserSchema = new Schema(
 // SECONDARY INDICES: academicRecord (for academic record lookups)
 const StudentSchema = new Schema({
   academicRecord: { type: Schema.Types.ObjectId, ref: "AcademicRecord" },
+  // For direct mapping from YAML
+  AOI: { type: String },
+  directAdmit: { type: String },
+  college: { type: String },
+  degrees: [{ type: String }],
 });
 
 // PRIMARY INDEX: inherited from User (_id)

@@ -203,8 +203,11 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
             }
           }
 
-          // Create StudentSemester documents for each term
+          // Create StudentSemester documents for each term, and track cumulative credits/GPA as of each term
           const studentSemesterIds: Types.ObjectId[] = [];
+          let runningCredits = 0;
+          let runningGradePoints = 0;
+          let runningGpaCourseCount = 0;
           for (const [semesterId, classes] of semesterMap.entries()) {
             // Calculate term GPA and credits
             let termCredits = 0;
@@ -238,7 +241,12 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
               }
             }
 
+            // Update running totals for cumulative GPA/credits as of this term
+            runningCredits += termCredits;
+            runningGradePoints += termGradePoints;
+            runningGpaCourseCount += termGpaCourseCount;
             const termGpa = termGpaCourseCount > 0 ? termGradePoints / termCredits : 0.0;
+            const cumulativeGpa = runningGpaCourseCount > 0 ? runningGradePoints / runningCredits : 0.0;
 
             // Create StudentSemester document
             const studentSemester = new StudentSemester({
@@ -246,6 +254,8 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
               credits: termCredits,
               courses: courseEntryIds,
               semester: semesterId,
+              cumulativeGpa: parseFloat(cumulativeGpa.toFixed(2)),
+              cumulativeCredits: runningCredits,
             });
             await studentSemester.save();
             studentSemesterIds.push(studentSemester._id);
@@ -315,67 +325,87 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
 
           // --- Link to existing Program documents ---
           const programIds: Types.ObjectId[] = [];
+          const plannedProgramIds: Types.ObjectId[] = [];
 
-          // Handle declared majors
+          // Helper to find program by code or name
+          async function findProgramByCodeOrName(codeOrName: string, type: string) {
+            return await Program.findOne({
+              $or: [{ name: { $regex: codeOrName, $options: "i" } }, { code: { $regex: codeOrName, $options: "i" } }],
+              type,
+            });
+          }
+
+          // Handle declared majors (array of codes or objects)
           if (student.majors && Array.isArray(student.majors)) {
             for (const major of student.majors) {
-              // Try to find program by name or code
-              const searchConditions = [];
-              if (major.name && typeof major.name === "string") {
-                searchConditions.push({ name: { $regex: major.name, $options: "i" } });
-              }
-              if (major.code && typeof major.code === "string") {
-                searchConditions.push({ name: { $regex: major.code, $options: "i" } });
-              }
-
-              if (searchConditions.length > 0) {
-                const program = await Program.findOne({
-                  $or: searchConditions,
-                  type: "MAJOR",
-                });
-                if (program) {
-                  programIds.push(program._id);
-                }
+              const code = typeof major === "string" ? major : major.code || major.name;
+              if (code) {
+                const program = await findProgramByCodeOrName(code, "MAJOR");
+                if (program) programIds.push(program._id);
               }
             }
           }
-
           // Handle declared minors
           if (student.minors && Array.isArray(student.minors)) {
             for (const minor of student.minors) {
-              const searchConditions = [];
-              if (minor.name && typeof minor.name === "string") {
-                searchConditions.push({ name: { $regex: minor.name, $options: "i" } });
+              const code = typeof minor === "string" ? minor : minor.code || minor.name;
+              if (code) {
+                const program = await findProgramByCodeOrName(code, "MINOR");
+                if (program) programIds.push(program._id);
               }
-              if (minor.code && typeof minor.code === "string") {
-                searchConditions.push({ name: { $regex: minor.code, $options: "i" } });
+            }
+          }
+          // Handle planned majors
+          if (student.planned_majors && Array.isArray(student.planned_majors)) {
+            for (const major of student.planned_majors) {
+              const code = typeof major === "string" ? major : major.code || major.name;
+              if (code) {
+                const program = await findProgramByCodeOrName(code, "MAJOR");
+                if (program) plannedProgramIds.push(program._id);
               }
-
-              if (searchConditions.length > 0) {
-                const program = await Program.findOne({
-                  $or: searchConditions,
-                  type: "MINOR",
-                });
-                if (program) {
-                  programIds.push(program._id);
-                }
+            }
+          }
+          // Handle planned minors
+          if (student.planned_minors && Array.isArray(student.planned_minors)) {
+            for (const minor of student.planned_minors) {
+              const code = typeof minor === "string" ? minor : minor.code || minor.name;
+              if (code) {
+                const program = await findProgramByCodeOrName(code, "MINOR");
+                if (program) plannedProgramIds.push(program._id);
               }
             }
           }
 
-          // Note: planned_majors and planned_minors could be stored similarly
-          // or in a separate structure for future program declarations
-
           // --- Create academic record with all populated data ---
+          // Calculate standing if not provided
+          let standing = student.standing;
+          if (!standing) {
+            // Use cumulative credits to determine standing (U1: <24, U2: 24-56, U3: 57-84, U4: 85+)
+            if (runningCredits < 24) standing = "U1";
+            else if (runningCredits < 57) standing = "U2";
+            else if (runningCredits < 85) standing = "U3";
+            else standing = "U4";
+          }
+
+          // Create academic record with all mapped fields
           const academicRecord = new AcademicRecord({
             cumulativeGpa: parseFloat(cumulativeGpa.toFixed(2)),
             cumulativeCredits: totalCredits,
             completedSemesters: studentSemesterIds,
             programs: programIds,
-            standing: student.standing || undefined,
-            graduationTerm: student.expected_graduation || undefined,
+            standing,
+            graduationTerm: student.graduation || undefined,
             accountHolds: accountHoldIds,
             waivedTimeConflicts: waiverIds,
+            declaredMajors: student.majors || [],
+            declaredMinors: student.minors || [],
+            plannedMajors: student.planned_majors || [],
+            plannedMinors: student.planned_minors || [],
+            degrees: student.degrees || [],
+            majorRequirementVersions: student.major_requirement_versions || [],
+            minorRequirementVersions: student.minor_requirement_versions || [],
+            plannedMajorRequirementVersions: student.planned_major_requirement_versions || [],
+            plannedMinorRequirementVersions: student.planned_minor_requirement_versions || [],
           });
           await academicRecord.save();
 
@@ -386,6 +416,10 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
             email: student.email,
             role: UserRole.Student,
             academicRecord: academicRecord._id,
+            AOI: student.AOI,
+            directAdmit: student.direct_admit,
+            college: student.college,
+            degrees: student.degrees || [],
           });
           imported++;
         } catch (err: unknown) {
