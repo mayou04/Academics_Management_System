@@ -207,16 +207,20 @@ function detectColumnMapOnPage(lines: Line[]): ColumnMap | null {
     const x0 = points[i].x;
     const x1 = i < points.length - 1 ? points[i + 1].x - gap : Number.POSITIVE_INFINITY;
 
-    // Special handling for misaligned columns
+    // Special handling for misaligned columns (measured from Photoshop)
+    // Building: header at 444, data at 429.5 → 14.5px offset
+    // Instructor: header at 545, data at 537 → 8px offset
     if (points[i].key === "bldg") {
-      // Building column - data appears ~15px left of header
-      map[points[i].key] = [x0 - 20, x1] as [number, number];
+      // Building column - data appears ~14.5px left of header
+      map[points[i].key] = [x0 - 15, x1] as [number, number];
     } else if (points[i].key === "instructor") {
-      // Instructor column - data appears ~7px left of header
-      map[points[i].key] = [x0 - 10, x1] as [number, number];
+      // Instructor column - data appears ~8px left of header
+      map[points[i].key] = [x0 - 8, x1] as [number, number];
     } else if (points[i].key === "room") {
       // Room column - narrow the range to avoid capturing instructor
-      map[points[i].key] = [x0, Math.min(x1, x0 + 40)] as [number, number];
+      // Room header at 499, instructor data starts at 537 → max width should be less than 38px
+      // Use 30px to leave a gap
+      map[points[i].key] = [x0, Math.min(x1, x0 + 30)] as [number, number];
     } else {
       map[points[i].key] = [x0, x1] as [number, number];
     }
@@ -262,8 +266,10 @@ function inferColumnMapFromSamples(lines: Line[]): ColumnMap | null {
   const cmpX = avg(xs.cmp);
   const startX = avg(xs.date);
 
-  // heuristic widths - adjust building column to start earlier due to header misalignment
-  // Room and instructor columns need careful separation to avoid overlap
+  // Heuristic widths based on precise Photoshop measurements (divided by 2 for PDF coordinates)
+  // Building: header 444, data 429.5 → start 15px earlier
+  // Instructor: header 545, data 537 → start 8px earlier
+  // Room: header 499, instructor data 537 → max width 30px to avoid overlap
   const map: ColumnMap = {
     classNbr: [classX, cmpX - 6],
     cmp: [cmpX, cmpX + 60],
@@ -272,9 +278,9 @@ function inferColumnMapFromSamples(lines: Line[]): ColumnMap | null {
     time: [cmpX + 180, startX - 6],
     startDt: [startX, startX + 90],
     endDt: [startX + 90, startX + 180],
-    bldg: [startX + 160, startX + 280], // Start earlier due to misalignment with header
-    room: [startX + 260, startX + 310], // Narrower range to avoid capturing instructor
-    instructor: [startX + 305, Number.POSITIVE_INFINITY], // Start earlier to capture instructor names
+    bldg: [startX + 165, startX + 285], // Adjusted: start earlier for data at 429.5 (vs header 444)
+    room: [startX + 260, startX + 290], // Narrowed: max 30px width to avoid instructor (starts at ~537)
+    instructor: [startX + 292, Number.POSITIVE_INFINITY], // Adjusted: start earlier for data at 537 (vs header 545)
   };
 
   return map;

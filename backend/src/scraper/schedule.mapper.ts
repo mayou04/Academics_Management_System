@@ -37,16 +37,37 @@ async function loadRoomCapacities(): Promise<Map<string, { building: string; roo
   }
 }
 
-async function findLocationId(building?: string, room?: string): Promise<string | undefined> {
+/**
+ * Find or create location by building and room
+ * Creates temporary location if not found in database with -1 capacity to indicate it's from import
+ */
+async function findOrCreateLocationId(building?: string, room?: string): Promise<string | undefined> {
   if (!building || !room) {
     return undefined;
   }
 
+  // Skip for special cases
+  if (building === "ONLINE" || building === "TBA" || room === "ONLINE" || room === "TBA") {
+    return undefined;
+  }
+
   try {
-    const location = await Location.findOne({ building, room });
-    return location?._id.toString();
+    let location = await Location.findOne({ building, room });
+
+    if (!location) {
+      // Create temporary location with -1 capacity to indicate it's from import
+      console.log(`Creating temporary location: ${building} ${room}`);
+      location = await Location.create({
+        building,
+        room,
+        capacity: -1, // Negative capacity indicates temp location from import
+      });
+      console.log(`  Created location ID: ${location._id}`);
+    }
+
+    return location._id.toString();
   } catch (error) {
-    console.warn(`Failed to find location ${building} ${room}:`, error);
+    console.warn(`Failed to find or create location ${building} ${room}:`, error);
     return undefined;
   }
 }
@@ -184,9 +205,9 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
       // Generate a temporary SBU_ID (using negative numbers to avoid conflicts with real IDs)
       const tempSbuId = -Math.abs(Math.floor(Math.random() * 1000000000));
 
-      // Generate a temporary email from name
+      // Generate a temporary email from name with IMPORTED prefix to indicate it's from schedule import
       const emailSafeName = trimmedName.toLowerCase().replace(/[^a-z0-9]/g, ".");
-      const tempEmail = `${emailSafeName}@temp.stonybrook.edu`;
+      const tempEmail = `IMPORTED.${emailSafeName}@stonybrook.edu`;
 
       try {
         const newInstructor = await User.create({
@@ -292,13 +313,13 @@ export async function mapParsedSectionToDocument(
       instructionMode = InstructionMode.HYBRID;
     }
 
-    // Find location and capacity
+    // Find or create location and get capacity
     let locationId: string | undefined;
     let capacity = 20;
 
     if (meeting.building && meeting.room && meeting.building !== "ONLINE" && meeting.building !== "TBA") {
-      console.log(`    Looking up location: ${meeting.building} ${meeting.room}`);
-      locationId = await findLocationId(meeting.building, meeting.room);
+      console.log(`    Looking up/creating location: ${meeting.building} ${meeting.room}`);
+      locationId = await findOrCreateLocationId(meeting.building, meeting.room);
       console.log(`      Location ID: ${locationId || "NOT FOUND"}`);
       const capacityInfo = await calculateCapacity(meeting.building, meeting.room);
       capacity = capacityInfo.capacity;
@@ -308,15 +329,19 @@ export async function mapParsedSectionToDocument(
       console.log(`    Skipping location lookup (building: "${meeting.building}", room: "${meeting.room}")`);
     }
 
-    meetingTimes.push({
+    // Build meeting time object with location
+    const meetingTime: Record<string, unknown> = {
       timeStart,
       timeEnd,
       weekdays,
-      ...(locationId && { location: locationId }),
-    });
-    console.log(
-      `    Meeting time object: ${JSON.stringify({ timeStart, timeEnd, weekdays, location: locationId }, null, 2)}`,
-    );
+    };
+
+    if (locationId) {
+      meetingTime.location = locationId;
+    }
+
+    meetingTimes.push(meetingTime);
+    console.log(`    Meeting time object: ${JSON.stringify(meetingTime, null, 2)}`);
   }
 
   // Find all unique instructors across all meetings
@@ -380,3 +405,22 @@ export function groupSectionsByClassNbr(sections: ParsedSection[]): Map<string, 
 
   return grouped;
 }
+
+/**
+ * Implementation Details:
+ * 1. Location Handling:
+ *    - If a location is not found, it creates a temporary location with `capacity: -1` to indicate it is imported.
+ *    - Special cases like "ONLINE" and "TBA" are skipped during location creation.
+ *
+ * 2. MeetingTime Schema Population:
+ *    - Each meeting time includes the `location` field (ObjectId reference).
+ *    - The `location` is either fetched from the database or created temporarily.
+ *
+ * 3. Temporary User Identification:
+ *    - Temporary instructors have emails prefixed with `IMPORTED.` (e.g., `IMPORTED.name@stonybrook.edu`).
+ *    - Temporary instructors use negative SBU_IDs to avoid conflicts with real IDs.
+ *
+ * 4. Logging:
+ *    - Logs are added for creating temporary locations and instructors.
+ *    - Meeting time objects are logged for debugging purposes.
+ */
