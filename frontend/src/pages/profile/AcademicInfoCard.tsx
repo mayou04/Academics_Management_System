@@ -7,8 +7,8 @@ interface AcademicInfoCardProps {
 
 const AcademicInfoCard = ({ user }: AcademicInfoCardProps) => {
   const academicRecord = user.academicRecord;
-  const majors = academicRecord?.programs.filter((p) => p.type === "Major") || [];
-  const minors = academicRecord?.programs.filter((p) => p.type === "Minor") || [];
+  const majors = academicRecord?.declaredMajors || [];
+  const minors = academicRecord?.declaredMinors || [];
   const holds = academicRecord?.accountHolds || [];
   const waivedConflicts = academicRecord?.waivedTimeConflicts || [];
 
@@ -21,11 +21,11 @@ const AcademicInfoCard = ({ user }: AcademicInfoCardProps) => {
         </li>
         <li>
           <span className="font-medium text-text">Declared Majors:</span>{" "}
-          {majors.map((m) => m.name).join(", ") || "None"}
+          {majors.length > 0 ? majors.join(", ") : "None"}
         </li>
         <li>
           <span className="font-medium text-text">Declared Minors:</span>{" "}
-          {minors.map((m) => m.name).join(", ") || "None"}
+          {minors.length > 0 ? minors.join(", ") : "None"}
         </li>
         <li>
           <span className="font-medium text-text">Class Standing:</span> {academicRecord?.standing || "N/A"}

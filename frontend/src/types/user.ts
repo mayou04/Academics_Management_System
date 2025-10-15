@@ -23,6 +23,8 @@ export interface IAcademicRecord {
   standing?: string;
   accountHolds: IAccountHold[];
   waivedTimeConflicts: IWaiver[];
+  declaredMajors?: string[];
+  declaredMinors?: string[];
 }
 
 export interface IProgram {
