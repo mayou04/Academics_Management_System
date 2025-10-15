@@ -33,7 +33,8 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
 
     let semester = "Unknown";
     if (semesterCode === "01") semester = "Spring";
-    else if (semesterCode === "05") semester = "Summer";
+    else if (semesterCode === "05") semester = "SummerI";
+    else if (semesterCode === "06") semester = "SummerII";
     else if (semesterCode === "09") semester = "Fall";
 
     return { semester, year };
@@ -43,16 +44,20 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
   const semesters: SemesterRecord[] = [];
   const completedSemesters = user.academicRecord?.completedSemesters || [];
 
-  let runningGpa = 0;
+  let runningGradePoints = 0;
   let runningCredits = 0;
 
   for (const sem of completedSemesters) {
     const { semester, year } = parseSemesterId(sem.semester);
     const courses: CourseRecord[] = [];
+    let termGradePoints = 0;
+    let termCredits = 0;
 
     // Extract course data
     for (const entry of sem.courses || []) {
       const courseSection = entry.courseSection;
+      const grade = entry.gradeSymbol;
+      const credits = entry.workload || 3;
 
       if (typeof courseSection === "object" && courseSection !== null) {
         const section = courseSection as ICourseSection;
@@ -61,30 +66,47 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
         courses.push({
           department: courseParts[0] || "Unknown",
           courseNum: parseInt(courseParts[1] || "0"),
-          credits: entry.workload || 3,
-          grade: entry.gradeSymbol || "IP",
+          credits,
+          grade: grade || "IP",
           gpnc: false, // TODO: Determine from data
         });
       }
+      // Only count completed courses with a grade for GPA
+      if (grade && grade !== "IP" && grade !== "W" && grade !== "I" && grade !== "P") {
+        // GPA scale: A=4, A-=3.7, B+=3.3, B=3, B-=2.7, C+=2.3, C=2, C-=1.7, D+=1.3, D=1, F=0
+        const gradeMap: Record<string, number> = {
+          A: 4.0,
+          "A-": 3.7,
+          "B+": 3.3,
+          B: 3.0,
+          "B-": 2.7,
+          "C+": 2.3,
+          C: 2.0,
+          "C-": 1.7,
+          "D+": 1.3,
+          D: 1.0,
+          F: 0.0,
+        };
+        if (gradeMap[grade]) {
+          termGradePoints += gradeMap[grade] * credits;
+          termCredits += credits;
+        }
+      }
     }
 
-    runningCredits += sem.credits || 0;
+    runningGradePoints += termGradePoints;
+    runningCredits += termCredits;
+    const cumulativeGpa = runningCredits > 0 ? runningGradePoints / runningCredits : 0;
 
     semesters.push({
       semester,
       year,
       termGpa: sem.termGpa || 0,
       termCredits: sem.credits || 0,
-      cumulativeGpa: runningGpa,
+      cumulativeGpa,
       cumulativeCredits: runningCredits,
       courses,
     });
-  }
-
-  // Use final cumulative values from academic record
-  if (semesters.length > 0 && user.academicRecord) {
-    semesters[semesters.length - 1].cumulativeGpa = user.academicRecord.cumulativeGpa;
-    semesters[semesters.length - 1].cumulativeCredits = user.academicRecord.cumulativeCredits;
   }
 
   const getGradeColor = (grade: string) => {
@@ -172,24 +194,22 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
           <CardTitle>Academic Summary</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-4 gap-6 text-center">
+          <div className="grid grid-cols-3 gap-6 text-center">
             <div>
               <p className="text-3xl font-bold text-primary">
-                {user.academicRecord?.cumulativeGpa?.toFixed(2) || "N/A"}
+                {semesters.length > 0 ? semesters[semesters.length - 1].cumulativeGpa.toFixed(2) : "N/A"}
               </p>
               <p className="text-sm text-muted-foreground mt-1">Cumulative GPA</p>
             </div>
             <div>
-              <p className="text-3xl font-bold">{user.academicRecord?.cumulativeCredits || 0}</p>
+              <p className="text-3xl font-bold">
+                {semesters.length > 0 ? semesters[semesters.length - 1].cumulativeCredits : 0}
+              </p>
               <p className="text-sm text-muted-foreground mt-1">Total Credits</p>
             </div>
             <div>
               <p className="text-3xl font-bold">{semesters.length}</p>
               <p className="text-sm text-muted-foreground mt-1">Semesters Completed</p>
-            </div>
-            <div>
-              <p className="text-3xl font-bold">{user.academicRecord?.standing || "N/A"}</p>
-              <p className="text-sm text-muted-foreground mt-1">Standing</p>
             </div>
           </div>
         </CardContent>

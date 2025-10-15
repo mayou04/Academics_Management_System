@@ -19,18 +19,32 @@ const HoldsCard = ({ user }: HoldsCardProps) => {
       ) : (
         <>
           <div className="space-y-3 mb-4">
-            {holds.map((hold) => (
-              <div key={hold._id} className="bg-danger text-text-onPrimary rounded-lg p-4 flex items-start gap-2">
-                <AlertTriangle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-                <div className="flex-1">
-                  <span className="font-bold block">{hold.type}</span>
-                  <div className="text-xs mt-1">{hold.description}</div>
-                  <div className="text-xs mt-1 opacity-80">
-                    {hold.department} • Placed {new Date(hold.placedAt).toLocaleDateString()}
+            {holds.map((hold) => {
+              const type = hold.type;
+              const description = hold.description;
+              const department = hold.department;
+              const placedAt = hold.placedAt;
+              let placedAtStr = "N/A";
+              if (placedAt) {
+                try {
+                  placedAtStr = new Date(placedAt).toLocaleDateString();
+                } catch {
+                  placedAtStr = String(placedAt);
+                }
+              }
+              return (
+                <div key={hold._id} className="bg-danger text-text-onPrimary rounded-lg p-4 flex items-start gap-2">
+                  <AlertTriangle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <span className="font-bold block">{type}</span>
+                    <div className="text-xs mt-1">{description}</div>
+                    <div className="text-xs mt-1 opacity-80">
+                      {department} • Placed {placedAtStr}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
           <div className="flex justify-center">
             <Button variant="secondary" className="bg-secondary-light text-text">

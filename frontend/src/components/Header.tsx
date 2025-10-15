@@ -3,7 +3,7 @@ import { Home } from "lucide-react";
 import React from "react";
 
 const breadcrumbNameMap: { [key: string]: string } = {
-  profile: "My Profile",
+  profile: "Profile",
   "course-catalog": "Course Catalog",
   "class-search": "Class Search",
   "my-class": "My Class",

@@ -62,7 +62,7 @@ export async function getUserById(id: string): Promise<User | null> {
         { path: "programs" },
         { path: "completedSemesters", populate: { path: "courses" } },
         { path: "accountHolds" },
-        { path: "waivedTimeConflicts" },
+        { path: "waivedTimeConflicts", populate: { path: "grantedByUser", select: "name email" } },
       ],
     })
     .lean();

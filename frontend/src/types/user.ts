@@ -25,6 +25,8 @@ export interface IAcademicRecord {
   waivedTimeConflicts: IWaiver[];
   declaredMajors?: string[];
   declaredMinors?: string[];
+  plannedMajors?: string[];
+  plannedMinors?: string[];
 }
 
 export interface IProgram {

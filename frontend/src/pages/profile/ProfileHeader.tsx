@@ -14,8 +14,6 @@ const ProfileHeader = ({ user }: ProfileHeaderProps) => {
 
   // Get most recent semester for term GPA
   const completedSemesters = academicRecord?.completedSemesters || [];
-  const latestSemester = completedSemesters[completedSemesters.length - 1];
-  const termGpa = latestSemester?.termGpa?.toFixed(2) || "N/A";
 
   return (
     <div className="rounded-lg bg-primary-light p-6 flex items-center gap-6">
@@ -38,10 +36,6 @@ const ProfileHeader = ({ user }: ProfileHeaderProps) => {
           <span>SBU ID: {user.SBU_ID}</span>
           <span>Email: {user?.email || ""}</span>
         </div>
-      </div>
-      <div className="text-right">
-        <div className={`text-2xl font-bold ${termGpa !== "N/A" ? "text-green-600" : "text-gray-400"}`}>{termGpa}</div>
-        <div className="text-xs text-text-light">Term GPA</div>
       </div>
       <div className="text-right">
         <div className="text-2xl font-bold text-text">{cumulativeGpa}</div>

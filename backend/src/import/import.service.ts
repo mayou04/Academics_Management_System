@@ -188,7 +188,11 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
 
           // Helper function to convert semester name + year to semester ID
           const getSemesterId = (semester: string, year: number): number => {
-            const semesterCode = semester === "Spring" ? "01" : semester === "Summer" ? "05" : "09"; // Fall = 09
+            let semesterCode = "09"; // Default to Fall
+            if (semester === "Spring") semesterCode = "01";
+            else if (semester === "Summer" || semester === "SummerI") semesterCode = "05";
+            else if (semester === "SummerII") semesterCode = "06";
+            // else Fall = 09
             return parseInt(`${year}${semesterCode}`);
           };
 

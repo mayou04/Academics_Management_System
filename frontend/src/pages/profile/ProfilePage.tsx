@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import ProfileHeader from "@/pages/profile/ProfileHeader";
 import AcademicInfoCard from "@/pages/profile/AcademicInfoCard";
+import WaivedTimeConflictsCard from "@/pages/profile/WaivedTimeConflictsCard";
 import HoldsCard from "@/pages/profile/HoldsCard";
 import NotificationsCard from "@/pages/profile/NotificationsCard";
 import ClassScheduleTab from "@/pages/profile/ClassScheduleTab";
@@ -100,6 +101,9 @@ const ProfilePage = () => {
               </div>
               <div className="md:col-span-1">
                 <HoldsCard user={user} />
+              </div>
+              <div className="md:col-span-1">
+                <WaivedTimeConflictsCard user={user} />
               </div>
               <div className="md:col-span-1">
                 <NotificationsCard />
