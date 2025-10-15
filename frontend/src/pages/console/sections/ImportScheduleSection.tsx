@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useManualApiResource } from "@/hooks/api";
 
 const availableTerms = [
   { value: "202509", label: "Fall 2025" },
@@ -12,11 +13,27 @@ const availableTerms = [
   { value: "202401", label: "Spring 2024" },
 ];
 
+interface ImportResponse {
+  message: string;
+  data?: {
+    total: number;
+    upserted: number;
+    updated: number;
+    skipped?: number;
+    subjectsFilter?: string;
+    originalTotal?: number;
+    warnings?: string[];
+    errors?: string[];
+  };
+}
+
 export default function ImportScheduleSection() {
   const [semester, setSemester] = useState("");
   const [subjects, setSubjects] = useState<string>("");
   const [file, setFile] = useState<File | null>(null);
   const [uploadStatus, setUploadStatus] = useState<string>("");
+
+  const { data, loading, error, fetchNow } = useManualApiResource<ImportResponse>();
 
   const handleFileUpload = (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -26,65 +43,77 @@ export default function ImportScheduleSection() {
 
   const handleImport = async () => {
     if (!file || !semester) return;
-    setUploadStatus("Uploading...");
+
+    setUploadStatus("");
+
     const fd = new FormData();
     fd.append("file", file);
-    let url = `/api/schedule/import?semester=${semester}`;
+
+    let url = `/schedule/import?semester=${semester}`;
     if (subjects.trim()) {
       url += `&subjects=${encodeURIComponent(subjects.trim())}`;
     }
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 second timeout
+    console.log("Starting upload to:", url);
+    console.log("File size:", file.size, "bytes");
 
     try {
-      console.log("Starting upload to:", url);
-      console.log("File size:", file.size, "bytes");
-
-      const resp = await fetch(url, {
+      await fetchNow(url, {
         method: "POST",
         body: fd,
-        signal: controller.signal,
       });
-
-      clearTimeout(timeoutId);
-      console.log("Response status:", resp.status);
-
-      if (!resp.ok) {
-        const txt = await resp.text();
-        throw new Error(`HTTP ${resp.status}: ${txt}`);
-      }
-      const json = await resp.json();
-      let displayResult = json.message + "\n\n";
-      if (json.data) {
-        displayResult += `Stats: ${json.data.total} total, ${json.data.upserted} new, ${json.data.updated} updated\n`;
-        if (json.data.subjectsFilter) {
-          displayResult += `Filter: ${json.data.subjectsFilter} (${json.data.originalTotal} before filtering)\n`;
-        }
-        if (json.data.warnings && json.data.warnings.length > 0) {
-          displayResult += `\nWarnings:\n${json.data.warnings.join("\n")}\n`;
-        }
-        if (json.data.errors && json.data.errors.length > 0) {
-          displayResult += `\nErrors:\n${json.data.errors.join("\n")}\n`;
-        }
-      }
-      setUploadStatus(displayResult);
     } catch (e) {
-      clearTimeout(timeoutId);
       console.error("Upload error:", e);
-
-      if (e instanceof Error) {
-        if (e.name === "AbortError") {
-          setUploadStatus("Upload timed out. The server may be restarting. Please try again in a moment.");
-        } else if (e.message.includes("ECONNRESET") || e.message.includes("Failed to fetch")) {
-          setUploadStatus("Connection was reset. The server may be restarting. Please wait a moment and try again.");
-        } else {
-          setUploadStatus(e.message);
-        }
-      } else {
-        setUploadStatus("An unknown error occurred during upload.");
-      }
     }
+  };
+
+  // Format the display result when data or error changes
+  const getDisplayStatus = () => {
+    if (loading) {
+      return "Uploading and processing PDF...";
+    }
+
+    if (error) {
+      // Handle specific error messages
+      if (error.includes("ECONNRESET") || error.includes("Failed to fetch")) {
+        return "Connection was reset. The server may be restarting. Please wait a moment and try again.";
+      }
+      if (error.includes("timeout") || error.includes("timed out")) {
+        return "Upload timed out. The server may be restarting. Please try again in a moment.";
+      }
+      return `Error: ${error}`;
+    }
+
+    if (data) {
+      let displayResult = `${data.message}\n\n`;
+
+      if (data.data) {
+        const stats = data.data;
+        displayResult += `Stats: ${stats.total} total, ${stats.upserted} new, ${stats.updated} updated`;
+        if (stats.skipped !== undefined) {
+          displayResult += `, ${stats.skipped} skipped`;
+        }
+        displayResult += "\n";
+
+        if (stats.subjectsFilter) {
+          displayResult += `Filter: ${stats.subjectsFilter} (${stats.originalTotal} before filtering)\n`;
+        }
+
+        if (stats.warnings && stats.warnings.length > 0) {
+          displayResult += `\nWarnings (${stats.warnings.length}):\n`;
+          displayResult += stats.warnings.join("\n") + "\n";
+        }
+
+        if (stats.errors && stats.errors.length > 0) {
+          displayResult += `\nErrors (${stats.errors.length}):\n`;
+          displayResult += stats.errors.join("\n") + "\n";
+        }
+      }
+
+      return displayResult;
+    }
+
+    return uploadStatus;
   };
 
   return (
@@ -121,12 +150,16 @@ export default function ImportScheduleSection() {
           <div className="space-y-4">
             <Label htmlFor="schedule-pdf">Course Offerings PDF</Label>
             <Input id="schedule-pdf" type="file" accept=".pdf" onChange={(e) => handleFileUpload(e.target.files)} />
-            <Button className="w-full bg-red-600 hover:bg-red-700" onClick={handleImport} disabled={!file || !semester}>
-              Import Class Schedule
+            <Button
+              className="w-full bg-red-600 hover:bg-red-700"
+              onClick={handleImport}
+              disabled={!file || !semester || loading}
+            >
+              {loading ? "Importing..." : "Import Class Schedule"}
             </Button>
           </div>
         </div>
-        {uploadStatus && <pre className="bg-gray-100 p-2 whitespace-pre-wrap text-sm">{uploadStatus}</pre>}
+        {getDisplayStatus() && <pre className="bg-gray-100 p-2 whitespace-pre-wrap text-sm">{getDisplayStatus()}</pre>}
       </div>
     </Card>
   );

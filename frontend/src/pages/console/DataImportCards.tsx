@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FileInput } from "./FileInput";
@@ -89,13 +88,12 @@ export const UserDataImportCard = () => {
 
 export const ClassScheduleImportCard = () => {
   const [file, setFile] = useState<File | null>(null);
-  const [semester, setSemester] = useState<string>("");
   const [subjects, setSubjects] = useState<string>("");
   const [loading, setLoading] = useState(false);
 
   const handleImport = async () => {
-    if (!file || !semester) {
-      toast.error("Please select both term and PDF file");
+    if (!file) {
+      toast.error("Please select a PDF file");
       return;
     }
 
@@ -104,13 +102,16 @@ export const ClassScheduleImportCard = () => {
       const formData = new FormData();
       formData.append("file", file);
 
-      const params = new URLSearchParams({ semester });
+      const params = new URLSearchParams();
       const trimmedSubjects = subjects.trim();
       if (trimmedSubjects) {
         params.append("subjects", trimmedSubjects);
       }
 
-      const response = await axios.post(`/api/schedule/import?${params.toString()}`, formData, {
+      const query = params.toString();
+      const url = query ? `/api/schedule/import?${query}` : "/api/schedule/import";
+
+      const response = await axios.post(url, formData, {
         headers: {
           "Content-Type": "multipart/form-data",
         },
@@ -161,7 +162,6 @@ export const ClassScheduleImportCard = () => {
         }
 
         setFile(null);
-        setSemester("");
         setSubjects("");
       } else {
         toast.error(response.data.message || "Import failed");
@@ -188,26 +188,10 @@ export const ClassScheduleImportCard = () => {
     <Card>
       <CardHeader>
         <CardTitle>Class Schedule Import</CardTitle>
-        <CardDescription>
-          Import undergraduate class schedule from SBU Course Offerings PDF using PDF.js-based parser
-        </CardDescription>
+        <CardDescription>Import undergraduate class schedule from SBU Course Offerings PDF</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          <div className="space-y-2">
-            <label className="font-medium">Term</label>
-            <Select value={semester} onValueChange={setSemester}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select Term" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="fall-2025">Fall 2025 (202509)</SelectItem>
-                <SelectItem value="spring-2026">Spring 2026 (202601)</SelectItem>
-                <SelectItem value="summer-2025">Summer 2025 (202505)</SelectItem>
-                <SelectItem value="winter-2025">Winter 2025 (202501)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
           <div className="space-y-2">
             <Label htmlFor="subjects" className="font-medium">
               Subject Filter (Optional)
@@ -219,22 +203,22 @@ export const ClassScheduleImportCard = () => {
               placeholder="e.g., CSE,MAT,AMS"
             />
             <p className="text-xs text-muted-foreground">
-              Import only specific departments (comma-separated). Leave blank to import all subjects from PDF.
+              Import only specific departments (comma-separated). <br /> Leave blank to import all subjects from PDF.
             </p>
           </div>
           <div className="space-y-2">
             <label className="font-medium">Course Offerings PDF</label>
             <FileInput file={file} onFileChange={setFile} accept=".pdf" />
             <p className="text-xs text-muted-foreground">
-              Upload the "Undergraduate Courses" PDF from SBU's Course Offerings by Term page. Large PDFs (20,000+
-              sections) may take 30-60 seconds to process.
+              Upload the "Undergraduate Courses" PDF from SBU's Course Offerings by Term page. <br /> Large PDFs may
+              take 30-60 seconds to process.
             </p>
           </div>
         </div>
         <Button
           className="mt-4 w-full bg-red-600 hover:bg-red-700 text-white"
           onClick={handleImport}
-          disabled={loading || !file || !semester}
+          disabled={loading || !file}
         >
           {loading ? "Importing... Please wait" : "Import Class Schedule"}
         </Button>

@@ -5,15 +5,17 @@
 
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { TextItem } from "pdfjs-dist/types/src/display/api";
+import { Term } from "@/types/enums";
 
 // Type definitions for parsed output
 export type ParsedSection = {
-  classNbr?: string; // 5 digits; if missing → skip later
+  classNbr?: string; // 5 digits; if missing → use synthetic ID (1-10000)
   subject: string; // e.g., "CSE"
   courseNumber: string; // e.g., "305"
   title: string;
   component: "LEC" | "REC" | "LAB" | "SEM" | "TUT" | string;
   sectionCode: string; // "01","R04","L01"
+  associatedSections?: string[]; // Array of classNbr for associated REC/LAB sections
   meetings: Array<{
     days: Array<"M" | "T" | "W" | "R" | "F">;
     timeStart?: string; // "12:30PM"
@@ -150,6 +152,113 @@ export async function extractLinesWithXY(pdfBuffer: Buffer | Uint8Array): Promis
 }
 
 /**
+ * Detect semester term/year from the header text on the first page of the PDF.
+ * Looks for a line like: "Schedule of Classes for Fall 2025 - ..."
+ */
+export async function detectSemesterFromPdfHeader(
+  pdfBuffer: Buffer | Uint8Array,
+): Promise<{ term: Term; year: number; label: string }> {
+  const typedArray: Uint8Array = (() => {
+    const u8 = pdfBuffer as Uint8Array;
+    return new Uint8Array(u8.buffer, u8.byteOffset, u8.byteLength);
+  })();
+
+  const loadingTask = pdfjsLib.getDocument({
+    data: typedArray,
+    useSystemFonts: true,
+    disableFontFace: true,
+    verbosity: 0,
+  });
+  const pdf = await loadingTask.promise;
+  const page = await pdf.getPage(1);
+  const textContent = await page.getTextContent();
+
+  // Build simple lines by y descending
+  const spans: TextSpan[] = [];
+  for (const item of textContent.items) {
+    const textItem = item as TextItem;
+    if (!textItem.str.trim()) continue;
+    spans.push({ text: textItem.str, x: textItem.transform[4], y: textItem.transform[5] });
+  }
+  const lineMap = new Map<number, TextSpan[]>();
+  for (const span of spans) {
+    let foundY: number | undefined;
+    for (const y of lineMap.keys()) {
+      if (Math.abs(y - span.y) <= 2) {
+        foundY = y;
+        break;
+      }
+    }
+    if (foundY === undefined) {
+      foundY = span.y;
+      lineMap.set(foundY, []);
+    }
+    lineMap.get(foundY)!.push(span);
+  }
+  const lines: string[] = [];
+  for (const group of lineMap.values()) {
+    group.sort((a, b) => a.x - b.x);
+    lines.push(
+      group
+        .map((s) => s.text)
+        .join(" ")
+        .trim(),
+    );
+  }
+  // Sort by y descending (top of page has larger y in PDF coordinates)
+  // Filter to only include lines in the top portion of the page (y > 52.5, which is 105/2)
+  // This ensures we're only looking at the header area
+  const topLines = Array.from(lineMap.keys())
+    .filter((y) => y > 52.5) // Only header region
+    .sort((a, b) => b - a) // Highest y first (top of page)
+    .map((y) => {
+      const group = lineMap.get(y)!;
+      const text = group
+        .sort((a, b) => a.x - b.x)
+        .map((s) => s.text)
+        .join(" ")
+        .trim();
+      return text;
+    });
+
+  // Scan lines for the pattern
+  // Examples:
+  // "Schedule of Classes for Fall 2025 - Full Fall Semester Session"
+  // "Schedule of Classes for Spring 2026 - Undergraduate Courses"
+  // "Schedule of Classes for Summer 2025 - Session I"
+  const headerText = topLines.join(" \n ");
+  const rx = /Schedule\s+of\s+Classes\s+for\s+(Fall|Spring|Summer|Winter)\s+(20\d{2})(?:[^\n]*)/i;
+  const m = headerText.match(rx);
+  if (!m) {
+    console.log("DEBUG: Top lines from PDF (y > 52.5):", topLines.slice(0, 10));
+    console.log("DEBUG: Combined header text:", headerText.substring(0, 500));
+    throw new Error(
+      "Unable to detect semester from PDF header. Expected a line like 'Schedule of Classes for Fall 2025'.",
+    );
+  }
+
+  const termRaw = m[1].toLowerCase();
+  const year = parseInt(m[2], 10);
+
+  // Attempt to refine Summer into Session I/II if mentioned
+  let term: Term;
+  if (termRaw === "fall") term = Term.FALL;
+  else if (termRaw === "spring") term = Term.SPRING;
+  else if (termRaw === "winter") term = Term.WINTER;
+  else {
+    // Summer: look for session hints
+    const summerDetailRx = /(Session\s+I|Session\s+II|Summer\s+I|Summer\s+II)/i;
+    const det = headerText.match(summerDetailRx)?.[1]?.toLowerCase();
+    if (det?.includes("ii")) term = Term.SUMMER_II;
+    else term = Term.SUMMER_I; // default to I if unspecified
+  }
+
+  const label = `${term} ${year}`;
+  console.log(`Detected semester from PDF: ${label}`);
+  return { term, year, label };
+}
+
+/**
  * Detect column banner and extract column x-positions for a specific page
  */
 function detectColumnMapOnPage(lines: Line[]): ColumnMap | null {
@@ -215,7 +324,7 @@ function detectColumnMapOnPage(lines: Line[]): ColumnMap | null {
       map[points[i].key] = [x0 - 15, x1] as [number, number];
     } else if (points[i].key === "instructor") {
       // Instructor column - data appears ~8px left of header
-      map[points[i].key] = [x0 - 8, x1] as [number, number];
+      map[points[i].key] = [x0 - 9, x1] as [number, number];
     } else if (points[i].key === "room") {
       // Room column - narrow the range to avoid capturing instructor
       // Room header at 499, instructor data starts at 537 → max width should be less than 38px
@@ -443,6 +552,10 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
   let currentCourse: Partial<ParsedSection> | null = null;
   let lastSection: ParsedSection | null = null;
 
+  // State tracking for complex section relationships
+  let lastCourseKey = ""; // Track course across pages (e.g., "CSE220")
+  let lastCourseTitle = ""; // Track course title across pages
+
   for (const line of lines) {
     const columnMap: ColumnMap | null = byPage.get(line.page) ?? lastMap;
     if (!columnMap) {
@@ -476,10 +589,16 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
     const courseMatch = text.match(/^([A-Z]{2,4})\s*(\d{2,3})[A-Z]?\s+(.+?)Credit\(s\):\s*(\d+|[\d\s]to[\d\s])/i);
     if (courseMatch) {
       const [, subject, number, titlePart] = courseMatch;
+      const title = titlePart.replace(/[A-Z]+\s*$/, "").trim(); // Remove trailing designation letters
+
+      // FEATURE 4: Track course across pages
+      lastCourseKey = `${subject}${number}`;
+      lastCourseTitle = title;
+
       currentCourse = {
         subject,
         courseNumber: number,
-        title: titlePart.replace(/[A-Z]+\s*$/, "").trim(), // Remove trailing designation letters
+        title,
         notes: [],
         prereqRaw: [],
         meetings: [],
@@ -527,57 +646,76 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
     const classNbrText = extractColumn(line, columnMap.classNbr);
     const isClassNbrLine = /^\d{5}$/.test(classNbrText);
 
-    // Only extract columns and debug for actual section lines
-    if (isClassNbrLine) {
-      // Extract daysStr and other columns
-      const daysStr = extractColumn(line, columnMap.days);
-      const component = extractColumn(line, columnMap.cmp);
-      const sectionCode = extractColumn(line, columnMap.sct);
-      const timeStr = extractColumn(line, columnMap.time);
-      const startDtStr = extractColumn(line, columnMap.startDt);
-      const endDtStr = extractColumn(line, columnMap.endDt);
-      const building = extractColumn(line, columnMap.bldg);
-      const room = extractColumn(line, columnMap.room);
-      const instructor = extractColumn(line, columnMap.instructor);
+    // FEATURE 4: Cross-page course recovery
+    // If we have a section line but no currentCourse, try to recover from lastCourseKey
+    if (isClassNbrLine && !currentCourse && lastCourseKey) {
+      const subjectMatch = lastCourseKey.match(/^[A-Z]+/);
+      const numberMatch = lastCourseKey.match(/\d+$/);
 
-      // Debug output for each line entry is commented out. Uncomment if needed for troubleshooting.
-      // // Debug: Show what we're extracting for section lines
-      //   console.log(`Section line: "${text.substring(0, 80)}..."`);
-      //   console.log(`  Extracted classNbr: "${classNbrText}" (valid: ${isClassNbrLine})`);
-      //   console.log(`  Component: "${component}"`);
-      //   console.log(`  Section: "${sectionCode}"`);
-      //   console.log(`  DaysStr: "${daysStr}"`);
-      //
-      //   if (!daysStr || !component || !timeStr) {
-      //     console.warn("  [WARN] Missing core section data! Dumping all extracted columns:");
-      //     console.log(`    Component: "${component}"`);
-      //     console.log(`    Section: "${sectionCode}"`);
-      //     console.log(`    DaysStr: "${daysStr}"`);
-      //     console.log(`    Time: "${timeStr}"`);
-      //     console.log(`    StartDt: "${startDtStr}"`);
-      //     console.log(`    EndDt: "${endDtStr}"`);
-      //     console.log(`    Building: "${building}"`);
-      //     console.log(`    Room: "${room}"`);
-      //     console.log(`    Instructor: "${instructor}"`);
-      //     console.log(`    FullText: "${text}"`);
-      //     console.log(`    Column map for this page:`, {
-      //       classNbr: columnMap.classNbr,
-      //       cmp: columnMap.cmp,
-      //       sct: columnMap.sct,
-      //       days: columnMap.days,
-      //       time: columnMap.time,
-      //       startDt: columnMap.startDt,
-      //       endDt: columnMap.endDt,
-      //       bldg: columnMap.bldg,
-      //       room: columnMap.room,
-      //       instructor: columnMap.instructor,
-      //     });
-      //     console.log(`    Spans with x-positions:`);
-      //     line.spans.forEach((span, i) => {
-      //       console.log(`      [${i}] x=${span.x}: "${span.text}"`);
-      //     });
-      //   }
+      if (subjectMatch && numberMatch) {
+        console.log(`  Recovering course context from previous page: ${lastCourseKey}`);
+        currentCourse = {
+          subject: subjectMatch[0],
+          courseNumber: numberMatch[0],
+          title: lastCourseTitle || "Continued from previous page",
+          notes: [],
+          prereqRaw: [],
+          meetings: [],
+        };
+      }
     }
+
+    // Only extract columns and debug for actual section lines
+    // if (isClassNbrLine) {
+    //   // Extract daysStr and other columns
+    //   const daysStr = extractColumn(line, columnMap.days);
+    //   const component = extractColumn(line, columnMap.cmp);
+    //   const sectionCode = extractColumn(line, columnMap.sct);
+    //   const timeStr = extractColumn(line, columnMap.time);
+    //   const startDtStr = extractColumn(line, columnMap.startDt);
+    //   const endDtStr = extractColumn(line, columnMap.endDt);
+    //   const building = extractColumn(line, columnMap.bldg);
+    //   const room = extractColumn(line, columnMap.room);
+    //   const instructor = extractColumn(line, columnMap.instructor);
+
+    // Debug output for each line entry is commented out. Uncomment if needed for troubleshooting.
+    // // Debug: Show what we're extracting for section lines
+    //   console.log(`Section line: "${text.substring(0, 80)}..."`);
+    //   console.log(`  Extracted classNbr: "${classNbrText}" (valid: ${isClassNbrLine})`);
+    //   console.log(`  Component: "${component}"`);
+    //   console.log(`  Section: "${sectionCode}"`);
+    //   console.log(`  DaysStr: "${daysStr}"`);
+    //
+    //   if (!daysStr || !component || !timeStr) {
+    //     console.warn("  [WARN] Missing core section data! Dumping all extracted columns:");
+    //     console.log(`    Component: "${component}"`);
+    //     console.log(`    Section: "${sectionCode}"`);
+    //     console.log(`    DaysStr: "${daysStr}"`);
+    //     console.log(`    Time: "${timeStr}"`);
+    //     console.log(`    StartDt: "${startDtStr}"`);
+    //     console.log(`    EndDt: "${endDtStr}"`);
+    //     console.log(`    Building: "${building}"`);
+    //     console.log(`    Room: "${room}"`);
+    //     console.log(`    Instructor: "${instructor}"`);
+    //     console.log(`    FullText: "${text}"`);
+    //     console.log(`    Column map for this page:`, {
+    //       classNbr: columnMap.classNbr,
+    //       cmp: columnMap.cmp,
+    //       sct: columnMap.sct,
+    //       days: columnMap.days,
+    //       time: columnMap.time,
+    //       startDt: columnMap.startDt,
+    //       endDt: columnMap.endDt,
+    //       bldg: columnMap.bldg,
+    //       room: columnMap.room,
+    //       instructor: columnMap.instructor,
+    //     });
+    //     console.log(`    Spans with x-positions:`);
+    //     line.spans.forEach((span, i) => {
+    //       console.log(`      [${i}] x=${span.x}: "${span.text}"`);
+    //     });
+    //   }
+    // }
 
     if (isClassNbrLine && currentCourse) {
       // Extract all columns (already extracted above in debug section)
@@ -614,7 +752,8 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       console.log(`    Room (raw): "${room}"`);
       console.log(`    Instructor (raw): "${instructor}"`);
 
-      // Check if this class number already exists (multi-meeting case)
+      // FEATURE 1: Check if this class number already exists (multi-meeting/hybrid case)
+      // Example: 82289 appears twice - once for ONLINE, once for in-person location
       let section = sections.find((s) => s.classNbr === classNbrText);
 
       if (!section) {
@@ -630,9 +769,12 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
           `  Created new section: ${currentCourse?.subject} ${currentCourse?.courseNumber} - ${currentCourse?.title}`,
         );
         sections.push(section);
+      } else {
+        // Duplicate class number found - this is a multi-meeting section (often hybrid)
+        console.log(`  Found duplicate class number ${classNbrText} - merging meetings (likely hybrid course)`);
       }
 
-      // Add meeting
+      // Add meeting to the section (whether new or existing)
       const meetingData = {
         days,
         timeStart,

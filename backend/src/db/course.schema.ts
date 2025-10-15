@@ -96,7 +96,7 @@ const LocationSchema = new Schema(
   {
     building: { type: String, required: true },
     room: { type: String, required: true },
-    capacity: { type: Number, required: true },
+    capacity: { type: Number, required: true }, // -1 for location creating during class schedule import
   },
   schemaOptions,
 );

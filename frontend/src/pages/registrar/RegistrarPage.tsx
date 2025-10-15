@@ -1,4 +1,5 @@
 // deprecated - use the console page instead
+// Ignore this file for now
 
 import { useState } from "react";
 import { apiFetch } from "@/lib/utils";

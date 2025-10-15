@@ -3,71 +3,32 @@ import multer from "multer";
 import { z } from "zod";
 import { validateRequest } from "@/utils/httpHandlers";
 import { importScheduleFromPdf } from "@/scraper/schedule.import";
+import { detectSemesterFromPdfHeader } from "@/scraper/parser-pdfjs";
+import { Semester } from "@/db/semester.schema";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
 
 export const scheduleRouter: Router = express.Router();
 
-// Convert frontend semester format to backend numeric format
-function convertSemesterToNumber(semester: string | number): number {
-  if (typeof semester === "number") {
-    return semester;
-  }
-
-  // Handle "fall-2025", "spring-2026", "summer-2025", "winter-2025" format
-  const match = semester.match(/^(fall|spring|summer|winter)-(20\d{2})$/i);
-  if (match) {
-    const [, term, year] = match;
-    const yearNum = parseInt(year);
-
-    switch (term.toLowerCase()) {
-      case "fall":
-        return yearNum * 100 + 9; // 2025 -> 202509
-      case "spring":
-        return yearNum * 100 + 1; // 2026 -> 202601 (spring 2026)
-      case "summer":
-        return yearNum * 100 + 5; // 2025 -> 202505
-      case "winter":
-        return yearNum * 100 + 1; // 2025 -> 202501 (winter 2025, January)
-      default:
-        throw new Error(`Invalid semester term: ${term}`);
-    }
-  }
-
-  // Try to parse as number
-  const num = Number(semester);
-  if (!isNaN(num) && num >= 200000) {
-    return num;
-  }
-
-  throw new Error(
-    `Invalid semester format: ${semester}. Use format like "fall-2025", "spring-2026", "summer-2025", "winter-2025" or "202509"`,
-  );
-}
-
 const importSchema = z.object({
   body: z.object({}).optional(),
   query: z.object({
-    semester: z.union([z.string(), z.coerce.number()]),
     subjects: z.string().optional(),
   }),
   params: z.object({}),
 });
 
-// POST /api/schedule/import?semester=fall-2025&subjects=CSE,MAT,AMS
-// Also supports: winter-2025, spring-2026, summer-2025, or numeric 202509
+// POST /api/schedule/import?subjects=CSE,MAT,AMS
+// Semester is auto-detected from the PDF header (e.g., "Schedule of Classes for Fall 2025 ...")
 scheduleRouter.post(
   "/import",
   (req, res, next) => validateRequest(importSchema)(req, res, next),
   upload.single("file"),
   async (req: Request, res: Response) => {
     try {
-      const semester = convertSemesterToNumber(req.query.semester as string | number);
       const subjects = req.query.subjects as string | undefined;
 
       console.log("Upload request received:", {
-        originalSemester: req.query.semester,
-        convertedSemester: semester,
         subjects,
         hasFile: !!req.file,
         fileSize: req.file?.size,
@@ -81,11 +42,38 @@ scheduleRouter.post(
           .json({ success: false, message: "Missing PDF file under field 'file'", data: null, statusCode: 400 });
       }
 
+      // Create copies of the buffer BEFORE any PDF.js operations to avoid ArrayBuffer detachment
+      // PDF.js consumes/detaches ArrayBuffers, so we need separate copies for detection and parsing
+      const bufferForDetection = Buffer.from(req.file.buffer);
+      const bufferForImport = Buffer.from(req.file.buffer);
+
+      // Detect semester from PDF header
+      let detected;
+      try {
+        detected = await detectSemesterFromPdfHeader(bufferForDetection);
+      } catch (e) {
+        const message =
+          e instanceof Error
+            ? e.message
+            : "Unable to detect semester from PDF header. Please ensure the PDF is a Course Offerings document.";
+        return res.status(400).json({ success: false, message, data: null, statusCode: 400 });
+      }
+
+      // Validate that semester exists in DB
+      const found = await Semester.findOne({ term: detected.term, year: detected.year }).lean();
+      if (!found) {
+        const message = `No matching semester found in database for ${detected.label}. Please create it before importing.`;
+        return res.status(400).json({ success: false, message, data: { warnings: [message] }, statusCode: 400 });
+      }
+
+      const semesterId: number = (found as unknown as { _id: number })._id; // numeric ID like 202509
+
       const importResult = await importScheduleFromPdf({
-        semesterId: semester,
-        pdfBuffer: req.file.buffer,
+        semesterId,
+        pdfBuffer: bufferForImport,
         subjects: subjects?.split(",").map((s) => s.trim()),
-        replaceExisting: false, // Don't auto-delete existing data
+        // [ ] TODO: Consider making this configurable via query parameter to prevent accidental data loss
+        replaceExisting: true, // Delete existing sections before import
       });
 
       // If parser reported errors and nothing was imported/updated, treat as failure
@@ -95,7 +83,7 @@ scheduleRouter.post(
       }
 
       const message =
-        `Imported ${importResult.total} sections: ` +
+        `Imported ${importResult.total} sections for ${detected.label}: ` +
         `${importResult.upserted} upserted, ${importResult.updated} updated, ` +
         `${importResult.skipped} skipped${importResult.errors.length ? " with errors" : ""}`;
 

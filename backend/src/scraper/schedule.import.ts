@@ -7,6 +7,8 @@ import { CourseSection } from "@/db/course.schema";
 import { parseSchedulePdf } from "./parser-pdfjs";
 import { mapParsedSectionToDocument, groupSectionsByClassNbr } from "./schedule.mapper";
 import type { ParsedSection } from "./parser-pdfjs";
+// [IMPORT_LOGGER_REMOVE] ImportLogger integration - mark for removal when logging is no longer needed
+import { ImportLogger } from "@/utils/importLogger"; // [IMPORT_LOGGER_REMOVE]
 
 export interface ImportOptions {
   /** Semester ID to import into */
@@ -40,6 +42,10 @@ export interface ImportResult {
 export async function importScheduleFromPdf(options: ImportOptions): Promise<ImportResult> {
   const { semesterId, pdfBuffer, subjects, replaceExisting = false, replaceOnlyFilteredSubjects = true } = options;
 
+  // [IMPORT_LOGGER_REMOVE] Initialize logger and capture console
+  const logger = new ImportLogger("schedule", `semester-${semesterId}`); // [IMPORT_LOGGER_REMOVE]
+  logger.startCapture(); // [IMPORT_LOGGER_REMOVE]
+
   const result: ImportResult = {
     total: 0,
     upserted: 0,
@@ -49,119 +55,198 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
     warnings: [],
   };
 
-  console.log("Starting PDF schedule import:", {
-    semesterId,
-    bufferSize: pdfBuffer.length,
-    subjects: subjects?.join(", ") || "all",
-    replaceExisting,
-  });
+  try {
+    logger.info("Starting PDF schedule import", {
+      // [IMPORT_LOGGER_REMOVE]
+      semesterId,
+      bufferSize: pdfBuffer.length,
+      subjects: subjects?.join(", ") || "all",
+      replaceExisting,
+    });
 
-  // Step 1: Purge existing sections if requested
-  if (replaceExisting) {
-    const deleteQuery: Record<string, unknown> = { semester: semesterId };
+    console.log("Starting PDF schedule import:", {
+      semesterId,
+      bufferSize: pdfBuffer.length,
+      subjects: subjects?.join(", ") || "all",
+      replaceExisting,
+    });
 
-    if (replaceOnlyFilteredSubjects && subjects && subjects.length > 0) {
-      // Delete only sections for filtered subjects
-      const coursePatterns = subjects.map((subj) => new RegExp(`^${subj}\\d+$`, "i"));
-      deleteQuery.course = { $in: coursePatterns };
+    // Step 1: Purge existing sections if requested
+    if (replaceExisting) {
+      const deleteQuery: Record<string, unknown> = { semester: semesterId };
 
-      console.log(`Deleting existing sections for semester ${semesterId} and subjects: ${subjects.join(", ")}`);
-    } else {
-      console.log(`Deleting all existing sections for semester ${semesterId}`);
+      if (replaceOnlyFilteredSubjects && subjects && subjects.length > 0) {
+        // Delete only sections for filtered subjects
+        const coursePatterns = subjects.map((subj) => new RegExp(`^${subj}\\d+$`, "i"));
+        deleteQuery.course = { $in: coursePatterns };
+
+        logger.info(`Deleting existing sections for subjects: ${subjects.join(", ")}`, { semesterId }); // [IMPORT_LOGGER_REMOVE]
+        console.log(`Deleting existing sections for semester ${semesterId} and subjects: ${subjects.join(", ")}`);
+      } else {
+        logger.info("Deleting all existing sections for semester", { semesterId }); // [IMPORT_LOGGER_REMOVE]
+        console.log(`Deleting all existing sections for semester ${semesterId}`);
+      }
+
+      const deleteResult = await CourseSection.deleteMany(deleteQuery);
+      logger.success(`Deleted ${deleteResult.deletedCount} existing sections`); // [IMPORT_LOGGER_REMOVE]
+      console.log(`Deleted ${deleteResult.deletedCount} existing sections`);
     }
 
-    const deleteResult = await CourseSection.deleteMany(deleteQuery);
-    console.log(`Deleted ${deleteResult.deletedCount} existing sections`);
-  }
+    // Step 2: Parse PDF
+    let parsedSections: ParsedSection[];
+    try {
+      logger.info("Parsing PDF..."); // [IMPORT_LOGGER_REMOVE]
+      parsedSections = await parseSchedulePdf(pdfBuffer);
+      logger.success(`Parsed ${parsedSections.length} sections from PDF`); // [IMPORT_LOGGER_REMOVE]
+      console.log(`Parsed ${parsedSections.length} sections from PDF`);
+    } catch (error) {
+      const errorMsg = `PDF parsing failed: ${error instanceof Error ? error.message : String(error)}`;
+      result.errors.push(errorMsg);
+      logger.error(errorMsg); // [IMPORT_LOGGER_REMOVE]
 
-  // Step 2: Parse PDF
-  let parsedSections: ParsedSection[];
-  try {
-    parsedSections = await parseSchedulePdf(pdfBuffer);
-    console.log(`Parsed ${parsedSections.length} sections from PDF`);
-  } catch (error) {
-    result.errors.push(`PDF parsing failed: ${error instanceof Error ? error.message : String(error)}`);
-    return result;
-  }
+      // Finalize log before returning
+      await logger.finalize({
+        // [IMPORT_LOGGER_REMOVE]
+        success: false,
+        summary: "Import failed during PDF parsing",
+        stats: result,
+      });
 
-  // Step 3: Filter by subjects if specified
-  if (subjects && subjects.length > 0) {
-    const subjectSet = new Set(subjects.map((s) => s.toUpperCase()));
-    const beforeCount = parsedSections.length;
-    parsedSections = parsedSections.filter((s) => subjectSet.has(s.subject.toUpperCase()));
-    console.log(
-      `Filtered to ${parsedSections.length} sections (from ${beforeCount}) for subjects: ${subjects.join(", ")}`,
-    );
-  }
+      return result;
+    }
 
-  // Step 4: Group by class number to handle multi-meeting sections
-  const groupedSections = groupSectionsByClassNbr(parsedSections);
-  console.log(`Grouped into ${groupedSections.size} unique sections`);
+    // Step 3: Filter by subjects if specified
+    if (subjects && subjects.length > 0) {
+      const subjectSet = new Set(subjects.map((s) => s.toUpperCase()));
+      const beforeCount = parsedSections.length;
+      parsedSections = parsedSections.filter((s) => subjectSet.has(s.subject.toUpperCase()));
+      logger.info(
+        // [IMPORT_LOGGER_REMOVE]
+        `Filtered to ${parsedSections.length} sections (from ${beforeCount}) for subjects: ${subjects.join(", ")}`,
+      );
+      console.log(
+        `Filtered to ${parsedSections.length} sections (from ${beforeCount}) for subjects: ${subjects.join(", ")}`,
+      );
+    }
 
-  result.total = groupedSections.size;
+    // Step 4: Group by class number to handle multi-meeting sections
+    const groupedSections = groupSectionsByClassNbr(parsedSections);
+    logger.info(`Grouped into ${groupedSections.size} unique sections`); // [IMPORT_LOGGER_REMOVE]
+    console.log(`Grouped into ${groupedSections.size} unique sections`);
 
-  // Step 5: Process in batches
-  const BATCH_SIZE = 100;
-  const sectionArray = Array.from(groupedSections.values());
+    result.total = groupedSections.size;
 
-  for (let batchStart = 0; batchStart < sectionArray.length; batchStart += BATCH_SIZE) {
-    const batchEnd = Math.min(batchStart + BATCH_SIZE, sectionArray.length);
-    const batch = sectionArray.slice(batchStart, batchEnd);
+    // Step 5: Process in batches
+    const BATCH_SIZE = 100;
+    const sectionArray = Array.from(groupedSections.values());
 
-    console.log(
-      `Processing batch ${Math.floor(batchStart / BATCH_SIZE) + 1}/${Math.ceil(sectionArray.length / BATCH_SIZE)} ` +
-        `(${batchStart + 1}-${batchEnd} of ${sectionArray.length})`,
-    );
+    logger.info(`Processing ${sectionArray.length} sections in batches of ${BATCH_SIZE}`); // [IMPORT_LOGGER_REMOVE]
 
-    for (const section of batch) {
-      try {
-        if (!section.classNbr) {
-          result.skipped++;
-          result.warnings.push(`Section skipped: missing class number`);
-          continue;
+    for (let batchStart = 0; batchStart < sectionArray.length; batchStart += BATCH_SIZE) {
+      const batchEnd = Math.min(batchStart + BATCH_SIZE, sectionArray.length);
+      const batch = sectionArray.slice(batchStart, batchEnd);
+
+      const batchNum = Math.floor(batchStart / BATCH_SIZE) + 1;
+      const totalBatches = Math.ceil(sectionArray.length / BATCH_SIZE);
+      const batchMsg = `Processing batch ${batchNum}/${totalBatches} (${batchStart + 1}-${batchEnd} of ${sectionArray.length})`;
+
+      logger.info(batchMsg); // [IMPORT_LOGGER_REMOVE]
+      console.log(batchMsg);
+
+      for (const section of batch) {
+        try {
+          if (!section.classNbr) {
+            result.skipped++;
+            const warnMsg = `Section skipped: missing class number`;
+            result.warnings.push(warnMsg);
+            logger.warning(warnMsg, { section: section.subject + section.courseNumber }); // [IMPORT_LOGGER_REMOVE]
+            continue;
+          }
+
+          const classNbr = Number(section.classNbr);
+
+          // Map to document data
+          const { data, warnings } = await mapParsedSectionToDocument(section, semesterId);
+          result.warnings.push(...warnings);
+
+          // Log warnings from mapping
+          warnings.forEach((w) => logger.warning(w, { classNbr })); // [IMPORT_LOGGER_REMOVE]
+
+          // Upsert section
+          const updateResult = await CourseSection.updateOne(
+            { _id: classNbr },
+            {
+              $setOnInsert: { _id: classNbr },
+              $set: data,
+            },
+            { upsert: true },
+          ).exec();
+
+          if (updateResult.upsertedCount && updateResult.upsertedCount > 0) {
+            result.upserted++;
+          } else if (updateResult.modifiedCount && updateResult.modifiedCount > 0) {
+            result.updated++;
+          }
+        } catch (error) {
+          const msg = error instanceof Error ? error.message : String(error);
+          const errorMsg = `Class ${section.classNbr}: ${msg}`;
+          result.errors.push(errorMsg);
+          logger.error(errorMsg); // [IMPORT_LOGGER_REMOVE]
         }
+      }
 
-        const classNbr = Number(section.classNbr);
-
-        // Map to document data
-        const { data, warnings } = await mapParsedSectionToDocument(section, semesterId);
-        result.warnings.push(...warnings);
-
-        // Upsert section
-        const updateResult = await CourseSection.updateOne(
-          { _id: classNbr },
-          {
-            $setOnInsert: { _id: classNbr },
-            $set: data,
-          },
-          { upsert: true },
-        ).exec();
-
-        if (updateResult.upsertedCount && updateResult.upsertedCount > 0) {
-          result.upserted++;
-        } else if (updateResult.modifiedCount && updateResult.modifiedCount > 0) {
-          result.updated++;
-        }
-      } catch (error) {
-        const msg = error instanceof Error ? error.message : String(error);
-        result.errors.push(`Class ${section.classNbr}: ${msg}`);
+      // Small delay between batches to avoid overwhelming DB
+      if (batchEnd < sectionArray.length) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
       }
     }
 
-    // Small delay between batches to avoid overwhelming DB
-    if (batchEnd < sectionArray.length) {
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
+    const finalStats = {
+      total: result.total,
+      upserted: result.upserted,
+      updated: result.updated,
+      skipped: result.skipped,
+      errorCount: result.errors.length,
+      warningCount: result.warnings.length,
+    };
+
+    logger.info("Import complete", finalStats); // [IMPORT_LOGGER_REMOVE]
+    console.log("Import complete:", finalStats);
+
+    // Finalize logger and save to file
+    await logger.finalize({
+      // [IMPORT_LOGGER_REMOVE]
+      success: result.errors.length === 0 || result.upserted + result.updated > 0,
+      summary: `Imported ${result.total} sections: ${result.upserted} upserted, ${result.updated} updated, ${result.skipped} skipped`,
+      stats: finalStats,
+    });
+
+    return result;
+  } catch (error) {
+    // Catch any unexpected errors and ensure log is still written
+    const errorMsg = `Unexpected error during import: ${error instanceof Error ? error.message : String(error)}`;
+    result.errors.push(errorMsg);
+    logger.error(errorMsg, { stack: error instanceof Error ? error.stack : undefined }); // [IMPORT_LOGGER_REMOVE]
+
+    // Stop capturing and finalize logger even on error
+    logger.stopCapture(); // [IMPORT_LOGGER_REMOVE]
+
+    // Finalize logger even on error
+    await logger.finalize({
+      // [IMPORT_LOGGER_REMOVE]
+      success: false,
+      summary: "Import failed with unexpected error",
+      stats: {
+        total: result.total,
+        upserted: result.upserted,
+        updated: result.updated,
+        skipped: result.skipped,
+        errorCount: result.errors.length,
+        warningCount: result.warnings.length,
+      },
+    });
+
+    // Re-throw to let caller handle it
+    throw error;
   }
-
-  console.log("Import complete:", {
-    total: result.total,
-    upserted: result.upserted,
-    updated: result.updated,
-    skipped: result.skipped,
-    errors: result.errors.length,
-    warnings: result.warnings.length,
-  });
-
-  return result;
 }
