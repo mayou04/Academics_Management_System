@@ -1,6 +1,6 @@
 // Integration test showing how to use the prerequisite parser with real course data
 
-import { processCoursePrerequisites } from "./course-parser/prerequisite.service.js";
+import { processCoursePrerequisites } from "../prerequisite.service.js";
 
 // Example course data (similar to what you'd get from your scraper)
 const sampleCourses = [
