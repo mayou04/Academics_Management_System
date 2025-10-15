@@ -28,11 +28,13 @@ export enum Standing {
   Senior = "U4",
 }
 
-/** Defines the different types of course sections, such as lectures or labs. */
+/** Defines the different types of course sections (class), such as lectures or labs. */
 export enum CourseSectionType {
   LEC = "LEC",
   REC = "REC",
   LAB = "LAB",
+  TUT = "TUT",
+  SEM = "SEM",
 }
 
 /** Specifies the mode of delivery for a course section. */
@@ -85,6 +87,8 @@ export enum DayOfWeek {
   THURSDAY,
   FRIDAY,
   SATURDAY,
+  FLEX,
+  APPT,
 }
 
 export enum HoldType {
