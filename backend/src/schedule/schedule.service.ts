@@ -128,11 +128,29 @@ interface ParsedSectionRow {
   associatedSections?: number[]; // Array of 5-digit class numbers
 }
 
+// Column positions for fixed-width parsing (approximate - may need adjustment)
+// Based on typical SBU schedule PDF format:
+// Cls Nbr | Cmp | SCT | Days | Time | Start_DT | End_DT | Bldg | Room | Instructor
+const COLUMN_POSITIONS = {
+  classNumber: { start: 0, end: 15 },      // 5-digit class number
+  component: { start: 15, end: 25 },       // LEC, LAB, REC, TUT, SEM
+  section: { start: 25, end: 35 },         // Section code like T01, L02
+  days: { start: 35, end: 50 },            // Days: MW, TR, APPT, ONLINE, etc.
+  time: { start: 50, end: 75 },            // Time: 12:00-01:15PM or TBA
+  startDate: { start: 75, end: 90 },       // Start date: 25-AUG-2025
+  endDate: { start: 90, end: 105 },        // End date: 18-DEC-2025
+  building: { start: 105, end: 125 },      // Building name or TBA
+  room: { start: 125, end: 140 },          // Room number or TBA
+  instructor: { start: 140, end: 999 },    // Instructor name (rest of line)
+};
+
+function extractColumn(line: string, colName: keyof typeof COLUMN_POSITIONS): string {
+  const { start, end } = COLUMN_POSITIONS[colName];
+  return line.substring(start, Math.min(end, line.length)).trim();
+}
+
 async function parseScheduleText(text: string): Promise<ParsedSectionRow[]> {
-  const lines = text
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
+  const lines = text.split(/\r?\n/);
   const results: ParsedSectionRow[] = [];
 
   console.log("Parsing lines:", {
@@ -230,78 +248,51 @@ async function parseScheduleText(text: string): Promise<ParsedSectionRow[]> {
     return { timeStart, timeEnd };
   }
 
-  async function parseMeetingLine(remainder: string, hasClassNumber: boolean): Promise<ParsedSectionRow | null> {
-    // The remainder should contain: Component SCT Days Time Start_DT End_DT Bldg Room Instructor
-    // Example: "TUT T01 APPT TBA 25-AUG-2025 18-DEC-2025 TBA TBA Donovan Finn"
+  async function parseMeetingLine(line: string, classNumber: number): Promise<ParsedSectionRow | null> {
+    // Extract fields from fixed column positions
+    const component = extractColumn(line, 'component');
+    const sectionCode = extractColumn(line, 'section');
+    const daysStr = extractColumn(line, 'days');
+    const timeStr = extractColumn(line, 'time') || "TBA";
+    let building = extractColumn(line, 'building');
+    let room = extractColumn(line, 'room');
+    const instructorName = extractColumn(line, 'instructor');
 
-    // Split by whitespace but be careful with instructor names that contain spaces
-    const tokens = remainder.trim().split(/\s+/);
+    console.log(`Parsing line for class ${classNumber}:`, {
+      component,
+      sectionCode,
+      daysStr,
+      timeStr,
+      building,
+      room,
+      instructorName,
+    });
 
-    if (tokens.length < 3) {
-      return null; // Not enough tokens to parse
+    if (!component || !sectionCode) {
+      console.log(`  Missing component or section code, skipping`);
+      return null;
     }
-
-    const component = tokens[0]; // TUT, LEC, LAB, REC, SEM
-    const sectionCode = tokens[1]; // T01, T02, L01, etc.
 
     // Extract section number from section code (T01 -> 1, L02 -> 2)
     const sectionMatch = sectionCode.match(/[A-Z]+(\d+)/);
     const sectionNumber = sectionMatch ? Number(sectionMatch[1]) : 1;
 
-    let tokenIndex = 2;
-
-    // Parse Days
-    const daysStr = tokens[tokenIndex] || "";
-    tokenIndex++;
-
-    // Parse Time
-    const timeStr = tokens[tokenIndex] || "TBA";
-    tokenIndex++;
-
-    // Skip Start_DT and End_DT (we're ignoring these for now)
-    if (tokenIndex < tokens.length && tokens[tokenIndex].match(/\d{2}-[A-Z]{3}-\d{4}/)) {
-      tokenIndex++; // Skip Start_DT
-    }
-    if (tokenIndex < tokens.length && tokens[tokenIndex].match(/\d{2}-[A-Z]{3}-\d{4}/)) {
-      tokenIndex++; // Skip End_DT
-    }
-
-    // Parse Building
-    let building = "TBA";
-    if (tokenIndex < tokens.length && tokens[tokenIndex] !== "TBA") {
-      building = tokens[tokenIndex];
-    }
-    tokenIndex++;
-
-    // Parse Room
-    let room = "TBA";
-    if (tokenIndex < tokens.length && tokens[tokenIndex] !== "TBA") {
-      room = tokens[tokenIndex];
-    }
-    tokenIndex++;
-
-    // Parse Instructor (remaining tokens)
-    let instructorName = "";
-    if (tokenIndex < tokens.length) {
-      instructorName = tokens.slice(tokenIndex).join(" ");
-      if (instructorName === "TBA") {
-        instructorName = "";
-      }
-    }
+    // Handle TBA values
+    if (building === "TBA" || !building) building = undefined;
+    if (room === "TBA" || !room) room = undefined;
 
     const weekdays = parseDays(daysStr);
+    console.log(`  Parsed weekdays:`, weekdays, `from daysStr: "${daysStr}"`);
+    
     const { timeStart, timeEnd } = parseTime(timeStr);
-    const { capacity, waitlistCapacity } = await calculateCapacity(
-      building === "TBA" ? undefined : building,
-      room === "TBA" ? undefined : room,
-    );
+    const { capacity, waitlistCapacity } = await calculateCapacity(building, room);
 
     const instructionMode: InstructionMode =
       daysStr === "ONLINE"
         ? InstructionMode.REMOTE // Fully online courses
         : daysStr === "APPT"
           ? InstructionMode.HYBRID // Appointment-based, could be mix of in-person/online
-          : timeStr === "TBA" && (building === "TBA" || !building) && (room === "TBA" || !room)
+          : timeStr === "TBA" && !building && !room
             ? InstructionMode.HYBRID // TBA time with no location might be flexible/hybrid
             : InstructionMode.IN_PERSON; // Regular scheduled in-person courses
 
@@ -320,7 +311,7 @@ async function parseScheduleText(text: string): Promise<ParsedSectionRow[]> {
                 : CourseSectionType.LEC; // Default to LEC for unknown types
 
     return {
-      id: hasClassNumber ? 0 : -(results.length + 1000), // Will be set by caller for real class numbers
+      id: classNumber,
       course: currentCourse,
       sectionNumber,
       capacity,
@@ -329,38 +320,44 @@ async function parseScheduleText(text: string): Promise<ParsedSectionRow[]> {
       timeStart,
       timeEnd,
       instructionMode,
-      instructorName: instructorName || undefined,
-      room: room === "TBA" ? undefined : room,
-      building: building === "TBA" ? undefined : building,
+      instructorName: instructorName && instructorName !== "TBA" ? instructorName : undefined,
+      room,
+      building,
       type: sectionType,
     };
   }
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+    const trimmedLine = line.trim(); // Use trimmed version for pattern matching only
+
+    // Skip empty lines
+    if (!trimmedLine) {
+      continue;
+    }
 
     // Skip page headers, footers, and decorative lines
     if (
-      line.includes("Undergraduate Courses") ||
-      line.includes("DEPT  CRS  DC/SK") ||
-      line.includes("Cls Nbr Cmp SCT") ||
-      line.includes("___________") ||
-      line.includes("State University") ||
-      line.includes("Schedule of Classes") ||
-      line.includes("Statements herein") ||
-      line.match(/^[_-]+$/) ||
-      (line.includes("Courses") && line.includes(")"))
+      trimmedLine.includes("Undergraduate Courses") ||
+      trimmedLine.includes("DEPT  CRS  DC/SK") ||
+      trimmedLine.includes("Cls Nbr Cmp SCT") ||
+      trimmedLine.includes("___________") ||
+      trimmedLine.includes("State University") ||
+      trimmedLine.includes("Schedule of Classes") ||
+      trimmedLine.includes("Statements herein") ||
+      trimmedLine.match(/^[_-]+$/) ||
+      (trimmedLine.includes("Courses") && trimmedLine.includes(")"))
     ) {
       continue;
     }
 
     // Skip note/prerequisite lines
-    if (line.match(/^(Note:|Prerequisite|Advisory|Corequisite|Anti-requisite|Offered as)/i)) {
+    if (trimmedLine.match(/^(Note:|Prerequisite|Advisory|Corequisite|Anti-requisite|Offered as)/i)) {
       continue;
     }
 
     // Look for department header: "Computer Science (CSE) Courses"
-    const deptMatch = line.match(/^(.+?)\s*\(([A-Z]{2,4})\)\s*Courses$/);
+    const deptMatch = trimmedLine.match(/^(.+?)\s*\(([A-Z]{2,4})\)\s*Courses$/);
     if (deptMatch) {
       currentDepartment = deptMatch[2];
       console.log("Found department:", currentDepartment);
@@ -368,7 +365,7 @@ async function parseScheduleText(text: string): Promise<ParsedSectionRow[]> {
     }
 
     // Look for course header: "AAS 110GAppreciating Indian MusicCredit(s): 3SBC: ARTS"
-    const courseMatch = line.match(/^([A-Z]{2,4})\s*(\d{2,3})[A-Z]?(.+?)Credit\(s\):\s*(\d+)/);
+    const courseMatch = trimmedLine.match(/^([A-Z]{2,4})\s*(\d{2,3})[A-Z]?(.+?)Credit\(s\):\s*(\d+)/);
     if (courseMatch) {
       const [, dept, number] = courseMatch;
       currentCourse = `${dept}${number}`; // Use base course code, ignore optional letter
@@ -377,17 +374,14 @@ async function parseScheduleText(text: string): Promise<ParsedSectionRow[]> {
     }
 
     // Look for meeting/section lines starting with 5-digit class number
-    const meetingMatch = line.match(/^(\d{5})(.+)/);
+    const meetingMatch = line.match(/^(\d{5})/);
     if (meetingMatch && currentCourse) {
       const classNumber = Number(meetingMatch[1]);
-      const remainder = meetingMatch[2];
 
-      console.log("Processing meeting line:", { classNumber, remainder, currentCourse });
+      console.log("Processing meeting line:", { classNumber, line, currentCourse });
 
-      const parsed = await parseMeetingLine(remainder, true);
+      const parsed = await parseMeetingLine(line, classNumber);
       if (parsed) {
-        parsed.id = classNumber;
-
         console.log("Parsed section:", {
           id: parsed.id,
           course: parsed.course,
@@ -401,31 +395,7 @@ async function parseScheduleText(text: string): Promise<ParsedSectionRow[]> {
 
         results.push(parsed);
       } else {
-        console.log("Could not parse meeting line:", remainder);
-      }
-    }
-    // Also look for meeting lines that don't start with class number but have component
-    else if (currentCourse && line.match(/^\s*(LEC|LAB|REC|SEM|TUT)\s+[A-Z]\d+/)) {
-      console.log("Processing meeting line without class number:", { line, currentCourse });
-
-      const trimmedLine = line.trim();
-      const parsed = await parseMeetingLine(trimmedLine, false);
-
-      if (parsed) {
-        console.log("Parsed section without class number:", {
-          id: parsed.id,
-          course: parsed.course,
-          sectionNumber: parsed.sectionNumber,
-          weekdays: parsed.weekdays,
-          timeStart: parsed.timeStart?.toISOString(),
-          timeEnd: parsed.timeEnd?.toISOString(),
-          instructionMode: parsed.instructionMode,
-          instructorName: parsed.instructorName,
-        });
-
-        results.push(parsed);
-      } else {
-        console.log("Could not parse meeting line without class number:", trimmedLine);
+        console.log("Could not parse meeting line:", line);
       }
     }
   }
@@ -477,7 +447,7 @@ export async function importScheduleFromPdf(semesterId: number, pdfBuffer: Buffe
 
   // Group sections by course to handle associated sections
   const sectionsByCourse = new Map<string, ParsedSectionRow[]>();
-  filteredRows.forEach(row => {
+  filteredRows.forEach((row) => {
     const course = row.course;
     if (!sectionsByCourse.has(course)) {
       sectionsByCourse.set(course, []);
@@ -487,27 +457,31 @@ export async function importScheduleFromPdf(semesterId: number, pdfBuffer: Buffe
 
   // Process associated sections: link LAB sections to LEC sections within the same course
   sectionsByCourse.forEach((sections, course) => {
-    const lecSections = sections.filter(s => s.type === CourseSectionType.LEC);
-    const labSections = sections.filter(s => s.type === CourseSectionType.LAB);
-    
+    const lecSections = sections.filter((s) => s.type === CourseSectionType.LEC);
+    const labSections = sections.filter((s) => s.type === CourseSectionType.LAB);
+
     // If we have both LEC and LAB sections for the same course, they might be associated
     if (lecSections.length > 0 && labSections.length > 0) {
-      console.log(`Course ${course}: Found ${lecSections.length} LEC and ${labSections.length} LAB sections - checking for associations`);
-      
+      console.log(
+        `Course ${course}: Found ${lecSections.length} LEC and ${labSections.length} LAB sections - checking for associations`,
+      );
+
       // Simple heuristic: if LAB sections have similar section numbers to LEC sections, associate them
-      lecSections.forEach(lec => {
-        const associatedLabs = labSections.filter(lab => {
+      lecSections.forEach((lec) => {
+        const associatedLabs = labSections.filter((lab) => {
           // Associate if they have the same section number or are sequentially numbered
-          return lab.sectionNumber === lec.sectionNumber || 
-                 Math.abs((lab.sectionNumber || 0) - (lec.sectionNumber || 0)) <= 1;
+          return (
+            lab.sectionNumber === lec.sectionNumber ||
+            Math.abs((lab.sectionNumber || 0) - (lec.sectionNumber || 0)) <= 1
+          );
         });
-        
+
         if (associatedLabs.length > 0) {
           if (!lec.associatedSections) {
             lec.associatedSections = [];
           }
-          lec.associatedSections.push(...associatedLabs.map(lab => lab.id));
-          console.log(`  -> LEC ${lec.id} associated with LABs: ${associatedLabs.map(lab => lab.id).join(', ')}`);
+          lec.associatedSections.push(...associatedLabs.map((lab) => lab.id));
+          console.log(`  -> LEC ${lec.id} associated with LABs: ${associatedLabs.map((lab) => lab.id).join(", ")}`);
         }
       });
     }

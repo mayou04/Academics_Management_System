@@ -11,20 +11,6 @@ const availableTerms = [
   { value: "202408", label: "Summer 2024" },
   { value: "202401", label: "Spring 2024" },
 ];
-// const availableSubjects = [
-//   { code: "CSE", name: "Computer Science" },
-//   { code: "MAT", name: "Mathematics" },
-//   { code: "AMS", name: "Applied Mathematics & Statistics" },
-//   { code: "PHY", name: "Physics" },
-//   { code: "CHE", name: "Chemistry" },
-//   { code: "BIO", name: "Biology" },
-//   { code: "ENG", name: "English" },
-//   { code: "HIS", name: "History" },
-//   { code: "PSY", name: "Psychology" },
-//   { code: "ECO", name: "Economics" },
-//   { code: "ESE", name: "Electrical & Computer Engineering" },
-//   { code: "MEC", name: "Mechanical Engineering" },
-// ];
 
 export default function ImportScheduleSection() {
   const [semester, setSemester] = useState("");
@@ -71,15 +57,34 @@ export default function ImportScheduleSection() {
       const json = await resp.json();
       let displayResult = json.message + "\n\n";
       if (json.data) {
-        displayResult += `Stats: ${json.data.total} total, ${json.data.upserted} new, ${json.data.updated} updated\n`;
-        if (json.data.subjectsFilter) {
-          displayResult += `Filter: ${json.data.subjectsFilter} (${json.data.originalTotal} before filtering)\n`;
-        }
+        // New parser response format
+        displayResult += `Import Statistics:\n`;
+        displayResult += `  • Total sections: ${json.data.total}\n`;
+        displayResult += `  • Newly created: ${json.data.upserted}\n`;
+        displayResult += `  • Updated: ${json.data.updated}\n`;
+        displayResult += `  • Skipped: ${json.data.skipped || 0}\n\n`;
+
+        // Show warnings if any
         if (json.data.warnings && json.data.warnings.length > 0) {
-          displayResult += `\nWarnings:\n${json.data.warnings.join("\n")}\n`;
+          displayResult += `Warnings (${json.data.warnings.length}):\n`;
+          // Show first 10 warnings to avoid overwhelming the UI
+          const displayWarnings = json.data.warnings.slice(0, 10);
+          displayResult += displayWarnings.map((w: string) => `  • ${w}`).join("\n");
+          if (json.data.warnings.length > 10) {
+            displayResult += `\n  ... and ${json.data.warnings.length - 10} more warnings\n`;
+          }
+          displayResult += "\n\n";
         }
+
+        // Show errors if any
         if (json.data.errors && json.data.errors.length > 0) {
-          displayResult += `\nErrors:\n${json.data.errors.join("\n")}\n`;
+          displayResult += `Errors (${json.data.errors.length}):\n`;
+          // Show first 10 errors
+          const displayErrors = json.data.errors.slice(0, 10);
+          displayResult += displayErrors.map((e: string) => `  • ${e}`).join("\n");
+          if (json.data.errors.length > 10) {
+            displayResult += `\n  ... and ${json.data.errors.length - 10} more errors\n`;
+          }
         }
       }
       setUploadStatus(displayResult);

@@ -114,19 +114,71 @@ export const ClassScheduleImportCard = () => {
         headers: {
           "Content-Type": "multipart/form-data",
         },
+        timeout: 120000, // 2 minute timeout for large PDFs
       });
 
       if (response.data.success) {
-        toast.success(response.data.message);
-        if (response.data.data?.warnings?.length > 0) {
-          response.data.data.warnings.forEach((warning: string) => toast.warning(warning));
+        const data = response.data.data;
+
+        // Show success message with statistics
+        toast.success(
+          `Successfully imported ${data.total} sections: ${data.upserted} new, ${data.updated} updated, ${data.skipped} skipped`,
+          { duration: 5000 },
+        );
+
+        // Show warnings if any (limit to first 10 to avoid overwhelming UI)
+        if (data.warnings && data.warnings.length > 0) {
+          const warningCount = data.warnings.length;
+          const displayWarnings = data.warnings.slice(0, 10);
+
+          displayWarnings.forEach((warning: string) => {
+            toast.warning(warning, { duration: 4000 });
+          });
+
+          if (warningCount > 10) {
+            toast.info(`...and ${warningCount - 10} more warnings (check console for full list)`, {
+              duration: 5000,
+            });
+            console.warn("Import warnings:", data.warnings);
+          }
         }
+
+        // Show errors if any
+        if (data.errors && data.errors.length > 0) {
+          const errorCount = data.errors.length;
+          const displayErrors = data.errors.slice(0, 5);
+
+          displayErrors.forEach((error: string) => {
+            toast.error(error, { duration: 6000 });
+          });
+
+          if (errorCount > 5) {
+            toast.error(`...and ${errorCount - 5} more errors (check console for full list)`, {
+              duration: 6000,
+            });
+            console.error("Import errors:", data.errors);
+          }
+        }
+
         setFile(null);
+        setSemester("");
+        setSubjects("");
       } else {
-        toast.error(response.data.message);
+        toast.error(response.data.message || "Import failed");
       }
     } catch (error) {
-      toast.error(`Import failed: ${error instanceof Error ? error.message : "Unknown error"}`);
+      if (axios.isAxiosError(error)) {
+        if (error.code === "ECONNABORTED") {
+          toast.error("Import timed out. Large PDFs may take longer - try importing fewer subjects at a time.");
+        } else if (error.response) {
+          toast.error(`Import failed: ${error.response.data?.message || error.message}`);
+        } else {
+          toast.error(`Network error: ${error.message}`);
+        }
+      } else {
+        toast.error(`Import failed: ${error instanceof Error ? error.message : "Unknown error"}`);
+      }
+      console.error("Import error:", error);
     } finally {
       setLoading(false);
     }
@@ -136,7 +188,9 @@ export const ClassScheduleImportCard = () => {
     <Card>
       <CardHeader>
         <CardTitle>Class Schedule Import</CardTitle>
-        <CardDescription>Import undergraduate class schedule from SBU Course Offerings PDF</CardDescription>
+        <CardDescription>
+          Import undergraduate class schedule from SBU Course Offerings PDF using PDF.js-based parser
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
@@ -149,27 +203,32 @@ export const ClassScheduleImportCard = () => {
               <SelectContent>
                 <SelectItem value="fall-2025">Fall 2025 (202509)</SelectItem>
                 <SelectItem value="spring-2026">Spring 2026 (202601)</SelectItem>
+                <SelectItem value="summer-2025">Summer 2025 (202505)</SelectItem>
+                <SelectItem value="winter-2025">Winter 2025 (202501)</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
             <Label htmlFor="subjects" className="font-medium">
-              Subjects
+              Subject Filter (Optional)
             </Label>
             <Input
               id="subjects"
               value={subjects}
               onChange={(e) => setSubjects(e.target.value)}
-              placeholder="CSE,MAT,AMS"
+              placeholder="e.g., CSE,MAT,AMS"
             />
             <p className="text-xs text-muted-foreground">
-              Comma-separated subject codes. Leave blank to import all subjects.
+              Import only specific departments (comma-separated). Leave blank to import all subjects from PDF.
             </p>
           </div>
           <div className="space-y-2">
             <label className="font-medium">Course Offerings PDF</label>
             <FileInput file={file} onFileChange={setFile} accept=".pdf" />
-            <p className="text-xs text-muted-foreground">PDF from SBU's Course Offerings by Term page</p>
+            <p className="text-xs text-muted-foreground">
+              Upload the "Undergraduate Courses" PDF from SBU's Course Offerings by Term page. Large PDFs (20,000+
+              sections) may take 30-60 seconds to process.
+            </p>
           </div>
         </div>
         <Button
@@ -177,7 +236,7 @@ export const ClassScheduleImportCard = () => {
           onClick={handleImport}
           disabled={loading || !file || !semester}
         >
-          {loading ? "Importing..." : "Import Class Schedule"}
+          {loading ? "Importing... Please wait" : "Import Class Schedule"}
         </Button>
       </CardContent>
     </Card>
