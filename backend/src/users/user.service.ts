@@ -196,26 +196,22 @@ export async function getOrCreateSession(token: string): Promise<ServiceResponse
       return ServiceResponse.failure("Invalid token: missing email", null, StatusCodes.BAD_REQUEST);
     }
 
-    // Try to find existing user
-    let user = await getUserByEmail(email);
+    // Return minimal user data from token without database lookup
+    // The actual user account must be imported via the import system
+    const tokenUser: User = {
+      id: "", // No database ID until imported
+      SBU_ID: 0, // No SBU_ID until imported
+      name: name || email.split("@")[0],
+      email,
+      role: "Student", // Default assumption
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
 
-    // If user doesn't exist, create a new student user
-    if (!user) {
-      // Generate a random SBU_ID (9 digits starting with 1)
-      const randomSbuId = 100000000 + Math.floor(Math.random() * 900000000);
-
-      user = await createUser({
-        name: name || email.split("@")[0],
-        email,
-        role: "Student", // Default role for new users
-        SBU_ID: randomSbuId,
-      });
-      logger.info(`Created new user for email: ${email} with SBU_ID: ${randomSbuId}`);
-    }
-
-    return ServiceResponse.success<User>("Session retrieved", user);
+    logger.info(`Session created for email: ${email} (not yet imported)`);
+    return ServiceResponse.success<User>("Session retrieved", tokenUser);
   } catch (ex) {
-    const errorMessage = `Error getting/creating session: ${(ex as Error).message}`;
+    const errorMessage = `Error processing session: ${(ex as Error).message}`;
     logger.error({ err: ex as Error }, errorMessage);
     return ServiceResponse.failure(
       "An error occurred while processing session.",
