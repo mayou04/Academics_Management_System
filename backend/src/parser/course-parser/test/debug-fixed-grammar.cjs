@@ -1,6 +1,6 @@
 // Test the fixed grammar with deterministic course lists
 const nearley = require("nearley");
-const grammar = require("../prereq.cjs");
+const grammar = require("../prereq.ts");
 
 function testFixedGrammar(input, description) {
   console.log(`\n🔍 ${description}: "${input}"`);
