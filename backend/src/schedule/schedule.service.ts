@@ -5,6 +5,7 @@ import { StatusCodes } from "http-status-codes";
 import { ServiceResponse } from "@/utils/serviceResponse";
 import { Course, CourseSection, Location } from "@/db/course.schema";
 import { User } from "@/db/user.schema";
+import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus } from "@/types/enums";
 
 // Minimal parser for SBU UGRD schedule PDFs (best-effort; accepts unknown instructors)
 // Expected to extract: classNumber, course code (e.g., CSE 214), sectionNumber, type, capacity, instructor name
@@ -85,35 +86,27 @@ async function calculateCapacity(
   };
 }
 
-// Create or find a Location document based on building, room, and capacity
-async function findOrCreateLocation(building: string, room: string, capacity: number): Promise<string | undefined> {
+// Find a Location document based on building and room
+// Note: Locations should already exist in database from Room Capacities Import
+async function findLocation(building: string, room: string): Promise<string | undefined> {
   if (!building || !room) {
     return undefined;
   }
 
   try {
     // Try to find existing location
-    let location = await Location.findOne({ building, room });
+    const location = await Location.findOne({ building, room });
 
-    if (!location) {
-      // Create new location document
-      location = new Location({
-        building,
-        room,
-        capacity,
-      });
-      await location.save();
-      console.log(`Created new location: ${building} ${room} (capacity: ${capacity})`);
-    } else if (location.capacity !== capacity) {
-      // Update capacity if different (room capacity might have changed)
-      location.capacity = capacity;
-      await location.save();
-      console.log(`Updated location capacity: ${building} ${room} -> ${capacity}`);
+    if (location) {
+      return location._id.toString();
     }
 
-    return location._id.toString();
+    // Location not found - this means it's not in the room capacity database
+    // This is expected for rooms not in the YAML file
+    console.log(`Location not in database: ${building} ${room} (will use default capacity)`);
+    return undefined;
   } catch (error) {
-    console.warn(`Failed to create/find location ${building} ${room}:`, error);
+    console.warn(`Failed to find location ${building} ${room}:`, error);
     return undefined;
   }
 }
@@ -124,13 +117,15 @@ interface ParsedSectionRow {
   sectionNumber?: number;
   capacity?: number;
   waitlistCapacity?: number;
-  weekdays?: string[];
+  weekdays?: DayOfWeek[];
   timeStart?: Date;
   timeEnd?: Date;
-  instructionMode?: string;
+  instructionMode?: InstructionMode;
   instructorName?: string;
   room?: string;
   building?: string;
+  type?: CourseSectionType;
+  associatedSections?: number[]; // Array of 5-digit class numbers
 }
 
 async function parseScheduleText(text: string): Promise<ParsedSectionRow[]> {
@@ -150,37 +145,47 @@ async function parseScheduleText(text: string): Promise<ParsedSectionRow[]> {
   let currentDepartment = "";
 
   // Helper functions to eliminate duplication
-  function parseDays(daysStr: string): string[] {
-    const weekdays: string[] = [];
-    if (daysStr && !["ONLINE", "APPT"].includes(daysStr)) {
-      let remaining = daysStr;
-      while (remaining.length > 0) {
-        if (remaining.startsWith("TH")) {
-          weekdays.push("TH");
-          remaining = remaining.slice(2);
-        } else if (remaining.startsWith("T")) {
-          weekdays.push("T");
-          remaining = remaining.slice(1);
-        } else if (remaining.startsWith("M")) {
-          weekdays.push("M");
-          remaining = remaining.slice(1);
-        } else if (remaining.startsWith("W")) {
-          weekdays.push("W");
-          remaining = remaining.slice(1);
-        } else if (remaining.startsWith("R")) {
-          weekdays.push("R");
-          remaining = remaining.slice(1);
-        } else if (remaining.startsWith("F")) {
-          weekdays.push("F");
-          remaining = remaining.slice(1);
-        } else if (remaining.startsWith("S")) {
-          weekdays.push("S");
-          remaining = remaining.slice(1);
-        } else if (remaining.startsWith("U")) {
-          weekdays.push("U");
-          remaining = remaining.slice(1);
-        } else {
-          remaining = remaining.slice(1);
+  function parseDays(daysStr: string): DayOfWeek[] {
+    const weekdays: DayOfWeek[] = [];
+    if (daysStr) {
+      if (daysStr === "ONLINE") {
+        // For online courses, we might not need weekdays or use a special value
+        return [];
+      } else if (daysStr === "APPT") {
+        // Appointment-based scheduling
+        weekdays.push(DayOfWeek.APPT);
+        return weekdays;
+      } else {
+        // Parse regular weekday patterns like MW, TR, MWF, etc.
+        let remaining = daysStr;
+        while (remaining.length > 0) {
+          if (remaining.startsWith("TH")) {
+            weekdays.push(DayOfWeek.THURSDAY);
+            remaining = remaining.slice(2);
+          } else if (remaining.startsWith("T")) {
+            weekdays.push(DayOfWeek.TUESDAY);
+            remaining = remaining.slice(1);
+          } else if (remaining.startsWith("M")) {
+            weekdays.push(DayOfWeek.MONDAY);
+            remaining = remaining.slice(1);
+          } else if (remaining.startsWith("W")) {
+            weekdays.push(DayOfWeek.WEDNESDAY);
+            remaining = remaining.slice(1);
+          } else if (remaining.startsWith("R")) {
+            weekdays.push(DayOfWeek.THURSDAY); // R = Thursday in academic scheduling
+            remaining = remaining.slice(1);
+          } else if (remaining.startsWith("F")) {
+            weekdays.push(DayOfWeek.FRIDAY);
+            remaining = remaining.slice(1);
+          } else if (remaining.startsWith("S")) {
+            weekdays.push(DayOfWeek.SATURDAY); // TODO: Will there be class on Sat or Sunday?
+            remaining = remaining.slice(1);
+          } else if (remaining.startsWith("U")) {
+            weekdays.push(DayOfWeek.SUNDAY);
+            remaining = remaining.slice(1);
+          } else {
+            remaining = remaining.slice(1);
+          }
         }
       }
     }
@@ -225,108 +230,110 @@ async function parseScheduleText(text: string): Promise<ParsedSectionRow[]> {
     return { timeStart, timeEnd };
   }
 
-  function extractRoomAndInstructor(locationAndInstructor: string): {
-    room?: string;
-    building?: string;
-    instructorName?: string;
-  } {
-    // [ ] Parse and store actual course start/end dates from PDF (e.g., "25-AUG-2025" to "18-DEC-2025")
-    // Currently ignoring semester date range - timeStart/timeEnd only store daily meeting times
-    // Future enhancement: Extract semester dates for courses with different duration
-    // Remove date patterns first: "25-AUG-202518-DEC-2025FREY HALL205Aruna Sharma"
-    const withoutDates = locationAndInstructor.replace(/\d{2}-[A-Z]{3}-\d{4}/g, "").trim();
-
-    // Now parse: "FREY HALL205Aruna Sharma" -> building: "FREY HALL", room: "205", instructor: "Aruna Sharma"
-    // Look for pattern: Building + room number (3-4 digits) + instructor name
-    const match = withoutDates.match(/^(.+?)(\d{3,4})([A-Z].*)$/);
-
-    if (match) {
-      const building = match[1].trim();
-      const room = match[2];
-      const instructorName = match[3].trim();
-      return { room, building, instructorName };
-    } // Fallback: if pattern doesn't match, try to split by spaces
-    const tokens = withoutDates.split(/\s+/);
-    if (tokens.length >= 3) {
-      // Assume last token(s) is instructor, before that is room/building
-      return { instructorName: tokens.slice(-2).join(" ") };
-    }
-
-    return { instructorName: withoutDates };
-  }
-
   async function parseMeetingLine(remainder: string, hasClassNumber: boolean): Promise<ParsedSectionRow | null> {
-    let component = "";
-    let actualRemainder = remainder;
-    let extractedDays = "";
+    // The remainder should contain: Component SCT Days Time Start_DT End_DT Bldg Room Instructor
+    // Example: "TUT T01 APPT TBA 25-AUG-2025 18-DEC-2025 TBA TBA Donovan Finn"
 
-    // Check for glued component+day patterns first (RECT, RECR)
-    if (remainder.startsWith("RECT")) {
-      component = "REC";
-      extractedDays = "T";
-      actualRemainder = remainder.slice(4);
-    } else if (remainder.startsWith("RECR")) {
-      component = "REC";
-      extractedDays = "R";
-      actualRemainder = remainder.slice(4);
-    } else {
-      // Standard pattern matching
-      const meetingPattern =
-        /^(LEC|LAB|REC|SEM|TUT)(\d{2})([MTWRFSU]+|ONLINE|APPT)(\d{1,2}:\d{2}-\d{1,2}:\d{2}[AP]M|TBA)(.+)$/;
-      const match = meetingPattern.exec(remainder);
+    // Split by whitespace but be careful with instructor names that contain spaces
+    const tokens = remainder.trim().split(/\s+/);
 
-      if (match) {
-        [, component, , extractedDays] = match;
-        actualRemainder = remainder;
+    if (tokens.length < 3) {
+      return null; // Not enough tokens to parse
+    }
+
+    const component = tokens[0]; // TUT, LEC, LAB, REC, SEM
+    const sectionCode = tokens[1]; // T01, T02, L01, etc.
+
+    // Extract section number from section code (T01 -> 1, L02 -> 2)
+    const sectionMatch = sectionCode.match(/[A-Z]+(\d+)/);
+    const sectionNumber = sectionMatch ? Number(sectionMatch[1]) : 1;
+
+    let tokenIndex = 2;
+
+    // Parse Days
+    const daysStr = tokens[tokenIndex] || "";
+    tokenIndex++;
+
+    // Parse Time
+    const timeStr = tokens[tokenIndex] || "TBA";
+    tokenIndex++;
+
+    // Skip Start_DT and End_DT (we're ignoring these for now)
+    if (tokenIndex < tokens.length && tokens[tokenIndex].match(/\d{2}-[A-Z]{3}-\d{4}/)) {
+      tokenIndex++; // Skip Start_DT
+    }
+    if (tokenIndex < tokens.length && tokens[tokenIndex].match(/\d{2}-[A-Z]{3}-\d{4}/)) {
+      tokenIndex++; // Skip End_DT
+    }
+
+    // Parse Building
+    let building = "TBA";
+    if (tokenIndex < tokens.length && tokens[tokenIndex] !== "TBA") {
+      building = tokens[tokenIndex];
+    }
+    tokenIndex++;
+
+    // Parse Room
+    let room = "TBA";
+    if (tokenIndex < tokens.length && tokens[tokenIndex] !== "TBA") {
+      room = tokens[tokenIndex];
+    }
+    tokenIndex++;
+
+    // Parse Instructor (remaining tokens)
+    let instructorName = "";
+    if (tokenIndex < tokens.length) {
+      instructorName = tokens.slice(tokenIndex).join(" ");
+      if (instructorName === "TBA") {
+        instructorName = "";
       }
     }
 
-    // Parse the remainder with the corrected component
-    const finalPattern =
-      extractedDays && (extractedDays === "T" || extractedDays === "R")
-        ? new RegExp(`^${component}(\\d{2})(\\d{1,2}:\\d{2}-\\d{1,2}:\\d{2}[AP]M|TBA)(.+)$`)
-        : /^(LEC|LAB|REC|SEM|TUT)(\d{2})([MTWRFSU]+|ONLINE|APPT)(\d{1,2}:\d{2}-\d{1,2}:\d{2}[AP]M|TBA)(.+)$/;
+    const weekdays = parseDays(daysStr);
+    const { timeStart, timeEnd } = parseTime(timeStr);
+    const { capacity, waitlistCapacity } = await calculateCapacity(
+      building === "TBA" ? undefined : building,
+      room === "TBA" ? undefined : room,
+    );
 
-    const finalMatch = finalPattern.exec(actualRemainder);
+    const instructionMode: InstructionMode =
+      daysStr === "ONLINE"
+        ? InstructionMode.REMOTE // Fully online courses
+        : daysStr === "APPT"
+          ? InstructionMode.HYBRID // Appointment-based, could be mix of in-person/online
+          : timeStr === "TBA" && (building === "TBA" || !building) && (room === "TBA" || !room)
+            ? InstructionMode.HYBRID // TBA time with no location might be flexible/hybrid
+            : InstructionMode.IN_PERSON; // Regular scheduled in-person courses
 
-    if (finalMatch) {
-      let sectionStr, daysStr, timeStr, locationAndInstructor;
+    // Map component to CourseSectionType enum
+    const sectionType: CourseSectionType =
+      component === "LEC"
+        ? CourseSectionType.LEC
+        : component === "LAB"
+          ? CourseSectionType.LAB
+          : component === "REC"
+            ? CourseSectionType.REC
+            : component === "TUT"
+              ? CourseSectionType.TUT
+              : component === "SEM"
+                ? CourseSectionType.SEM
+                : CourseSectionType.LEC; // Default to LEC for unknown types
 
-      if (extractedDays && (extractedDays === "T" || extractedDays === "R")) {
-        // For RECT/RECR cases
-        [, sectionStr, timeStr, locationAndInstructor] = finalMatch;
-        daysStr = extractedDays;
-      } else {
-        // For standard cases
-        [, , sectionStr, daysStr, timeStr, locationAndInstructor] = finalMatch;
-      }
-
-      const sectionNumber = Number(sectionStr);
-      const weekdays = parseDays(daysStr);
-      const { timeStart, timeEnd } = parseTime(timeStr);
-      const { room, building, instructorName } = extractRoomAndInstructor(locationAndInstructor);
-      const { capacity, waitlistCapacity } = await calculateCapacity(building, room);
-
-      const instructionMode =
-        daysStr === "ONLINE" ? "online" : daysStr === "APPT" ? "appointment" : timeStr === "TBA" ? "tba" : "in person";
-
-      return {
-        id: hasClassNumber ? 0 : -(results.length + 1000), // Will be set by caller for real class numbers
-        course: currentCourse,
-        sectionNumber,
-        capacity,
-        waitlistCapacity,
-        weekdays,
-        timeStart,
-        timeEnd,
-        instructionMode,
-        instructorName,
-        room,
-        building,
-      };
-    }
-
-    return null;
+    return {
+      id: hasClassNumber ? 0 : -(results.length + 1000), // Will be set by caller for real class numbers
+      course: currentCourse,
+      sectionNumber,
+      capacity,
+      waitlistCapacity,
+      weekdays,
+      timeStart,
+      timeEnd,
+      instructionMode,
+      instructorName: instructorName || undefined,
+      room: room === "TBA" ? undefined : room,
+      building: building === "TBA" ? undefined : building,
+      type: sectionType,
+    };
   }
 
   for (let i = 0; i < lines.length; i++) {
@@ -398,7 +405,7 @@ async function parseScheduleText(text: string): Promise<ParsedSectionRow[]> {
       }
     }
     // Also look for meeting lines that don't start with class number but have component
-    else if (currentCourse && line.match(/^\s*(LEC|LAB|REC|SEM|TUT|RECT|RECR)/)) {
+    else if (currentCourse && line.match(/^\s*(LEC|LAB|REC|SEM|TUT)\s+[A-Z]\d+/)) {
       console.log("Processing meeting line without class number:", { line, currentCourse });
 
       const trimmedLine = line.trim();
@@ -468,12 +475,95 @@ export async function importScheduleFromPdf(semesterId: number, pdfBuffer: Buffe
     });
   }
 
+  // Group sections by course to handle associated sections
+  const sectionsByCourse = new Map<string, ParsedSectionRow[]>();
+  filteredRows.forEach(row => {
+    const course = row.course;
+    if (!sectionsByCourse.has(course)) {
+      sectionsByCourse.set(course, []);
+    }
+    sectionsByCourse.get(course)!.push(row);
+  });
+
+  // Process associated sections: link LAB sections to LEC sections within the same course
+  sectionsByCourse.forEach((sections, course) => {
+    const lecSections = sections.filter(s => s.type === CourseSectionType.LEC);
+    const labSections = sections.filter(s => s.type === CourseSectionType.LAB);
+    
+    // If we have both LEC and LAB sections for the same course, they might be associated
+    if (lecSections.length > 0 && labSections.length > 0) {
+      console.log(`Course ${course}: Found ${lecSections.length} LEC and ${labSections.length} LAB sections - checking for associations`);
+      
+      // Simple heuristic: if LAB sections have similar section numbers to LEC sections, associate them
+      lecSections.forEach(lec => {
+        const associatedLabs = labSections.filter(lab => {
+          // Associate if they have the same section number or are sequentially numbered
+          return lab.sectionNumber === lec.sectionNumber || 
+                 Math.abs((lab.sectionNumber || 0) - (lec.sectionNumber || 0)) <= 1;
+        });
+        
+        if (associatedLabs.length > 0) {
+          if (!lec.associatedSections) {
+            lec.associatedSections = [];
+          }
+          lec.associatedSections.push(...associatedLabs.map(lab => lab.id));
+          console.log(`  -> LEC ${lec.id} associated with LABs: ${associatedLabs.map(lab => lab.id).join(', ')}`);
+        }
+      });
+    }
+  });
+
+  // Process in batches to handle large datasets efficiently
+  const BATCH_SIZE = 100; // Process 100 sections at a time
   let upserted = 0;
   let updated = 0;
   const errors: string[] = [];
   const warnings: string[] = [];
 
-  for (const row of filteredRows) {
+  console.log(`Processing ${filteredRows.length} sections in batches of ${BATCH_SIZE}`);
+
+  for (let batchStart = 0; batchStart < filteredRows.length; batchStart += BATCH_SIZE) {
+    const batchEnd = Math.min(batchStart + BATCH_SIZE, filteredRows.length);
+    const batch = filteredRows.slice(batchStart, batchEnd);
+
+    console.log(
+      `Processing batch ${Math.floor(batchStart / BATCH_SIZE) + 1}/${Math.ceil(filteredRows.length / BATCH_SIZE)} (rows ${batchStart + 1}-${batchEnd})`,
+    );
+
+    const batchResults = await processBatch(batch, semesterId, errors, warnings);
+    upserted += batchResults.upserted;
+    updated += batchResults.updated;
+
+    // Optional: Add a small delay between batches to prevent overwhelming the database
+    if (batchEnd < filteredRows.length) {
+      await new Promise((resolve) => setTimeout(resolve, 10)); // 10ms delay
+    }
+  }
+
+  const message = `Imported ${filteredRows.length} rows; upserted ${upserted}, updated ${updated}${
+    errors.length ? " with errors" : ""
+  }${warnings.length ? " with warnings" : ""}`;
+  const responseData = {
+    total: filteredRows.length,
+    upserted,
+    updated,
+    errors,
+    warnings,
+    ...(subjects && { subjectsFilter: subjects, originalTotal: rows.length }),
+  };
+  return ServiceResponse.success(message, responseData, StatusCodes.OK);
+}
+
+async function processBatch(
+  batch: ParsedSectionRow[],
+  semesterId: number,
+  errors: string[],
+  warnings: string[],
+): Promise<{ upserted: number; updated: number }> {
+  let batchUpserted = 0;
+  let batchUpdated = 0;
+
+  for (const row of batch) {
     try {
       // Ensure a bare Course exists; if not, create a placeholder minimal record
       const dept = row.course.replace(/\d.*/, "");
@@ -528,11 +618,17 @@ export async function importScheduleFromPdf(semesterId: number, pdfBuffer: Buffe
         course: courseId, // Reference the normalized course code (without optional letter)
         sectionNumber: row.sectionNumber ?? 1,
         capacity: row.capacity ?? 0,
-        type: "LEC", // Default to lecture
-        instructionMode: row.instructionMode ?? "in person",
-        courseStatus: "open", // Default to open
+        type: row.type ?? CourseSectionType.LEC, // Default to LEC
+        instructionMode: row.instructionMode ?? InstructionMode.IN_PERSON, // Default to IN_PERSON?
+        courseStatus: CourseStatus.OPEN, // Default to OPEN; can be updated later
+        // gradeEntries: [], // Not importing grades from schedule
         waitlistCapacity: row.waitlistCapacity ?? 0, // Use calculated waitlist capacity
       };
+
+      // Add associated sections if present
+      if (row.associatedSections && row.associatedSections.length > 0) {
+        update.associatedSections = row.associatedSections;
+      }
 
       // Add instructor if found
       if (instructorIds.length > 0) {
@@ -540,16 +636,16 @@ export async function importScheduleFromPdf(semesterId: number, pdfBuffer: Buffe
       }
 
       if (row.timeStart || row.timeEnd || (row.weekdays && row.weekdays.length > 0)) {
-        // Create or find location document if room/building info exists
+        // Find location document if room/building info exists
         let locationId: string | undefined;
         if (row.room && row.building) {
-          locationId = await findOrCreateLocation(row.building, row.room, row.capacity ?? 20);
+          locationId = await findLocation(row.building, row.room);
         }
 
         const meetingTime: {
           timeStart?: Date;
           timeEnd?: Date;
-          weekdays?: string[];
+          weekdays?: DayOfWeek[];
           location?: string;
         } = {
           timeStart: row.timeStart,
@@ -571,30 +667,23 @@ export async function importScheduleFromPdf(semesterId: number, pdfBuffer: Buffe
         { upsert: true },
       ).exec();
 
-      if (result.upsertedCount && result.upsertedCount > 0) upserted += 1;
-      else if (result.modifiedCount && result.modifiedCount > 0) updated += 1;
+      if (result.upsertedCount && result.upsertedCount > 0) batchUpserted += 1;
+      else if (result.modifiedCount && result.modifiedCount > 0) batchUpdated += 1;
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       errors.push(`Class ${row.id}: ${msg}`);
     }
   }
 
-  const message = `Imported ${filteredRows.length} rows; upserted ${upserted}, updated ${updated}${
-    errors.length ? " with errors" : ""
-  }${warnings.length ? " with warnings" : ""}`;
-  const responseData = {
-    total: filteredRows.length,
-    upserted,
-    updated,
-    errors,
-    warnings,
-    ...(subjects && { subjectsFilter: subjects, originalTotal: rows.length }),
-  };
-  return ServiceResponse.success(message, responseData, StatusCodes.OK);
+  return { upserted: batchUpserted, updated: batchUpdated };
 }
 
 // [x] what's the gradeEntries filed?
 // [x] why meetingTimes is a list?
-// [ ] Implement logic to add and assign associatedSections (reference by 5-digit id)
+// [x] Implement logic to add and assign associatedSections (reference by 5-digit id)
+// [x] Handle different section types: LEC, LAB, REC, TUT, SEM as standalone or associated sections
+// [x] Parse APPT scheduling properly with DayOfWeek.APPT enum
 // [ ] Currently creating a course document if the course does not exist when importing data.
 //    If the course already exists, the import process should reference the existing course via its _id
+// [ ] Consider parsing and storing individual course start/end dates from PDF (e.g., "25-AUG-2025" to "18-DEC-2025")
+//    Currently assumes all courses follow semester schedule
