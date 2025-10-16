@@ -33,8 +33,8 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
 
     let semester = "Unknown";
     if (semesterCode === "01") semester = "Spring";
-    else if (semesterCode === "05") semester = "SummerI";
-    else if (semesterCode === "06") semester = "SummerII";
+    else if (semesterCode === "05") semester = "Summer I";
+    else if (semesterCode === "06") semester = "Summer II";
     else if (semesterCode === "09") semester = "Fall";
 
     return { semester, year };
@@ -43,6 +43,7 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
   // Build semester records from user's academic record
   const semesters: SemesterRecord[] = [];
   const completedSemesters = user.academicRecord?.completedSemesters || [];
+  const transferCourses = (user as any).transfer_courses || [];
 
   let runningGradePoints = 0;
   let runningCredits = 0;
@@ -61,15 +62,27 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
 
       if (typeof courseSection === "object" && courseSection !== null) {
         const section = courseSection as ICourseSection;
-        const courseParts = section.course?.split(" ") || [];
-
+        // Prefer section.sectionNumber as the course number if available
+        let courseNum = section.sectionNumber;
+        let department = section.course?.split(" ")[0] || "Unknown";
+        // If section.course is like 'CSE 320', try to extract courseNum from there if sectionNumber is not valid
+        if ((!courseNum || isNaN(courseNum)) && section.course) {
+          const courseParts = section.course.split(" ");
+          if (courseParts.length > 1) {
+            courseNum = parseInt(courseParts[1]);
+          }
+        }
         courses.push({
-          department: courseParts[0] || "Unknown",
-          courseNum: parseInt(courseParts[1] || "0"),
+          department,
+          courseNum: courseNum || 0,
           credits,
           grade: grade || "IP",
           gpnc: false, // TODO: Determine from data
         });
+      }
+      // Always count credits for any completed course (including P)
+      if (grade && grade !== "IP" && grade !== "W" && grade !== "I") {
+        termCredits += credits;
       }
       // Only count completed courses with a grade for GPA
       if (grade && grade !== "IP" && grade !== "W" && grade !== "I" && grade !== "P") {
@@ -89,7 +102,6 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
         };
         if (gradeMap[grade]) {
           termGradePoints += gradeMap[grade] * credits;
-          termCredits += credits;
         }
       }
     }
@@ -98,16 +110,28 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
     runningCredits += termCredits;
     const cumulativeGpa = runningCredits > 0 ? runningGradePoints / runningCredits : 0;
 
+    // Use the original number of course entries for the count
+    const courseCount = (sem.courses || []).length;
+
     semesters.push({
       semester,
       year,
       termGpa: sem.termGpa || 0,
-      termCredits: sem.credits || 0,
+      // Use summed credits if sem.credits is missing or 0
+      termCredits: sem.credits && sem.credits > 0 ? sem.credits : termCredits,
       cumulativeGpa,
       cumulativeCredits: runningCredits,
       courses,
-    });
+      courseCount,
+    } as SemesterRecord & { courseCount: number });
   }
+
+  // Calculate total cumulative credits including transfer courses
+  const completedCredits = user.academicRecord?.cumulativeCredits || 0;
+  const transferCredits = Array.isArray(transferCourses)
+    ? transferCourses.reduce((sum, c) => sum + (c.credits || 0), 0)
+    : 0;
+  const totalCumulativeCredits = completedCredits + transferCredits;
 
   const getGradeColor = (grade: string) => {
     if (grade === "A" || grade === "A-") return "bg-green-100 text-green-800 border-green-300";
@@ -140,7 +164,9 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
                 <CardTitle>
                   {semester.semester} {semester.year}
                 </CardTitle>
-                <CardDescription>{semester.courses.length} courses</CardDescription>
+                <CardDescription>
+                  {String("courseCount" in semester ? semester.courseCount : semester.courses.length)} courses
+                </CardDescription>
               </div>
               <div className="text-right space-y-1">
                 <div>
@@ -194,22 +220,10 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
           <CardTitle>Academic Summary</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-3 gap-6 text-center">
+          <div className="flex flex-col items-center justify-center gap-2">
             <div>
-              <p className="text-3xl font-bold text-primary">
-                {semesters.length > 0 ? semesters[semesters.length - 1].cumulativeGpa.toFixed(2) : "N/A"}
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">Cumulative GPA</p>
-            </div>
-            <div>
-              <p className="text-3xl font-bold">
-                {semesters.length > 0 ? semesters[semesters.length - 1].cumulativeCredits : 0}
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">Total Credits</p>
-            </div>
-            <div>
-              <p className="text-3xl font-bold">{semesters.length}</p>
-              <p className="text-sm text-muted-foreground mt-1">Semesters Completed</p>
+              <span className="text-3xl font-bold text-primary">{totalCumulativeCredits}</span>
+              <span className="text-sm text-muted-foreground ml-2">Cumulative Credits (including transfer)</span>
             </div>
           </div>
         </CardContent>

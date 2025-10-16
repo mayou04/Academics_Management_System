@@ -46,11 +46,6 @@ const HoldsCard = ({ user }: HoldsCardProps) => {
               );
             })}
           </div>
-          <div className="flex justify-center">
-            <Button variant="secondary" className="bg-secondary-light text-text">
-              HISTORY
-            </Button>
-          </div>
         </>
       )}
     </div>
