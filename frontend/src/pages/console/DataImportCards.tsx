@@ -115,7 +115,7 @@ export const ClassScheduleImportCard = () => {
         headers: {
           "Content-Type": "multipart/form-data",
         },
-        timeout: 120000, // 2 minute timeout for large PDFs
+        timeout: 180000, // 3 minute timeout for large PDFs
       });
 
       if (response.data.success) {

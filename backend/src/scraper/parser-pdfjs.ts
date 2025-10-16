@@ -92,7 +92,8 @@ export async function extractLinesWithXY(pdfBuffer: Buffer | Uint8Array): Promis
     const page = await pdf.getPage(pageNum);
     const textContent = await page.getTextContent();
 
-    console.log(`Page ${pageNum}: ${textContent.items.length} text items`);
+    // Removed per-page logging for performance (was logging for every page in large PDFs)
+    // console.log(`Page ${pageNum}: ${textContent.items.length} text items`);
 
     const pageSpans: TextSpan[] = [];
     for (const item of textContent.items) {
@@ -143,17 +144,6 @@ export async function extractLinesWithXY(pdfBuffer: Buffer | Uint8Array): Promis
     // Sort lines by y (descending, as PDF y goes bottom-to-top typically)
     pageLines.sort((a, b) => b.y - a.y);
     lines.push(...pageLines);
-  }
-
-  console.log(`Total text spans extracted: ${lines.reduce((sum, line) => sum + line.spans.length, 0)}`);
-  if (lines.length > 0) {
-    console.log(
-      `Sample spans:`,
-      lines
-        .slice(0, 3)
-        .flatMap((l) => l.spans.slice(0, 3))
-        .map((s) => s.text),
-    );
   }
 
   return lines;
@@ -418,6 +408,21 @@ function extractColumn(line: Line, colRange: [number, number]): string {
 }
 
 /**
+ * Clean instructor name by removing pronoun indicators in parentheses
+ * Examples:
+ *   "Kristina Lucenko (she" → "Kristina Lucenko"
+ *   "John Doe (he/him)" → "John Doe"
+ *   "Jane Smith (they/them)" → "Jane Smith"
+ */
+function cleanInstructorName(name: string): string {
+  if (!name || name === "TBA") return name;
+
+  // Remove pronoun indicators starting with (
+  // Handles both complete "(she/her)" and truncated "(she" due to column width limits
+  return name.replace(/\s*\(.*$/, "").trim();
+}
+
+/**
  * Parse date from DD-MMM-YYYY format to ISO YYYY-MM-DD
  */
 function parseDate(dateStr: string): string {
@@ -544,36 +549,56 @@ function parseTime(timeStr: string): { timeStart?: string; timeEnd?: string } {
 export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection[]> {
   console.log("Starting PDF parsing...");
   const lines = await extractLinesWithXY(pdfBuffer);
-  console.log(`Extracted ${lines.length} lines from PDF`);
 
-  // Build per-page column maps
-  const byPage = new Map<number, ColumnMap>();
+  // OPTIMIZATION: Detect column map ONCE from first page with header (x-positions are fixed across all pages)
+  // This eliminates redundant per-page detection since headers use consistent x-coordinates
   const pages = Array.from(new Set(lines.map((l) => l.page))).sort((a, b) => a - b);
+  let columnMap: ColumnMap | null = null;
 
-  for (const p of pages) {
+  // Try to detect from first few pages (in case first page lacks header)
+  for (const p of pages.slice(0, 3)) {
     const pageLines = lines.filter((l) => l.page === p);
-    const map = detectColumnMapOnPage(pageLines) ?? inferColumnMapFromSamples(pageLines);
-    if (map) byPage.set(p, map);
+    columnMap = detectColumnMapOnPage(pageLines);
+    if (columnMap) {
+      console.log(`Detected column map from page ${p} (will use for all pages):`, {
+        classNbr: columnMap.classNbr,
+        cmp: columnMap.cmp,
+        sct: columnMap.sct,
+        days: columnMap.days,
+        time: columnMap.time,
+        startDt: columnMap.startDt,
+        endDt: columnMap.endDt,
+        bldg: columnMap.bldg,
+        room: columnMap.room,
+        instructor: columnMap.instructor,
+      });
+      break;
+    }
   }
 
-  // Debug: Show detected column maps
-  for (const [p, m] of byPage) {
-    console.log(`Column map for page ${p}:`, {
-      classNbr: m.classNbr,
-      cmp: m.cmp,
-      sct: m.sct,
-      days: m.days,
-      time: m.time,
-      startDt: m.startDt,
-      endDt: m.endDt,
-      bldg: m.bldg,
-      room: m.room,
-      instructor: m.instructor,
-    });
+  // Fallback: If no header found, infer from sample section lines across all pages
+  if (!columnMap) {
+    console.log("No column header found, inferring from sample section lines...");
+    columnMap = inferColumnMapFromSamples(lines);
+    if (columnMap) {
+      console.log("Inferred column map from samples:", {
+        classNbr: columnMap.classNbr,
+        cmp: columnMap.cmp,
+        sct: columnMap.sct,
+        days: columnMap.days,
+        time: columnMap.time,
+        startDt: columnMap.startDt,
+        endDt: columnMap.endDt,
+        bldg: columnMap.bldg,
+        room: columnMap.room,
+        instructor: columnMap.instructor,
+      });
+    }
   }
 
-  // Keep last good map as fallback for pages that missed detection
-  let lastMap: ColumnMap | null = null;
+  if (!columnMap) {
+    throw new Error("Unable to detect column positions from PDF. No header or sample section lines found.");
+  }
 
   const sections: ParsedSection[] = [];
   let currentCourse: Partial<ParsedSection> | null = null;
@@ -584,13 +609,7 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
   let lastCourseTitle = ""; // Track course title across pages
 
   for (const line of lines) {
-    const columnMap: ColumnMap | null = byPage.get(line.page) ?? lastMap;
-    if (!columnMap) {
-      console.log(`Skipping line on page ${line.page} - no column map available`);
-      continue;
-    }
-    lastMap = columnMap;
-
+    // Use the single columnMap detected earlier for all lines
     const text = line.fullText.trim();
     if (!text) continue;
 
@@ -680,7 +699,8 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       const numberMatch = lastCourseKey.match(/\d+$/);
 
       if (subjectMatch && numberMatch) {
-        console.log(`  Recovering course context from previous page: ${lastCourseKey}`);
+        // Removed per-recovery logging for performance
+        // console.log(`  Recovering course context from previous page: ${lastCourseKey}`);
         currentCourse = {
           subject: subjectMatch[0],
           courseNumber: numberMatch[0],
@@ -770,14 +790,16 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       const dateStart = parseDate(startDtStr);
       const dateEnd = parseDate(endDtStr);
 
-      // Debug: Show parsed meeting data
-      console.log(`  Parsed meeting data:`);
-      console.log(`    Days (parsed): ${JSON.stringify(days)}`);
-      console.log(`    Time: ${timeStart || "N/A"} - ${timeEnd || "N/A"}`);
-      console.log(`    Dates: ${dateStart} to ${dateEnd}`);
-      console.log(`    Building (raw): "${building}"`);
-      console.log(`    Room (raw): "${room}"`);
-      console.log(`    Instructor (raw): "${instructor}"`);
+      // Removed per-section debug logging for performance (was logging thousands of times)
+      // This was causing massive slowdown on large PDFs
+      // Uncomment below if debugging individual sections:
+      // console.log(`  Parsed meeting data:`);
+      // console.log(`    Days (parsed): ${JSON.stringify(days)}`);
+      // console.log(`    Time: ${timeStart || "N/A"} - ${timeEnd || "N/A"}`);
+      // console.log(`    Dates: ${dateStart} to ${dateEnd}`);
+      // console.log(`    Building (raw): "${building}"`);
+      // console.log(`    Room (raw): "${room}"`);
+      // console.log(`    Instructor (raw): "${instructor}"`);
 
       // FEATURE 1: Check if this class number already exists (multi-meeting/hybrid case)
       // Example: 82289 appears twice - once for ONLINE, once for in-person location
@@ -792,13 +814,13 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
           sectionCode,
           meetings: [],
         } as ParsedSection;
-        console.log(
-          `  Created new section: ${currentCourse?.subject} ${currentCourse?.courseNumber} - ${currentCourse?.title}`,
-        );
+        // Removed per-section logging for performance
+        // console.log(`  Created new section: ${currentCourse?.subject} ${currentCourse?.courseNumber} - ${currentCourse?.title}`);
         sections.push(section);
       } else {
         // Duplicate class number found - this is a multi-meeting section (often hybrid)
-        console.log(`  Found duplicate class number ${classNbrText} - merging meetings (likely hybrid course)`);
+        // Removed per-section logging for performance
+        // console.log(`  Found duplicate class number ${classNbrText} - merging meetings (likely hybrid course)`);
       }
 
       // Add meeting to the section (whether new or existing)
@@ -810,10 +832,11 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
         dateEnd,
         building: building === "TBA" ? undefined : building,
         room: room === "TBA" ? undefined : room,
-        instructors: instructor && instructor !== "TBA" ? [instructor] : [],
+        instructors: instructor && instructor !== "TBA" ? [cleanInstructorName(instructor)] : [],
       };
       section.meetings.push(meetingData);
-      console.log(`  Meeting object: ${JSON.stringify(meetingData, null, 2)}`);
+      // Removed per-meeting logging for performance
+      // console.log(`  Meeting object: ${JSON.stringify(meetingData, null, 2)}`);
 
       lastSection = section;
     } else if (lastSection && !isClassNbrLine && classNbrText === "") {
@@ -822,17 +845,17 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       // Skip TBA instructors on continuation lines
       if (instructorText && instructorText !== "TBA" && lastSection.meetings.length > 0) {
         const lastMeeting = lastSection.meetings[lastSection.meetings.length - 1];
-        lastMeeting.instructors.push(instructorText);
+        lastMeeting.instructors.push(cleanInstructorName(instructorText));
       }
     }
   }
 
-  // Warn about sections missing class numbers
+  // Warn about sections missing class numbers (SHould not be the case because there are spececial cases)
   const withoutClassNbr = sections.filter((s) => !s.classNbr);
   if (withoutClassNbr.length > 0) {
     console.warn(`Warning: ${withoutClassNbr.length} sections are missing class numbers and will be skipped`);
   }
 
-  console.log(`Final result: parsed ${sections.length} sections`);
+  // console.log(`Final result: parsed ${sections.length} sections`);
   return sections.filter((s) => s.classNbr); // Only return sections with valid class numbers
 }
