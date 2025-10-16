@@ -1,6 +1,6 @@
 import { Schema, model } from "mongoose";
 import schemaOptions from "@/db/schemaOptions";
-import { UserRole } from "@/users/user.types";
+import { UserRole } from "@types";
 
 /**
  * Base schema for all users in the system.

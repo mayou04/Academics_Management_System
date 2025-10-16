@@ -4,7 +4,7 @@ import express, { type Router, type Request, type Response } from "express";
 import { validateRequest } from "@/utils/httpHandlers";
 import { ServiceResponse } from "@/utils/serviceResponse";
 import { getUsers, createUser, deleteUser } from "@/users/user.repository";
-import { BaseUserZodSchema } from "@/users/user.types";
+import { BaseUserZodSchema } from "@types";
 
 export const requestSchemas = {
   update: z.object({

@@ -1,3 +1,6 @@
+/**
+ * @deprecated Import `User` from `@types` instead
+ */
 export interface IUser {
   id: string;
   SBU_ID: number;

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { OpenAPIRegistry } from "@asteasolutions/zod-to-openapi";
-import { createApiResponse, openAPIRequestBody } from "@/docs/openApi.types";
+import { createApiResponse, openAPIRequestBody } from "@/docs/openapi.types";
 
 export const sectionsRegistry = new OpenAPIRegistry();
 

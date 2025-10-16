@@ -1,16 +1,16 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import type { IUser } from "@/types/user";
+import type { User } from "@types";
 
 interface AuthSession {
-  user: IUser;
+  user: User;
   credential: string;
 }
 
 interface AuthContextType {
-  user: IUser | null;
+  user: User | null;
   credential: string | null;
-  login: (userData: IUser, credential: string) => void;
+  login: (userData: User, credential: string) => void;
   logout: () => void;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -19,7 +19,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<IUser | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [credential, setCredential] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
@@ -39,7 +39,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(false);
   }, []);
 
-  const login = (userData: IUser, credential: string) => {
+  const login = (userData: User, credential: string) => {
     localStorage.setItem("sam_session", JSON.stringify({ user: userData, credential }));
     setUser(userData);
     setCredential(credential);

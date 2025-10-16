@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod-setup";
 
 // Placeholder enums/types for ProgramType, Term, Requisite, etc.
 const ProgramTypeZodSchema = z.string();

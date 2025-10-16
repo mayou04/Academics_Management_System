@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { OpenAPIRegistry } from "@asteasolutions/zod-to-openapi";
-import { createApiResponse } from "@/docs/openApi.types";
+import { createApiResponse } from "@/docs/openapi.types";
 
 export const scheduleRegistry = new OpenAPIRegistry();
 

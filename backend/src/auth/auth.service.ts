@@ -1,7 +1,7 @@
 import { OAuth2Client } from "google-auth-library";
-import type { BaseUser } from "@/users/user.types";
-import { createUser, getUsers } from "@/users/user.repository";
 import env from "@/utils/env";
+import { createUser, getUsers } from "@/users/user.repository";
+import type { BaseUser } from "@types";
 
 const client = new OAuth2Client({ clientId: env.GOOGLE_CLIENT_ID });
 

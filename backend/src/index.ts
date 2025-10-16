@@ -18,7 +18,7 @@ import env from "@/utils/env";
 // Routers
 import { healthRouter } from "@/health/health.router";
 import { userRouter } from "@/users/user.router";
-import { openAPIRouter } from "@/docs/openApi.router";
+import { openapiRouter } from "@/docs/openapi.router";
 import { scheduleRouter } from "@/schedule/schedule.router";
 import { sectionsRouter } from "@/sections/sections.router";
 import { importRouter } from "@/import/import.router";
@@ -46,7 +46,7 @@ api.use("/schedule", scheduleRouter);
 api.use("/sections", sectionsRouter);
 api.use("/import", importRouter);
 api.use("/auth", authRouter);
-api.use("/", openAPIRouter);
+api.use("/", openapiRouter);
 router.use("/api", api);
 app.use(env.BASE_PATH, router);
 

@@ -2,6 +2,7 @@
   "name": "binary-trees",
   "private": true,
   "version": "1.0.0",
+  "type": "module",
   "scripts": {
     "dev": "pnpm -r --parallel dev",
     "dev:debug": "pnpm -r --parallel dev:debug",
@@ -37,7 +38,9 @@
     ]
   },
   "dependencies": {
+    "@asteasolutions/zod-to-openapi": "7.3.4",
     "pdf-parse": "^1.1.1",
-    "pdfjs-dist": "^5.4.296"
+    "pdfjs-dist": "^5.4.296",
+    "zod": "^3.25.76"
   }
 }
