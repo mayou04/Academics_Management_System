@@ -20,7 +20,6 @@ import { healthRouter } from "@/health/health.router";
 import { userRouter } from "@/users/user.router";
 import { openapiRouter } from "@/docs/openapi.router";
 import { scheduleRouter } from "@/schedule/schedule.router";
-import { sectionsRouter } from "@/sections/sections.router";
 import { importRouter } from "@/import/import.router";
 import authRouter from "@/auth/auth.router";
 
@@ -43,7 +42,6 @@ const api = Router();
 api.use("/health", healthRouter);
 api.use("/users", userRouter);
 api.use("/schedule", scheduleRouter);
-api.use("/sections", sectionsRouter);
 api.use("/import", importRouter);
 api.use("/auth", authRouter);
 api.use("/", openapiRouter);
