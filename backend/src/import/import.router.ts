@@ -2,16 +2,16 @@ import { Router, type Request, type Response } from "express";
 import { importUsers, importAcademicCalendar, importGraduationRequirements, importRooms } from "./import.service";
 import express from "express";
 
-const router = Router();
+const importRouter = Router();
 
 // Middleware to parse text/plain as raw text
-router.use(express.text({ type: "text/plain", limit: "10mb" }));
+importRouter.use(express.text({ type: "text/plain", limit: "10mb" }));
 
 /**
  * Import users from YAML file
  * POST /api/import/users
  */
-router.post("/users", async (req: Request, res: Response) => {
+importRouter.post("/users", async (req: Request, res: Response) => {
   try {
     const yamlContent = req.body;
 
@@ -38,7 +38,7 @@ router.post("/users", async (req: Request, res: Response) => {
  * Import academic calendar from YAML file
  * POST /api/import/academic-calendar
  */
-router.post("/academic-calendar", async (req: Request, res: Response) => {
+importRouter.post("/academic-calendar", async (req: Request, res: Response) => {
   try {
     const yamlContent = req.body;
 
@@ -65,7 +65,7 @@ router.post("/academic-calendar", async (req: Request, res: Response) => {
  * Import graduation requirements from YAML file
  * POST /api/import/graduation-requirements
  */
-router.post("/graduation-requirements", async (req: Request, res: Response) => {
+importRouter.post("/graduation-requirements", async (req: Request, res: Response) => {
   try {
     const yamlContent = req.body;
 
@@ -92,7 +92,7 @@ router.post("/graduation-requirements", async (req: Request, res: Response) => {
  * Import rooms from YAML file
  * POST /api/import/rooms
  */
-router.post("/rooms", async (req: Request, res: Response) => {
+importRouter.post("/rooms", async (req: Request, res: Response) => {
   try {
     const yamlContent = req.body;
 
@@ -115,4 +115,4 @@ router.post("/rooms", async (req: Request, res: Response) => {
   }
 });
 
-export { router as importRouter };
+export default importRouter;

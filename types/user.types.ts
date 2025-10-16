@@ -14,6 +14,7 @@ export const BaseUserZodSchema = z.object({
   SBU_ID: z.number(),
   name: z.string(),
   email: z.string().email(),
+  // TODO: update this to remove nullable() and optional(). this should always exist?
   picture: z.string().optional().nullable(),
   role: z.nativeEnum(UserRole),
   createdAt: z.date().optional(),

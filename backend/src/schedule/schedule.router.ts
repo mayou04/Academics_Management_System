@@ -9,7 +9,7 @@ import { Term } from "@/types/enums";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
 
-export const scheduleRouter: Router = express.Router();
+const scheduleRouter: Router = express.Router();
 
 /**
  * Generate numeric semester ID based on term and year
@@ -149,3 +149,5 @@ scheduleRouter.post(
     }
   },
 );
+
+export default scheduleRouter;

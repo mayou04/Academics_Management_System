@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { OpenAPIRegistry } from "@asteasolutions/zod-to-openapi";
 
-import { createApiResponse, openAPIRequestBody } from "@/docs/openapi.types";
+import { createApiResponse, openAPIRequestBody } from "@/openapi/openapi.types";
 import { UserZodSchema } from "@types";
 
 // TODO: make more request schemas for Zod?

@@ -1,4 +1,4 @@
-import { Student as StudentModel, User as UserModel } from "@/db/user.schema";
+import { StudentModel, UserModel } from "@/db/user.schema";
 import { UserRole, type BaseUser, type User, type Student, type AcademicRecord } from "@types";
 
 // MongoDB-based operations

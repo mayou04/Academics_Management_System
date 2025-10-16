@@ -16,11 +16,11 @@ import {
 import env from "@/utils/env";
 
 // Routers
-import { healthRouter } from "@/health/health.router";
-import { userRouter } from "@/users/user.router";
-import { openapiRouter } from "@/docs/openapi.router";
-import { scheduleRouter } from "@/schedule/schedule.router";
-import { importRouter } from "@/import/import.router";
+import healthRouter from "@/health/health.router";
+import userRouter from "@/users/user.router";
+import openapiRouter from "@/openapi/openapi.router";
+import scheduleRouter from "@/schedule/schedule.router";
+import importRouter from "@/import/import.router";
 import authRouter from "@/auth/auth.router";
 
 const app: Express = express();

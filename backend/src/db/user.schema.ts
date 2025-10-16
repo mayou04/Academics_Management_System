@@ -78,9 +78,9 @@ const IncompleteDeadlineRequestSchema = new Schema(
   schemaOptions,
 );
 
-export const User = model("User", UserSchema);
-export const Student = User.discriminator(UserRole.Student, StudentSchema);
-export const Instructor = User.discriminator(UserRole.Instructor, InstructorSchema);
-export const AcademicAdvisor = User.discriminator(UserRole.AcademicAdvisor, AcademicAdvisorSchema);
-export const Registrar = User.discriminator(UserRole.Registrar, RegistrarSchema);
-export const IncompleteDeadlineRequest = model("IncompleteDeadlineRequest", IncompleteDeadlineRequestSchema);
+export const UserModel = model("User", UserSchema);
+export const StudentModel = UserModel.discriminator(UserRole.Student, StudentSchema);
+export const InstructorModel = UserModel.discriminator(UserRole.Instructor, InstructorSchema);
+export const AcademicAdvisorModel = UserModel.discriminator(UserRole.AcademicAdvisor, AcademicAdvisorSchema);
+export const RegistrarModel = UserModel.discriminator(UserRole.Registrar, RegistrarSchema);
+export const IncompleteDeadlineRequestModel = model("IncompleteDeadlineRequest", IncompleteDeadlineRequestSchema);

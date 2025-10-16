@@ -6,7 +6,7 @@ import { ensureAcademicCollections } from "@/db/academic.schema";
 import { ensureCourseCollections } from "@/db/course.schema";
 import { Plan } from "@/db/plan.schema";
 import { Semester } from "@/db/semester.schema";
-import { User } from "@/db/user.schema";
+import { UserModel } from "@/db/user.schema";
 import { Requisite } from "@/db/requisite.schema";
 
 const logger = pino();
@@ -29,6 +29,6 @@ export const initMongoose = async () => {
   await Plan.createCollection();
   await Requisite.createCollection();
   await Semester.createCollection();
-  await User.createCollection();
+  await UserModel.createCollection();
   logger.info("Ensured MongoDB collections");
 };

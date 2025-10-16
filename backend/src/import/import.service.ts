@@ -1,7 +1,7 @@
 import yaml from "yaml";
 import { ServiceResponse } from "@/utils/serviceResponse";
 import { StatusCodes } from "http-status-codes";
-import { Student, Instructor, AcademicAdvisor, Registrar } from "@/db/user.schema";
+import { StudentModel, InstructorModel, AcademicAdvisorModel, RegistrarModel } from "@/db/user.schema";
 import { Semester } from "@/db/semester.schema";
 import { Location } from "@/db/course.schema";
 import {
@@ -42,14 +42,14 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
       for (const registrar of data.registrars) {
         try {
           // Check if user already exists by SBU_ID
-          const existing = await Registrar.findOne({ SBU_ID: registrar.SBU_ID });
+          const existing = await RegistrarModel.findOne({ SBU_ID: registrar.SBU_ID });
           if (existing) {
             warnings.push(`User with SBU_ID ${registrar.SBU_ID} already exists - skipped`);
             skipped++;
             continue;
           }
 
-          await Registrar.create({
+          await RegistrarModel.create({
             SBU_ID: registrar.SBU_ID,
             name: `${registrar.first_name} ${registrar.last_name}`,
             email: registrar.email,
@@ -69,14 +69,14 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
       for (const advisor of data.academic_advisors) {
         try {
           // Check if user already exists by SBU_ID
-          const existing = await AcademicAdvisor.findOne({ SBU_ID: advisor.SBU_ID });
+          const existing = await AcademicAdvisorModel.findOne({ SBU_ID: advisor.SBU_ID });
           if (existing) {
             warnings.push(`User with SBU_ID ${advisor.SBU_ID} already exists - skipped`);
             skipped++;
             continue;
           }
 
-          await AcademicAdvisor.create({
+          await AcademicAdvisorModel.create({
             SBU_ID: advisor.SBU_ID,
             name: `${advisor.first_name} ${advisor.last_name}`,
             email: advisor.email,
@@ -96,14 +96,14 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
       for (const instructor of data.instructors) {
         try {
           // Check if user already exists by SBU_ID
-          const existing = await Instructor.findOne({ SBU_ID: instructor.SBU_ID });
+          const existing = await InstructorModel.findOne({ SBU_ID: instructor.SBU_ID });
           if (existing) {
             warnings.push(`User with SBU_ID ${instructor.SBU_ID} already exists - skipped`);
             skipped++;
             continue;
           }
 
-          await Instructor.create({
+          await InstructorModel.create({
             SBU_ID: instructor.SBU_ID,
             name: `${instructor.first_name} ${instructor.last_name}`,
             email: instructor.email,
@@ -123,7 +123,7 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
       for (const student of data.students) {
         try {
           // Check if user already exists by SBU_ID
-          const existing = await Student.findOne({ SBU_ID: student.SBU_ID });
+          const existing = await StudentModel.findOne({ SBU_ID: student.SBU_ID });
           if (existing) {
             warnings.push(`User with SBU_ID ${student.SBU_ID} already exists - skipped`);
             skipped++;
@@ -270,7 +270,7 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
           if (student.account_holds && Array.isArray(student.account_holds)) {
             for (const hold of student.account_holds) {
               // For imported holds, we'll use a system user or the first registrar
-              const systemUser = await Registrar.findOne();
+              const systemUser = await RegistrarModel.findOne();
               if (systemUser) {
                 // Map YAML hold types to enum values (use the enum VALUE strings, not keys)
                 let holdType = "Academic Advising Hold"; // Default
@@ -300,7 +300,7 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
           const waiverIds: Types.ObjectId[] = [];
           if (student.waived_time_conflicts && Array.isArray(student.waived_time_conflicts)) {
             for (const waiver of student.waived_time_conflicts) {
-              const systemUser = await Registrar.findOne();
+              const systemUser = await RegistrarModel.findOne();
               if (systemUser) {
                 // Build description from reason or generate from courses
                 const description =
@@ -414,7 +414,7 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
           await academicRecord.save();
 
           // Create the student user
-          await Student.create({
+          await StudentModel.create({
             SBU_ID: student.SBU_ID,
             name: `${student.first_name} ${student.last_name}`,
             email: student.email,

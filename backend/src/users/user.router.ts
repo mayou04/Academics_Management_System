@@ -34,7 +34,7 @@ export const requestSchemas = {
   }),
 };
 
-export const userRouter: Router = express.Router();
+const userRouter: Router = express.Router();
 
 // Consolidated GET /users endpoint with flexible query filtering
 userRouter.get("/", async (req: Request, res: Response) => {
@@ -110,3 +110,5 @@ userRouter.delete(":id", validateRequest(requestSchemas.delete), async (req: Req
     res.status(response.statusCode).json(response);
   }
 });
+
+export default userRouter;

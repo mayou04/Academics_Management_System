@@ -4,7 +4,7 @@
  */
 
 import { Course, Location } from "@/db/course.schema";
-import { User } from "@/db/user.schema";
+import { UserModel } from "@/db/user.schema";
 import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus, UserRole } from "@/types/enums";
 import { debugLog, debugWarn } from "@/utils/scheduleImportDebug";
 import type { ParsedSection } from "./parser-pdfjs";
@@ -201,7 +201,7 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
     if (!name || name === "TBA") continue;
 
     const trimmedName = name.trim();
-    const instructors = await User.find({
+    const instructors = await UserModel.find({
       name: { $regex: new RegExp(`^${trimmedName}$`, "i") },
       role: UserRole.Instructor,
     }).exec();
@@ -218,7 +218,7 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
       const tempEmail = `IMPORTED.${emailSafeName}@stonybrook.edu`;
 
       try {
-        const newInstructor = await User.create({
+        const newInstructor = await UserModel.create({
           SBU_ID: tempSbuId,
           name: trimmedName,
           email: tempEmail,
