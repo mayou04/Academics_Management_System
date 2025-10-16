@@ -78,9 +78,7 @@ const LoginPage = () => {
           <div className="flex justify-center w-full mb-4">
             <GoogleLogin
               onSuccess={handleGoogleLoginSuccess}
-              onError={() => {
-                alert("Google login failed. Please try again.");
-              }}
+              onError={() => alert("Google login failed. Please try again.")}
               width="100%"
             />
           </div>

@@ -1,9 +1,9 @@
 import { OAuth2Client } from "google-auth-library";
-import type { User } from "@/users/user.types";
-import { createUser, getUserByEmail } from "@/users/user.repository";
+import type { BaseUser } from "@/users/user.types";
+import { createUser, getUsers } from "@/users/user.repository";
 import env from "@/utils/env";
 
-const client = new OAuth2Client(env.GOOGLE_CLIENT_ID);
+const client = new OAuth2Client({ clientId: env.GOOGLE_CLIENT_ID });
 
 interface GoogleTokenPayload {
   email: string;
@@ -52,7 +52,7 @@ export class AuthService {
   /**
    * Main login method - verifies token and creates/retrieves user session
    */
-  async loginWithGoogle(credential: string): Promise<User> {
+  async loginWithGoogle(credential: string): Promise<BaseUser> {
     // Verify the Google token
     const googleUser = await this.verifyGoogleToken(credential);
 
@@ -61,9 +61,9 @@ export class AuthService {
       throw new Error("Only stonybrook.edu accounts are allowed");
     }
 
-    let user = await getUserByEmail(googleUser.email);
+    let [user] = await getUsers({ email: googleUser.email });
 
-    // if user doesn't exist, create it
+    // TODO: should this be removed? bc you must have an entry in the db to login
     if (!user) {
       user = await createUser({
         email: googleUser.email,

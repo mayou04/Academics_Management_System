@@ -1,18 +1,19 @@
-import { Student, User as UserModel } from "@/db/user.schema";
-import type { User } from "@/users/user.types";
-import { UserRole } from "@/types/enums";
+import { Student as StudentModel, User as UserModel } from "@/db/user.schema";
+import { UserRole, type BaseUser, type User, type Student } from "@/users/user.types";
+import type { AcademicRecord } from "@/users/academicRecord.types";
 
 // MongoDB-based operations
 
+// TODO: might not need this getUsers, if we have specific getRoles methods
 /**
- * Get all users with optional filtering, population, and pagination.
+ * Get all users with optional filtering and pagination.
  * @param filter - Partial<User> filter for query
- * @param options - { populate?: string[], skip?: number, limit?: number }
+ * @param options - { skip?: number, limit?: number }
  */
-export async function getAllUsers(
+export async function getUsers(
   filter?: Partial<User>,
-  options?: { populate?: string[]; skip?: number; limit?: number },
-): Promise<User[]> {
+  options?: { skip?: number; limit?: number },
+): Promise<BaseUser[]> {
   const query: Record<string, unknown> = {};
   if (filter) {
     if (filter.id) query._id = filter.id;
@@ -20,17 +21,9 @@ export async function getAllUsers(
     if (filter.name) query.name = { $regex: filter.name, $options: "i" };
     if (filter.email) query.email = filter.email;
     if (filter.role) query.role = filter.role;
-    if (filter.graduationTerm) query.graduationTerm = filter.graduationTerm;
-    if (filter.major) query.major = filter.major;
-    // Add more fields as needed
   }
 
   let q = UserModel.find(query);
-  if (options?.populate) {
-    for (const field of options.populate) {
-      q = q.populate(field);
-    }
-  }
   if (options?.skip) q = q.skip(options.skip);
   if (options?.limit) q = q.limit(options.limit);
 
@@ -40,125 +33,243 @@ export async function getAllUsers(
     SBU_ID: u.SBU_ID,
     name: u.name,
     email: u.email,
+    picture: u.picture,
     role: u.role as UserRole,
     createdAt: u.createdAt as Date,
     updatedAt: u.updatedAt as Date,
-    // Optionally include other populated fields
-    ...(u.academicRecord && { academicRecord: u.academicRecord }),
-    ...(u.major && { major: u.major }),
-    ...(u.graduationTerm && { graduationTerm: u.graduationTerm }),
   }));
 }
 
-export async function getUserById(id: string): Promise<User | null> {
-  const user = await Student.findById(id)
-    .populate({
+/**
+ * Get all students with optional filtering and pagination.
+ * @param filter - Partial<Student> filter for query
+ * @param options - { skip?: number, limit?: number }
+ */
+export async function getStudents(
+  filter?: Partial<Student>,
+  options?: { skip?: number; limit?: number },
+): Promise<Student[]> {
+  const query: Record<string, unknown> = {};
+  if (filter) {
+    if (filter.id) query._id = filter.id;
+    if (filter.SBU_ID) query.SBU_ID = filter.SBU_ID;
+    if (filter.name) query.name = { $regex: filter.name, $options: "i" };
+    if (filter.email) query.email = filter.email;
+    if (filter.role) query.role = filter.role;
+    // Add filter logic for academic record
+  }
+
+  const students = await StudentModel.find(query)
+    .populate<{ academicRecord: AcademicRecord }>({
       path: "academicRecord",
       populate: [
+        // POPULATE WITH TYPES FOR ALL OF THESE AS WELL
         { path: "programs" },
         { path: "completedSemesters", populate: { path: "courses" } },
         { path: "accountHolds" },
         { path: "waivedTimeConflicts" },
       ],
     })
+    .skip(options?.skip ?? 0)
+    .limit(options?.limit ?? 0)
     .lean();
 
-  if (!user) {
-    return null;
-  }
-
-  return {
-    id: user._id.toString(),
-    SBU_ID: user.SBU_ID,
-    name: user.name,
-    email: user.email,
-    role: user.role as UserRole,
-    academicRecord: user.academicRecord,
-    createdAt: user.createdAt as Date,
-    updatedAt: user.updatedAt as Date,
-  } as unknown as User;
+  return students.map((s) => ({
+    id: s._id.toString(),
+    SBU_ID: s.SBU_ID,
+    name: s.name,
+    email: s.email,
+    picture: s.picture,
+    role: UserRole.Student,
+    academicRecord: s.academicRecord,
+    createdAt: s.createdAt as Date,
+    updatedAt: s.updatedAt as Date,
+  }));
 }
 
-// TODO: should be changed to getStudentByEmail if we're only finding students
-export async function getUserByEmail(email: string): Promise<User | null> {
-  const user = await Student.findOne({ email })
-    .populate({
-      path: "academicRecord",
-      populate: [
-        { path: "programs" },
-        { path: "completedSemesters", populate: { path: "courses" } },
-        { path: "accountHolds" },
-        { path: "waivedTimeConflicts" },
-      ],
-    })
-    .lean();
-
-  if (!user) {
-    return null;
-  }
-
-  return {
-    id: user._id.toString(),
-    SBU_ID: user.SBU_ID,
-    name: user.name,
-    email: user.email,
-    role: user.role as UserRole,
-    academicRecord: user.academicRecord,
-    createdAt: user.createdAt as Date,
-    updatedAt: user.updatedAt as Date,
-  } as unknown as User;
-}
-
-// TODO: implement logic for import users? idk why i was writing here imma be honest - wilson
-
+// TODO: implement logic for batch import users
 export async function createUser(user: Partial<User>): Promise<User> {
   const newUserDoc = await UserModel.create({
-    SBU_ID: user.SBU_ID ?? generateUniqueSBU_ID(),
+    SBU_ID: user.SBU_ID ?? (await generateUniqueSBU_ID()),
     email: user.email,
     name: user.name,
     picture: user.picture,
     role: user.role ?? UserRole.Student, // TODO: currently defaults to Student, update this
   });
 
-  return {
-    id: newUserDoc._id.toString(),
-    SBU_ID: newUserDoc.SBU_ID,
-    name: newUserDoc.name,
-    email: newUserDoc.email,
-    role: newUserDoc.role as UserRole,
-    createdAt: newUserDoc.createdAt as Date,
-    updatedAt: newUserDoc.updatedAt as Date,
-  };
+  switch (newUserDoc.role) {
+    case UserRole.Student:
+      return {
+        id: newUserDoc._id.toString(),
+        SBU_ID: newUserDoc.SBU_ID,
+        name: newUserDoc.name,
+        email: newUserDoc.email,
+        picture: newUserDoc.picture,
+        role: UserRole.Student,
+        createdAt: newUserDoc.createdAt as Date,
+        updatedAt: newUserDoc.updatedAt as Date,
+        // academicRecord will be undefined on creation
+      };
+    case UserRole.Instructor:
+      return {
+        id: newUserDoc._id.toString(),
+        SBU_ID: newUserDoc.SBU_ID,
+        name: newUserDoc.name,
+        email: newUserDoc.email,
+        picture: newUserDoc.picture,
+        role: UserRole.Instructor,
+        createdAt: newUserDoc.createdAt as Date,
+        updatedAt: newUserDoc.updatedAt as Date,
+        schedules: {},
+        permissionRequests: [],
+      };
+    case UserRole.Registrar:
+      return {
+        id: newUserDoc._id.toString(),
+        SBU_ID: newUserDoc.SBU_ID,
+        name: newUserDoc.name,
+        email: newUserDoc.email,
+        picture: newUserDoc.picture,
+        role: UserRole.Registrar,
+        createdAt: newUserDoc.createdAt as Date,
+        updatedAt: newUserDoc.updatedAt as Date,
+      };
+    case UserRole.AcademicAdvisor:
+      return {
+        id: newUserDoc._id.toString(),
+        SBU_ID: newUserDoc.SBU_ID,
+        name: newUserDoc.name,
+        email: newUserDoc.email,
+        picture: newUserDoc.picture,
+        role: UserRole.AcademicAdvisor,
+        createdAt: newUserDoc.createdAt as Date,
+        updatedAt: newUserDoc.updatedAt as Date,
+        level: "department", // default, update as needed
+        academicUnit: "",
+        permissionRequests: [],
+      };
+    default:
+      throw new Error("Unknown user role");
+  }
 }
 
-export async function updateUser(id: string, updates: Partial<Omit<User, "id" | "createdAt">>): Promise<User | null> {
+export async function updateUser(id: string, updates: Partial<User>): Promise<User | null> {
   const updated = await UserModel.findByIdAndUpdate(id, updates, { new: true }).lean();
   if (!updated) return null;
 
-  return {
-    id: updated._id.toString(),
-    SBU_ID: updated.SBU_ID,
-    name: updated.name,
-    email: updated.email,
-    role: updated.role as UserRole,
-    createdAt: updated.createdAt as Date,
-    updatedAt: updated.updatedAt as Date,
-  };
+  switch (updated.role) {
+    case UserRole.Student:
+      return {
+        id: updated._id.toString(),
+        SBU_ID: updated.SBU_ID,
+        name: updated.name,
+        email: updated.email,
+        picture: updated.picture,
+        role: UserRole.Student,
+        createdAt: updated.createdAt as Date,
+        updatedAt: updated.updatedAt as Date,
+        // academicRecord not included here
+      };
+    case UserRole.Instructor:
+      return {
+        id: updated._id.toString(),
+        SBU_ID: updated.SBU_ID,
+        name: updated.name,
+        email: updated.email,
+        picture: updated.picture,
+        role: UserRole.Instructor,
+        createdAt: updated.createdAt as Date,
+        updatedAt: updated.updatedAt as Date,
+        schedules: {},
+        permissionRequests: [],
+      };
+    case UserRole.Registrar:
+      return {
+        id: updated._id.toString(),
+        SBU_ID: updated.SBU_ID,
+        name: updated.name,
+        email: updated.email,
+        picture: updated.picture,
+        role: UserRole.Registrar,
+        createdAt: updated.createdAt as Date,
+        updatedAt: updated.updatedAt as Date,
+      };
+    case UserRole.AcademicAdvisor:
+      return {
+        id: updated._id.toString(),
+        SBU_ID: updated.SBU_ID,
+        name: updated.name,
+        email: updated.email,
+        picture: updated.picture,
+        role: UserRole.AcademicAdvisor,
+        createdAt: updated.createdAt as Date,
+        updatedAt: updated.updatedAt as Date,
+        level: "department", // default, update as needed
+        academicUnit: "",
+        permissionRequests: [],
+      };
+    default:
+      throw new Error("Unknown user role");
+  }
 }
 
 export async function deleteUser(id: string): Promise<User | null> {
   const deleted = await UserModel.findByIdAndDelete(id).lean();
   if (!deleted) return null;
 
-  return {
-    id: deleted._id.toString(),
-    SBU_ID: deleted.SBU_ID,
-    name: deleted.name,
-    email: deleted.email,
-    role: deleted.role as UserRole,
-    createdAt: deleted.createdAt as Date,
-    updatedAt: deleted.updatedAt as Date,
-  };
+  switch (deleted.role) {
+    case UserRole.Student:
+      return {
+        id: deleted._id.toString(),
+        SBU_ID: deleted.SBU_ID,
+        name: deleted.name,
+        email: deleted.email,
+        picture: deleted.picture,
+        role: UserRole.Student,
+        createdAt: deleted.createdAt as Date,
+        updatedAt: deleted.updatedAt as Date,
+      };
+    case UserRole.Instructor:
+      return {
+        id: deleted._id.toString(),
+        SBU_ID: deleted.SBU_ID,
+        name: deleted.name,
+        email: deleted.email,
+        picture: deleted.picture,
+        role: UserRole.Instructor,
+        createdAt: deleted.createdAt as Date,
+        updatedAt: deleted.updatedAt as Date,
+        schedules: {},
+        permissionRequests: [],
+      };
+    case UserRole.Registrar:
+      return {
+        id: deleted._id.toString(),
+        SBU_ID: deleted.SBU_ID,
+        name: deleted.name,
+        email: deleted.email,
+        picture: deleted.picture,
+        role: UserRole.Registrar,
+        createdAt: deleted.createdAt as Date,
+        updatedAt: deleted.updatedAt as Date,
+      };
+    case UserRole.AcademicAdvisor:
+      return {
+        id: deleted._id.toString(),
+        SBU_ID: deleted.SBU_ID,
+        name: deleted.name,
+        email: deleted.email,
+        picture: deleted.picture,
+        role: UserRole.AcademicAdvisor,
+        createdAt: deleted.createdAt as Date,
+        updatedAt: deleted.updatedAt as Date,
+        level: "department", // default, update as needed
+        academicUnit: "",
+        permissionRequests: [],
+      };
+    default:
+      throw new Error("Unknown user role");
+  }
 }
 
 // TODO: temporary helper to create users for testing
