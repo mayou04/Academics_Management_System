@@ -18,59 +18,24 @@ interface AuditEntry {
 }
 
 const AuditLogTab = ({ user }: AuditLogTabProps) => {
-  // Sample audit log entries - will be populated from backend
-  const auditEntries: AuditEntry[] = [
-    {
-      id: "1",
-      action: "Enrolled in courses",
-      category: "enrollment",
-      performedBy: "Martin You",
-      timestamp: "2025-08-20T10:30:00Z",
-      details: "Enrolled in CSE 316, CSE 320, CSE 416, AMS 310 for Fall 2025",
-    },
-    {
-      id: "2",
-      action: "Time conflict waived",
-      category: "administrative",
-      performedBy: "Kevin Kamper",
-      timestamp: "2025-08-15T14:20:00Z",
-      details: "Waived time conflict between CSE 320 and AMS 310",
-      note: "Required courses for double major with no alternative sections available",
-    },
-    {
-      id: "3",
-      action: "Academic hold placed",
-      category: "administrative",
-      performedBy: "Kevin Kamper",
-      timestamp: "2025-09-01T09:00:00Z",
-      details: "Academic advising hold placed",
-      note: "Student needs to complete degree planning session before Spring 2026 registration",
-    },
-    {
-      id: "4",
-      action: "Grades posted",
-      category: "grade",
-      performedBy: "Registrar",
-      timestamp: "2024-05-20T17:00:00Z",
-      details: "Final grades posted for Spring 2024 semester",
-    },
-    {
-      id: "5",
-      action: "Program declared",
-      category: "academic",
-      performedBy: "Martin You",
-      timestamp: "2022-09-15T11:45:00Z",
-      details: "Declared double major in Computer Science (BS) and Applied Mathematics (BS)",
-    },
-    {
-      id: "6",
-      action: "Minor planned",
-      category: "academic",
-      performedBy: "Martin You",
-      timestamp: "2024-08-25T13:15:00Z",
-      details: "Added Mathematics (MAT) as planned minor",
-    },
-  ];
+  // Use dynamic audit log entries from user.academicRecord.auditLog or auditLogs
+  // TODO: Replace with correct audit log field from backend when available
+  const auditEntries: AuditEntry[] = [];
+
+  if (!auditEntries.length) {
+    return (
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle>Audit Log</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8 text-muted-foreground">
+            <p>No audit log entries available.</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   const getCategoryIcon = (category: string) => {
     switch (category) {

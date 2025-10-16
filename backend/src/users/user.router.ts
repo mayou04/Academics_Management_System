@@ -60,6 +60,25 @@ userRouter.get("/", async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * @deprecated use `userRouter.get("/")` instead
+ */
+// userRouter.get("/search", validateRequest(requestSchemas.search), async (req: Request, res: Response) => {
+//   const { type, value, name, major, gradTerm } = req.query;
+//
+//   // Support both old format (name, major, gradTerm) and new format (type, value)
+//   const searchType = (type as string) || "name";
+//   const searchValue = (value as string) || (name as string);
+//
+//   const serviceResponse = await searchUsers(
+//     searchType as string,
+//     searchValue as string,
+//     major as string,
+//     gradTerm as string,
+//   );
+//   res.status(serviceResponse.statusCode).send(serviceResponse);
+// });
+
 // TODO: For batch user creation, prefer uploading a users.yaml file to the backend and processing it server-side, rather than exposing a generic POST /users route for individual creation.
 userRouter.post(
   "/",

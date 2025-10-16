@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { IUser } from "@/types/user";
+import type { IUser, ICourseSection } from "@/types/user";
 
 interface ClassScheduleTabProps {
   user: IUser;
@@ -17,12 +17,53 @@ interface ClassScheduleEntry {
   building?: string;
   room?: string;
   instructor?: string;
+  status?: string;
 }
 
 const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
-  // For now, we'll need to extract schedule data from the user object
-  // This will be populated when the backend properly structures the data
+  // Get the current semester (Fall 2025 = 202509)
+  const currentSemesterId = 202509;
+
+  // Find the current semester from completedSemesters or plannedSchedules
+  const allSemesters = [
+    ...(user.academicRecord?.completedSemesters || []),
+    ...(user.academicRecord?.plannedSchedules || []),
+  ];
+
+  const currentSemester = allSemesters.find((sem) => sem.semester === currentSemesterId);
+
+  // Extract schedule from current semester
   const currentSchedule: ClassScheduleEntry[] = [];
+
+  if (currentSemester?.courses) {
+    for (const entry of currentSemester.courses) {
+      const courseSection = entry.courseSection;
+
+      // Handle both populated and unpopulated courseSection
+      if (typeof courseSection === "object" && courseSection !== null) {
+        const section = courseSection as ICourseSection;
+        const meetingTime = section.meetingTimes?.[0];
+
+        currentSchedule.push({
+          department: section.course?.split(" ")[0] || "Unknown",
+          courseNum: parseInt(section.course?.split(" ")[1] || "0"),
+          section: section.sectionNumber,
+          credits: entry.workload || 3,
+          days: meetingTime?.weekdays,
+          startTime: meetingTime?.timeStart
+            ? new Date(meetingTime.timeStart).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })
+            : undefined,
+          endTime: meetingTime?.timeEnd
+            ? new Date(meetingTime.timeEnd).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })
+            : undefined,
+          building: meetingTime?.location?.building,
+          room: meetingTime?.location?.room,
+          instructor: section.instructors?.[0],
+          status: entry.status,
+        });
+      }
+    }
+  }
 
   const dayAbbreviations: Record<string, string> = {
     Monday: "M",
@@ -84,6 +125,11 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
                           {course.department} {course.courseNum}.{String(course.section).padStart(2, "0")}
                         </h3>
                         <Badge variant="outline">{course.credits} credits</Badge>
+                        {course.status && (
+                          <Badge variant={course.status === "COMPLETED" ? "default" : "secondary"}>
+                            {course.status}
+                          </Badge>
+                        )}
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">

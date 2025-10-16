@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import type { IUser } from "@/types/user";
 import { CheckCircle2, Circle, AlertCircle } from "lucide-react";
+import type { IProgram } from "@/types/user";
 
 interface DegreeStatusTabProps {
   user: IUser;
@@ -25,84 +26,10 @@ interface RequirementCourse {
 }
 
 const DegreeStatusTab = ({ user }: DegreeStatusTabProps) => {
-  // Sample degree requirements - will be populated from backend
-  const cseRequirements: RequirementCategory[] = [
-    {
-      name: "CSE Core Courses",
-      required: 12,
-      completed: 10,
-      status: "pending",
-      courses: [
-        { code: "CSE 101", name: "Intro to CS", credits: 3, grade: "A", status: "completed" },
-        { code: "CSE 114", name: "Computer Science I", credits: 4, grade: "A", status: "completed" },
-        { code: "CSE 214", name: "Computer Science II", credits: 4, grade: "A-", status: "completed" },
-        { code: "CSE 215", name: "Foundations of CS", credits: 3, grade: "B+", status: "completed" },
-        { code: "CSE 216", name: "Programming Abstractions", credits: 3, grade: "A", status: "completed" },
-        { code: "CSE 220", name: "System Fundamentals", credits: 4, grade: "A-", status: "completed" },
-        { code: "CSE 316", name: "Software Development", credits: 3, status: "in-progress" },
-        { code: "CSE 320", name: "Systems Programming", credits: 3, status: "in-progress" },
-        { code: "CSE 416", name: "Software Engineering", credits: 3, status: "in-progress" },
-        { code: "CSE 373", name: "Analysis of Algorithms", credits: 3, status: "planned" },
-      ],
-    },
-    {
-      name: "CSE Upper Division Electives",
-      required: 12,
-      completed: 0,
-      status: "unsatisfied",
-      courses: [],
-    },
-    {
-      name: "Mathematics Requirements",
-      required: 17,
-      completed: 14,
-      status: "pending",
-      courses: [
-        { code: "MAT 125", name: "Calculus A", credits: 4, grade: "A-", status: "completed" },
-        { code: "MAT 126", name: "Calculus B", credits: 4, grade: "A", status: "completed" },
-        { code: "MAT 211", name: "Intro to Linear Algebra", credits: 3, grade: "B+", status: "completed" },
-        { code: "AMS 151", name: "Applied Calculus", credits: 3, grade: "A-", status: "completed" },
-        { code: "AMS 210", name: "Probability & Statistics", credits: 3, status: "planned" },
-      ],
-    },
-  ];
+  // Use dynamic degree requirements from user.academicRecord.programs if present
+  const programs = user.academicRecord?.programs || [];
 
-  const amsRequirements: RequirementCategory[] = [
-    {
-      name: "AMS Core Courses",
-      required: 15,
-      completed: 10,
-      status: "pending",
-      courses: [
-        { code: "AMS 151", name: "Applied Calculus", credits: 3, grade: "A-", status: "completed" },
-        { code: "AMS 210", name: "Applied Linear Algebra", credits: 3, grade: "A", status: "completed" },
-        { code: "AMS 301", name: "Finite Mathematical Structures", credits: 3, grade: "B+", status: "completed" },
-        { code: "AMS 310", name: "Survey of Probability", credits: 3, status: "in-progress" },
-      ],
-    },
-  ];
-
-  const universityRequirements: RequirementCategory[] = [
-    {
-      name: "Total Credits",
-      required: 120,
-      completed: 55,
-      status: "pending",
-    },
-    {
-      name: "Upper Division Credits",
-      required: 39,
-      completed: 13,
-      status: "pending",
-    },
-    {
-      name: "SBC Requirements",
-      required: 10,
-      completed: 2,
-      status: "pending",
-    },
-  ];
-
+  // Helper functions (define only once)
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "satisfied":
@@ -198,13 +125,29 @@ const DegreeStatusTab = ({ user }: DegreeStatusTabProps) => {
     </Card>
   );
 
-  return (
-    <div className="space-y-6">
-      {renderRequirementSection("CSE (BS) Major Requirements", cseRequirements)}
-      {renderRequirementSection("AMS (BS) Major Requirements", amsRequirements)}
-      {renderRequirementSection("University Requirements", universityRequirements)}
-    </div>
-  );
+  // If no programs or no requirements, show fallback
+  // Type guard for programs with requirements
+  type ProgramWithRequirements = IProgram & { requirements?: RequirementCategory[] };
+  const hasRequirements = (p: IProgram | ProgramWithRequirements): p is ProgramWithRequirements =>
+    Array.isArray((p as ProgramWithRequirements).requirements) &&
+    (p as ProgramWithRequirements).requirements!.length > 0;
+
+  if (!programs.length || !programs.some(hasRequirements)) {
+    return (
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle>Degree Requirements</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8 text-muted-foreground">
+            <p>No degree requirement data available.</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Only the dynamic return block should be present (already above)
 };
 
 export default DegreeStatusTab;

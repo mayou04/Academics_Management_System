@@ -3,30 +3,82 @@ import { UserRole, type BaseUser, type User, type Student, type AcademicRecord }
 
 // MongoDB-based operations
 
-// TODO: might not need this getUsers, if we have specific getRoles methods
 /**
- * Get all users with optional filtering and pagination.
+ * Get all users with optional filtering, advanced search, and pagination.
  * @param filter - Partial<User> filter for query
- * @param options - { skip?: number, limit?: number }
+ * @param options - { skip?: number, limit?: number, searchType?: string, searchValue?: string }
  */
 export async function getUsers(
   filter?: Partial<User>,
-  options?: { skip?: number; limit?: number },
-): Promise<BaseUser[]> {
-  const query: Record<string, unknown> = {};
-  if (filter) {
-    if (filter.id) query._id = filter.id;
-    if (filter.SBU_ID) query.SBU_ID = filter.SBU_ID;
-    if (filter.name) query.name = { $regex: filter.name, $options: "i" };
-    if (filter.email) query.email = filter.email;
-    if (filter.role) query.role = filter.role;
+  options?: { skip?: number; limit?: number; searchType?: string; searchValue?: string },
+): Promise<Array<BaseUser & Partial<User>>> {
+  const match: Record<string, unknown> = {};
+
+  // Advanced search logic (from searchUsers)
+  if (options?.searchType && options?.searchValue) {
+    const { searchType, searchValue } = options;
+    switch (searchType) {
+      case "name":
+        match["name"] = { $regex: searchValue, $options: "i" };
+        break;
+      case "studentId":
+      case "SBU_ID":
+        match["SBU_ID"] = parseInt(searchValue) || 0;
+        break;
+      case "email":
+        match["email"] = { $regex: searchValue, $options: "i" };
+        break;
+      case "major":
+        match["academicRecord.declaredMajors"] = { $regex: searchValue, $options: "i" };
+        break;
+      case "minor":
+        match["academicRecord.declaredMinors"] = { $regex: searchValue, $options: "i" };
+        break;
+      case "graduation":
+      case "gradTerm":
+        match["academicRecord.graduationTerm"] = { $regex: searchValue, $options: "i" };
+        break;
+      case "aoi":
+        match["AOI"] = { $regex: searchValue, $options: "i" };
+        break;
+      case "college":
+        match["college"] = { $regex: searchValue, $options: "i" };
+        break;
+      case "degree":
+      case "degrees":
+        match["academicRecord.degrees"] = { $regex: searchValue, $options: "i" };
+        break;
+      default:
+        // Fallback: try both root and academicRecord
+        match[searchType] = { $regex: searchValue, $options: "i" };
+        match["academicRecord." + searchType] = { $regex: searchValue, $options: "i" };
+    }
   }
 
-  let q = UserModel.find(query);
-  if (options?.skip) q = q.skip(options.skip);
-  if (options?.limit) q = q.limit(options.limit);
+  // Optionally merge in filter-based query
+  if (filter) {
+    if (filter.id) match._id = filter.id;
+    if (filter.SBU_ID) match.SBU_ID = filter.SBU_ID;
+    if (filter.name) match.name = { $regex: filter.name, $options: "i" };
+    if (filter.email) match.email = filter.email;
+    if (filter.role) match.role = filter.role;
+  }
 
-  const users = await q.lean();
+  const users = await UserModel.aggregate([
+    {
+      $lookup: {
+        from: "academicrecords",
+        localField: "academicRecord",
+        foreignField: "_id",
+        as: "academicRecord",
+      },
+    },
+    { $unwind: { path: "$academicRecord", preserveNullAndEmptyArrays: true } },
+    { $match: match },
+    ...(options?.skip ? [{ $skip: options.skip }] : []),
+    ...(options?.limit ? [{ $limit: options.limit }] : []),
+  ]);
+
   return users.map((u) => ({
     id: u._id.toString(),
     SBU_ID: u.SBU_ID,
@@ -34,6 +86,7 @@ export async function getUsers(
     email: u.email,
     picture: u.picture,
     role: u.role as UserRole,
+    academicRecord: u.academicRecord,
     createdAt: u.createdAt as Date,
     updatedAt: u.updatedAt as Date,
   }));
@@ -66,7 +119,7 @@ export async function getStudents(
         { path: "programs" },
         { path: "completedSemesters", populate: { path: "courses" } },
         { path: "accountHolds" },
-        { path: "waivedTimeConflicts" },
+        { path: "waivedTimeConflicts", populate: { path: "grantedByUser", select: "name email" } },
       ],
     })
     .skip(options?.skip ?? 0)
