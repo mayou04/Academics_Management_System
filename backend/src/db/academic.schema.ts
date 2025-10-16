@@ -1,5 +1,4 @@
 import { Schema, model } from "mongoose";
-import schemaOptions from "@/db/schemaOptions";
 import { RequisiteSchema } from "@/db/requisite.schema";
 import { Standing, ProgramType, HoldType, LogAction, WaiverType } from "@/types/enums";
 
@@ -30,7 +29,7 @@ const AcademicRecordSchema = new Schema(
     plannedMajorRequirementVersions: [{ type: Object }],
     plannedMinorRequirementVersions: [{ type: Object }],
   },
-  schemaOptions,
+  { timestamps: true },
 );
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
@@ -40,7 +39,7 @@ const UniversityRequirementSchema = new Schema(
     type: { type: String, enum: ["SBC", "CREDITS_TOTAL"], required: true },
     requisite: { type: RequisiteSchema, required: true },
   },
-  schemaOptions,
+  { timestamps: true },
 );
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
@@ -54,7 +53,7 @@ const ProgramSchema = new Schema(
     effectiveTerm: { type: Number, ref: "Semester", required: true },
     waivers: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
   },
-  schemaOptions,
+  { timestamps: true },
 );
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
@@ -67,7 +66,7 @@ const ProgramDeclarationRequestSchema = new Schema(
     isApproved: { type: Boolean, default: false },
     approvals: { type: Map, of: Boolean, default: {} },
   },
-  schemaOptions,
+  { timestamps: true },
 );
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
@@ -82,7 +81,7 @@ const StudentSemesterEntrySchema = new Schema(
     waivers: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
     timeConflictRequest: { type: Schema.Types.ObjectId, ref: "CoursePermission" },
   },
-  schemaOptions,
+  { timestamps: true },
 );
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
@@ -98,7 +97,7 @@ const StudentSemesterSchema = new Schema(
     cumulativeGpa: { type: Number },
     cumulativeCredits: { type: Number },
   },
-  schemaOptions,
+  { timestamps: true },
 );
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
@@ -112,7 +111,7 @@ const AccountHoldSchema = new Schema(
     note: String,
     type: { type: String, enum: Object.values(HoldType), required: true },
   },
-  schemaOptions,
+  { timestamps: true },
 );
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
@@ -126,7 +125,7 @@ const WaiverSchema = new Schema(
     note: String,
     target: { type: Schema.Types.Mixed },
   },
-  schemaOptions,
+  { timestamps: true },
 );
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
@@ -139,28 +138,28 @@ const LogEntrySchema = new Schema(
     student: { type: Schema.Types.ObjectId, ref: "User", required: true },
     target: { type: Schema.Types.Mixed },
   },
-  schemaOptions,
+  { timestamps: true },
 );
 
 // --- Model & Type Exports ---
 
-export const AcademicRecord = model("AcademicRecord", AcademicRecordSchema);
-export const UniversityRequirement = model("UniversityRequirement", UniversityRequirementSchema);
-export const Program = model("Program", ProgramSchema);
-export const ProgramDeclarationRequest = model("ProgramDeclarationRequest", ProgramDeclarationRequestSchema);
-export const StudentSemesterEntry = model("StudentSemesterEntry", StudentSemesterEntrySchema);
-export const StudentSemester = model("StudentSemester", StudentSemesterSchema);
-export const AccountHold = model("AccountHold", AccountHoldSchema);
-export const Waiver = model("Waiver", WaiverSchema);
-export const LogEntry = model("LogEntry", LogEntrySchema);
+export const AcademicRecordModel = model("AcademicRecord", AcademicRecordSchema);
+export const UniversityRequirementModel = model("UniversityRequirement", UniversityRequirementSchema);
+export const ProgramModel = model("Program", ProgramSchema);
+export const ProgramDeclarationRequestModel = model("ProgramDeclarationRequest", ProgramDeclarationRequestSchema);
+export const StudentSemesterEntryModel = model("StudentSemesterEntry", StudentSemesterEntrySchema);
+export const StudentSemesterModel = model("StudentSemester", StudentSemesterSchema);
+export const AccountHoldModel = model("AccountHold", AccountHoldSchema);
+export const WaiverModel = model("Waiver", WaiverSchema);
+export const LogEntryModel = model("LogEntry", LogEntrySchema);
 
 export const ensureAcademicCollections = async () => {
-  await AcademicRecord.createCollection();
-  await AccountHold.createCollection();
-  await LogEntry.createCollection();
-  await Program.createCollection();
-  await ProgramDeclarationRequest.createCollection();
-  await StudentSemester.createCollection();
-  await StudentSemesterEntry.createCollection();
-  await UniversityRequirement.createCollection();
+  await AcademicRecordModel.createCollection();
+  await AccountHoldModel.createCollection();
+  await LogEntryModel.createCollection();
+  await ProgramModel.createCollection();
+  await ProgramDeclarationRequestModel.createCollection();
+  await StudentSemesterModel.createCollection();
+  await StudentSemesterEntryModel.createCollection();
+  await UniversityRequirementModel.createCollection();
 };

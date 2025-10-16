@@ -1,5 +1,4 @@
 import { Schema, model } from "mongoose";
-import schemaOptions from "@/db/schemaOptions";
 import { UserRole } from "@types";
 
 /**
@@ -22,7 +21,7 @@ const UserSchema = new Schema(
     createdAt: { type: Date, required: false }, // for type safety
     updatedAt: { type: Date, required: false }, // for type safety
   },
-  { ...schemaOptions, discriminatorKey: "role" },
+  { timestamps: true, discriminatorKey: "role" },
 );
 
 // --- Discriminators ---
@@ -65,6 +64,7 @@ const RegistrarSchema = new Schema({
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
 // SECONDARY INDICES: gradeEntry, instructor, registrar, (instructor, isApproved)
+// TODO: this schema should be moved to another file
 const IncompleteDeadlineRequestSchema = new Schema(
   {
     gradeEntry: { type: Schema.Types.ObjectId, ref: "GradeEntry", required: true },
@@ -75,7 +75,7 @@ const IncompleteDeadlineRequestSchema = new Schema(
     registrar: { type: Schema.Types.ObjectId, ref: "User" },
     approvedAt: Date,
   },
-  schemaOptions,
+  { timestamps: true },
 );
 
 export const UserModel = model("User", UserSchema);

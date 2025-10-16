@@ -2,15 +2,15 @@ import yaml from "yaml";
 import { ServiceResponse } from "@/utils/serviceResponse";
 import { StatusCodes } from "http-status-codes";
 import { StudentModel, InstructorModel, AcademicAdvisorModel, RegistrarModel } from "@/db/user.schema";
-import { Semester } from "@/db/semester.schema";
-import { Location } from "@/db/course.schema";
+import { SemesterModel } from "@/db/semester.schema";
+import { LocationModel } from "@/db/course.schema";
 import {
-  AcademicRecord,
-  StudentSemester,
-  StudentSemesterEntry,
-  AccountHold,
-  Waiver,
-  Program,
+  AcademicRecordModel,
+  StudentSemesterModel,
+  StudentSemesterEntryModel,
+  AccountHoldModel,
+  WaiverModel,
+  ProgramModel,
 } from "@/db/academic.schema";
 import { UserRole, Term } from "@/types/enums";
 import { Types } from "mongoose";
@@ -222,7 +222,7 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
 
             for (const cls of classes) {
               // Create StudentSemesterEntry for each course
-              const entry = new StudentSemesterEntry({
+              const entry = new StudentSemesterEntryModel({
                 courseSection: 0, // Will need to link to actual CourseSection if available
                 status: cls.grade ? "COMPLETED" : "ENROLLED",
                 gradeSymbol: cls.grade || undefined,
@@ -253,7 +253,7 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
             const cumulativeGpa = runningGpaCourseCount > 0 ? runningGradePoints / runningCredits : 0.0;
 
             // Create StudentSemester document
-            const studentSemester = new StudentSemester({
+            const studentSemester = new StudentSemesterModel({
               termGpa: parseFloat(termGpa.toFixed(2)),
               credits: termCredits,
               courses: courseEntryIds,
@@ -283,7 +283,7 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
                   }
                 }
 
-                const accountHold = new AccountHold({
+                const accountHold = new AccountHoldModel({
                   description: hold.description,
                   placedByUser: systemUser._id,
                   placedAt: hold.placed_at ? new Date(hold.placed_at) : new Date(),
@@ -311,7 +311,7 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
                 // Build courses array from course1/course2 or use courses field
                 const courses = waiver.courses || [waiver.course1, waiver.course2].filter(Boolean);
 
-                const waiverDoc = new Waiver({
+                const waiverDoc = new WaiverModel({
                   type: "TIMECONFLICT", // Use enum value without underscore
                   description: description,
                   grantedByUser: systemUser._id,
@@ -333,7 +333,7 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
 
           // Helper to find program by code or name
           async function findProgramByCodeOrName(codeOrName: string, type: string) {
-            return await Program.findOne({
+            return await ProgramModel.findOne({
               $or: [{ name: { $regex: codeOrName, $options: "i" } }, { code: { $regex: codeOrName, $options: "i" } }],
               type,
             });
@@ -392,7 +392,7 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
           }
 
           // Create academic record with all mapped fields
-          const academicRecord = new AcademicRecord({
+          const academicRecord = new AcademicRecordModel({
             cumulativeGpa: parseFloat(cumulativeGpa.toFixed(2)),
             cumulativeCredits: totalCredits,
             completedSemesters: studentSemesterIds,
@@ -471,7 +471,7 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Servi
     // Extract term and year from dates (assuming Fall 2025 based on file name)
     const semesterId = 202509; // Fall 2025 - could be extracted from filename or date
 
-    await Semester.findOneAndUpdate(
+    await SemesterModel.findOneAndUpdate(
       { _id: semesterId },
       {
         _id: semesterId,
@@ -560,7 +560,7 @@ export async function importRooms(yamlContent: string): Promise<ServiceResponse<
 
     for (const room of data.rooms) {
       try {
-        await Location.findOneAndUpdate(
+        await LocationModel.findOneAndUpdate(
           { building: room.building, room: room.room },
           {
             building: room.building,

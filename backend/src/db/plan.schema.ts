@@ -1,5 +1,4 @@
 import mongoose, { Schema } from "mongoose";
-import schemaOptions from "@/db/schemaOptions";
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
 // SECONDARY INDICES: student (for user's plans), graduationTerm (for term-based queries)
@@ -13,7 +12,7 @@ const PlanSchema = new Schema(
     desiredCourses: [{ type: String, ref: "Course" }],
     avoidedCourses: [{ type: String, ref: "Course" }],
   },
-  schemaOptions,
+  { timestamps: true },
 );
 
-export const Plan = mongoose.model("Plan", PlanSchema);
+export const PlanModel = mongoose.model("Plan", PlanSchema);

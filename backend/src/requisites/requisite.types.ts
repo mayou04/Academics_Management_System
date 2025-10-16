@@ -40,6 +40,8 @@ export interface CourseNode {
   type: "COURSE";
   courseId: string;
   credits?: number | [number, number];
+  // is_corequisite: boolean; // defaults to false
+  // is_prerequisite: boolean; // defaults to trues
 }
 
 /**
@@ -83,6 +85,11 @@ export interface ContextNode {
   context: "PREREQUISITE" | "COREQUISITE";
   child: Requisite;
 }
+
+// export interface CorequisiteNode {
+//   type: "COREQUISITE";
+//   child: Requisite;
+// }
 
 /**
  * Applies a constraint, such as a minimum grade, to all course nodes within its child.

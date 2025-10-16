@@ -3,7 +3,7 @@
  * Handles: purge → parse → group/merge → upsert
  */
 
-import { CourseSection } from "@/db/course.schema";
+import { CourseSectionModel } from "@/db/course.schema";
 import { parseSchedulePdf } from "./parser-pdfjs";
 import { mapParsedSectionToDocument, groupSectionsByClassNbr } from "./schedule.mapper";
 import { debugLog, isScheduleImportLoggerDebug } from "@/utils/scheduleImportDebug";
@@ -164,7 +164,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
         debugLog(`Deleting all existing sections for semester ${semesterId}`);
       }
 
-      const deleteResult = await CourseSection.deleteMany(deleteQuery);
+      const deleteResult = await CourseSectionModel.deleteMany(deleteQuery);
       logger.success(`Deleted ${deleteResult.deletedCount} existing sections`); // [IMPORT_LOGGER_REMOVE]
       debugLog(`Deleted ${deleteResult.deletedCount} existing sections`);
 
@@ -223,7 +223,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
 
           // Upsert section using composite index (semester, classNbr)
           // classNbr is no longer unique across semesters, so we query by both
-          const updateResult = await CourseSection.updateOne(
+          const updateResult = await CourseSectionModel.updateOne(
             { semester: semesterId, classNbr },
             {
               $set: data,

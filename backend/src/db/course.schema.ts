@@ -1,25 +1,21 @@
 import { Schema, model } from "mongoose";
-import schemaOptions from "@/db/schemaOptions";
 import { RequisiteSchema } from "@/db/requisite.schema";
 import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus } from "@/types/enums";
 
 // New sub-schema for repeating meeting times and locations
 // EMBEDDED SCHEMA
-const MeetingTimeSchema = new Schema(
-  {
-    timeStart: Date,
-    timeEnd: Date,
-    weekdays: [{ type: String, enum: Object.values(DayOfWeek) }],
-    location: { type: Schema.Types.ObjectId, ref: "Location" },
-  },
-  { _id: false },
-);
+const MeetingTimeSchema = new Schema({
+  timeStart: Date,
+  timeEnd: Date,
+  weekdays: [{ type: String, enum: Object.values(DayOfWeek) }],
+  location: { type: Schema.Types.ObjectId, ref: "Location" },
+});
 
 // PRIMARY INDEX: _id (String) - Course code (e.g., "CSE300")
 // SECONDARY INDICES: (department, number), sbcs (for SBC requirement queries)
 const CourseSchema = new Schema(
   {
-    _id: { type: String, alias: "id" }, // Using course code like "CSE300" as the ID
+    courseCode: { type: String, required: true }, // Using course code like "CSE300" as the ID
     department: { type: String, required: true },
     number: { type: Number, required: true },
     credits: { type: Number, required: true },
@@ -32,7 +28,7 @@ const CourseSchema = new Schema(
     corequisites: { type: String },
     advisoryPrerequisites: { type: String },
   },
-  { ...schemaOptions, _id: false },
+  { timestamps: true },
 );
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
@@ -55,7 +51,7 @@ const CourseSectionSchema = new Schema(
     waitlistCapacity: { type: Number, required: true },
     capacity: { type: Number, required: true },
   },
-  schemaOptions,
+  { timestamps: true },
 );
 
 // Create composite index for (semester, classNbr) uniqueness
@@ -69,29 +65,29 @@ const GradeEntrySchema = new Schema(
     studentSemesterEntry: { type: Schema.Types.ObjectId, ref: "StudentSemesterEntry", required: true },
     incompleteDeadline: Date,
   },
-  schemaOptions,
+  { timestamps: true },
 );
 
 // PRIMARY INDEX: _id (String) - SBC code
 // SECONDARY INDICES: none needed (small collection, queried by _id)
 const SBCSchema = new Schema(
   {
-    _id: { type: String },
-    name: { type: String, required: true },
+    sbc: { type: String, required: true },
+    fullName: { type: String, required: true },
   },
-  { ...schemaOptions, _id: false },
+  { timestamps: true },
 );
 
 // PRIMARY INDEX: _id (String) - Grade symbol (e.g., "A", "C+")
 // SECONDARY INDICES: gpaValue, isPassing (for GPA calculations and filtering)
 const GradeSchema = new Schema(
   {
-    _id: { type: String, alias: "id" }, // The grade symbol like "A" or "C+"
+    symbol: { type: String, required: true, unique: true }, // The grade symbol like "A" or "C+"
     gpaValue: { type: Number, required: true },
     isPassing: { type: Boolean, required: true },
     includeInGpa: { type: Boolean, required: true },
   },
-  { ...schemaOptions, _id: false },
+  { timestamps: true },
 );
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
@@ -102,18 +98,18 @@ const LocationSchema = new Schema(
     room: { type: String, required: true },
     capacity: { type: Number, required: true }, // -1 for location creating during class schedule import
   },
-  schemaOptions,
+  { timestamps: true },
 );
 
 // PRIMARY INDEX: _id (String) - Unique group name (e.g., "APPROVED_NATURAL_SCIENCES")
 // SECONDARY INDICES: courseIds (for course membership queries)
 const CourseGroupSchema = new Schema(
   {
-    _id: { type: String, alias: "id" }, // The unique name of the group, e.g., "APPROVED_NATURAL_SCIENCES"
+    name: { type: String, unique: true }, // The unique name of the group, e.g., "APPROVED_NATURAL_SCIENCES"
     description: { type: String, required: true },
     courseIds: [{ type: String, ref: "Course" }],
   },
-  { ...schemaOptions, _id: false },
+  { timestamps: true },
 );
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
@@ -125,25 +121,25 @@ const CoursePermissionSchema = new Schema(
     conflictingSection: { type: Schema.Types.ObjectId, ref: "CourseSection" },
     approvals: { type: Map, of: Boolean, default: {} },
   },
-  schemaOptions,
+  { timestamps: true },
 );
 
-export const Course = model("Course", CourseSchema);
-export const CourseSection = model("CourseSection", CourseSectionSchema);
-export const GradeEntry = model("GradeEntry", GradeEntrySchema);
-export const SBC = model("SBC", SBCSchema);
-export const Grade = model("Grade", GradeSchema);
-export const Location = model("Location", LocationSchema);
-export const CourseGroup = model("CourseGroup", CourseGroupSchema);
-export const CoursePermission = model("CoursePermission", CoursePermissionSchema);
+export const CourseModel = model("Course", CourseSchema);
+export const CourseSectionModel = model("CourseSection", CourseSectionSchema);
+export const GradeEntryModel = model("GradeEntry", GradeEntrySchema);
+export const SBCModel = model("SBC", SBCSchema);
+export const GradeModel = model("Grade", GradeSchema);
+export const LocationModel = model("Location", LocationSchema);
+export const CourseGroupModel = model("CourseGroup", CourseGroupSchema);
+export const CoursePermissionModel = model("CoursePermission", CoursePermissionSchema);
 
 export const ensureCourseCollections = async () => {
-  await Course.createCollection();
-  await CourseSection.createCollection();
-  await GradeEntry.createCollection();
-  await SBC.createCollection();
-  await Grade.createCollection();
-  await Location.createCollection();
-  await CourseGroup.createCollection();
-  await CoursePermission.createCollection();
+  await CourseModel.createCollection();
+  await CourseSectionModel.createCollection();
+  await GradeEntryModel.createCollection();
+  await SBCModel.createCollection();
+  await GradeModel.createCollection();
+  await LocationModel.createCollection();
+  await CourseGroupModel.createCollection();
+  await CoursePermissionModel.createCollection();
 };

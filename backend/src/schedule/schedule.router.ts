@@ -4,7 +4,7 @@ import { z } from "zod";
 import { validateRequest } from "@/utils/httpHandlers";
 import { importScheduleFromPdf } from "@/scraper/schedule.import";
 import { detectSemesterFromPdfHeader } from "@/scraper/parser-pdfjs";
-import { Semester } from "@/db/semester.schema";
+import { SemesterModel } from "@/db/semester.schema";
 import { Term } from "@/types/enums";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
@@ -84,7 +84,7 @@ scheduleRouter.post(
       }
 
       // Check if semester exists in DB, create dummy record if not
-      let found = await Semester.findOne({ term: detected.term, year: detected.year }).lean();
+      let found = await SemesterModel.findOne({ term: detected.term, year: detected.year }).lean();
       let warningMessage: string | undefined;
 
       if (!found) {
@@ -92,7 +92,7 @@ scheduleRouter.post(
         const semesterId = generateSemesterId(detected.term as Term, detected.year);
         const defaultDate = new Date(0); // Default JS date: Jan 1, 1970 UTC
 
-        const dummySemester = new Semester({
+        const dummySemester = new SemesterModel({
           _id: semesterId,
           term: detected.term,
           year: detected.year,

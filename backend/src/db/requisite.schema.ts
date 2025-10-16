@@ -89,7 +89,7 @@ export const ConstraintNodeSchema = new Schema(
 );
 
 // Add the specific node schemas as discriminators to the base RequisiteSchema.
-const Requisite = model("Requisite", RequisiteSchema);
+const RequisiteModel = model("Requisite", RequisiteSchema);
 RequisiteSchema.discriminator("AND", AndOrNodeSchema);
 RequisiteSchema.discriminator("OR", AndOrNodeSchema);
 RequisiteSchema.discriminator("NOT", NotNodeSchema);
@@ -100,4 +100,4 @@ RequisiteSchema.discriminator("ATTRIBUTE", AttributeNodeSchema);
 RequisiteSchema.discriminator("CONTEXT", ContextNodeSchema);
 RequisiteSchema.discriminator("CONSTRAINT", ConstraintNodeSchema);
 
-export { Requisite, RequisiteSchema };
+export { RequisiteModel as Requisite, RequisiteSchema };

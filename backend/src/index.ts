@@ -4,7 +4,7 @@ import express, { Router, type Express, type Request, type Response } from "expr
 import path from "path";
 
 // Utils / Middlewares
-import { initMongoose } from "@/db/initMongoose";
+import { initMongoose } from "@/db/_initMongoose";
 import errorHandler from "@/utils/errorHandler";
 import {
   logger,

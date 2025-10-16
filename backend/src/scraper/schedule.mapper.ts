@@ -3,7 +3,7 @@
  * Handles enum mapping, capacity calculation, and location lookup
  */
 
-import { Course, Location } from "@/db/course.schema";
+import { CourseModel, LocationModel } from "@/db/course.schema";
 import { UserModel } from "@/db/user.schema";
 import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus, UserRole } from "@/types/enums";
 import { debugLog, debugWarn } from "@/utils/scheduleImportDebug";
@@ -18,7 +18,7 @@ async function loadRoomCapacities(): Promise<Map<string, { building: string; roo
   }
 
   try {
-    const locations = await Location.find({}, { building: 1, room: 1, capacity: 1 }).exec();
+    const locations = await LocationModel.find({}, { building: 1, room: 1, capacity: 1 }).exec();
     roomCapacityCache = new Map();
 
     for (const loc of locations) {
@@ -53,12 +53,12 @@ async function findOrCreateLocationId(building?: string, room?: string): Promise
   }
 
   try {
-    let location = await Location.findOne({ building, room });
+    let location = await LocationModel.findOne({ building, room });
 
     if (!location) {
       // Create temporary location with -1 capacity to indicate it's from import
       debugLog(`Creating temporary location: ${building} ${room}`);
-      location = await Location.create({
+      location = await LocationModel.create({
         building,
         room,
         capacity: -1, // Negative capacity indicates temp location from import
@@ -268,10 +268,10 @@ export async function mapParsedSectionToDocument(
   const courseId = `${parsed.subject}${parsed.courseNumber}`;
 
   // Ensure Course exists
-  const existingCourse = await Course.findById(courseId).exec();
+  const existingCourse = await CourseModel.findById(courseId).exec();
   if (!existingCourse) {
     // Create minimal placeholder course
-    await Course.create({
+    await CourseModel.create({
       _id: courseId,
       department: parsed.subject,
       number: Number(parsed.courseNumber),

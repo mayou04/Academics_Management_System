@@ -1,12 +1,11 @@
 import { Schema, model } from "mongoose";
-import schemaOptions from "@/db/schemaOptions";
 import { Term } from "@/types/enums";
 
 // PRIMARY INDEX: _id (Number) - Numeric semester ID (e.g., 202509 for Fall 2025)
 // SECONDARY INDICES: (term, year), semesterStart, semesterEnd (for date-based queries)
 const SemesterSchema = new Schema(
   {
-    _id: { type: Number, alias: "id" }, // Using a numeric ID, e.g., 202509 for Fall 2025
+    sem_id: { type: Number, required: true }, // Using a numeric ID, e.g., 202509 for Fall 2025
     term: { type: String, enum: Object.values(Term), required: true },
     year: { type: Number, required: true },
 
@@ -22,7 +21,7 @@ const SemesterSchema = new Schema(
     lateRegistration: { type: Date, required: true },
     advancedRegistrationBegins: { type: Date, required: true },
   },
-  { ...schemaOptions, _id: false },
+  { timestamps: true },
 );
 
-export const Semester = model("Semester", SemesterSchema);
+export const SemesterModel = model("Semester", SemesterSchema);

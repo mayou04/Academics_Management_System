@@ -4,8 +4,8 @@ import env from "@/utils/env";
 
 import { ensureAcademicCollections } from "@/db/academic.schema";
 import { ensureCourseCollections } from "@/db/course.schema";
-import { Plan } from "@/db/plan.schema";
-import { Semester } from "@/db/semester.schema";
+import { PlanModel } from "@/db/plan.schema";
+import { SemesterModel } from "@/db/semester.schema";
 import { UserModel } from "@/db/user.schema";
 import { Requisite } from "@/db/requisite.schema";
 
@@ -26,9 +26,9 @@ export const initMongoose = async () => {
   // ensures all collections are initialized
   await ensureAcademicCollections();
   await ensureCourseCollections();
-  await Plan.createCollection();
+  await PlanModel.createCollection();
   await Requisite.createCollection();
-  await Semester.createCollection();
+  await SemesterModel.createCollection();
   await UserModel.createCollection();
   logger.info("Ensured MongoDB collections");
 };
