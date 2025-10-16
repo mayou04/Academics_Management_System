@@ -240,10 +240,35 @@ console.log(
   "════════════════════════════════════════════════════════════════════════",
 );
 
-// Test on CSE courses first (smaller, more focused)
+// Test on multiple course datasets
 const cseStats = analyzeCoursesFile(
   "../../../data/cse-courses-scraped.yaml",
   "CSE Computer Science Courses",
+);
+
+const psyStats = analyzeCoursesFile(
+  "../../../data/psy-courses-scraped.yaml",
+  "PSY Psychology Courses",
+);
+
+const amsStats = analyzeCoursesFile(
+  "../../../data/ams-courses-scraped.yaml",
+  "AMS Applied Math & Statistics Courses",
+);
+
+const polStats = analyzeCoursesFile(
+  "../../../data/pol-courses-scraped.yaml",
+  "POL Political Science Courses",
+);
+
+const bioStats = analyzeCoursesFile(
+  "../../../data/bio-courses-scraped.yaml",
+  "BIO Biology Courses",
+);
+
+const ecoStats = analyzeCoursesFile(
+  "../../../data/eco-courses-scraped.yaml",
+  "ECO Economics Courses",
 );
 
 // Skip the all courses file for now to avoid hanging
@@ -254,22 +279,62 @@ const cseStats = analyzeCoursesFile(
 
 console.log("\n" + "═".repeat(80));
 console.log("🏆 OVERALL SUMMARY:");
-if (cseStats) {
-  console.log(`📊 CSE Statistics:`);
-  console.log(`   Total courses with prerequisites: ${cseStats.withPrereqs}`);
-  console.log(
-    `   Perfect parses: ${cseStats.perfect} (${Math.round((cseStats.perfect / cseStats.withPrereqs) * 100)}%)`,
-  );
-  console.log(
-    `   Has unknown phrases: ${cseStats.hasUnknown} (${Math.round((cseStats.hasUnknown / cseStats.withPrereqs) * 100)}%)`,
-  );
-  console.log(
-    `   Parse errors: ${cseStats.errors} (${Math.round((cseStats.errors / cseStats.withPrereqs) * 100)}%)`,
-  );
-  console.log(
-    `   No parse results: ${cseStats.noparse} (${Math.round((cseStats.noparse / cseStats.withPrereqs) * 100)}%)`,
-  );
-}
+
+const allDatasets = [
+  { name: "CSE", stats: cseStats },
+  { name: "PSY", stats: psyStats },
+  { name: "AMS", stats: amsStats },
+  { name: "POL", stats: polStats },
+  { name: "BIO", stats: bioStats },
+  { name: "ECO", stats: ecoStats },
+];
+
+let totalWithPrereqs = 0;
+let totalPerfect = 0;
+let totalUnknown = 0;
+let totalErrors = 0;
+let totalNoparse = 0;
+
+allDatasets.forEach(({ name, stats }) => {
+  if (stats) {
+    console.log(`📊 ${name} Statistics:`);
+    console.log(`   Total courses with prerequisites: ${stats.withPrereqs}`);
+    console.log(
+      `   Perfect parses: ${stats.perfect} (${Math.round((stats.perfect / stats.withPrereqs) * 100)}%)`,
+    );
+    console.log(
+      `   Has unknown phrases: ${stats.hasUnknown} (${Math.round((stats.hasUnknown / stats.withPrereqs) * 100)}%)`,
+    );
+    console.log(
+      `   Parse errors: ${stats.errors} (${Math.round((stats.errors / stats.withPrereqs) * 100)}%)`,
+    );
+    console.log(
+      `   No parse results: ${stats.noparse} (${Math.round((stats.noparse / stats.withPrereqs) * 100)}%)`,
+    );
+    console.log("");
+
+    totalWithPrereqs += stats.withPrereqs;
+    totalPerfect += stats.perfect;
+    totalUnknown += stats.hasUnknown;
+    totalErrors += stats.errors;
+    totalNoparse += stats.noparse;
+  }
+});
+
+console.log("📈 COMBINED TOTALS:");
+console.log(`   Total courses with prerequisites: ${totalWithPrereqs}`);
+console.log(
+  `   Perfect parses: ${totalPerfect} (${Math.round((totalPerfect / totalWithPrereqs) * 100)}%)`,
+);
+console.log(
+  `   Has unknown phrases: ${totalUnknown} (${Math.round((totalUnknown / totalWithPrereqs) * 100)}%)`,
+);
+console.log(
+  `   Parse errors: ${totalErrors} (${Math.round((totalErrors / totalWithPrereqs) * 100)}%)`,
+);
+console.log(
+  `   No parse results: ${totalNoparse} (${Math.round((totalNoparse / totalWithPrereqs) * 100)}%)`,
+);
 
 console.log(
   "\n🚀 Analysis complete! Parser performance on real data assessed.",
