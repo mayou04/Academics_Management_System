@@ -241,20 +241,20 @@ console.log(
 );
 
 // Test on multiple course datasets
-const cseStats = analyzeCoursesFile(
-  "../../../data/cse-courses-scraped.yaml",
-  "CSE Computer Science Courses",
-);
+// const cseStats = analyzeCoursesFile(
+//   "../../../data/cse-courses-scraped.yaml",
+//   "CSE Computer Science Courses",
+// );
 
-const psyStats = analyzeCoursesFile(
-  "../../../data/psy-courses-scraped.yaml",
-  "PSY Psychology Courses",
-);
+// const psyStats = analyzeCoursesFile(
+//   "../../../data/psy-courses-scraped.yaml",
+//   "PSY Psychology Courses",
+// );
 
-const amsStats = analyzeCoursesFile(
-  "../../../data/ams-courses-scraped.yaml",
-  "AMS Applied Math & Statistics Courses",
-);
+// const amsStats = analyzeCoursesFile(
+//   "../../../data/ams-courses-scraped.yaml",
+//   "AMS Applied Math & Statistics Courses",
+// );
 
 const polStats = analyzeCoursesFile(
   "../../../data/pol-courses-scraped.yaml",

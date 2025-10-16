@@ -66,17 +66,18 @@ const lexer = moo.compile({
     value: s => s.toUpperCase()          // Normalize to uppercase
   },
 
-  // Major codes like "CSE", "ISE", "DAS" - exactly 3 letters before "major"
-  MAJOR_CODE: /[A-Za-z]{3}(?=\s+[Mm][Aa][Jj][Oo][Rr]|\s*|\s+[Oo][Rr])/,
+  // Major codes like "CSE", "ISE", "DAS" - exactly 3 capital letters
+  // Matches when followed by "major" or when part of a major list (followed by comma/or)
+  MAJOR_CODE: /[A-Z]{3}(?=\s+(?:[Mm][Aa][Jj][Oo][Rr]|[Oo][Rr])|,|\s*$)/,
 
   // Standing codes like "U2", "U3", "U4" before "standing"
   STANDING_CODE: /[Uu]\d+(?=\s+[Ss][Tt][Aa][Nn][Dd][Ii][Nn][Gg]|\s*,|\s+[Oo][Rr])/,
 
   // ========== UNKNOWN PHRASES ==========
-  // This captures anything that contains certain keywords indicating it needs manual review
-  // Keywords suggest human interpretation needed or non-course-based requirements
+  // This captures anything that doesn't match the specific patterns above
+  // More greedy pattern that captures longer phrases
   UNKNOWN_PHRASE: {
-    match: /[A-Za-z][A-Za-z0-9\s,.-]*(?:equivalent|proficiency|permission|instructor|department|advisor|approval|consent|completion|satisfactory|requirement|knowledge|sufficient|level|placement|examination|exam|standing|major|minor|credit|semester|year|gpa|grade)[A-Za-z0-9\s,.-]*/,
+    match: /[A-Za-z][A-Za-z0-9\s,.\-()/:]+/,
     value: s => s.trim()
   },
 
@@ -93,8 +94,10 @@ var grammar = {
     {"name": "Main", "symbols": ["_", "SemicolonExpr", "_", "Main$ebnf$1"], "postprocess": 
         d => deepFlatten(d[1])
         },
-    {"name": "SemicolonExpr", "symbols": ["SemicolonExpr", "_", {"literal":";"}, "_", "Statement"], "postprocess": 
-        d => createLogicalNode('AND', [d[0], d[4]])
+    {"name": "SemicolonExpr$ebnf$1", "symbols": [(lexer.has("and") ? {type: "and"} : and)], "postprocess": id},
+    {"name": "SemicolonExpr$ebnf$1", "symbols": [], "postprocess": function(d) {return null;}},
+    {"name": "SemicolonExpr", "symbols": ["SemicolonExpr", "_", {"literal":";"}, "_", "SemicolonExpr$ebnf$1", "_", "Statement"], "postprocess": 
+        d => createLogicalNode('AND', [d[0], d[6]])
         },
     {"name": "SemicolonExpr", "symbols": ["Statement"], "postprocess": 
         d => d[0]
@@ -166,7 +169,7 @@ var grammar = {
           const grade = d[0].value || d[0].text || d[0];
           const courseList = d[8];
         
-          console.log('GradeRequirement courseList:', courseList);
+          // console.log('GradeRequirement courseList:', courseList);
         
           // Simple approach: constraint wraps the entire course structure
           return createConstraintNode(grade, courseList);
@@ -177,7 +180,7 @@ var grammar = {
           const grade = d[0].value || d[0].text || d[0];
           const courseList = d[7];
         
-          console.log('GradeRequirementColon courseList:', courseList);
+          // console.log('GradeRequirementColon courseList:', courseList);
         
           // Simple approach: constraint wraps the entire course structure
           return createConstraintNode(grade, courseList);
@@ -251,12 +254,12 @@ var grammar = {
     {"name": "MajorListEnd", "symbols": ["MajorListEnd$ebnf$1"], "postprocess": 
         d => d[0]
         },
-    {"name": "Major$ebnf$1", "symbols": []},
-    {"name": "Major$ebnf$1", "symbols": ["Major$ebnf$1", (lexer.has("major") ? {type: "major"} : major)], "postprocess": function arrpush(d) {return d[0].concat([d[1]]);}},
+    {"name": "Major$ebnf$1", "symbols": [(lexer.has("major") ? {type: "major"} : major)], "postprocess": id},
+    {"name": "Major$ebnf$1", "symbols": [], "postprocess": function(d) {return null;}},
     {"name": "Major", "symbols": [(lexer.has("MAJOR_CODE") ? {type: "MAJOR_CODE"} : MAJOR_CODE), "_", "Major$ebnf$1"], "postprocess": 
         d => createAttributeNode("MAJOR", d[0].value)
         },
-    {"name": "StandingRequirement", "symbols": ["Standing", "StandingListEnd", "_", (lexer.has("standing") ? {type: "standing"} : standing)], "postprocess": 
+    {"name": "StandingRequirement", "symbols": ["Standing", "StandingListEnd"], "postprocess": 
         d => {
           const first = d[0];
           const continuation = d[1];
@@ -269,9 +272,9 @@ var grammar = {
           // Multiple standings case - create OR node
           const allStandings = [first];
           for (const item of continuation) {
-            // Structure: [_, operator, _, Standing]
-            if (item && item[3]) {
-              allStandings.push(item[3]);
+            // Structure from StandingListEnd: [operator, _, Standing]
+            if (item && item[2]) {
+              allStandings.push(item[2]);
             }
           }
         
@@ -286,8 +289,19 @@ var grammar = {
     {"name": "StandingListEnd", "symbols": ["StandingListEnd$ebnf$1"], "postprocess": 
         d => d[0] // Return the continuation array
         },
-    {"name": "Standing", "symbols": [(lexer.has("STANDING_CODE") ? {type: "STANDING_CODE"} : STANDING_CODE)], "postprocess": 
-        d => createAttributeNode("STANDING", d[0].value)
+    {"name": "Standing$ebnf$1", "symbols": [(lexer.has("standing") ? {type: "standing"} : standing)], "postprocess": id},
+    {"name": "Standing$ebnf$1", "symbols": [], "postprocess": function(d) {return null;}},
+    {"name": "Standing$ebnf$2$subexpression$1", "symbols": ["_", (lexer.has("or") ? {type: "or"} : or), "_", (lexer.has("higher") ? {type: "higher"} : higher)]},
+    {"name": "Standing$ebnf$2", "symbols": ["Standing$ebnf$2$subexpression$1"], "postprocess": id},
+    {"name": "Standing$ebnf$2", "symbols": [], "postprocess": function(d) {return null;}},
+    {"name": "Standing", "symbols": [(lexer.has("STANDING_CODE") ? {type: "STANDING_CODE"} : STANDING_CODE), "_", "Standing$ebnf$1", "Standing$ebnf$2"], "postprocess": 
+        d => {
+            if (d[3]) {
+              return createAttributeNode("STANDING", d[0].value, ">=");
+            }
+        
+            return createAttributeNode("STANDING", d[0].value)
+        }
         },
     {"name": "UnknownPhrase", "symbols": [(lexer.has("UNKNOWN_PHRASE") ? {type: "UNKNOWN_PHRASE"} : UNKNOWN_PHRASE)], "postprocess": 
         d => ({ type: 'UNKNOWN', text: d[0].text || d[0].value || d[0] })

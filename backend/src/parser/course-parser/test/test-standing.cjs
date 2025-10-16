@@ -1,28 +1,27 @@
 const nearley = require("nearley");
 const grammar = require("../prereq.cjs");
 
-console.log('🧪 Testing Standing Requirements');
-console.log('============================================================');
+console.log("🧪 Testing Standing Requirements");
+console.log("============================================================");
 
 function testParse(input, description) {
   console.log(`\n🔍 ${description}`);
   console.log(`📝 Input: "${input}"`);
-  console.log('──────────────────────────────────────────────────');
-  
+  console.log("──────────────────────────────────────────────────");
+
   try {
     const parser = new nearley.Parser(nearley.Grammar.fromCompiled(grammar));
     parser.feed(input);
-    
+
     if (parser.results.length === 0) {
-      console.log('❌ No parse results');
+      console.log("❌ No parse results");
       return;
     }
-    
-    console.log('✅ Parse results:', parser.results.length);
-    console.log('📊 Result:', JSON.stringify(parser.results[0], null, 2));
-    
+
+    console.log("✅ Parse results:", parser.results.length);
+    console.log("📊 Result:", JSON.stringify(parser.results[0], null, 2));
   } catch (error) {
-    console.log('❌ Parse error:', error.message.split('\n')[0]);
+    console.log("❌ Parse error:", error.message.split("\n")[0]);
   }
 }
 

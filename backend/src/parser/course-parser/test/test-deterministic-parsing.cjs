@@ -1,39 +1,47 @@
 // Test the deterministic parsing improvements
 const nearley = require("nearley");
-const { createLogicalNode, createCourseNode, createConstraintNode, createAttributeNode, deepFlatten } = require('../prereq-postprocess.cjs');
+const {
+  createLogicalNode,
+  createCourseNode,
+  createConstraintNode,
+  createAttributeNode,
+  deepFlatten,
+} = require("../prereq-postprocess.cjs");
 
 // Test cases to verify deterministic parsing and proper constraint wrapping
 const testCases = [
   {
     input: "C or higher in CSE 214, CSE 216",
     description: "Grade requirement with AND course list",
-    expected: "Should create constraints around individual courses, then AND them"
+    expected:
+      "Should create constraints around individual courses, then AND them",
   },
   {
-    input: "B- or higher: CSE 214 or CSE 260", 
+    input: "B- or higher: CSE 214 or CSE 260",
     description: "Grade requirement with OR course list",
-    expected: "Should create constraints around individual courses, then OR them"
+    expected:
+      "Should create constraints around individual courses, then OR them",
   },
   {
     input: "CSE major",
     description: "Single major requirement",
-    expected: "Should parse as MAJOR_REQUIREMENT with CSE"
+    expected: "Should parse as MAJOR_REQUIREMENT with CSE",
   },
   {
     input: "CSE or ISE major",
     description: "Major requirement with OR list",
-    expected: "Should parse complete major list before attempting other rules"
+    expected: "Should parse complete major list before attempting other rules",
   },
   {
     input: "CSE, ISE or DAS major",
     description: "Major requirement with mixed AND/OR",
-    expected: "Should deterministically parse the entire major sequence"
-  }
+    expected: "Should deterministically parse the entire major sequence",
+  },
 ];
 
 function testDeterministicParsing() {
   console.log("🧪 Testing Deterministic Parsing Improvements");
-  console.log("=" .repeat(60));
+  console.log("=".repeat(60));
 
   try {
     // Try to load the grammar
@@ -48,7 +56,9 @@ function testDeterministicParsing() {
       console.log("─".repeat(50));
 
       try {
-        const parser = new nearley.Parser(nearley.Grammar.fromCompiled(grammar));
+        const parser = new nearley.Parser(
+          nearley.Grammar.fromCompiled(grammar),
+        );
         parser.feed(testCase.input);
 
         if (parser.results.length === 0) {
@@ -67,7 +77,6 @@ function testDeterministicParsing() {
         console.log(`❌ Parse error: ${error.message}`);
       }
     });
-
   } catch (error) {
     console.log(`❌ Failed to load grammar: ${error.message}`);
     console.log("💡 Make sure to compile the grammar first with:");

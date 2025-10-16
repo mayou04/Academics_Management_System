@@ -76,8 +76,9 @@ Main -> _ SemicolonExpr _ ".":*{%
 # --- LAYER 1: SEMICOLON (Lowest Precedence) ---
 # Semicolons act as high-level AND separators
 # Example: "CSE 373; MAT 132" = "CSE 373 AND MAT 132"
-SemicolonExpr -> SemicolonExpr _ ";" _ Statement {%
-  d => createLogicalNode('AND', [d[0], d[4]])
+# Also handles optional "and" after semicolon: "BIO 325; and C or higher..."
+SemicolonExpr -> SemicolonExpr _ ";" _ %and:? _ Statement {%
+  d => createLogicalNode('AND', [d[0], d[6]])
 %}
             | Statement {%
   d => d[0]
@@ -169,7 +170,7 @@ GradeRequirement -> %GRADE _ %or _ %higher _ %IN_KW _ GradeCourseList {%
     const grade = d[0].value || d[0].text || d[0];
     const courseList = d[8];
 
-    console.log('GradeRequirement courseList:', courseList);
+    // console.log('GradeRequirement courseList:', courseList);
 
     // Simple approach: constraint wraps the entire course structure
     return createConstraintNode(grade, courseList);
@@ -184,7 +185,7 @@ GradeRequirementColon -> %GRADE _ %or _ %higher ":" _ GradeCourseList {%
     const grade = d[0].value || d[0].text || d[0];
     const courseList = d[7];
 
-    console.log('GradeRequirementColon courseList:', courseList);
+    // console.log('GradeRequirementColon courseList:', courseList);
 
     // Simple approach: constraint wraps the entire course structure
     return createConstraintNode(grade, courseList);
@@ -261,14 +262,14 @@ MajorListEnd -> (("," | _ %or ) _ Major ):* {%
   d => d[0]
 %}
 
-Major -> %MAJOR_CODE _ %major:*{%
+Major -> %MAJOR_CODE _ %major:?{%
   d => createAttributeNode("MAJOR", d[0].value)
 %}
 
 # --- STANDING REQUIREMENTS ---
 # Handles patterns like "U2 standing", "U3 or U4 standing", "U2 or higher standing"
 # Use deterministic parsing to avoid ambiguity and create attribute nodes
-StandingRequirement -> Standing StandingListEnd _ %standing {%
+StandingRequirement -> Standing StandingListEnd {%
   d => {
     const first = d[0];
     const continuation = d[1];
@@ -281,9 +282,9 @@ StandingRequirement -> Standing StandingListEnd _ %standing {%
     // Multiple standings case - create OR node
     const allStandings = [first];
     for (const item of continuation) {
-      // Structure: [_, operator, _, Standing]
-      if (item && item[3]) {
-        allStandings.push(item[3]);
+      // Structure from StandingListEnd: [operator, _, Standing]
+      if (item && item[2]) {
+        allStandings.push(item[2]);
       }
     }
 
@@ -291,13 +292,19 @@ StandingRequirement -> Standing StandingListEnd _ %standing {%
   }
 %}
 
-# StandingListEnd - forces completion by requiring "standing" keyword  
+# StandingListEnd - forces completion by requiring "standing" keyword
 StandingListEnd -> ( ("," | _ %or) _ Standing ):* {%
   d => d[0] // Return the continuation array
 %}
 
-Standing -> %STANDING_CODE {%
-  d => createAttributeNode("STANDING", d[0].value)
+Standing -> %STANDING_CODE _ %standing:? (_ %or _ %higher):?{%
+  d => {
+      if (d[3]) {
+        return createAttributeNode("STANDING", d[0].value, ">=");
+      }
+
+      return createAttributeNode("STANDING", d[0].value)
+  }
 %}
 
 # --- UNKNOWN PHRASES ---
@@ -363,17 +370,18 @@ const lexer = moo.compile({
     value: s => s.toUpperCase()          // Normalize to uppercase
   },
 
-  // Major codes like "CSE", "ISE", "DAS" - exactly 3 letters before "major"
-  MAJOR_CODE: /[A-Za-z]{3}(?=\s+[Mm][Aa][Jj][Oo][Rr]|\s*|\s+[Oo][Rr])/,
+  // Major codes like "CSE", "ISE", "DAS" - exactly 3 capital letters
+  // Matches when followed by "major" or when part of a major list (followed by comma/or)
+  MAJOR_CODE: /[A-Z]{3}(?=\s+(?:[Mm][Aa][Jj][Oo][Rr]|[Oo][Rr])|,|\s*$)/,
 
   // Standing codes like "U2", "U3", "U4" before "standing"
   STANDING_CODE: /[Uu]\d+(?=\s+[Ss][Tt][Aa][Nn][Dd][Ii][Nn][Gg]|\s*,|\s+[Oo][Rr])/,
 
   // ========== UNKNOWN PHRASES ==========
-  // This captures anything that contains certain keywords indicating it needs manual review
-  // Keywords suggest human interpretation needed or non-course-based requirements
+  // This captures anything that doesn't match the specific patterns above
+  // More greedy pattern that captures longer phrases
   UNKNOWN_PHRASE: {
-    match: /[A-Za-z][A-Za-z0-9\s,.-]*(?:equivalent|proficiency|permission|instructor|department|advisor|approval|consent|completion|satisfactory|requirement|knowledge|sufficient|level|placement|examination|exam|standing|major|minor|credit|semester|year|gpa|grade)[A-Za-z0-9\s,.-]*/,
+    match: /[A-Za-z][A-Za-z0-9\s,.\-()/:]+/,
     value: s => s.trim()
   },
 
