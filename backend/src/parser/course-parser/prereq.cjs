@@ -105,17 +105,32 @@ var grammar = {
     {"name": "Statement", "symbols": ["GradeRequirement"], "postprocess": d => d[0]},
     {"name": "Statement", "symbols": ["GradeRequirementColon"], "postprocess": d => d[0]},
     {"name": "Statement", "symbols": ["MajorRequirement"], "postprocess": d => d[0]},
-    {"name": "Statement", "symbols": ["StandingRequirement"]},
+    {"name": "Statement", "symbols": ["StandingRequirement"], "postprocess": d => d[0]},
     {"name": "Statement", "symbols": ["OrExpr"], "postprocess": d => d[0]},
-    {"name": "Statement", "symbols": ["UnknownPhrase"]},
+    {"name": "Statement", "symbols": ["GradeCourseList"], "postprocess": d => d[0]},
+    {"name": "Statement", "symbols": ["UnknownPhrase"], "postprocess": d => d[0]},
     {"name": "OrExpr$ebnf$1", "symbols": []},
     {"name": "OrExpr$ebnf$1$subexpression$1$ebnf$1$subexpression$1", "symbols": [{"literal":","}, "_"]},
     {"name": "OrExpr$ebnf$1$subexpression$1$ebnf$1", "symbols": ["OrExpr$ebnf$1$subexpression$1$ebnf$1$subexpression$1"], "postprocess": id},
     {"name": "OrExpr$ebnf$1$subexpression$1$ebnf$1", "symbols": [], "postprocess": function(d) {return null;}},
     {"name": "OrExpr$ebnf$1$subexpression$1", "symbols": ["_", "OrExpr$ebnf$1$subexpression$1$ebnf$1", (lexer.has("or") ? {type: "or"} : or), "_", "AndExpr"]},
     {"name": "OrExpr$ebnf$1", "symbols": ["OrExpr$ebnf$1", "OrExpr$ebnf$1$subexpression$1"], "postprocess": function arrpush(d) {return d[0].concat([d[1]]);}},
-    {"name": "OrExpr", "symbols": ["AndExpr", "OrExpr$ebnf$1"], "postprocess": 
-        d => buildChain('OR', d[0], d[1])
+    {"name": "OrExpr$ebnf$2$subexpression$1$ebnf$1$subexpression$1", "symbols": [(lexer.has("or") ? {type: "or"} : or), "_"]},
+    {"name": "OrExpr$ebnf$2$subexpression$1$ebnf$1$subexpression$1", "symbols": [(lexer.has("and") ? {type: "and"} : and), "_"]},
+    {"name": "OrExpr$ebnf$2$subexpression$1$ebnf$1", "symbols": ["OrExpr$ebnf$2$subexpression$1$ebnf$1$subexpression$1"], "postprocess": id},
+    {"name": "OrExpr$ebnf$2$subexpression$1$ebnf$1", "symbols": [], "postprocess": function(d) {return null;}},
+    {"name": "OrExpr$ebnf$2$subexpression$1", "symbols": ["_", "OrExpr$ebnf$2$subexpression$1$ebnf$1", "UnknownPhrase"]},
+    {"name": "OrExpr$ebnf$2", "symbols": ["OrExpr$ebnf$2$subexpression$1"], "postprocess": id},
+    {"name": "OrExpr$ebnf$2", "symbols": [], "postprocess": function(d) {return null;}},
+    {"name": "OrExpr", "symbols": ["AndExpr", "OrExpr$ebnf$1", "OrExpr$ebnf$2"], "postprocess": 
+        d => {
+          const mainResult = buildChain('OR', d[0], d[1]);
+          const unknownPhrase = d[2] ? d[2][2] : null;
+          if (unknownPhrase) {
+            return createLogicalNode("AND", [mainResult, unknownPhrase]);
+          }
+          return mainResult;
+        }
         },
     {"name": "AndExpr$ebnf$1", "symbols": []},
     {"name": "AndExpr$ebnf$1$subexpression$1$subexpression$1", "symbols": [(lexer.has("and") ? {type: "and"} : and)]},
@@ -164,26 +179,52 @@ var grammar = {
     {"name": "Group", "symbols": [{"literal":"("}, "_", "Statement", "_", {"literal":")"}], "postprocess": 
         d => d[2]
         },
-    {"name": "GradeRequirement", "symbols": [(lexer.has("GRADE") ? {type: "GRADE"} : GRADE), "_", (lexer.has("or") ? {type: "or"} : or), "_", (lexer.has("higher") ? {type: "higher"} : higher), "_", (lexer.has("IN_KW") ? {type: "IN_KW"} : IN_KW), "_", "GradeCourseList"], "postprocess": 
+    {"name": "GradeRequirement$ebnf$1$subexpression$1$ebnf$1$subexpression$1", "symbols": [(lexer.has("or") ? {type: "or"} : or), "_"]},
+    {"name": "GradeRequirement$ebnf$1$subexpression$1$ebnf$1$subexpression$1", "symbols": [(lexer.has("and") ? {type: "and"} : and), "_"]},
+    {"name": "GradeRequirement$ebnf$1$subexpression$1$ebnf$1", "symbols": ["GradeRequirement$ebnf$1$subexpression$1$ebnf$1$subexpression$1"], "postprocess": id},
+    {"name": "GradeRequirement$ebnf$1$subexpression$1$ebnf$1", "symbols": [], "postprocess": function(d) {return null;}},
+    {"name": "GradeRequirement$ebnf$1$subexpression$1", "symbols": ["_", "GradeRequirement$ebnf$1$subexpression$1$ebnf$1", "UnknownPhrase"]},
+    {"name": "GradeRequirement$ebnf$1", "symbols": ["GradeRequirement$ebnf$1$subexpression$1"], "postprocess": id},
+    {"name": "GradeRequirement$ebnf$1", "symbols": [], "postprocess": function(d) {return null;}},
+    {"name": "GradeRequirement", "symbols": [(lexer.has("GRADE") ? {type: "GRADE"} : GRADE), "_", (lexer.has("or") ? {type: "or"} : or), "_", (lexer.has("higher") ? {type: "higher"} : higher), "_", (lexer.has("IN_KW") ? {type: "IN_KW"} : IN_KW), "_", "GradeCourseList", "GradeRequirement$ebnf$1"], "postprocess": 
         d => {
           const grade = d[0].value || d[0].text || d[0];
           const courseList = d[8];
+          const unknownPhrase = d[9] ? d[9][2] : null;
         
-          // console.log('GradeRequirement courseList:', courseList);
+          // Create the constraint node
+          const constraintResult = createConstraintNode(grade, courseList);
         
-          // Simple approach: constraint wraps the entire course structure
-          return createConstraintNode(grade, courseList);
+          // If there's an unknown phrase, create an AND node with the constraint and the unknown
+          if (unknownPhrase) {
+            return createLogicalNode("AND", [constraintResult, unknownPhrase]);
+          }
+        
+          return constraintResult;
         }
         },
-    {"name": "GradeRequirementColon", "symbols": [(lexer.has("GRADE") ? {type: "GRADE"} : GRADE), "_", (lexer.has("or") ? {type: "or"} : or), "_", (lexer.has("higher") ? {type: "higher"} : higher), {"literal":":"}, "_", "GradeCourseList"], "postprocess": 
+    {"name": "GradeRequirementColon$ebnf$1$subexpression$1$ebnf$1$subexpression$1", "symbols": [(lexer.has("or") ? {type: "or"} : or), "_"]},
+    {"name": "GradeRequirementColon$ebnf$1$subexpression$1$ebnf$1$subexpression$1", "symbols": [(lexer.has("and") ? {type: "and"} : and), "_"]},
+    {"name": "GradeRequirementColon$ebnf$1$subexpression$1$ebnf$1", "symbols": ["GradeRequirementColon$ebnf$1$subexpression$1$ebnf$1$subexpression$1"], "postprocess": id},
+    {"name": "GradeRequirementColon$ebnf$1$subexpression$1$ebnf$1", "symbols": [], "postprocess": function(d) {return null;}},
+    {"name": "GradeRequirementColon$ebnf$1$subexpression$1", "symbols": ["_", "GradeRequirementColon$ebnf$1$subexpression$1$ebnf$1", "UnknownPhrase"]},
+    {"name": "GradeRequirementColon$ebnf$1", "symbols": ["GradeRequirementColon$ebnf$1$subexpression$1"], "postprocess": id},
+    {"name": "GradeRequirementColon$ebnf$1", "symbols": [], "postprocess": function(d) {return null;}},
+    {"name": "GradeRequirementColon", "symbols": [(lexer.has("GRADE") ? {type: "GRADE"} : GRADE), "_", (lexer.has("or") ? {type: "or"} : or), "_", (lexer.has("higher") ? {type: "higher"} : higher), {"literal":":"}, "_", "GradeCourseList", "GradeRequirementColon$ebnf$1"], "postprocess": 
         d => {
           const grade = d[0].value || d[0].text || d[0];
           const courseList = d[7];
+          const unknownPhrase = d[8] ? d[8][2] : null;
         
-          // console.log('GradeRequirementColon courseList:', courseList);
+          // Create the constraint node
+          const constraintResult = createConstraintNode(grade, courseList);
         
-          // Simple approach: constraint wraps the entire course structure
-          return createConstraintNode(grade, courseList);
+          // If there's an unknown phrase, create an AND node with the constraint and the unknown
+          if (unknownPhrase) {
+            return createLogicalNode("AND", [constraintResult, unknownPhrase]);
+          }
+        
+          return constraintResult;
         }
         },
     {"name": "GradeCourseList", "symbols": ["Course", "GradeCourseListContinuation"], "postprocess": 
@@ -228,22 +269,37 @@ var grammar = {
     {"name": "GradeCourseListContinuation", "symbols": ["GradeCourseListContinuation$ebnf$1"], "postprocess": 
         d => d[0] // Return the array of continuations (may be empty)
         },
-    {"name": "MajorRequirement", "symbols": ["Major", "MajorListEnd", "_", (lexer.has("major") ? {type: "major"} : major)], "postprocess": 
+    {"name": "MajorRequirement$ebnf$1$subexpression$1$ebnf$1$subexpression$1", "symbols": [(lexer.has("or") ? {type: "or"} : or), "_"]},
+    {"name": "MajorRequirement$ebnf$1$subexpression$1$ebnf$1$subexpression$1", "symbols": [(lexer.has("and") ? {type: "and"} : and), "_"]},
+    {"name": "MajorRequirement$ebnf$1$subexpression$1$ebnf$1", "symbols": ["MajorRequirement$ebnf$1$subexpression$1$ebnf$1$subexpression$1"], "postprocess": id},
+    {"name": "MajorRequirement$ebnf$1$subexpression$1$ebnf$1", "symbols": [], "postprocess": function(d) {return null;}},
+    {"name": "MajorRequirement$ebnf$1$subexpression$1", "symbols": ["_", "MajorRequirement$ebnf$1$subexpression$1$ebnf$1", "UnknownPhrase"]},
+    {"name": "MajorRequirement$ebnf$1", "symbols": ["MajorRequirement$ebnf$1$subexpression$1"], "postprocess": id},
+    {"name": "MajorRequirement$ebnf$1", "symbols": [], "postprocess": function(d) {return null;}},
+    {"name": "MajorRequirement", "symbols": ["Major", "MajorListEnd", "_", (lexer.has("major") ? {type: "major"} : major), "MajorRequirement$ebnf$1"], "postprocess": 
         d => {
           const first = d[0];
           const continuation = d[1];
+          const unknownPhrase = d[4] ? d[4][2] : null;
         
+          let majorResult;
           if (!continuation || continuation.length === 0) {
-            // No continuation, return single course
-            return first;
+            // No continuation, return single major
+            majorResult = first;
+          } else {
+            const allMajors = [first];
+            for (const major of continuation) {
+              allMajors.push(major[2]);
+            }
+            majorResult = createLogicalNode("OR", allMajors);
           }
         
-          const allMajors = [first]; // this isn't working CSE or ISE major
-          for (const major of continuation) {
-            allMajors.push(major[2]);
+          // If there's an unknown phrase, create an AND node with the major and the unknown
+          if (unknownPhrase) {
+            return createLogicalNode("AND", [majorResult, unknownPhrase]);
           }
         
-          return createLogicalNode("OR", allMajors);
+          return majorResult;
         }
         },
     {"name": "MajorListEnd$ebnf$1", "symbols": []},
@@ -259,26 +315,41 @@ var grammar = {
     {"name": "Major", "symbols": [(lexer.has("MAJOR_CODE") ? {type: "MAJOR_CODE"} : MAJOR_CODE), "_", "Major$ebnf$1"], "postprocess": 
         d => createAttributeNode("MAJOR", d[0].value)
         },
-    {"name": "StandingRequirement", "symbols": ["Standing", "StandingListEnd"], "postprocess": 
+    {"name": "StandingRequirement$ebnf$1$subexpression$1$ebnf$1$subexpression$1", "symbols": [(lexer.has("or") ? {type: "or"} : or), "_"]},
+    {"name": "StandingRequirement$ebnf$1$subexpression$1$ebnf$1$subexpression$1", "symbols": [(lexer.has("and") ? {type: "and"} : and), "_"]},
+    {"name": "StandingRequirement$ebnf$1$subexpression$1$ebnf$1", "symbols": ["StandingRequirement$ebnf$1$subexpression$1$ebnf$1$subexpression$1"], "postprocess": id},
+    {"name": "StandingRequirement$ebnf$1$subexpression$1$ebnf$1", "symbols": [], "postprocess": function(d) {return null;}},
+    {"name": "StandingRequirement$ebnf$1$subexpression$1", "symbols": ["_", "StandingRequirement$ebnf$1$subexpression$1$ebnf$1", "UnknownPhrase"]},
+    {"name": "StandingRequirement$ebnf$1", "symbols": ["StandingRequirement$ebnf$1$subexpression$1"], "postprocess": id},
+    {"name": "StandingRequirement$ebnf$1", "symbols": [], "postprocess": function(d) {return null;}},
+    {"name": "StandingRequirement", "symbols": ["Standing", "StandingListEnd", "_", (lexer.has("standing") ? {type: "standing"} : standing), "StandingRequirement$ebnf$1"], "postprocess": 
         d => {
           const first = d[0];
           const continuation = d[1];
+          const unknownPhrase = d[4] ? d[4][2] : null;
         
+          let standingResult;
           if (!continuation || continuation.length === 0) {
             // Single standing case
-            return first;
-          }
-        
-          // Multiple standings case - create OR node
-          const allStandings = [first];
-          for (const item of continuation) {
-            // Structure from StandingListEnd: [operator, _, Standing]
-            if (item && item[2]) {
-              allStandings.push(item[2]);
+            standingResult = first;
+          } else {
+            // Multiple standings case - create OR node
+            const allStandings = [first];
+            for (const item of continuation) {
+              // Structure from StandingListEnd: [operator, _, Standing]
+              if (item && item[2]) {
+                allStandings.push(item[2]);
+              }
             }
+            standingResult = createLogicalNode("OR", allStandings);
           }
         
-          return createLogicalNode("OR", allStandings);
+          // If there's an unknown phrase, create an AND node with the standing and the unknown
+          if (unknownPhrase) {
+            return createLogicalNode("AND", [standingResult, unknownPhrase]);
+          }
+        
+          return standingResult;
         }
         },
     {"name": "StandingListEnd$ebnf$1", "symbols": []},

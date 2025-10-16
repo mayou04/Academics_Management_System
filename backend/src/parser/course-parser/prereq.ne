@@ -90,15 +90,23 @@ SemicolonExpr -> SemicolonExpr _ ";" _ %and:? _ Statement {%
 Statement -> GradeRequirement {% d => d[0] %}
            | GradeRequirementColon {% d => d[0] %}
            | MajorRequirement {% d => d[0] %}
-           | StandingRequirement
+           | StandingRequirement {% d => d[0] %}
            | OrExpr {% d => d[0] %}
-           | UnknownPhrase
+           | GradeCourseList {% d => d[0] %}
+           | UnknownPhrase {% d => d[0] %}
 
 # --- LAYER 2: OR (Middle Precedence) ---
 # Handles "or" and ", or" (comma-or)
 # Example: "CSE 373 or CSE 417" creates an OR node
-OrExpr -> AndExpr ( _ ("," _):? %or _ AndExpr ):* {%
-  d => buildChain('OR', d[0], d[1])
+OrExpr -> AndExpr ( _ ("," _):? %or _ AndExpr ):* (_ (%or _ | %and _):? UnknownPhrase):? {%
+  d => {
+    const mainResult = buildChain('OR', d[0], d[1]);
+    const unknownPhrase = d[2] ? d[2][2] : null;
+    if (unknownPhrase) {
+      return createLogicalNode("AND", [mainResult, unknownPhrase]);
+    }
+    return mainResult;
+  }
 %}
 
 # --- LAYER 3: AND (Highest Precedence) ---
@@ -165,30 +173,42 @@ Group -> "(" _ Statement _ ")" {%
 # --- GRADE REQUIREMENTS ---
 # These consume entire statements up to semicolon - no interference from OR/AND precedence
 # Constraint node wraps the entire course structure (single course or logical node)
-GradeRequirement -> %GRADE _ %or _ %higher _ %IN_KW _ GradeCourseList {%
+GradeRequirement -> %GRADE _ %or _ %higher _ %IN_KW _ GradeCourseList (_ (%or _ | %and _):? UnknownPhrase):? {%
   d => {
     const grade = d[0].value || d[0].text || d[0];
     const courseList = d[8];
+    const unknownPhrase = d[9] ? d[9][2] : null;
 
-    // console.log('GradeRequirement courseList:', courseList);
+    // Create the constraint node
+    const constraintResult = createConstraintNode(grade, courseList);
 
-    // Simple approach: constraint wraps the entire course structure
-    return createConstraintNode(grade, courseList);
+    // If there's an unknown phrase, create an AND node with the constraint and the unknown
+    if (unknownPhrase) {
+      return createLogicalNode("AND", [constraintResult, unknownPhrase]);
+    }
+
+    return constraintResult;
   }
 %}
 
 # --- GRADE REQUIREMENTS WITH COLON ---
 # These consume entire statements up to semicolon - no interference from OR/AND precedence
 # Constraint node wraps the entire course structure (single course or logical node)
-GradeRequirementColon -> %GRADE _ %or _ %higher ":" _ GradeCourseList {%
+GradeRequirementColon -> %GRADE _ %or _ %higher ":" _ GradeCourseList (_ (%or _ | %and _):? UnknownPhrase):? {%
   d => {
     const grade = d[0].value || d[0].text || d[0];
     const courseList = d[7];
+    const unknownPhrase = d[8] ? d[8][2] : null;
 
-    // console.log('GradeRequirementColon courseList:', courseList);
+    // Create the constraint node
+    const constraintResult = createConstraintNode(grade, courseList);
 
-    // Simple approach: constraint wraps the entire course structure
-    return createConstraintNode(grade, courseList);
+    // If there's an unknown phrase, create an AND node with the constraint and the unknown
+    if (unknownPhrase) {
+      return createLogicalNode("AND", [constraintResult, unknownPhrase]);
+    }
+
+    return constraintResult;
   }
 %}
 
@@ -237,22 +257,30 @@ GradeCourseListContinuation -> ( _ ("," | %or | %and) _ Course ):* {%
 # --- MAJOR REQUIREMENTS ---
 # Handles patterns like "CSE major", "CSE or ISE major", "CSE, ISE or DAS major"
 # Use deterministic parsing to avoid ambiguity
-MajorRequirement -> Major MajorListEnd _ %major{%
+MajorRequirement -> Major MajorListEnd _ %major (_ (%or _ | %and _):? UnknownPhrase):? {%
   d => {
     const first = d[0];
     const continuation = d[1];
+    const unknownPhrase = d[4] ? d[4][2] : null;
 
+    let majorResult;
     if (!continuation || continuation.length === 0) {
-      // No continuation, return single course
-      return first;
+      // No continuation, return single major
+      majorResult = first;
+    } else {
+      const allMajors = [first];
+      for (const major of continuation) {
+        allMajors.push(major[2]);
+      }
+      majorResult = createLogicalNode("OR", allMajors);
     }
 
-    const allMajors = [first]; // this isn't working CSE or ISE major
-    for (const major of continuation) {
-      allMajors.push(major[2]);
+    // If there's an unknown phrase, create an AND node with the major and the unknown
+    if (unknownPhrase) {
+      return createLogicalNode("AND", [majorResult, unknownPhrase]);
     }
 
-    return createLogicalNode("OR", allMajors);
+    return majorResult;
   }
 %}
 
@@ -269,26 +297,34 @@ Major -> %MAJOR_CODE _ %major:?{%
 # --- STANDING REQUIREMENTS ---
 # Handles patterns like "U2 standing", "U3 or U4 standing", "U2 or higher standing"
 # Use deterministic parsing to avoid ambiguity and create attribute nodes
-StandingRequirement -> Standing StandingListEnd {%
+StandingRequirement -> Standing StandingListEnd _ %standing (_ (%or _ | %and _):? UnknownPhrase):? {%
   d => {
     const first = d[0];
     const continuation = d[1];
+    const unknownPhrase = d[4] ? d[4][2] : null;
 
+    let standingResult;
     if (!continuation || continuation.length === 0) {
       // Single standing case
-      return first;
-    }
-
-    // Multiple standings case - create OR node
-    const allStandings = [first];
-    for (const item of continuation) {
-      // Structure from StandingListEnd: [operator, _, Standing]
-      if (item && item[2]) {
-        allStandings.push(item[2]);
+      standingResult = first;
+    } else {
+      // Multiple standings case - create OR node
+      const allStandings = [first];
+      for (const item of continuation) {
+        // Structure from StandingListEnd: [operator, _, Standing]
+        if (item && item[2]) {
+          allStandings.push(item[2]);
+        }
       }
+      standingResult = createLogicalNode("OR", allStandings);
     }
 
-    return createLogicalNode("OR", allStandings);
+    // If there's an unknown phrase, create an AND node with the standing and the unknown
+    if (unknownPhrase) {
+      return createLogicalNode("AND", [standingResult, unknownPhrase]);
+    }
+
+    return standingResult;
   }
 %}
 

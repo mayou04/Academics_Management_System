@@ -1,5 +1,6 @@
 import nearley from "nearley";
-import grammar from "./prereq.cjs";
+import grammar from "./../prereq.cjs";
+import { parsePrerequisiteWithNotes } from "./../prereq-postprocess.cjs";
 
 const { Parser, Grammar } = nearley;
 
@@ -30,7 +31,7 @@ testStrings.forEach((testString, index) => {
     testParser.feed(testString);
 
     if (testParser.results.length > 1) {
-      console.warn("⚠️ Grammar is ambiguous. Multiple parse trees were generated.");
+      console.warn("⚠️ Grammar is ambiguous. Multiple parse trees were generated. ", testParser.results.length);
       console.log("Results:", JSON.stringify(testParser.results, null, 2));
     } else if (testParser.results.length === 0) {
       console.error("❌ Error: Incomplete parse. No result found.");
