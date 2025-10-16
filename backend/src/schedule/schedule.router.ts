@@ -72,8 +72,7 @@ scheduleRouter.post(
         semesterId,
         pdfBuffer: bufferForImport,
         subjects: subjects?.split(",").map((s) => s.trim()),
-        // [ ] TODO: Consider making this configurable via query parameter to prevent accidental data loss
-        replaceExisting: true, // Delete existing sections before import
+        replaceExisting: true, // Always replace existing sections (scoped by subjects filter if provided)
       });
 
       // If parser reported errors and nothing was imported/updated, treat as failure

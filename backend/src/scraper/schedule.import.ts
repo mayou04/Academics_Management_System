@@ -20,11 +20,12 @@ export interface ImportOptions {
   /** Optional: filter by subject codes (e.g., ["CSE", "AMS"]) */
   subjects?: string[];
 
-  /** If true, delete existing sections for this semester before import */
+  /**
+   * If true, delete existing sections for this semester before import.
+   * - With subjects filter: deletes only those subjects for the semester
+   * - Without subjects filter: deletes all sections for the semester
+   */
   replaceExisting?: boolean;
-
-  /** If true and replaceExisting is true, only delete sections for filtered subjects */
-  replaceOnlyFilteredSubjects?: boolean;
 }
 
 export interface ImportResult {
@@ -40,7 +41,7 @@ export interface ImportResult {
  * Import schedule from PDF
  */
 export async function importScheduleFromPdf(options: ImportOptions): Promise<ImportResult> {
-  const { semesterId, pdfBuffer, subjects, replaceExisting = false, replaceOnlyFilteredSubjects = true } = options;
+  const { semesterId, pdfBuffer, subjects, replaceExisting = false } = options;
 
   // [IMPORT_LOGGER_REMOVE] Initialize logger and capture console
   const logger = new ImportLogger("schedule", `semester-${semesterId}`); // [IMPORT_LOGGER_REMOVE]
@@ -75,7 +76,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
     if (replaceExisting) {
       const deleteQuery: Record<string, unknown> = { semester: semesterId };
 
-      if (replaceOnlyFilteredSubjects && subjects && subjects.length > 0) {
+      if (subjects && subjects.length > 0) {
         // Delete only sections for filtered subjects
         const coursePatterns = subjects.map((subj) => new RegExp(`^${subj}\\d+$`, "i"));
         deleteQuery.course = { $in: coursePatterns };
