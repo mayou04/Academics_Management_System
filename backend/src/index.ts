@@ -18,9 +18,10 @@ import env from "@/utils/env";
 // Routers
 import { healthRouter } from "@/health/health.router";
 import { userRouter } from "@/users/user.router";
-import { openAPIRouter } from "@/docs/openAPI.router";
+import { openapiRouter } from "@/docs/openapi.router";
 import { scheduleRouter } from "@/schedule/schedule.router";
 import { importRouter } from "@/import/import.router";
+import authRouter from "@/auth/auth.router";
 
 const app: Express = express();
 const router = Router(); // root router - routed under the BASE env var
@@ -42,7 +43,8 @@ api.use("/health", healthRouter);
 api.use("/users", userRouter);
 api.use("/schedule", scheduleRouter);
 api.use("/import", importRouter);
-api.use("/", openAPIRouter);
+api.use("/auth", authRouter);
+api.use("/", openapiRouter);
 router.use("/api", api);
 app.use(env.BASE_PATH, router);
 

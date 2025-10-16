@@ -1,5 +1,5 @@
 import { OpenAPIRegistry, OpenApiGeneratorV3 } from "@asteasolutions/zod-to-openapi";
-import { userRegistry } from "@/users/user.types";
+import { userRegistry } from "@/users/user.openapi";
 import { importRegistry } from "@/import/import.types";
 
 export type OpenAPIDocument = ReturnType<OpenApiGeneratorV3["generateDocument"]>;

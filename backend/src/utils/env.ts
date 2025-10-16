@@ -30,6 +30,8 @@ const schema = z.object({
   DB_NAME: z.string().default("app-db"),
   DB_HOST: z.string().ip().default("0.0.0.0"),
   DB_PORT: z.coerce.number().int().positive().default(27017),
+
+  GOOGLE_CLIENT_ID: z.string(),
 });
 
 // NOTE: Do NOT use override=true to keep proper hierarchy
