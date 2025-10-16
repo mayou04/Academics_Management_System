@@ -11,20 +11,6 @@ const availableTerms = [
   { value: "202408", label: "Summer 2024" },
   { value: "202401", label: "Spring 2024" },
 ];
-// const availableSubjects = [
-//   { code: "CSE", name: "Computer Science" },
-//   { code: "MAT", name: "Mathematics" },
-//   { code: "AMS", name: "Applied Mathematics & Statistics" },
-//   { code: "PHY", name: "Physics" },
-//   { code: "CHE", name: "Chemistry" },
-//   { code: "BIO", name: "Biology" },
-//   { code: "ENG", name: "English" },
-//   { code: "HIS", name: "History" },
-//   { code: "PSY", name: "Psychology" },
-//   { code: "ECO", name: "Economics" },
-//   { code: "ESE", name: "Electrical & Computer Engineering" },
-//   { code: "MEC", name: "Mechanical Engineering" },
-// ];
 
 export default function ImportScheduleSection() {
   const [semester, setSemester] = useState("");

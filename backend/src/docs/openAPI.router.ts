@@ -3,12 +3,12 @@ import swaggerUi from "swagger-ui-express";
 
 import { generateOpenAPIDocument } from "@/utils/openApiDoc";
 
-export const openAPIRouter: Router = express.Router();
+export const openapiRouter: Router = express.Router();
 const openAPIDocument = generateOpenAPIDocument();
 
-openAPIRouter.use("/", swaggerUi.serve, swaggerUi.setup(openAPIDocument));
+openapiRouter.use("/", swaggerUi.serve, swaggerUi.setup(openAPIDocument));
 
-openAPIRouter.get("/swagger.json", (_req: Request, res: Response) => {
+openapiRouter.get("/swagger.json", (_req: Request, res: Response) => {
   res.setHeader("Content-Type", "application/json");
   res.send(openAPIDocument);
 });

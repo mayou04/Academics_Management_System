@@ -2,7 +2,7 @@ import express, { type Router, type Request, type Response } from "express";
 import multer from "multer";
 import { z } from "zod";
 import { validateRequest } from "@/utils/httpHandlers";
-import { importScheduleFromPdf } from "@/schedule/schedule.service";
+import { importScheduleFromPdf } from "@/scraper/schedule.import";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
 
@@ -81,8 +81,30 @@ scheduleRouter.post(
           .json({ success: false, message: "Missing PDF file under field 'file'", data: null, statusCode: 400 });
       }
 
-      const result = await importScheduleFromPdf(semester, req.file.buffer, subjects);
-      res.status(result.statusCode).json(result);
+      const importResult = await importScheduleFromPdf({
+        semesterId: semester,
+        pdfBuffer: req.file.buffer,
+        subjects: subjects?.split(",").map((s) => s.trim()),
+        replaceExisting: false, // Don't auto-delete existing data
+      });
+
+      // If parser reported errors and nothing was imported/updated, treat as failure
+      if (importResult.upserted + importResult.updated === 0 && importResult.errors.length > 0) {
+        const message = `PDF parsing failed: ${importResult.errors[0]}`;
+        return res.status(500).json({ success: false, message, data: importResult, statusCode: 500 });
+      }
+
+      const message =
+        `Imported ${importResult.total} sections: ` +
+        `${importResult.upserted} upserted, ${importResult.updated} updated, ` +
+        `${importResult.skipped} skipped${importResult.errors.length ? " with errors" : ""}`;
+
+      return res.status(200).json({
+        success: true,
+        message,
+        data: importResult,
+        statusCode: 200,
+      });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to import schedule";
       res.status(500).json({ success: false, message, data: null, statusCode: 500 });

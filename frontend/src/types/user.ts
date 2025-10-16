@@ -1,3 +1,6 @@
+/**
+ * @deprecated Import `User` from `@types` instead
+ */
 export interface IUser {
   id: string;
   SBU_ID: number;
@@ -6,7 +9,7 @@ export interface IUser {
   role: string;
   major?: string;
   graduationTerm?: string | null;
-  picture?: string;
+  picture?: string | null | undefined;
   createdAt: string;
   updatedAt: string;
   academicRecord?: IAcademicRecord;

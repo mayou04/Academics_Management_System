@@ -16,10 +16,13 @@ export default defineConfig({
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
+  // @ts-expect-error process is not typed in this config context
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
+  // @ts-expect-error process is not typed in this config context
   retries: process.env.CI ? 2 : 0,
   /* Opt out of parallel tests on CI. */
+  // @ts-expect-error process is not typed in this config context
   workers: process.env.CI ? 1 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: "html",

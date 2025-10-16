@@ -1,6 +1,6 @@
 import { Schema, model } from "mongoose";
 import schemaOptions from "@/db/schemaOptions";
-import { UserRole } from "@/types/enums";
+import { UserRole } from "@types";
 
 /**
  * Base schema for all users in the system.
@@ -13,11 +13,14 @@ const UserSchema = new Schema(
     SBU_ID: { type: Number, required: true, unique: true },
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true },
+    picture: { type: String, required: false },
     role: {
       type: String,
       enum: Object.values(UserRole),
       required: true,
     },
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { ...schemaOptions, discriminatorKey: "role" },
 );

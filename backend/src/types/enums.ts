@@ -5,7 +5,10 @@ export enum ComparisonOps {
   eq = "==",
 }
 
-/** Defines the different types of users in the system. */
+/**
+ * Defines the different types of users in the system.
+ * @deprecated Import from `@/users/user.types.ts` instead
+ * */
 export enum UserRole {
   Student,
   Instructor,
