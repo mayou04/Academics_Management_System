@@ -5,10 +5,34 @@ import { validateRequest } from "@/utils/httpHandlers";
 import { importScheduleFromPdf } from "@/scraper/schedule.import";
 import { detectSemesterFromPdfHeader } from "@/scraper/parser-pdfjs";
 import { Semester } from "@/db/semester.schema";
+import { Term } from "@/types/enums";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
 
 export const scheduleRouter: Router = express.Router();
+
+/**
+ * Generate numeric semester ID based on term and year
+ * Format: YYYYMM where MM represents the term
+ * Fall: 09, Spring: 01, Summer I: 05, Summer II: 07, Winter: 12
+ */
+// TODO: Verify these numbers match the intended semester IDs
+function generateSemesterId(term: Term, year: number): number {
+  const termCodes: Record<Term, string> = {
+    [Term.SPRING]: "01",
+    [Term.SUMMER_I]: "05",
+    [Term.SUMMER_II]: "07",
+    [Term.FALL]: "09",
+    [Term.WINTER]: "12",
+  };
+
+  const termCode = termCodes[term];
+  if (!termCode) {
+    throw new Error(`Invalid term: ${term}`);
+  }
+
+  return Number(`${year}${termCode}`);
+}
 
 const importSchema = z.object({
   body: z.object({}).optional(),
@@ -59,11 +83,33 @@ scheduleRouter.post(
         return res.status(400).json({ success: false, message, data: null, statusCode: 400 });
       }
 
-      // Validate that semester exists in DB
-      const found = await Semester.findOne({ term: detected.term, year: detected.year }).lean();
+      // Check if semester exists in DB, create dummy record if not
+      let found = await Semester.findOne({ term: detected.term, year: detected.year }).lean();
+      let warningMessage: string | undefined;
+
       if (!found) {
-        const message = `No matching semester found in database for ${detected.label}. Please create it before importing.`;
-        return res.status(400).json({ success: false, message, data: { warnings: [message] }, statusCode: 400 });
+        // Generate semester ID and create dummy semester record with default JS date (Jan 1, 1970)
+        const semesterId = generateSemesterId(detected.term as Term, detected.year);
+        const defaultDate = new Date(0); // Default JS date: Jan 1, 1970 UTC
+
+        const dummySemester = new Semester({
+          _id: semesterId,
+          term: detected.term,
+          year: detected.year,
+          majorMinorChangeStart: defaultDate,
+          majorMinorChangeEnd: defaultDate,
+          semesterStart: defaultDate,
+          semesterEnd: defaultDate,
+          courseWithdrawalEnd: defaultDate,
+          waitlistProcessEnd: defaultDate,
+          waitlistDate: defaultDate,
+          GPNCSelectionEnd: defaultDate,
+          lateRegistration: defaultDate,
+          advancedRegistrationBegins: defaultDate,
+        });
+        found = await dummySemester.save();
+        warningMessage = `Created dummy semester record for ${detected.label} (ID: ${semesterId}) with default dates (Jan 1, 1970). Please update with correct semester dates later.`;
+        console.log(warningMessage);
       }
 
       const semesterId: number = (found as unknown as { _id: number })._id; // numeric ID like 202509
@@ -79,6 +125,11 @@ scheduleRouter.post(
       if (importResult.upserted + importResult.updated === 0 && importResult.errors.length > 0) {
         const message = `PDF parsing failed: ${importResult.errors[0]}`;
         return res.status(500).json({ success: false, message, data: importResult, statusCode: 500 });
+      }
+
+      // Add semester warning to import warnings if dummy semester was created
+      if (warningMessage) {
+        importResult.warnings.unshift(warningMessage);
       }
 
       const message =
