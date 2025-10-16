@@ -97,7 +97,58 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
       replaceExisting,
     });
 
-    // Step 1: Purge existing sections if requested
+    // Step 1: Parse PDF FIRST (before any destructive operations)
+    let parsedSections: ParsedSection[];
+    try {
+      logger.info("Parsing PDF..."); // [IMPORT_LOGGER_REMOVE]
+      parsedSections = await parseSchedulePdf(pdfBuffer);
+      logger.success(`Parsed ${parsedSections.length} sections from PDF`); // [IMPORT_LOGGER_REMOVE]
+      debugLog(`Parsed ${parsedSections.length} sections from PDF`);
+
+      // Validate we got meaningful data before allowing deletion
+      if (parsedSections.length === 0) {
+        throw new Error("PDF parsing returned zero sections. Import aborted to prevent data loss.");
+      }
+    } catch (error) {
+      const errorMsg = `PDF parsing failed: ${error instanceof Error ? error.message : String(error)}`;
+      result.errors.push(errorMsg);
+      logger.error(errorMsg); // [IMPORT_LOGGER_REMOVE]
+
+      // Finalize log before returning
+      await logger.finalize({
+        // [IMPORT_LOGGER_REMOVE]
+        success: false,
+        summary: "Import failed during PDF parsing - old data preserved",
+        stats: result,
+      });
+
+      return result;
+    }
+
+    // Step 2: Filter by subjects if specified (do this before deletion to know what we're importing)
+    if (subjects && subjects.length > 0) {
+      const subjectSet = new Set(subjects.map((s) => s.toUpperCase()));
+      const beforeCount = parsedSections.length;
+      parsedSections = parsedSections.filter((s) => subjectSet.has(s.subject.toUpperCase()));
+      logger.info(
+        // [IMPORT_LOGGER_REMOVE]
+        `Filtered to ${parsedSections.length} sections (from ${beforeCount}) for subjects: ${subjects.join(", ")}`,
+      );
+      debugLog(
+        `Filtered to ${parsedSections.length} sections (from ${beforeCount}) for subjects: ${subjects.join(", ")}`,
+      );
+
+      // Note: Empty filter result is VALID - it means "delete all sections for these subjects"
+      // because they don't exist in the new PDF (e.g., all BIO courses canceled this semester)
+      if (parsedSections.length === 0) {
+        const warnMsg = `No sections found for subjects [${subjects.join(", ")}] in PDF. All existing class schedules for these subjects will be deleted.`;
+        result.warnings.push(warnMsg);
+        logger.warning(warnMsg); // [IMPORT_LOGGER_REMOVE]
+        console.warn(warnMsg); // Always show this warning to admin
+      }
+    }
+
+    // Step 3: NOW safe to delete old data (parsing succeeded and validated)
     if (replaceExisting) {
       const deleteQuery: Record<string, unknown> = { semester: semesterId };
 
@@ -116,46 +167,18 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
       const deleteResult = await CourseSection.deleteMany(deleteQuery);
       logger.success(`Deleted ${deleteResult.deletedCount} existing sections`); // [IMPORT_LOGGER_REMOVE]
       debugLog(`Deleted ${deleteResult.deletedCount} existing sections`);
+
+      // Warn if we're deleting significantly more than we're importing (but not if intentionally empty)
+      const deletedCount = deleteResult.deletedCount;
+      if (deletedCount > 0 && parsedSections.length > 0 && parsedSections.length < deletedCount * 0.7) {
+        const warnMsg = `Warning: Deleted ${deletedCount} sections, importing ${parsedSections.length}. Possible data loss if the imported PDF is incomplete.`;
+        result.warnings.push(warnMsg);
+        logger.warning(warnMsg); // [IMPORT_LOGGER_REMOVE]
+        console.warn(warnMsg); // Always show this warning
+      }
     }
 
-    // Step 2: Parse PDF
-    let parsedSections: ParsedSection[];
-    try {
-      logger.info("Parsing PDF..."); // [IMPORT_LOGGER_REMOVE]
-      parsedSections = await parseSchedulePdf(pdfBuffer);
-      logger.success(`Parsed ${parsedSections.length} sections from PDF`); // [IMPORT_LOGGER_REMOVE]
-      debugLog(`Parsed ${parsedSections.length} sections from PDF`);
-    } catch (error) {
-      const errorMsg = `PDF parsing failed: ${error instanceof Error ? error.message : String(error)}`;
-      result.errors.push(errorMsg);
-      logger.error(errorMsg); // [IMPORT_LOGGER_REMOVE]
-
-      // Finalize log before returning
-      await logger.finalize({
-        // [IMPORT_LOGGER_REMOVE]
-        success: false,
-        summary: "Import failed during PDF parsing",
-        stats: result,
-      });
-
-      return result;
-    }
-
-    // Step 3: Filter by subjects if specified
-    if (subjects && subjects.length > 0) {
-      const subjectSet = new Set(subjects.map((s) => s.toUpperCase()));
-      const beforeCount = parsedSections.length;
-      parsedSections = parsedSections.filter((s) => subjectSet.has(s.subject.toUpperCase()));
-      logger.info(
-        // [IMPORT_LOGGER_REMOVE]
-        `Filtered to ${parsedSections.length} sections (from ${beforeCount}) for subjects: ${subjects.join(", ")}`,
-      );
-      debugLog(
-        `Filtered to ${parsedSections.length} sections (from ${beforeCount}) for subjects: ${subjects.join(", ")}`,
-      );
-    }
-
-    // Step 4: Group by class number to handle multi-meeting sections
+    // Step 4: Group by class number to handle multi-meeting sections (moved filter logic above)
     const groupedSections = groupSectionsByClassNbr(parsedSections);
     logger.info(`Grouped into ${groupedSections.size} unique sections`); // [IMPORT_LOGGER_REMOVE]
     debugLog(`Grouped into ${groupedSections.size} unique sections`);

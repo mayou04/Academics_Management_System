@@ -122,10 +122,7 @@ export const ClassScheduleImportCard = () => {
         const data = response.data.data;
 
         // Show success message with statistics
-        toast.success(
-          `Successfully imported ${data.total} sections: ${data.upserted} new, ${data.updated} updated, ${data.skipped} skipped`,
-          { duration: 5000 },
-        );
+        toast.success(`Successfully imported ${data.total} sections`, { duration: 5000 });
 
         // Show warnings if any (limit to first 10 to avoid overwhelming UI)
         if (data.warnings && data.warnings.length > 0) {
