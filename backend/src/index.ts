@@ -18,7 +18,11 @@ import env from "@/utils/env";
 // Routers
 import { healthRouter } from "@/health/health.router";
 import { userRouter } from "@/users/user.router";
-import { openAPIRouter } from "@/docs/openApi.router";
+import { openapiRouter } from "@/docs/openapi.router";
+import { scheduleRouter } from "@/schedule/schedule.router";
+import { sectionsRouter } from "@/sections/sections.router";
+import { importRouter } from "@/import/import.router";
+import authRouter from "@/auth/auth.router";
 
 const app: Express = express();
 const router = Router(); // root router - routed under the BASE env var
@@ -38,7 +42,11 @@ initMongoose();
 const api = Router();
 api.use("/health", healthRouter);
 api.use("/users", userRouter);
-api.use("/", openAPIRouter);
+api.use("/schedule", scheduleRouter);
+api.use("/sections", sectionsRouter);
+api.use("/import", importRouter);
+api.use("/auth", authRouter);
+api.use("/", openapiRouter);
 router.use("/api", api);
 app.use(env.BASE_PATH, router);
 

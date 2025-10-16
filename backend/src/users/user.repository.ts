@@ -1,128 +1,284 @@
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
-import yaml from "js-yaml";
-import type { User } from "@/users/user.types";
+import { Student as StudentModel, User as UserModel } from "@/db/user.schema";
+import { UserRole, type BaseUser, type User, type Student, type AcademicRecord } from "@types";
 
-interface YamlUser {
-  SBU_ID?: number;
-  first_name: string;
-  last_name: string;
-  email: string;
-  majors?: string[];
-  graduation?: string;
-}
+// MongoDB-based operations
 
-interface YamlData {
-  registrars: YamlUser[];
-  academic_advisors: YamlUser[];
-  instructors: YamlUser[];
-  students: YamlUser[];
-}
-
-// ESM-compatible way to get __dirname
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Load users from the YAML file
-const loadUsers = (): User[] => {
-  try {
-    const yamlPath = path.join(__dirname, "..", "data", "users1.yaml");
-    const fileContents = fs.readFileSync(yamlPath, "utf8");
-    const data = yaml.load(fileContents) as YamlData;
-
-    let idCounter = 1;
-    const allUsers: User[] = [];
-
-    const processUsers = (users: YamlUser[], role: string) => {
-      if (users) {
-        users.forEach((user) => {
-          allUsers.push({
-            id: user.SBU_ID || idCounter++,
-            name: `${user.first_name} ${user.last_name}`,
-            email: user.email,
-            role: role,
-            major: user.majors ? user.majors.join(", ") : undefined,
-            graduationTerm: user.graduation,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          });
-        });
-      }
-    };
-
-    processUsers(data.registrars, "Registrar");
-    processUsers(data.academic_advisors, "Academic Advisor");
-    processUsers(data.instructors, "Instructor");
-    processUsers(data.students, "Student");
-
-    return allUsers;
-  } catch (e) {
-    console.error("Failed to load or parse users1.yaml:", e);
-    return [];
-  }
-};
-
-export const users: User[] = loadUsers();
-
-// Simulate MongoDB-like database operations
-
-export async function searchUsers(name?: string, major?: string, gradTerm?: string): Promise<User[]> {
-  let filteredUsers = users.filter((u) => u.role === "Student");
-
-  if (name) {
-    filteredUsers = filteredUsers.filter((u) => u.name.toLowerCase().includes(name.toLowerCase()));
+// TODO: might not need this getUsers, if we have specific getRoles methods
+/**
+ * Get all users with optional filtering and pagination.
+ * @param filter - Partial<User> filter for query
+ * @param options - { skip?: number, limit?: number }
+ */
+export async function getUsers(
+  filter?: Partial<User>,
+  options?: { skip?: number; limit?: number },
+): Promise<BaseUser[]> {
+  const query: Record<string, unknown> = {};
+  if (filter) {
+    if (filter.id) query._id = filter.id;
+    if (filter.SBU_ID) query.SBU_ID = filter.SBU_ID;
+    if (filter.name) query.name = { $regex: filter.name, $options: "i" };
+    if (filter.email) query.email = filter.email;
+    if (filter.role) query.role = filter.role;
   }
 
-  if (major) {
-    filteredUsers = filteredUsers.filter((u) => u.major && u.major.toLowerCase().includes(major.toLowerCase()));
+  let q = UserModel.find(query);
+  if (options?.skip) q = q.skip(options.skip);
+  if (options?.limit) q = q.limit(options.limit);
+
+  const users = await q.lean();
+  return users.map((u) => ({
+    id: u._id.toString(),
+    SBU_ID: u.SBU_ID,
+    name: u.name,
+    email: u.email,
+    picture: u.picture,
+    role: u.role as UserRole,
+    createdAt: u.createdAt as Date,
+    updatedAt: u.updatedAt as Date,
+  }));
+}
+
+/**
+ * Get all students with optional filtering and pagination.
+ * @param filter - Partial<Student> filter for query
+ * @param options - { skip?: number, limit?: number }
+ */
+export async function getStudents(
+  filter?: Partial<Student>,
+  options?: { skip?: number; limit?: number },
+): Promise<Student[]> {
+  const query: Record<string, unknown> = {};
+  if (filter) {
+    if (filter.id) query._id = filter.id;
+    if (filter.SBU_ID) query.SBU_ID = filter.SBU_ID;
+    if (filter.name) query.name = { $regex: filter.name, $options: "i" };
+    if (filter.email) query.email = filter.email;
+    if (filter.role) query.role = filter.role;
+    // Add filter logic for academic record
   }
 
-  if (gradTerm) {
-    filteredUsers = filteredUsers.filter(
-      (u) => u.graduationTerm && u.graduationTerm.toLowerCase().includes(gradTerm.toLowerCase()),
-    );
+  const students = await StudentModel.find(query)
+    .populate<{ academicRecord: AcademicRecord }>({
+      path: "academicRecord",
+      populate: [
+        // POPULATE WITH TYPES FOR ALL OF THESE AS WELL
+        { path: "programs" },
+        { path: "completedSemesters", populate: { path: "courses" } },
+        { path: "accountHolds" },
+        { path: "waivedTimeConflicts" },
+      ],
+    })
+    .skip(options?.skip ?? 0)
+    .limit(options?.limit ?? 0)
+    .lean();
+
+  return students.map((s) => ({
+    id: s._id.toString(),
+    SBU_ID: s.SBU_ID,
+    name: s.name,
+    email: s.email,
+    picture: s.picture,
+    role: UserRole.Student,
+    academicRecord: s.academicRecord,
+    createdAt: s.createdAt as Date,
+    updatedAt: s.updatedAt as Date,
+  }));
+}
+
+// TODO: implement logic for batch import users
+export async function createUser(user: Partial<User>): Promise<User> {
+  const newUserDoc = await UserModel.create({
+    SBU_ID: user.SBU_ID ?? (await generateUniqueSBU_ID()),
+    email: user.email,
+    name: user.name,
+    picture: user.picture,
+    role: user.role ?? UserRole.Student, // TODO: currently defaults to Student, update this
+  });
+
+  switch (newUserDoc.role) {
+    case UserRole.Student:
+      return {
+        id: newUserDoc._id.toString(),
+        SBU_ID: newUserDoc.SBU_ID,
+        name: newUserDoc.name,
+        email: newUserDoc.email,
+        picture: newUserDoc.picture,
+        role: UserRole.Student,
+        createdAt: newUserDoc.createdAt as Date,
+        updatedAt: newUserDoc.updatedAt as Date,
+        // academicRecord will be undefined on creation
+      };
+    case UserRole.Instructor:
+      return {
+        id: newUserDoc._id.toString(),
+        SBU_ID: newUserDoc.SBU_ID,
+        name: newUserDoc.name,
+        email: newUserDoc.email,
+        picture: newUserDoc.picture,
+        role: UserRole.Instructor,
+        createdAt: newUserDoc.createdAt as Date,
+        updatedAt: newUserDoc.updatedAt as Date,
+        schedules: {},
+        permissionRequests: [],
+      };
+    case UserRole.Registrar:
+      return {
+        id: newUserDoc._id.toString(),
+        SBU_ID: newUserDoc.SBU_ID,
+        name: newUserDoc.name,
+        email: newUserDoc.email,
+        picture: newUserDoc.picture,
+        role: UserRole.Registrar,
+        createdAt: newUserDoc.createdAt as Date,
+        updatedAt: newUserDoc.updatedAt as Date,
+      };
+    case UserRole.AcademicAdvisor:
+      return {
+        id: newUserDoc._id.toString(),
+        SBU_ID: newUserDoc.SBU_ID,
+        name: newUserDoc.name,
+        email: newUserDoc.email,
+        picture: newUserDoc.picture,
+        role: UserRole.AcademicAdvisor,
+        createdAt: newUserDoc.createdAt as Date,
+        updatedAt: newUserDoc.updatedAt as Date,
+        level: "department", // default, update as needed
+        academicUnit: "",
+        permissionRequests: [],
+      };
+    default:
+      throw new Error("Unknown user role");
   }
-
-  return filteredUsers;
 }
 
-export async function getAllUsers(): Promise<User[]> {
-  return users;
+export async function updateUser(id: string, updates: Partial<User>): Promise<User | null> {
+  const updated = await UserModel.findByIdAndUpdate(id, updates, { new: true }).lean();
+  if (!updated) return null;
+
+  switch (updated.role) {
+    case UserRole.Student:
+      return {
+        id: updated._id.toString(),
+        SBU_ID: updated.SBU_ID,
+        name: updated.name,
+        email: updated.email,
+        picture: updated.picture,
+        role: UserRole.Student,
+        createdAt: updated.createdAt as Date,
+        updatedAt: updated.updatedAt as Date,
+        // academicRecord not included here
+      };
+    case UserRole.Instructor:
+      return {
+        id: updated._id.toString(),
+        SBU_ID: updated.SBU_ID,
+        name: updated.name,
+        email: updated.email,
+        picture: updated.picture,
+        role: UserRole.Instructor,
+        createdAt: updated.createdAt as Date,
+        updatedAt: updated.updatedAt as Date,
+        schedules: {},
+        permissionRequests: [],
+      };
+    case UserRole.Registrar:
+      return {
+        id: updated._id.toString(),
+        SBU_ID: updated.SBU_ID,
+        name: updated.name,
+        email: updated.email,
+        picture: updated.picture,
+        role: UserRole.Registrar,
+        createdAt: updated.createdAt as Date,
+        updatedAt: updated.updatedAt as Date,
+      };
+    case UserRole.AcademicAdvisor:
+      return {
+        id: updated._id.toString(),
+        SBU_ID: updated.SBU_ID,
+        name: updated.name,
+        email: updated.email,
+        picture: updated.picture,
+        role: UserRole.AcademicAdvisor,
+        createdAt: updated.createdAt as Date,
+        updatedAt: updated.updatedAt as Date,
+        level: "department", // default, update as needed
+        academicUnit: "",
+        permissionRequests: [],
+      };
+    default:
+      throw new Error("Unknown user role");
+  }
 }
 
-export async function getUserById(id: number): Promise<User | undefined> {
-  return users.find((u) => u.id === id);
+export async function deleteUser(id: string): Promise<User | null> {
+  const deleted = await UserModel.findByIdAndDelete(id).lean();
+  if (!deleted) return null;
+
+  switch (deleted.role) {
+    case UserRole.Student:
+      return {
+        id: deleted._id.toString(),
+        SBU_ID: deleted.SBU_ID,
+        name: deleted.name,
+        email: deleted.email,
+        picture: deleted.picture,
+        role: UserRole.Student,
+        createdAt: deleted.createdAt as Date,
+        updatedAt: deleted.updatedAt as Date,
+      };
+    case UserRole.Instructor:
+      return {
+        id: deleted._id.toString(),
+        SBU_ID: deleted.SBU_ID,
+        name: deleted.name,
+        email: deleted.email,
+        picture: deleted.picture,
+        role: UserRole.Instructor,
+        createdAt: deleted.createdAt as Date,
+        updatedAt: deleted.updatedAt as Date,
+        schedules: {},
+        permissionRequests: [],
+      };
+    case UserRole.Registrar:
+      return {
+        id: deleted._id.toString(),
+        SBU_ID: deleted.SBU_ID,
+        name: deleted.name,
+        email: deleted.email,
+        picture: deleted.picture,
+        role: UserRole.Registrar,
+        createdAt: deleted.createdAt as Date,
+        updatedAt: deleted.updatedAt as Date,
+      };
+    case UserRole.AcademicAdvisor:
+      return {
+        id: deleted._id.toString(),
+        SBU_ID: deleted.SBU_ID,
+        name: deleted.name,
+        email: deleted.email,
+        picture: deleted.picture,
+        role: UserRole.AcademicAdvisor,
+        createdAt: deleted.createdAt as Date,
+        updatedAt: deleted.updatedAt as Date,
+        level: "department", // default, update as needed
+        academicUnit: "",
+        permissionRequests: [],
+      };
+    default:
+      throw new Error("Unknown user role");
+  }
 }
 
-export async function createUser(user: Omit<User, "id" | "createdAt" | "updatedAt">): Promise<User> {
-  const newUser: User = {
-    ...user,
-    id: users.length > 0 ? Math.max(...users.map((u) => u.id)) + 1 : 1,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  };
-  users.push(newUser);
-  return newUser;
-}
-
-export async function updateUser(
-  id: number,
-  updates: Partial<Omit<User, "id" | "createdAt">>,
-): Promise<User | undefined> {
-  const idx = users.findIndex((u) => u.id === id);
-  if (idx === -1) return undefined;
-  users[idx] = {
-    ...users[idx],
-    ...updates,
-    updatedAt: new Date(),
-  };
-  return users[idx];
-}
-
-export async function deleteUser(id: number): Promise<User | undefined> {
-  const idx = users.findIndex((u) => u.id === id);
-  if (idx === -1) return undefined;
-  const [deleted] = users.splice(idx, 1);
-  return deleted;
+// TODO: temporary helper to create users for testing
+async function generateUniqueSBU_ID(min = 10000000, max = 99999999): Promise<number> {
+  let sbu_id: number;
+  let exists = true;
+  for (let i = 0; i < 1000; i++) {
+    sbu_id = Math.floor(min + Math.random() * (max - min + 1));
+    exists = !!(await UserModel.exists({ SBU_ID: sbu_id }));
+    if (!exists) return sbu_id;
+  }
+  throw new Error(`Failed to generate unique SBU_ID in range ${min}-${max}`);
 }

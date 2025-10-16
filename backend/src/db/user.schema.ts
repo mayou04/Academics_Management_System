@@ -1,22 +1,26 @@
 import { Schema, model } from "mongoose";
 import schemaOptions from "@/db/schemaOptions";
-import { UserRole } from "@/types/enums";
+import { UserRole } from "@types";
 
 /**
  * Base schema for all users in the system.
  * Uses a discriminator key `role` to differentiate between user types.
- * PRIMARY INDEX: _id (ObjectId) - auto-generated
- * SECONDARY INDICES: email (unique), role (for discriminator queries)
+ * PRIMARY INDEX: SBU_ID (unique numeric identifier) - THE primary identifier for all user operations
+ * SECONDARY INDICES: _id (ObjectId) - MongoDB internal use only, email (unique), role (for discriminator queries)
  */
 const UserSchema = new Schema(
   {
+    SBU_ID: { type: Number, required: true, unique: true },
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true },
+    picture: { type: String, required: false },
     role: {
       type: String,
       enum: Object.values(UserRole),
       required: true,
     },
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { ...schemaOptions, discriminatorKey: "role" },
 );

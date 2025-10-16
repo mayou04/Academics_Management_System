@@ -57,6 +57,7 @@ export interface Course {
 
 /**
  * Represents a specific academic term (semester).
+ * @deprecated Import from `@/users/academicRecord.types.ts` instead
  */
 export interface Semester {
   /** The unique numeric identifier for the semester. */
@@ -150,6 +151,7 @@ export interface Location {
 //#region User Models
 /**
  * Represents the base properties for any user in the system.
+ * @deprecated Import from `@/users/user.types.ts` instead
  */
 export interface User {
   /** The unique identifier for the user. */
@@ -167,6 +169,7 @@ export interface User {
 
 /**
  * Represents a user with the Student role.
+ * @deprecated Import from `@/users/user.types.ts` instead
  */
 export interface Student extends User {
   /** The role discriminator for Students. */
@@ -178,6 +181,7 @@ export interface Student extends User {
 
 /**
  * Represents a user with the Instructor role.
+ * @deprecated Import from `@/users/user.types.ts` instead
  */
 export interface Instructor extends User {
   /** The role discriminator for Instructors. */
@@ -192,6 +196,7 @@ export interface Instructor extends User {
 
 /**
  * Represents a user with the Academic Advisor role.
+ * @deprecated Import from `@/users/user.types.ts` instead
  */
 export interface AcademicAdvisor extends User {
   /** The role discriminator for Academic Advisors. */
@@ -209,6 +214,7 @@ export interface AcademicAdvisor extends User {
 
 /**
  * Represents a user with the Registrar role, having elevated system permissions.
+ * @deprecated Import from `@/users/user.types.ts` instead
  */
 export interface Registrar extends User {
   /** The role discriminator for Registrars. */
@@ -221,6 +227,7 @@ export interface Registrar extends User {
 //#region Student-Specific Models
 /**
  * Represents the complete academic record for a single student.
+ * @deprecated Import from `@/users/academicRecord.types.ts` instead
  */
 export interface AcademicRecord {
   /** The unique identifier for the academic record. */
@@ -256,6 +263,7 @@ export interface AcademicRecord {
 
 /**
  * Represents a student's declared academic program (e.g., major, minor).
+ * @deprecated Import from `@/users/academicRecord.types.ts` instead
  */
 export interface Program {
   /** The unique identifier for the program. */

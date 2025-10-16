@@ -8,12 +8,26 @@
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
     "noEmit": true,
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
     /* Path Aliases */
+    "rootDir": "../",
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": [
+        "src/*"
+      ],
+      "@types": [
+        "../types" // automatically uses index.ts
+      ]
     }
   },
-  "include": ["src/**/*", "vite-env.d.ts", "../types/**/*"]
+  "include": [
+    "src/**/*",
+    "vite-env.d.ts",
+    "../types/**/*"
+  ]
 }

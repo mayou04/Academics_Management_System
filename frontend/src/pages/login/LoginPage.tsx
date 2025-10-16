@@ -1,19 +1,18 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { GoogleLogin } from "@react-oauth/google";
-import { jwtDecode } from "jwt-decode";
 import { useAuth } from "@/contexts/AuthContext";
 import FullPageContainer from "@/components/FullPageContainer";
+import { useManualApiResource } from "@/hooks/api";
+import type { IUser } from "@/types/user";
 
 export interface GoogleCredentialResponse {
   credential?: string;
 }
 
-export interface GoogleJwtPayload {
-  email: string;
-  name: string;
-  picture: string;
-  [key: string]: unknown;
+interface LoginResponse {
+  user: IUser;
+  token: string;
 }
 
 const LoginPage = () => {
@@ -22,28 +21,40 @@ const LoginPage = () => {
   const location = useLocation();
   const from = location.state?.from?.pathname || "/profile";
 
+  const { data: loginData, loading, error, fetchNow } = useManualApiResource<LoginResponse>();
+
   useEffect(() => {
     if (isAuthenticated) {
       navigate(from, { replace: true });
     }
   }, [isAuthenticated, navigate, from]);
 
-  const handleGoogleLoginSuccess = (credentialResponse: GoogleCredentialResponse) => {
+  // Handle successful login response
+  useEffect(() => {
+    if (loginData?.user && loginData?.token) {
+      login(loginData.user, loginData.token);
+      navigate(from, { replace: true });
+    }
+  }, [loginData, login, navigate, from]);
+
+  // Handle login errors
+  useEffect(() => {
+    if (error) {
+      alert(`Login failed: ${error}`);
+    }
+  }, [error]);
+
+  const handleGoogleLoginSuccess = async (credentialResponse: GoogleCredentialResponse) => {
     if (credentialResponse.credential) {
-      const decoded = jwtDecode<GoogleJwtPayload>(credentialResponse.credential);
-      if (decoded?.email.endsWith("@stonybrook.edu")) {
-        login(
-          {
-            email: decoded.email,
-            name: decoded.name,
-            picture: decoded.picture,
-          },
-          credentialResponse.credential,
-        );
-        navigate(from, { replace: true });
-      } else {
-        alert("Only stonybrook.edu accounts are allowed.");
-      }
+      await fetchNow("/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          credential: credentialResponse.credential,
+        }),
+      });
     }
   };
 
@@ -67,12 +78,11 @@ const LoginPage = () => {
           <div className="flex justify-center w-full mb-4">
             <GoogleLogin
               onSuccess={handleGoogleLoginSuccess}
-              onError={() => {
-                // Optionally handle error
-              }}
+              onError={() => alert("Google login failed. Please try again.")}
               width="100%"
             />
           </div>
+          {loading && <p className="text-sm text-muted-foreground">Signing in...</p>}
           <p className="text-xs text-muted-foreground mt-2">
             By signing in, you agree to the university's terms of service and privacy policy.
           </p>
