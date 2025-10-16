@@ -706,8 +706,8 @@ async function processBatch(
       }
 
       const result = await CourseSection.updateOne(
-        { _id: row.id },
-        { $setOnInsert: { _id: row.id }, $set: update },
+        { semester: semesterId, classNbr: row.id },
+        { $set: { classNbr: row.id, ...update } },
         { upsert: true },
       ).exec();
 

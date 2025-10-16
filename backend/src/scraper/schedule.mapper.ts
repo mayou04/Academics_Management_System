@@ -363,6 +363,7 @@ export async function mapParsedSectionToDocument(
 
   // Build document update
   const data: Record<string, unknown> = {
+    classNbr, // The 5-digit class number (not unique across semesters)
     semester: semesterId,
     course: courseId,
     sectionNumber,

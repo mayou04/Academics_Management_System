@@ -35,18 +35,19 @@ const CourseSchema = new Schema(
   { ...schemaOptions, _id: false },
 );
 
-// PRIMARY INDEX: _id (Number) - 5-digit class number
-// SECONDARY INDICES: (semester, course), instructors, courseStatus, waitlist
+// PRIMARY INDEX: _id (ObjectId) - auto-generated
+// SECONDARY INDICES: (semester, classNbr) - composite index for uniqueness across terms
+// FOREIGN KEY INDICES: instructors, courseStatus, waitlist
 const CourseSectionSchema = new Schema(
   {
-    _id: { type: Number, alias: "id" }, // The 5-digit class number
+    classNbr: { type: Number, required: true }, // The 5-digit class number (not unique across semesters)
     semester: { type: Number, ref: "Semester", required: true },
     course: { type: String, ref: "Course", required: true },
     sectionNumber: { type: Number, required: true },
     type: { type: String, enum: Object.values(CourseSectionType), required: true },
     gradeEntries: [{ type: Schema.Types.ObjectId, ref: "GradeEntry" }],
     meetingTimes: [MeetingTimeSchema],
-    associatedSections: [{ type: Number, ref: "CourseSection" }],
+    associatedSections: [{ type: Schema.Types.ObjectId, ref: "CourseSection" }],
     instructionMode: { type: String, enum: Object.values(InstructionMode), required: true },
     courseStatus: { type: String, enum: Object.values(CourseStatus), required: true },
     instructors: [{ type: Schema.Types.ObjectId, ref: "User" }],
@@ -54,8 +55,11 @@ const CourseSectionSchema = new Schema(
     waitlistCapacity: { type: Number, required: true },
     capacity: { type: Number, required: true },
   },
-  { ...schemaOptions, _id: false },
+  schemaOptions,
 );
+
+// Create composite index for (semester, classNbr) uniqueness
+CourseSectionSchema.index({ semester: 1, classNbr: 1 }, { unique: true });
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
 // SECONDARY INDICES: student, studentSemesterEntry, (student, studentSemesterEntry)
@@ -116,9 +120,9 @@ const CourseGroupSchema = new Schema(
 // SECONDARY INDICES: (section, student), student (for permission lookups)
 const CoursePermissionSchema = new Schema(
   {
-    section: { type: Number, ref: "CourseSection", required: true },
+    section: { type: Schema.Types.ObjectId, ref: "CourseSection", required: true },
     student: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    conflictingSection: { type: Number, ref: "CourseSection" },
+    conflictingSection: { type: Schema.Types.ObjectId, ref: "CourseSection" },
     approvals: { type: Map, of: Boolean, default: {} },
   },
   schemaOptions,

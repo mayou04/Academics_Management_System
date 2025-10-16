@@ -172,11 +172,11 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
           // Log warnings from mapping
           warnings.forEach((w) => logger.warning(w, { classNbr })); // [IMPORT_LOGGER_REMOVE]
 
-          // Upsert section
+          // Upsert section using composite index (semester, classNbr)
+          // classNbr is no longer unique across semesters, so we query by both
           const updateResult = await CourseSection.updateOne(
-            { _id: classNbr },
+            { semester: semesterId, classNbr },
             {
-              $setOnInsert: { _id: classNbr },
               $set: data,
             },
             { upsert: true },

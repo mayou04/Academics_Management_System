@@ -64,7 +64,7 @@ const ProgramDeclarationRequestSchema = new Schema(
 // SECONDARY INDICES: courseSection, status (for enrollment queries)
 const StudentSemesterEntrySchema = new Schema(
   {
-    courseSection: { type: Number, ref: "CourseSection", required: true },
+    courseSection: { type: Schema.Types.ObjectId, ref: "CourseSection", required: true },
     status: { type: String, required: true },
     gradeSymbol: { type: String, ref: "Grade" },
     workload: Number,
