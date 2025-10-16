@@ -11,6 +11,7 @@
     "mikestead.dotenv",
     "mongodb.mongodb-vscode",
     "Gruntfuggly.todo-tree",
-    "editorconfig.editorconfig"
+    "editorconfig.editorconfig",
+    "mongodb.mongodb-vscode"
   ]
 }

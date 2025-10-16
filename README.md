@@ -24,7 +24,7 @@ This document provides all the necessary instructions for setting up the develop
 This is a monorepo project built with the following core technologies:
 
 - **Frontend**: React, TypeScript, Vite, Tailwind CSS, Shadcn
-- **Backend**: Express.js, TypeScript, Mongoose
+- **Backend**: Express.js, TypeScript, MongoDB, Mongoose
 - **Build & Tooling**: pnpm Workspaces, ESLint, Prettier
 - **Deployment**: GitHub Runners, Docker, Nginx
 
@@ -34,11 +34,12 @@ This is a monorepo project built with the following core technologies:
 
 Before you begin, ensure you have the following tools installed on your system.
 
-1.  **Node.js**: This project uses Node.js v22 (LTS) or later. If you have multiple Node.js version, it's recommended to use a version manager like [nvm-windows](https://github.com/coreybutler/nvm-windows). If you do install nvm, you must uninstall any existing Node.js installations to avoid conflicts.
-2.  **pnpm**: This project uses pnpm for fast and efficient package management. Install it globally via npm:
+1.  **Node.js (v22)**: If you have multiple Node.js version, it's recommended to use a version manager like [nvm-windows](https://github.com/coreybutler/nvm-windows). If you do install nvm, you must uninstall any existing Node.js installations to avoid conflicts.
+2.  **pnpm**: Used for fast and efficient package management. Install it globally via npm:
     ```bash
     npm install -g pnpm@latest
     ```
+3. **MongoDB**: Used as the database. Install it [here](https://www.mongodb.com/try/download/community). Make sure you do not install it as a service! You may not need MongoDB Compass (the GUI) if you prefer the VSCode MongoDB extension.
 
 ---
 
@@ -101,6 +102,7 @@ The frontend will be available at `http://localhost:5173`, and the backend API w
 **Note:** You do not need to worry about the backend port when developing the frontend. Vite is configured to automatically proxy all `/api` requests to the backend server, so you can make API calls using relative paths (e.g., `/api/health`) and they will be routed correctly.
 
 Alternatively, if you are using VS Code, you can press `Ctrl + Shift + B` to run the default build task, which will also start both servers.
+- Running this build task will automatically run MongoDB too.
 
 ---
 

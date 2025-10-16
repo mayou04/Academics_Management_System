@@ -11,10 +11,38 @@
         "reveal": "always",
         "panel": "dedicated",
         "clear": true,
+        "group": "development"
       },
+    },
+    {
+      "label": "Start MongoDB",
+      "type": "shell",
+      "command": "pnpm mongo",
+      "options": {
+        "cwd": "${workspaceRoot}/backend"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "group": "development"
+      },
+    },
+    {
+      "label": "Start All Dev Servers + MongoDB",
+      "dependsOn": [
+        "Start All Dev Servers",
+        "Start MongoDB"
+      ],
+      "dependsOrder": "parallel",
       "group": {
         "kind": "build",
         "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
       }
     },
     {

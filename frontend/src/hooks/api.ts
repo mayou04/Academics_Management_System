@@ -8,6 +8,12 @@ interface ApiResourceState<T> {
   fetchResource: (path: string | null | undefined, options?: RequestInit) => Promise<void>;
 }
 
+interface ApiResponse<T> {
+  data: T;
+  // The API response might have other properties like success, message, etc.
+  [key: string]: unknown;
+}
+
 /**
  * Internal helper to manage API resource state and fetch logic.
  * @returns API resource state and fetch function.
@@ -22,8 +28,15 @@ function useApiResourceState<T = unknown>(): ApiResourceState<T> {
     setLoading(true);
     setError(null);
     try {
-      const result = await apiFetch<T>(path, options);
-      setData(result as T);
+      const result = await apiFetch<ApiResponse<T>>(path, options);
+      // The API returns a structured response like { success, message, data }.
+      // We need to extract the `data` property to get the actual array.
+      if (result && typeof result === "object" && "data" in result) {
+        setData(result.data);
+      } else {
+        // Fallback for endpoints that might not use the structured response.
+        setData(result as T);
+      }
     } catch (e) {
       const errorMessage = e instanceof Error ? e.message : "An unknown error occurred";
       setError(errorMessage);

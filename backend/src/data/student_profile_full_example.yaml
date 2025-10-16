@@ -1,0 +1,360 @@
+# Example student profile YAML for full dynamic profile population
+students:
+  - SBU_ID: 100999999
+    first_name: Alex
+    last_name: Example
+    email: alex.example@stonybrook.edu
+    university_entry: { semester: Fall, year: 2021 }
+    direct_admit: true
+    AOI: CSE
+    college: CEAS
+    majors:
+      - name: Computer Science
+        code: CSE
+      - name: Applied Mathematics
+        code: AMS
+    degrees: [BS, BS]
+    major_requirement_versions:
+      - { semester: Fall, year: 2021 }
+      - { semester: Fall, year: 2021 }
+    minors:
+      - name: Physics
+        code: PHY
+    minor_requirement_versions:
+      - { semester: Fall, year: 2022 }
+    planned_majors:
+      - name: Data Science
+        code: DS
+    planned_major_requirement_versions:
+      - { semester: Spring, year: 2024 }
+    planned_degrees: [BS]
+    planned_minors:
+      - name: Statistics
+        code: STA
+    planned_minor_requirement_versions:
+      - { semester: Spring, year: 2024 }
+    graduation: null
+    standing: U3
+    account_holds:
+      - {
+          type: academic_advising,
+          description: "Meet with advisor",
+          placed_by: "Registrar",
+          placed_at: "2025-09-01",
+          department: CSE,
+        }
+      - {
+          type: financial,
+          description: "Outstanding tuition",
+          placed_by: "Registrar",
+          placed_at: "2025-09-10",
+          department: Bursar,
+        }
+    waived_time_conflicts:
+      - {
+          course1: "CSE 320",
+          course2: "AMS 310",
+          approved_by: "Registrar",
+          approved_at: "2025-08-15",
+          reason: "No alternative sections",
+        }
+    transfer_courses:
+      - { department: MAT, course_num: 123, credits: 3, grade: A }
+    classes:
+      - {
+          class_id: 20001,
+          department: CSE,
+          course_num: 101,
+          section: 1,
+          semester: Fall,
+          year: 2021,
+          credits: 3,
+          GPNC: false,
+          grade: A,
+          days: [Monday, Wednesday],
+          start_time: "10:00",
+          end_time: "11:20",
+          building: "CS",
+          room: "2311",
+        }
+      - {
+          class_id: 20002,
+          department: MAT,
+          course_num: 125,
+          section: 1,
+          semester: Fall,
+          year: 2021,
+          credits: 4,
+          GPNC: false,
+          grade: A-,
+          days: [Tuesday, Thursday],
+          start_time: "11:30",
+          end_time: "12:50",
+          building: "Math",
+          room: "S-240",
+        }
+      - {
+          class_id: 20003,
+          department: PHY,
+          course_num: 131,
+          section: 1,
+          semester: Fall,
+          year: 2021,
+          credits: 4,
+          GPNC: false,
+          grade: B+,
+          days: [Monday, Wednesday, Friday],
+          start_time: "09:00",
+          end_time: "09:53",
+          building: "Physics",
+          room: "P-112",
+        }
+      - {
+          class_id: 20004,
+          department: WRT,
+          course_num: 102,
+          section: 1,
+          semester: Fall,
+          year: 2021,
+          credits: 3,
+          GPNC: false,
+          grade: A,
+          days: [Tuesday, Thursday],
+          start_time: "14:00",
+          end_time: "15:20",
+          building: "Humanities",
+          room: "1006",
+        }
+      - {
+          class_id: 20005,
+          department: CSE,
+          course_num: 114,
+          section: 1,
+          semester: Spring,
+          year: 2022,
+          credits: 4,
+          GPNC: false,
+          grade: A,
+          days: [Monday, Wednesday],
+          start_time: "11:30",
+          end_time: "12:50",
+          building: "CS",
+          room: "2311",
+        }
+      - {
+          class_id: 20006,
+          department: MAT,
+          course_num: 126,
+          section: 1,
+          semester: Spring,
+          year: 2022,
+          credits: 4,
+          GPNC: false,
+          grade: A,
+          days: [Tuesday, Thursday],
+          start_time: "10:00",
+          end_time: "11:20",
+          building: "Math",
+          room: "S-240",
+        }
+      - {
+          class_id: 20007,
+          department: PHY,
+          course_num: 132,
+          section: 1,
+          semester: Spring,
+          year: 2022,
+          credits: 4,
+          GPNC: false,
+          grade: B+,
+          days: [Monday, Wednesday, Friday],
+          start_time: "09:00",
+          end_time: "09:53",
+          building: "Physics",
+          room: "P-112",
+        }
+      - {
+          class_id: 20008,
+          department: AMS,
+          course_num: 151,
+          section: 1,
+          semester: Spring,
+          year: 2022,
+          credits: 3,
+          GPNC: false,
+          grade: A-,
+          days: [Tuesday, Thursday],
+          start_time: "13:00",
+          end_time: "14:20",
+          building: "Math",
+          room: "S-240",
+        }
+    course_plan:
+      - {
+          department: CSE,
+          course_num: 373,
+          semester: Spring,
+          year: 2023,
+          credits: 3,
+        }
+      - {
+          department: CSE,
+          course_num: 380,
+          semester: Spring,
+          year: 2023,
+          credits: 3,
+        }
+      - {
+          department: CSE,
+          course_num: 376,
+          semester: Fall,
+          year: 2023,
+          credits: 3,
+        }
+    degree_requirements:
+      - program: CSE
+        requirements:
+          - name: "CSE Core Courses"
+            required: 12
+            completed: 10
+            status: pending
+            courses:
+              - code: "CSE 101"
+                name: "Intro to CS"
+                credits: 3
+                grade: A
+                status: completed
+              - code: "CSE 114"
+                name: "Computer Science I"
+                credits: 4
+                grade: A
+                status: completed
+              - code: "CSE 214"
+                name: "Computer Science II"
+                credits: 4
+                grade: A-
+                status: completed
+              - code: "CSE 215"
+                name: "Foundations of CS"
+                credits: 3
+                grade: B+
+                status: completed
+              - code: "CSE 216"
+                name: "Programming Abstractions"
+                credits: 3
+                grade: A
+                status: completed
+              - code: "CSE 220"
+                name: "System Fundamentals"
+                credits: 4
+                grade: A-
+                status: completed
+              - code: "CSE 316"
+                name: "Software Development"
+                credits: 3
+                status: in-progress
+              - code: "CSE 320"
+                name: "Systems Programming"
+                credits: 3
+                status: in-progress
+              - code: "CSE 416"
+                name: "Software Engineering"
+                credits: 3
+                status: in-progress
+              - code: "CSE 373"
+                name: "Analysis of Algorithms"
+                credits: 3
+                status: planned
+          - name: "CSE Upper Division Electives"
+            required: 12
+            completed: 0
+            status: unsatisfied
+            courses: []
+          - name: "Mathematics Requirements"
+            required: 17
+            completed: 14
+            status: pending
+            courses:
+              - code: "MAT 125"
+                name: "Calculus A"
+                credits: 4
+                grade: A-
+                status: completed
+              - code: "MAT 126"
+                name: "Calculus B"
+                credits: 4
+                grade: A
+                status: completed
+              - code: "MAT 211"
+                name: "Intro to Linear Algebra"
+                credits: 3
+                grade: B+
+                status: completed
+              - code: "AMS 151"
+                name: "Applied Calculus"
+                credits: 3
+                grade: A-
+                status: completed
+              - code: "AMS 210"
+                name: "Probability & Statistics"
+                credits: 3
+                status: planned
+      - program: AMS
+        requirements:
+          - name: "AMS Core Courses"
+            required: 15
+            completed: 10
+            status: pending
+            courses:
+              - code: "AMS 151"
+                name: "Applied Calculus"
+                credits: 3
+                grade: A-
+                status: completed
+              - code: "AMS 210"
+                name: "Applied Linear Algebra"
+                credits: 3
+                grade: A
+                status: completed
+              - code: "AMS 301"
+                name: "Finite Mathematical Structures"
+                credits: 3
+                grade: B+
+                status: completed
+              - code: "AMS 310"
+                name: "Survey of Probability"
+                credits: 3
+                status: in-progress
+    audit_log:
+      - action: "Enrolled in courses"
+        category: "enrollment"
+        performed_by: "Alex Example"
+        timestamp: "2025-08-20T10:30:00Z"
+        details: "Enrolled in CSE 316, CSE 320, CSE 416, AMS 310 for Fall 2025"
+      - action: "Time conflict waived"
+        category: "administrative"
+        performed_by: "Registrar"
+        timestamp: "2025-08-15T14:20:00Z"
+        details: "Waived time conflict between CSE 320 and AMS 310"
+        note: "No alternative sections"
+      - action: "Academic hold placed"
+        category: "administrative"
+        performed_by: "Registrar"
+        timestamp: "2025-09-01T09:00:00Z"
+        details: "Academic advising hold placed"
+        note: "Student needs to complete degree planning session before Spring 2026 registration"
+      - action: "Grades posted"
+        category: "grade"
+        performed_by: "Registrar"
+        timestamp: "2024-05-20T17:00:00Z"
+        details: "Final grades posted for Spring 2024 semester"
+      - action: "Program declared"
+        category: "academic"
+        performed_by: "Alex Example"
+        timestamp: "2022-09-15T11:45:00Z"
+        details: "Declared double major in Computer Science (BS) and Applied Mathematics (BS)"
+      - action: "Minor planned"
+        category: "academic"
+        performed_by: "Alex Example"
+        timestamp: "2024-08-25T13:15:00Z"
+        details: "Added Statistics (STA) as planned minor"
