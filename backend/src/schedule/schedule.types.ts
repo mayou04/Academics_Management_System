@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../../../types/zod-setup";
 import { OpenAPIRegistry } from "@asteasolutions/zod-to-openapi";
 import { createApiResponse } from "@/openapi/openapi.types";
 

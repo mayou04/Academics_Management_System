@@ -223,6 +223,9 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
           name: trimmedName,
           email: tempEmail,
           role: UserRole.Instructor,
+          schedules: new Map(), // Empty schedules map for new instructor
+          permissionRequests: [], // Empty permission requests array
+          incompleteDeadlineRequests: [], // Empty incomplete deadline requests array
         });
 
         ids.push(newInstructor._id.toString());
@@ -265,20 +268,20 @@ export async function mapParsedSectionToDocument(
   }
 
   const classNbr = Number(parsed.classNbr);
-  const courseId = `${parsed.subject}${parsed.courseNumber}`;
+  const courseCode = `${parsed.subject}${parsed.courseNumber}`;
 
-  // Ensure Course exists
-  const existingCourse = await CourseModel.findById(courseId).exec();
+  // Ensure Course exists (search by courseCode field, not _id)
+  const existingCourse = await CourseModel.findOne({ courseCode }).exec();
   if (!existingCourse) {
     // Create minimal placeholder course
     await CourseModel.create({
-      _id: courseId,
+      courseCode,
       department: parsed.subject,
       number: Number(parsed.courseNumber),
       credits: 0,
       requisite: {},
       sbcs: [],
-      name: parsed.title || courseId,
+      name: parsed.title || courseCode,
       description: "Imported from schedule",
     });
   }
@@ -373,7 +376,7 @@ export async function mapParsedSectionToDocument(
   const data: Record<string, unknown> = {
     classNbr, // The 5-digit class number (not unique across semesters)
     semester: semesterId,
-    course: courseId,
+    course: courseCode,
     sectionNumber,
     type,
     capacity: maxCapacity,
