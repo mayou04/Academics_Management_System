@@ -9,6 +9,7 @@ on:
       - "frontend/**"
       - "infra/**"
       - "package.json"
+      - ".github/workflows/deploy.yaml"
 
   workflow_dispatch:
 
@@ -22,10 +23,72 @@ jobs:
     runs-on: self-hosted
 
     steps:
-      - name: Checkout main branch
+      - name: Checkout triggering branch
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Tag current image as backup
+        run: |
+          timestamp=$(date +%Y%m%d%H%M%S)
+          if docker images | grep -q '^app\s'; then
+            docker image tag app:latest app:backup-$timestamp
+          fi
+
+      - name: Prune old backup images (keep 10)
+        run: |
+          backups=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep 'app:backup-' | sort)
+          count=$(echo "$backups" | wc -l)
+          if [ "$count" -gt 10 ]; then
+            to_delete=$(echo "$backups" | head -n -10)
+            for img in $to_delete; do
+              docker rmi $img || true
+            done
+          fi
 
       - name: Deploy with Docker Compose
+        id: deploy
         run: |
           docker compose -f infra/compose.yml down || true
           docker compose -f infra/compose.yml up -d --build
+
+      - name: Wait for service to be ready (show logs)
+        run: |
+          echo "Waiting for service to be ready..."
+          since=$(date +%s)
+          for i in {1..10}; do
+            sleep 1
+            now=$(date +%s)
+            docker logs --since $since --until $now app 2>&1 || true
+            since=$now
+          done
+
+      - name: Check Docker logs for 'server started'
+        run: |
+          docker logs app 2>&1 | grep -q 'server started' || (echo "'server started' not found in logs" && exit 1)
+
+      - name: Check frontend returns HTML
+        id: check_frontend
+        run: |
+          html=$(curl -s https://www.binarytrees.dev)
+          echo "$html" | grep -q '<html' || (echo "Frontend did not return HTML" && exit 1)
+
+      - name: Check backend health endpoint returns valid JSON
+        id: check_backend
+        run: |
+          json=$(curl -s https://www.binarytrees.dev/api/health)
+          echo "$json" | grep -q '"success":true' || (echo "Backend health check failed" && exit 1)
+
+      - name: Rollback to previous backup if checks fail
+        if: failure()
+        run: |
+          echo "Rolling back to previous backup image..."
+          latest_backup=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep 'app:backup-' | sort | tail -n 1)
+          if [ -n "$latest_backup" ]; then
+            docker compose -f infra/compose.yml down || true
+            docker run -d --name app --rm -p 5173:5173 $latest_backup
+            echo "Rollback complete."
+          else
+            echo "No backup image found to rollback to."
+            exit 1
+          fi
