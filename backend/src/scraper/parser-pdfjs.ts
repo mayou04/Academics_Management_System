@@ -8,6 +8,14 @@ import type { TextItem } from "pdfjs-dist/types/src/display/api";
 import { Term } from "@/types/enums";
 
 // Type definitions for parsed output
+//
+// Column Content Reference (what appears in each PDF column):
+// - Days column: ONLY weekday letters (M, T, W, R, F, S, U), RECX combinations, APPT, or FLEX
+//                NEVER contains "TBA" or "ONLINE"
+// - Time column: Time ranges (e.g., "12:30-01:50PM") OR "TBA"
+// - Building column: Building names, "ONLINE", OR "TBA"
+// - Room column: Room numbers, "ONLINE", OR "TBA"
+// - Instructor column: Instructor names OR "TBA"
 export type ParsedSection = {
   classNbr?: string; // 5 digits; if missing → use synthetic ID (1-10000)
   subject: string; // e.g., "CSE"
@@ -17,14 +25,14 @@ export type ParsedSection = {
   sectionCode: string; // "01","R04","L01"
   associatedSections?: string[]; // Array of classNbr for associated REC/LAB sections
   meetings: Array<{
-    days: Array<"M" | "T" | "W" | "R" | "F">;
-    timeStart?: string; // "12:30PM"
-    timeEnd?: string; // "01:50PM"
+    days: Array<"M" | "T" | "W" | "R" | "F" | "S" | "U">; // NEVER "TBA" or "ONLINE" - only weekday letters, or empty for APPT/FLEX
+    timeStart?: string; // "12:30PM" or undefined if time is "TBA"
+    timeEnd?: string; // "01:50PM" or undefined if time is "TBA"
     dateStart: string; // "2025-08-25"
     dateEnd: string; // "2025-12-18"
-    building?: string; // "FREY HALL" | "ONLINE" | "TBA"
-    room?: string; // "205" | "ONLINE" | "TBA"
-    instructors: string[]; // concatenate continuations
+    building?: string; // "FREY HALL" | "ONLINE" | undefined (when "TBA")
+    room?: string; // "205" | "ONLINE" | undefined (when "TBA")
+    instructors: string[]; // Excludes "TBA" entries; concatenates continuations
   }>;
   notes?: string[];
   prereqRaw?: string[];
@@ -438,32 +446,45 @@ function parseDate(dateStr: string): string {
 
 /**
  * Parse days string into array of day letters
+ * Supported formats:
+ *  - Standard: "MWF", "TR", "MTWRF", etc.
+ *  - With weekends: "MTWRFS", "U" (Sunday), "S" (Saturday)
+ *  - Glued tokens: "RECT" (REC + T), "RECR" (REC + R), "RECF" (REC + F), etc.
+ *  - Special: "APPT", "FLEX" → empty array
+ *
+ * NOTE: Days column NEVER contains "TBA" or "ONLINE"
+ *       - "TBA" only appears in: Time, Building, Room, Instructor columns
+ *       - "ONLINE" only appears in: Building, Room columns
  */
-function parseDays(daysStr: string): Array<"M" | "T" | "W" | "R" | "F"> {
-  const days: Array<"M" | "T" | "W" | "R" | "F"> = [];
+function parseDays(daysStr: string): Array<"M" | "T" | "W" | "R" | "F" | "S" | "U"> {
+  const days: Array<"M" | "T" | "W" | "R" | "F" | "S" | "U"> = [];
 
-  if (daysStr === "ONLINE" || daysStr === "APPT" || daysStr === "TBA") {
+  // Special cases in Days column: APPT, FLEX
+  // Days column NEVER contains "TBA" or "ONLINE"
+  if (daysStr === "APPT" || daysStr === "FLEX") {
     return days; // Empty for special cases
   }
 
-  // Handle glued tokens like RECT, RECR
+  // Handle glued tokens like RECT, RECR, RECF, RECM, RECTW, etc.
+  // Examples: "RECT" → REC + T, "RECMWF" → REC + MWF
   if (daysStr.startsWith("REC")) {
     const remainder = daysStr.substring(3);
-    if (remainder === "T" || remainder === "R") {
-      return [remainder as "T" | "R"];
+    if (remainder.length > 0) {
+      // Parse the remainder as day letters
+      return parseDays(remainder);
     }
+    // If just "REC" with no days, return empty (FLEX-like behavior)
+    return days;
   }
 
+  // Parse regular day letters
   let remaining = daysStr;
   while (remaining.length > 0) {
-    if (remaining.startsWith("TH")) {
-      days.push("R");
-      remaining = remaining.slice(2);
+    if (remaining.startsWith("M")) {
+      days.push("M");
+      remaining = remaining.slice(1);
     } else if (remaining.startsWith("T")) {
       days.push("T");
-      remaining = remaining.slice(1);
-    } else if (remaining.startsWith("M")) {
-      days.push("M");
       remaining = remaining.slice(1);
     } else if (remaining.startsWith("W")) {
       days.push("W");
@@ -473,6 +494,12 @@ function parseDays(daysStr: string): Array<"M" | "T" | "W" | "R" | "F"> {
       remaining = remaining.slice(1);
     } else if (remaining.startsWith("F")) {
       days.push("F");
+      remaining = remaining.slice(1);
+    } else if (remaining.startsWith("S")) {
+      days.push("S");
+      remaining = remaining.slice(1);
+    } else if (remaining.startsWith("U")) {
+      days.push("U");
       remaining = remaining.slice(1);
     } else {
       remaining = remaining.slice(1); // Skip unknown character
@@ -792,7 +819,8 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
     } else if (lastSection && !isClassNbrLine && classNbrText === "") {
       // Continuation line (empty class number) - append to last section's instructor
       const instructorText = extractColumn(line, columnMap.instructor);
-      if (instructorText && lastSection.meetings.length > 0) {
+      // Skip TBA instructors on continuation lines
+      if (instructorText && instructorText !== "TBA" && lastSection.meetings.length > 0) {
         const lastMeeting = lastSection.meetings[lastSection.meetings.length - 1];
         lastMeeting.instructors.push(instructorText);
       }

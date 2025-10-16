@@ -98,8 +98,9 @@ async function calculateCapacity(
 
 /**
  * Map day letter to DayOfWeek enum
+ * Supports: M (Monday), T (Tuesday), W (Wednesday), R (Thursday), F (Friday), S (Saturday), U (Sunday)
  */
-function mapDayToEnum(day: "M" | "T" | "W" | "R" | "F"): DayOfWeek {
+function mapDayToEnum(day: "M" | "T" | "W" | "R" | "F" | "S" | "U"): DayOfWeek {
   switch (day) {
     case "M":
       return DayOfWeek.MONDAY;
@@ -111,6 +112,10 @@ function mapDayToEnum(day: "M" | "T" | "W" | "R" | "F"): DayOfWeek {
       return DayOfWeek.THURSDAY;
     case "F":
       return DayOfWeek.FRIDAY;
+    case "S":
+      return DayOfWeek.SATURDAY;
+    case "U":
+      return DayOfWeek.SUNDAY;
   }
 }
 
@@ -123,11 +128,13 @@ function determineInstructionMode(meeting: ParsedSection["meetings"][0]): Instru
   }
 
   if (meeting.days.length === 0 && !meeting.timeStart) {
-    // APPT or TBA
+    // Days: APPT or FLEX (empty days array - Days column never contains "ONLINE")
+    // Time: TBA or missing (undefined timeStart)
     return InstructionMode.HYBRID;
   }
 
   if (!meeting.timeStart && !meeting.building && !meeting.room) {
+    // All TBA: time is TBA, building is TBA (undefined), room is TBA (undefined)
     return InstructionMode.HYBRID;
   }
 
@@ -180,7 +187,7 @@ function parseTimeToDate(timeStr?: string): Date | undefined {
 
 /**
  * Find or create instructor by name (case-insensitive)
- * Creates temporary instructor User objects for instructors not in database // TODO: Implement proper user creation or make sure it's done elsewhere
+ * Creates temporary instructor User objects for instructors not in database
  */
 async function findInstructorIds(instructorNames: string[]): Promise<{
   ids: string[];
@@ -425,3 +432,11 @@ export function groupSectionsByClassNbr(sections: ParsedSection[]): Map<string, 
  *    - Logs are added for creating temporary locations and instructors.
  *    - Meeting time objects are logged for debugging purposes.
  */
+
+// [ ] Implement logic to add and assign associatedSections (reference by 5-digit id)
+// [ ] Handle different section types: LEC, LAB, REC, TUT, SEM as standalone or associated sections
+// [ ] Parse APPT scheduling properly with DayOfWeek.APPT enum
+// [ ] Currently creating a course document if the course does not exist when importing data.
+//    If the course already exists, the import process should reference the existing course via its _id
+// [ ] Consider parsing and storing individual course start/end dates from PDF (e.g., "25-AUG-2025" to "18-DEC-2025")
+//    Currently assumes all courses follow semester schedule
