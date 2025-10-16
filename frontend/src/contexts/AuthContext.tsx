@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import type { User } from "@types";
+import type { User } from "@app-types";
 
 interface AuthSession {
   user: User;

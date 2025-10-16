@@ -1,6 +1,6 @@
 import { Schema, model } from "mongoose";
 import { RequisiteSchema } from "@/db/requisite.schema";
-import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus } from "@/types/enums";
+import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus } from "@app-types/enums";
 
 // New sub-schema for repeating meeting times and locations
 // EMBEDDED SCHEMA
@@ -27,6 +27,8 @@ const CourseSchema = new Schema(
     prerequisites: { type: String },
     corequisites: { type: String },
     advisoryPrerequisites: { type: String },
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
@@ -50,6 +52,8 @@ const CourseSectionSchema = new Schema(
     waitlist: [{ type: Schema.Types.ObjectId, ref: "User" }],
     waitlistCapacity: { type: Number, required: true },
     capacity: { type: Number, required: true },
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
@@ -64,6 +68,8 @@ const GradeEntrySchema = new Schema(
     student: { type: Schema.Types.ObjectId, ref: "User", required: true },
     studentSemesterEntry: { type: Schema.Types.ObjectId, ref: "StudentSemesterEntry", required: true },
     incompleteDeadline: Date,
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
@@ -74,6 +80,7 @@ const SBCSchema = new Schema(
   {
     sbc: { type: String, required: true },
     fullName: { type: String, required: true },
+    createdAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
@@ -86,6 +93,7 @@ const GradeSchema = new Schema(
     gpaValue: { type: Number, required: true },
     isPassing: { type: Boolean, required: true },
     includeInGpa: { type: Boolean, required: true },
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
@@ -97,6 +105,8 @@ const LocationSchema = new Schema(
     building: { type: String, required: true },
     room: { type: String, required: true },
     capacity: { type: Number, required: true }, // -1 for location creating during class schedule import
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
@@ -108,6 +118,8 @@ const CourseGroupSchema = new Schema(
     name: { type: String, unique: true }, // The unique name of the group, e.g., "APPROVED_NATURAL_SCIENCES"
     description: { type: String, required: true },
     courseIds: [{ type: String, ref: "Course" }],
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
@@ -120,6 +132,8 @@ const CoursePermissionSchema = new Schema(
     student: { type: Schema.Types.ObjectId, ref: "User", required: true },
     conflictingSection: { type: Schema.Types.ObjectId, ref: "CourseSection" },
     approvals: { type: Map, of: Boolean, default: {} },
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );

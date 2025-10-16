@@ -11,6 +11,8 @@ const PlanSchema = new Schema(
     workloadLimits: { type: Map, of: Number }, // Maps Semester ID to max credits
     desiredCourses: [{ type: String, ref: "Course" }],
     avoidedCourses: [{ type: String, ref: "Course" }],
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );

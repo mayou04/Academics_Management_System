@@ -1,9 +1,8 @@
 import { getCourse } from "@/courses/course.repository";
 import { evaluate } from "@/requisites/requisite.service";
 
-import type { Student, AcademicRecord, StudentSemester, Course, Plan } from "@/types/models.types";
-import type { Requisite } from "@/requisites/requisite.types";
-import { EnrollmentStatus } from "@/types/enums";
+import type { Student, AcademicRecord, StudentSemester, Course, Plan, Requisite } from "@app-types";
+import { EnrollmentStatus } from "@app-types/enums";
 
 // Type aliases for our main data structures
 type DependencyGraph = Map<string, Set<string>>;
@@ -15,7 +14,7 @@ type UnlockScores = Map<string, number>;
  */
 export async function generatePlan(student: Student, planConstraints: Plan): Promise<Plan | null> {
   const academicRecord = student.academicRecord;
-  const program = academicRecord.programs.find((p) => p.type === "Major");
+  const program = academicRecord?.programs.find((p) => p.type === "Major");
   if (!program) {
     console.error("Student has no major program to plan for.");
     return null;

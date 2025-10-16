@@ -5,7 +5,7 @@ import type {
   AcademicRecord,
   DegreeAuditResult,
   RequirementStatus,
-} from "@/types/models.types";
+} from "@app-types";
 import { evaluate, validateScheduleAgainstRecord } from "@/requisites/requisite.service";
 
 /**

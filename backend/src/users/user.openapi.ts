@@ -2,7 +2,7 @@ import { z } from "zod";
 import { OpenAPIRegistry } from "@asteasolutions/zod-to-openapi";
 
 import { createApiResponse, openAPIRequestBody } from "@/openapi/openapi.types";
-import { UserZodSchema } from "@types";
+import { UserZodSchema } from "@app-types";
 
 // TODO: make more request schemas for Zod?
 export const GetUserZodSchema = z.object({

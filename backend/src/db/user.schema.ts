@@ -1,5 +1,5 @@
 import { Schema, model } from "mongoose";
-import { UserRole } from "@types";
+import { UserRole } from "@app-types/enums";
 
 /**
  * Base schema for all users in the system.

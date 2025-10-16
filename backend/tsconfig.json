@@ -21,8 +21,11 @@
       "@/*": [
         "src/*"
       ],
-      "@types": [
+      "@app-types": [
         "../types" // automatically uses index.ts
+      ],
+      "@app-types/enums": [
+        "../types/enums.ts"
       ]
     },
     "outDir": "./dist",

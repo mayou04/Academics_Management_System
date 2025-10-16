@@ -5,7 +5,7 @@ import { validateRequest } from "@/utils/httpHandlers";
 import { importScheduleFromPdf } from "@/scraper/schedule.import";
 import { detectSemesterFromPdfHeader } from "@/scraper/parser-pdfjs";
 import { SemesterModel } from "@/db/semester.schema";
-import { Term } from "@/types/enums";
+import { Term } from "@app-types/enums";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
 

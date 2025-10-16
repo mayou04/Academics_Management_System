@@ -16,7 +16,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
-      "@types": path.resolve(__dirname, "../types"), // automatically uses index.ts
+      "@app-types": path.resolve(__dirname, "../types"), // automatically uses index.ts
+      "@app-types/enums": path.resolve(__dirname, "../types/enums.ts"), // automatically uses index.ts
     },
   },
   server: {

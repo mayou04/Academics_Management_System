@@ -5,7 +5,7 @@
 
 import { CourseModel, LocationModel } from "@/db/course.schema";
 import { UserModel } from "@/db/user.schema";
-import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus, UserRole } from "@/types/enums";
+import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus, UserRole } from "@app-types/enums";
 import { debugLog, debugWarn } from "@/utils/scheduleImportDebug";
 import type { ParsedSection } from "./parser-pdfjs";
 

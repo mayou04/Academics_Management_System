@@ -12,7 +12,7 @@ import {
   WaiverModel,
   ProgramModel,
 } from "@/db/academic.schema";
-import { UserRole, Term } from "@/types/enums";
+import { UserRole, Term } from "@app-types/enums";
 import { Types } from "mongoose";
 
 interface ImportResult {

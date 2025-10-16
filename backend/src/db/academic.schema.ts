@@ -1,6 +1,6 @@
 import { Schema, model } from "mongoose";
 import { RequisiteSchema } from "@/db/requisite.schema";
-import { Standing, ProgramType, HoldType, LogAction, WaiverType } from "@/types/enums";
+import { Standing, ProgramType, HoldType, LogAction, WaiverType } from "@app-types/enums";
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
 // SECONDARY INDICES: programs, standing (recommended for queries)
@@ -28,6 +28,8 @@ const AcademicRecordSchema = new Schema(
     minorRequirementVersions: [{ type: Object }],
     plannedMajorRequirementVersions: [{ type: Object }],
     plannedMinorRequirementVersions: [{ type: Object }],
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
@@ -38,6 +40,8 @@ const UniversityRequirementSchema = new Schema(
   {
     type: { type: String, enum: ["SBC", "CREDITS_TOTAL"], required: true },
     requisite: { type: RequisiteSchema, required: true },
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
@@ -52,6 +56,8 @@ const ProgramSchema = new Schema(
     degreeRequisite: { type: RequisiteSchema, required: true },
     effectiveTerm: { type: Number, ref: "Semester", required: true },
     waivers: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
@@ -65,6 +71,8 @@ const ProgramDeclarationRequestSchema = new Schema(
     effectiveTerm: { type: Number, ref: "Semester", required: true },
     isApproved: { type: Boolean, default: false },
     approvals: { type: Map, of: Boolean, default: {} },
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
@@ -80,6 +88,8 @@ const StudentSemesterEntrySchema = new Schema(
     waitlistPosition: Number,
     waivers: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
     timeConflictRequest: { type: Schema.Types.ObjectId, ref: "CoursePermission" },
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
@@ -96,6 +106,8 @@ const StudentSemesterSchema = new Schema(
     // Optionally store cumulativeGpa and cumulativeCredits as of this term for fast lookup
     cumulativeGpa: { type: Number },
     cumulativeCredits: { type: Number },
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
@@ -110,6 +122,8 @@ const AccountHoldSchema = new Schema(
     department: { type: String, required: true },
     note: String,
     type: { type: String, enum: Object.values(HoldType), required: true },
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
@@ -124,6 +138,8 @@ const WaiverSchema = new Schema(
     grantedAt: { type: Date, default: Date.now },
     note: String,
     target: { type: Schema.Types.Mixed },
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
@@ -137,6 +153,8 @@ const LogEntrySchema = new Schema(
     performingUser: { type: Schema.Types.ObjectId, ref: "User", required: true },
     student: { type: Schema.Types.ObjectId, ref: "User", required: true },
     target: { type: Schema.Types.Mixed },
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );

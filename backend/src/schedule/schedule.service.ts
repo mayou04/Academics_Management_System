@@ -5,7 +5,7 @@
 // import { ServiceResponse } from "@/utils/serviceResponse";
 // import { Course, CourseSection, Location } from "@/db/course.schema";
 // import { User } from "@/db/user.schema";
-// import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus } from "@/types/enums";
+// import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus } from "@app-types/enums";
 
 // // Minimal parser for SBU UGRD schedule PDFs (best-effort; accepts unknown instructors)
 // // Expected to extract: classNumber, course code (e.g., CSE 214), sectionNumber, type, capacity, instructor name

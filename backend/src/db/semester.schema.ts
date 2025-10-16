@@ -1,5 +1,5 @@
 import { Schema, model } from "mongoose";
-import { Term } from "@/types/enums";
+import { Term } from "@app-types/enums";
 
 // PRIMARY INDEX: _id (Number) - Numeric semester ID (e.g., 202509 for Fall 2025)
 // SECONDARY INDICES: (term, year), semesterStart, semesterEnd (for date-based queries)
@@ -20,6 +20,8 @@ const SemesterSchema = new Schema(
     GPNCSelectionEnd: { type: Date, required: true },
     lateRegistration: { type: Date, required: true },
     advancedRegistrationBegins: { type: Date, required: true },
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );

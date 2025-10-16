@@ -1,6 +1,10 @@
-import { Router, type Request, type Response } from "express";
-import { importUsers, importAcademicCalendar, importGraduationRequirements, importRooms } from "./import.service";
-import express from "express";
+import express, { Router, type Request, type Response } from "express";
+import {
+  importUsers,
+  importAcademicCalendar,
+  importGraduationRequirements,
+  importRooms,
+} from "@/import/import.service";
 
 const importRouter = Router();
 

@@ -1,4 +1,4 @@
-import type { Plan } from "@/types/models.types";
+import type { Plan } from "@app-types";
 
 /**
  * Finds a single academic plan by its unique ID.

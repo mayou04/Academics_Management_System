@@ -1,53 +1,54 @@
 import { z } from "./zod-setup";
+import { UserRole } from "./enums";
 import { AcademicRecordZodSchema } from "./academicRecord.types";
 
-/** Defines the different types of users in the system. */
-export enum UserRole {
-  Student = "Student",
-  Instructor = "Instructor",
-  Registrar = "Registrar",
-  AcademicAdvisor = "AcademicAdvisor",
-}
-
+/** Base schema for all users in the system */
 export const BaseUserZodSchema = z.object({
-  id: z.string(),
+  id: z.string(), // ObjectId
   SBU_ID: z.number(),
   name: z.string(),
   email: z.string().email(),
-  // TODO: update this to remove nullable() and optional(). this should always exist?
-  picture: z.string().optional().nullable(),
+  picture: z.string().optional(),
   role: z.nativeEnum(UserRole),
   createdAt: z.date().optional(),
   updatedAt: z.date().optional(),
 });
 
-// Student
+/** Student-specific fields */
 const StudentZodSchema = BaseUserZodSchema.extend({
   role: z.literal(UserRole.Student),
-  academicRecord: AcademicRecordZodSchema.optional(),
+  academicRecord: z.union([AcademicRecordZodSchema, z.string()]).optional(),
+  // Import support fields
+  AOI: z.string().optional(),
+  directAdmit: z.string().optional(),
+  college: z.string().optional(),
+  degrees: z.array(z.string()).optional(),
 });
 
-// Instructor
+/** Instructor-specific fields */
 const InstructorZodSchema = BaseUserZodSchema.extend({
   role: z.literal(UserRole.Instructor),
-  schedules: z.record(z.string(), z.array(z.any())), // Replace z.any() with your CourseSection Zod schema
-  permissionRequests: z.array(z.any()), // Replace z.any() with your CoursePermission Zod schema
+  schedules: z.record(z.string(), z.array(z.number())), // Map of semester ID to array of class numbers
+  permissionRequests: z.array(z.string()).optional(), // Array of ObjectId references to CoursePermission
+  incompleteDeadlineRequests: z.array(z.string()).optional(), // Array of ObjectId references
 });
 
-// AcademicAdvisor
+/** Academic Advisor-specific fields */
 const AcademicAdvisorZodSchema = BaseUserZodSchema.extend({
   role: z.literal(UserRole.AcademicAdvisor),
   level: z.enum(["university", "college", "department"]),
   academicUnit: z.string(),
-  permissionRequests: z.array(z.any()), // Replace z.any() with your CoursePermission Zod schema
+  permissionRequests: z.array(z.string()).optional(), // Array of ObjectId references
+  programDeclarationRequests: z.array(z.string()).optional(), // Array of ObjectId references
 });
 
-// Registrar
+/** Registrar-specific fields */
 const RegistrarZodSchema = BaseUserZodSchema.extend({
   role: z.literal(UserRole.Registrar),
+  incompleteDeadlineRequests: z.array(z.string()).optional(), // Array of ObjectId references
 });
 
-// Discriminated union
+/** Discriminated union of all user types */
 export const UserZodSchema = z.discriminatedUnion("role", [
   StudentZodSchema,
   InstructorZodSchema,

@@ -1,52 +1,159 @@
 import { z } from "./zod-setup";
+import { RequisiteZodSchema } from "./requisite.types";
+import { Standing, ProgramType, HoldType, LogAction, WaiverType, EnrollmentStatus } from "./enums";
 
-// Placeholder enums/types for ProgramType, Term, Requisite, etc.
-const ProgramTypeZodSchema = z.string();
-const RequisiteZodSchema = z.any();
-const TermZodSchema = z.string();
-
-export const ProgramZodSchema = z.object({
-  id: z.number(),
-  type: ProgramTypeZodSchema,
-  name: z.string(),
+/** University-wide requirements (SBC, total credits, etc.) */
+export const UniversityRequirementZodSchema = z.object({
+  id: z.string(), // ObjectId
+  type: z.enum(["SBC", "CREDITS_TOTAL"]),
   requisite: RequisiteZodSchema,
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
 });
 
-export const SemesterZodSchema = z.object({
-  id: z.number(),
-  term: TermZodSchema,
-  year: z.number(),
-  majorMinorChangeStart: z.date(),
-  majorMinorChangeEnd: z.date(),
-  semesterStart: z.date(),
-  semesterEnd: z.date(),
-  courseWithdrawalEnd: z.date(),
-  waitlistProcessEnd: z.date(),
-  waitlistDate: z.date(),
-  GPNCSelectionEnd: z.date(),
-  lateRegistration: z.date(),
-  advancedRegistrationBegins: z.date(),
+/** Represents a formal waiver for an academic requirement */
+export const WaiverZodSchema = z.object({
+  id: z.string(), // ObjectId
+  type: z.nativeEnum(WaiverType),
+  description: z.string(),
+  grantedByUser: z.string().optional(), // ObjectId reference to User
+  grantedAt: z.date(),
+  note: z.string().optional(),
+  target: z.any().optional(), // Mixed type - the thing being waived
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
 });
 
-// Placeholders for StudentSemester, Standing, AccountHold, LogEntry
-const StudentSemesterZodSchema = z.any();
-const StandingZodSchema = z.any();
-const AccountHoldZodSchema = z.any();
-const LogEntryZodSchema = z.any();
+/** Represents a student's declared academic program (e.g., major, minor) */
+export const ProgramZodSchema = z.object({
+  id: z.string(), // ObjectId
+  type: z.nativeEnum(ProgramType),
+  name: z.string(),
+  admissionRequisite: RequisiteZodSchema.optional(),
+  degreeRequisite: RequisiteZodSchema,
+  effectiveTerm: z.number(), // Reference to Semester
+  waivers: z.array(z.union([z.lazy(() => WaiverZodSchema), z.string()])).optional(),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
+});
 
+/** Request for program declaration approval */
+export const ProgramDeclarationRequestZodSchema = z.object({
+  id: z.string(), // ObjectId
+  student: z.string().optional(), // ObjectId reference to User
+  program: z.union([z.lazy(() => ProgramZodSchema), z.string()]).optional(),
+  effectiveTerm: z.number(), // Reference to Semester
+  isApproved: z.boolean(),
+  approvals: z.record(z.string(), z.boolean()), // Map of user ID to boolean
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
+});
+
+/** Represents a hold placed on a student's account */
+export const AccountHoldZodSchema = z.object({
+  id: z.string(), // ObjectId
+  type: z.nativeEnum(HoldType),
+  description: z.string(),
+  placedByUser: z.string().optional(), // ObjectId reference to User
+  placedAt: z.date(),
+  department: z.string(),
+  note: z.string().optional(),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
+});
+
+/** Represents an entry in a student's audit log */
+export const LogEntryZodSchema = z.object({
+  id: z.string(), // ObjectId
+  action: z.nativeEnum(LogAction),
+  note: z.string().optional(),
+  performingUser: z.string().optional(), // ObjectId reference to User
+  student: z.string().optional(), // ObjectId reference to User
+  target: z.any().optional(), // Mixed type - the thing being acted upon
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
+});
+
+/** Represents a student's enrollment in a single course for a given semester */
+export const StudentSemesterEntryZodSchema = z.object({
+  id: z.string(), // ObjectId
+  courseSection: z.string().optional(), // ObjectId reference to CourseSection
+  status: z.nativeEnum(EnrollmentStatus),
+  gradeSymbol: z.string().optional(), // Reference to Grade
+  workload: z.number().optional(),
+  waitlistPosition: z.number().optional(),
+  waivers: z.array(z.union([z.lazy(() => WaiverZodSchema), z.string()])).optional(),
+  timeConflictRequest: z.string().optional(), // ObjectId reference to CoursePermission
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
+});
+
+/** Represents a student's academic performance and enrollment in a single semester */
+export const StudentSemesterZodSchema = z.object({
+  id: z.string(), // ObjectId
+  termGpa: z.number(),
+  credits: z.number(),
+  courses: z.array(z.union([z.lazy(() => StudentSemesterEntryZodSchema), z.string()])).optional(),
+  semester: z.number(), // Reference to Semester
+  permissions: z.array(z.string()).optional(), // Array of ObjectId references to CoursePermission
+  cumulativeGpa: z.number().optional(), // Snapshot at this point
+  cumulativeCredits: z.number().optional(), // Snapshot at this point
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
+});
+
+/** Represents the complete academic record for a single student */
 export const AcademicRecordZodSchema = z.object({
-  id: z.string(),
-  programs: z.array(ProgramZodSchema),
-  completedSemesters: z.array(StudentSemesterZodSchema),
+  id: z.string(), // ObjectId
+  programs: z.array(z.union([z.lazy(() => ProgramZodSchema), z.string()])).optional(),
+  completedSemesters: z.array(z.union([z.lazy(() => StudentSemesterZodSchema), z.string()])).optional(),
   cumulativeGpa: z.number(),
   cumulativeCredits: z.number(),
-  graduationTerm: SemesterZodSchema,
-  plannedSchedules: z.array(StudentSemesterZodSchema),
-  standing: StandingZodSchema,
-  accountHolds: z.array(AccountHoldZodSchema),
-  auditLogs: z.array(LogEntryZodSchema),
+  graduationTerm: z.number(), // Reference to Semester
+  plannedSchedules: z.array(z.union([z.lazy(() => StudentSemesterZodSchema), z.string()])).optional(),
+  standing: z.nativeEnum(Standing),
+  accountHolds: z.array(z.union([z.lazy(() => AccountHoldZodSchema), z.string()])).optional(),
+  auditLog: z.array(z.union([z.lazy(() => LogEntryZodSchema), z.string()])).optional(),
+  degreeRequirementWaivers: z.array(z.union([z.lazy(() => WaiverZodSchema), z.string()])).optional(),
+  programDeclarationRequests: z
+    .array(z.union([z.lazy(() => ProgramDeclarationRequestZodSchema), z.string()]))
+    .optional(),
+  waivedTimeConflicts: z.array(z.union([z.lazy(() => WaiverZodSchema), z.string()])).optional(),
+  // Import support fields
+  declaredMajors: z.array(z.string()).optional(),
+  declaredMinors: z.array(z.string()).optional(),
+  plannedMajors: z.array(z.string()).optional(),
+  plannedMinors: z.array(z.string()).optional(),
+  degrees: z.array(z.string()).optional(), // e.g., ["BS", "BA"]
+  majorRequirementVersions: z.array(z.any()).optional(),
+  minorRequirementVersions: z.array(z.any()).optional(),
+  plannedMajorRequirementVersions: z.array(z.any()).optional(),
+  plannedMinorRequirementVersions: z.array(z.any()).optional(),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
 });
 
+/** Request for extending an incomplete grade deadline */
+export const IncompleteDeadlineRequestZodSchema = z.object({
+  id: z.string(), // ObjectId
+  gradeEntry: z.string().optional(), // ObjectId reference to GradeEntry
+  newDeadline: z.date(),
+  justification: z.string(),
+  instructor: z.string().optional(), // ObjectId reference to User
+  isApproved: z.boolean(),
+  registrar: z.string().optional(), // ObjectId reference to User
+  approvedAt: z.date().optional(),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
+});
+
+export type UniversityRequirement = z.infer<typeof UniversityRequirementZodSchema>;
 export type Program = z.infer<typeof ProgramZodSchema>;
-export type Semester = z.infer<typeof SemesterZodSchema>;
+export type ProgramDeclarationRequest = z.infer<typeof ProgramDeclarationRequestZodSchema>;
+export type Waiver = z.infer<typeof WaiverZodSchema>;
+export type AccountHold = z.infer<typeof AccountHoldZodSchema>;
+export type LogEntry = z.infer<typeof LogEntryZodSchema>;
+export type StudentSemesterEntry = z.infer<typeof StudentSemesterEntryZodSchema>;
+export type StudentSemester = z.infer<typeof StudentSemesterZodSchema>;
 export type AcademicRecord = z.infer<typeof AcademicRecordZodSchema>;
+export type IncompleteDeadlineRequest = z.infer<typeof IncompleteDeadlineRequestZodSchema>;

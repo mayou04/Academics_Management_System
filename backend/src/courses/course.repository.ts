@@ -1,5 +1,5 @@
-import type { Course } from "@/types/models.types";
-import type { Term } from "@/types/enums";
+import type { Course } from "@app-types";
+import { Term } from "@app-types/enums";
 
 export async function getCourse(id: string): Promise<Course> {
   console.log(id);
