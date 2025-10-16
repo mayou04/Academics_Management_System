@@ -6,6 +6,7 @@
 import { CourseSection } from "@/db/course.schema";
 import { parseSchedulePdf } from "./parser-pdfjs";
 import { mapParsedSectionToDocument, groupSectionsByClassNbr } from "./schedule.mapper";
+import { debugLog, isScheduleImportLoggerDebug } from "@/utils/scheduleImportDebug";
 import type { ParsedSection } from "./parser-pdfjs";
 // [IMPORT_LOGGER_REMOVE] ImportLogger integration - mark for removal when logging is no longer needed
 import { ImportLogger } from "@/utils/importLogger"; // [IMPORT_LOGGER_REMOVE]
@@ -43,9 +44,33 @@ export interface ImportResult {
 export async function importScheduleFromPdf(options: ImportOptions): Promise<ImportResult> {
   const { semesterId, pdfBuffer, subjects, replaceExisting = false } = options;
 
-  // [IMPORT_LOGGER_REMOVE] Initialize logger and capture console
-  const logger = new ImportLogger("schedule", `semester-${semesterId}`); // [IMPORT_LOGGER_REMOVE]
-  logger.startCapture(); // [IMPORT_LOGGER_REMOVE]
+  // Build logger depending on env flags: only enable ImportLogger if console debug AND logger flag are true
+  const loggerEnabled = isScheduleImportLoggerDebug();
+  const logger = loggerEnabled
+    ? (() => {
+        const l = new ImportLogger("schedule", `semester-${semesterId}`);
+        l.startCapture();
+        return l;
+      })()
+    : {
+        startCapture: () => {},
+        stopCapture: () => {},
+        info: (...args: unknown[]) => {
+          void args;
+        },
+        warning: (...args: unknown[]) => {
+          void args;
+        },
+        error: (...args: unknown[]) => {
+          void args;
+        },
+        success: (...args: unknown[]) => {
+          void args;
+        },
+        finalize: async (...args: unknown[]) => {
+          void args;
+        },
+      };
 
   const result: ImportResult = {
     total: 0,
@@ -65,7 +90,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
       replaceExisting,
     });
 
-    console.log("Starting PDF schedule import:", {
+    debugLog("Starting PDF schedule import:", {
       semesterId,
       bufferSize: pdfBuffer.length,
       subjects: subjects?.join(", ") || "all",
@@ -82,15 +107,15 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
         deleteQuery.course = { $in: coursePatterns };
 
         logger.info(`Deleting existing sections for subjects: ${subjects.join(", ")}`, { semesterId }); // [IMPORT_LOGGER_REMOVE]
-        console.log(`Deleting existing sections for semester ${semesterId} and subjects: ${subjects.join(", ")}`);
+        debugLog(`Deleting existing sections for semester ${semesterId} and subjects: ${subjects.join(", ")}`);
       } else {
         logger.info("Deleting all existing sections for semester", { semesterId }); // [IMPORT_LOGGER_REMOVE]
-        console.log(`Deleting all existing sections for semester ${semesterId}`);
+        debugLog(`Deleting all existing sections for semester ${semesterId}`);
       }
 
       const deleteResult = await CourseSection.deleteMany(deleteQuery);
       logger.success(`Deleted ${deleteResult.deletedCount} existing sections`); // [IMPORT_LOGGER_REMOVE]
-      console.log(`Deleted ${deleteResult.deletedCount} existing sections`);
+      debugLog(`Deleted ${deleteResult.deletedCount} existing sections`);
     }
 
     // Step 2: Parse PDF
@@ -99,7 +124,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
       logger.info("Parsing PDF..."); // [IMPORT_LOGGER_REMOVE]
       parsedSections = await parseSchedulePdf(pdfBuffer);
       logger.success(`Parsed ${parsedSections.length} sections from PDF`); // [IMPORT_LOGGER_REMOVE]
-      console.log(`Parsed ${parsedSections.length} sections from PDF`);
+      debugLog(`Parsed ${parsedSections.length} sections from PDF`);
     } catch (error) {
       const errorMsg = `PDF parsing failed: ${error instanceof Error ? error.message : String(error)}`;
       result.errors.push(errorMsg);
@@ -125,7 +150,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
         // [IMPORT_LOGGER_REMOVE]
         `Filtered to ${parsedSections.length} sections (from ${beforeCount}) for subjects: ${subjects.join(", ")}`,
       );
-      console.log(
+      debugLog(
         `Filtered to ${parsedSections.length} sections (from ${beforeCount}) for subjects: ${subjects.join(", ")}`,
       );
     }
@@ -133,7 +158,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
     // Step 4: Group by class number to handle multi-meeting sections
     const groupedSections = groupSectionsByClassNbr(parsedSections);
     logger.info(`Grouped into ${groupedSections.size} unique sections`); // [IMPORT_LOGGER_REMOVE]
-    console.log(`Grouped into ${groupedSections.size} unique sections`);
+    debugLog(`Grouped into ${groupedSections.size} unique sections`);
 
     result.total = groupedSections.size;
 
@@ -152,7 +177,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
       const batchMsg = `Processing batch ${batchNum}/${totalBatches} (${batchStart + 1}-${batchEnd} of ${sectionArray.length})`;
 
       logger.info(batchMsg); // [IMPORT_LOGGER_REMOVE]
-      console.log(batchMsg);
+      debugLog(batchMsg);
 
       for (const section of batch) {
         try {
@@ -212,7 +237,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
     };
 
     logger.info("Import complete", finalStats); // [IMPORT_LOGGER_REMOVE]
-    console.log("Import complete:", finalStats);
+    debugLog("Import complete:", finalStats);
 
     // Finalize logger and save to file
     await logger.finalize({

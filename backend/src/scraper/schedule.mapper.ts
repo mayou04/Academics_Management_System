@@ -6,6 +6,7 @@
 import { Course, Location } from "@/db/course.schema";
 import { User } from "@/db/user.schema";
 import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus, UserRole } from "@/types/enums";
+import { debugLog, debugWarn } from "@/utils/scheduleImportDebug";
 import type { ParsedSection } from "./parser-pdfjs";
 
 // Cache for room capacity data
@@ -29,10 +30,10 @@ async function loadRoomCapacities(): Promise<Map<string, { building: string; roo
       });
     }
 
-    console.log(`Loaded ${roomCapacityCache.size} room capacities from database`);
+    debugLog(`Loaded ${roomCapacityCache.size} room capacities from database`);
     return roomCapacityCache;
   } catch (error) {
-    console.warn("Could not load room capacities from database:", error);
+    debugWarn("Could not load room capacities from database:", error);
     return new Map();
   }
 }
@@ -56,18 +57,18 @@ async function findOrCreateLocationId(building?: string, room?: string): Promise
 
     if (!location) {
       // Create temporary location with -1 capacity to indicate it's from import
-      console.log(`Creating temporary location: ${building} ${room}`);
+      debugLog(`Creating temporary location: ${building} ${room}`);
       location = await Location.create({
         building,
         room,
         capacity: -1, // Negative capacity indicates temp location from import
       });
-      console.log(`  Created location ID: ${location._id}`);
+      debugLog(`  Created location ID: ${location._id}`);
     }
 
     return location._id.toString();
   } catch (error) {
-    console.warn(`Failed to find or create location ${building} ${room}:`, error);
+    debugWarn(`Failed to find or create location ${building} ${room}:`, error);
     return undefined;
   }
 }
@@ -157,7 +158,7 @@ function mapComponentToType(component: string): CourseSectionType {
     case "TUT":
       return CourseSectionType.TUT;
     default:
-      console.warn(`Unknown component type: ${component}, defaulting to LEC`);
+      debugWarn(`Unknown component type: ${component}, defaulting to LEC`);
       return CourseSectionType.LEC;
   }
 }
@@ -207,7 +208,7 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
 
     if (instructors.length === 0) {
       // Create temporary instructor user
-      console.log(`Creating temporary instructor: ${trimmedName}`);
+      debugLog(`Creating temporary instructor: ${trimmedName}`);
 
       // Generate a temporary SBU_ID (using negative numbers to avoid conflicts with real IDs)
       const tempSbuId = -Math.abs(Math.floor(Math.random() * 1000000000));
@@ -227,7 +228,7 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
         ids.push(newInstructor._id.toString());
         warnings.push(`Created temporary instructor: ${trimmedName} (SBU_ID: ${tempSbuId})`);
       } catch (error) {
-        console.error(`Failed to create temporary instructor "${trimmedName}":`, error);
+        debugWarn(`Failed to create temporary instructor "${trimmedName}":`, error);
         warnings.push(`Failed to create temporary instructor "${trimmedName}"`);
       }
     } else if (instructors.length > 1) {
@@ -254,10 +255,10 @@ export async function mapParsedSectionToDocument(
 }> {
   const warnings: string[] = [];
 
-  console.log(`\n=== Mapping Section ${parsed.classNbr} ===`);
-  console.log(`Course: ${parsed.subject} ${parsed.courseNumber} - ${parsed.title}`);
-  console.log(`Component: ${parsed.component}, Section: ${parsed.sectionCode}`);
-  console.log(`Meetings: ${parsed.meetings.length}`);
+  debugLog(`\n=== Mapping Section ${parsed.classNbr} ===`);
+  debugLog(`Course: ${parsed.subject} ${parsed.courseNumber} - ${parsed.title}`);
+  debugLog(`Component: ${parsed.component}, Section: ${parsed.sectionCode}`);
+  debugLog(`Meetings: ${parsed.meetings.length}`);
 
   if (!parsed.classNbr) {
     throw new Error("Cannot map section without class number");
@@ -325,15 +326,15 @@ export async function mapParsedSectionToDocument(
     let capacity = 20;
 
     if (meeting.building && meeting.room && meeting.building !== "ONLINE" && meeting.building !== "TBA") {
-      console.log(`    Looking up/creating location: ${meeting.building} ${meeting.room}`);
+      debugLog(`    Looking up/creating location: ${meeting.building} ${meeting.room}`);
       locationId = await findOrCreateLocationId(meeting.building, meeting.room);
-      console.log(`      Location ID: ${locationId || "NOT FOUND"}`);
+      debugLog(`      Location ID: ${locationId || "NOT FOUND"}`);
       const capacityInfo = await calculateCapacity(meeting.building, meeting.room);
       capacity = capacityInfo.capacity;
-      console.log(`      Capacity: ${capacity}`);
+      debugLog(`      Capacity: ${capacity}`);
       maxCapacity = Math.max(maxCapacity, capacity);
     } else {
-      console.log(`    Skipping location lookup (building: "${meeting.building}", room: "${meeting.room}")`);
+      debugLog(`    Skipping location lookup (building: "${meeting.building}", room: "${meeting.room}")`);
     }
 
     // Build meeting time object with location
@@ -348,7 +349,7 @@ export async function mapParsedSectionToDocument(
     }
 
     meetingTimes.push(meetingTime);
-    console.log(`    Meeting time object: ${JSON.stringify(meetingTime, null, 2)}`);
+    debugLog(`    Meeting time object: ${JSON.stringify(meetingTime, null, 2)}`);
   }
 
   // Find all unique instructors across all meetings

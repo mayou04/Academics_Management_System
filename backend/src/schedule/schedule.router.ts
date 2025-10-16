@@ -16,7 +16,7 @@ export const scheduleRouter: Router = express.Router();
  * Format: YYYYMM where MM represents the term
  * Fall: 09, Spring: 01, Summer I: 05, Summer II: 07, Winter: 12
  */
-// TODO: Verify these numbers match the intended semester IDs
+// TODO: Verify these numbers match the intended semester IDs we store in db
 function generateSemesterId(term: Term, year: number): number {
   const termCodes: Record<Term, string> = {
     [Term.SPRING]: "01",
