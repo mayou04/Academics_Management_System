@@ -9,35 +9,69 @@ export async function searchUsers(
   _major?: string,
   _gradTerm?: string,
 ): Promise<User[]> {
-  const query: Record<string, unknown> = { role: 0 }; // Student role (numeric)
-
+  // Aggregation pipeline for searching by academic record fields
+  const match: Record<string, any> = {};
   if (searchType && searchValue) {
     switch (searchType) {
       case "name":
-        query.name = { $regex: searchValue, $options: "i" };
+        match["name"] = { $regex: searchValue, $options: "i" };
         break;
       case "studentId":
       case "SBU_ID":
-        query.SBU_ID = parseInt(searchValue) || 0;
+        match["SBU_ID"] = parseInt(searchValue) || 0;
         break;
       case "email":
-        query.email = { $regex: searchValue, $options: "i" };
+        match["email"] = { $regex: searchValue, $options: "i" };
         break;
-      // Add other search types as needed
+      case "major":
+        match["academicRecord.declaredMajors"] = { $regex: searchValue, $options: "i" };
+        break;
+      case "minor":
+        match["academicRecord.declaredMinors"] = { $regex: searchValue, $options: "i" };
+        break;
+      case "graduation":
+      case "gradTerm":
+        match["academicRecord.graduationTerm"] = { $regex: searchValue, $options: "i" };
+        break;
+      case "aoi":
+        match["AOI"] = { $regex: searchValue, $options: "i" };
+        break;
+      case "college":
+        match["college"] = { $regex: searchValue, $options: "i" };
+        break;
+      case "degree":
+      case "degrees":
+        match["academicRecord.degrees"] = { $regex: searchValue, $options: "i" };
+        break;
       default:
-        query.name = { $regex: searchValue, $options: "i" };
+        // Fallback: try both root and academicRecord
+        match[searchType] = { $regex: searchValue, $options: "i" };
+        match["academicRecord." + searchType] = { $regex: searchValue, $options: "i" };
     }
   }
 
-  const users = await UserModel.find(query).lean();
+  const users = await UserModel.aggregate([
+    { $match: { role: "0" } },
+    {
+      $lookup: {
+        from: "academicrecords",
+        localField: "academicRecord",
+        foreignField: "_id",
+        as: "academicRecord",
+      },
+    },
+    { $unwind: { path: "$academicRecord", preserveNullAndEmptyArrays: true } },
+    { $match: match },
+  ]);
   return users.map((u) => ({
     id: u._id.toString(),
     SBU_ID: u.SBU_ID,
     name: u.name,
     email: u.email,
     role: u.role.toString(),
-    createdAt: (u as any).createdAt,
-    updatedAt: (u as any).updatedAt,
+    academicRecord: u.academicRecord,
+    createdAt: u.createdAt,
+    updatedAt: u.updatedAt,
   }));
 }
 

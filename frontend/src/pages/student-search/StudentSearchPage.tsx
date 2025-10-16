@@ -14,7 +14,6 @@ const searchTypes = {
   minor: "Minor",
   graduation: "Graduation",
   aoi: "AOI",
-  universityEntry: "University Entry",
   college: "College",
 };
 
