@@ -11,6 +11,8 @@ This document provides all the necessary instructions for setting up the develop
   - [Development Setup](#development-setup)
       - [1. Clone \& Install Dependencies](#1-clone--install-dependencies)
       - [2. VS Code Configuration](#2-vs-code-configuration)
+      - [3. Playwright Installation](#3-playwright-installation)
+      - [4. Create a folder for MongoDB data](#4-create-a-folder-for-mongodb-data)
   - [Available Scripts](#available-scripts)
   - [Running for Development](#running-for-development)
   - [Production Deployment with Docker](#production-deployment-with-docker)
@@ -65,6 +67,24 @@ This repository includes a `.vscode/` directory with settings and extension reco
 - **Extensions**: When you first open this project in VS Code, you should be prompted to install the recommended extensions. Please accept this prompt for the best experience.
 - **Settings**: The `.vscode/settings.json` file contains project-specific settings for formatting (Prettier) and linting (ESLint) that will be applied automatically. You do not need to modify your global user settings.
 
+
+#### 3. Playwright Installation
+
+If you need to run the course bulletin parser (scraper), you must install Playwright's browser dependencies:
+
+```bash
+cd backend
+pnpm exec playwright install
+```
+
+This is a mandatory step for scraping/parsing course data.
+
+#### 4. Create a folder for MongoDB data
+```bash
+# cd into backend folder, if not already
+mkdir db_data
+```
+
 ---
 
 ## Available Scripts
@@ -96,6 +116,33 @@ You can run both the frontend and backend development servers with a single comm
 pnpm dev
 ```
 
+However this sometimes may not work as expected on some systems, so if you run into issues, please run the frontend and backend servers and MongoDB separately as follows:
+
+```bash
+# Terminal 1 - MongoDB
+# ensure that you've created the backend/db_data folder, as per step 4 above
+cd backend
+pnpm mongo
+
+# Terminal 2 - Backend Express
+cd backend
+pnpm dev
+
+# Terminal 3 - Frontend Vite/React
+cd frontend
+pnpm dev
+```
+
+---
+
+To run the scraper, use the following command in another terminal. Ensure you have installed Playwright as per step 3 in the Development Setup.
+
+```bash
+cd backend
+pnpm scrape:courses
+```
+
+---
 
 The frontend will be available at `http://localhost:5173`, and the backend API will be running on port `8050`.
 
