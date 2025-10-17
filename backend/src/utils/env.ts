@@ -17,7 +17,7 @@ const DEV = !PROD;
 
 // Parse .env files
 const schema = z.object({
-  HOST: z.string().default("0.0.0.0"),
+  HOST: z.string().ip().default("0.0.0.0"),
   PORT: z.coerce.number().int().positive().default(8050),
   BASE_URL: z.string().url().default("http://localhost:8050"),
 
@@ -28,7 +28,7 @@ const schema = z.object({
   FILE_LOGGING_ENABLED: z.coerce.boolean().default(true),
 
   DB_NAME: z.string().default("app-db"),
-  DB_HOST: z.string().ip().default("0.0.0.0"),
+  DB_HOST: z.string().default("0.0.0.0"),
   DB_PORT: z.coerce.number().int().positive().default(27017),
 
   GOOGLE_CLIENT_ID: z.string(),
