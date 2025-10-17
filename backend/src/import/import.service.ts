@@ -468,29 +468,117 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Servi
         StatusCodes.BAD_REQUEST,
       );
     }
+    // Allow flexible YAML shapes: try to infer term/year when missing and accept alternate key names
+    const asDate = (val: unknown) => {
+      if (val === undefined || val === null) return null;
+      const d = new Date(String(val));
+      return isNaN(d.getTime()) ? null : d;
+    };
 
-    // Extract term and year from dates (assuming Fall 2025 based on file name)
-    const semesterId = 202509; // Fall 2025 - could be extracted from filename or date
+    // Infer year from semester_end or other dates if not provided
+    const firstDateValue =
+      calendar.semester_end ||
+      calendar.semester_start ||
+      calendar.major_and_minor_changes_end ||
+      calendar.major_and_minor_changes_begin ||
+      null;
 
-    await SemesterModel.findOneAndUpdate(
-      { _id: semesterId },
-      {
-        _id: semesterId,
-        term: Term.FALL,
-        year: 2025,
-        majorMinorChangeStart: new Date("2025-10-27"),
-        majorMinorChangeEnd: new Date(calendar.major_and_minor_changes_end),
-        semesterStart: new Date("2025-08-25"), // Typical fall start
-        semesterEnd: new Date(calendar.semester_end),
-        courseWithdrawalEnd: new Date(calendar.course_withdrawal_ends),
-        waitlistProcessEnd: new Date(calendar.waitlist_process_ends),
-        waitlistDate: new Date(calendar.waitlist),
-        GPNCSelectionEnd: new Date(calendar.GPNC_selection_ends),
-        lateRegistration: new Date(calendar.late_registration_ends),
-        advancedRegistrationBegins: new Date(calendar.advanced_registration_begins),
-      },
-      { upsert: true, new: true },
-    );
+    const inferredYear = firstDateValue ? new Date(String(firstDateValue)).getFullYear() : null;
+
+    // Infer term from provided value or from month of semester_end/semester_start
+    const inferTerm = (obj: unknown): Term | null => {
+      const o = obj as Record<string, unknown>;
+      if (o.term && typeof o.term === "string") {
+        const t = o.term as string;
+        if (Object.values(Term).includes(t as Term)) return t as Term;
+      }
+      const dateStr =
+        o.semester_end || o.semester_start || o.major_and_minor_changes_begin || o.major_and_minor_changes_end;
+      if (dateStr) {
+        const m = new Date(String(dateStr)).getMonth() + 1; // 1..12
+        if (m >= 8 && m <= 12) return Term.FALL;
+        if (m >= 1 && m <= 5) return Term.SPRING;
+        return Term.SUMMER_I; // fallback to Summer I
+      }
+      return null;
+    };
+
+    const termStr = inferTerm(calendar);
+    const yearNum = calendar.year ? Number(calendar.year) : inferredYear;
+
+    if (!termStr || !yearNum || Number.isNaN(yearNum)) {
+      // Fallback: if we couldn't infer term/year, default to current year Fall
+      const now = new Date();
+      const fallbackTerm = Term.FALL;
+      const fallbackYear = now.getFullYear();
+      // Warn but continue
+      console.warn(
+        `importAcademicCalendar: could not infer term/year from YAML; defaulting to ${fallbackTerm} ${fallbackYear}`,
+      );
+      // use fallback
+      // assign fallback values
+      // @ts-expect-error mutate for fallback
+      termStr = termStr || fallbackTerm;
+      // @ts-expect-error mutate for fallback
+      yearNum = yearNum || fallbackYear;
+    }
+
+    // Helper to compute sem_id like other code (YYYYMM where MM is term code)
+    function computeSemId(term: Term, year: number): number {
+      const termCodes: Record<Term, string> = {
+        [Term.SPRING]: "01",
+        [Term.SUMMER_I]: "05",
+        [Term.SUMMER_II]: "07",
+        [Term.FALL]: "09",
+        [Term.WINTER]: "12",
+      };
+      const code = termCodes[term] || "09";
+      return Number(`${year}${code}`);
+    }
+
+    const semId = computeSemId(termStr as Term, Number(yearNum));
+
+    // Map possible YAML keys to schema fields, accept alternate names
+    const mappedDates: Record<string, Date | null> = {
+      majorMinorChangeStart: asDate(calendar.major_and_minor_changes_start || calendar.major_and_minor_changes_begin),
+      majorMinorChangeEnd: asDate(calendar.major_and_minor_changes_end || calendar.major_and_minor_changes_finish),
+      semesterStart: asDate(calendar.semester_start || calendar.term_start),
+      semesterEnd: asDate(calendar.semester_end || calendar.term_end),
+      courseWithdrawalEnd: asDate(calendar.course_withdrawal_ends || calendar.course_withdrawal_end),
+      waitlistProcessEnd: asDate(calendar.waitlist_process_ends || calendar.waitlist_process_end),
+      waitlistDate: asDate(calendar.waitlist || calendar.waitlist_date),
+      GPNCSelectionEnd: asDate(calendar.GPNC_selection_ends || calendar.GPNC_selection_end),
+      lateRegistration: asDate(calendar.late_registration_ends || calendar.late_registration_end),
+      advancedRegistrationBegins: asDate(calendar.advanced_registration_begins || calendar.advanced_registration_begin),
+    };
+
+    // If semesterStart missing, set a reasonable default based on term
+    if (!mappedDates.semesterStart) {
+      if (termStr === Term.FALL) mappedDates.semesterStart = new Date(`${yearNum}-08-25`);
+      else if (termStr === Term.SPRING) mappedDates.semesterStart = new Date(`${yearNum}-01-15`);
+      else mappedDates.semesterStart = new Date(`${yearNum}-05-15`);
+    }
+
+    // If majorMinorChangeStart missing but there's a begin key with different name, keep it null (already handled), else default to 2 weeks before majorMinorChangeEnd if available
+    if (!mappedDates.majorMinorChangeStart && mappedDates.majorMinorChangeEnd) {
+      const d = mappedDates.majorMinorChangeEnd!;
+      const guess = new Date(d);
+      guess.setDate(guess.getDate() - 14);
+      mappedDates.majorMinorChangeStart = guess;
+    }
+
+    // Build update object only with provided/non-null dates
+    const updateObj: Record<string, unknown> = {
+      sem_id: semId,
+      term: termStr,
+      year: Number(yearNum),
+    };
+
+    for (const [k, v] of Object.entries(mappedDates)) {
+      if (v) updateObj[k] = v;
+    }
+
+    await SemesterModel.findOneAndUpdate({ sem_id: semId }, updateObj, { upsert: true, new: true });
 
     return ServiceResponse.success(
       "Successfully imported academic calendar",
