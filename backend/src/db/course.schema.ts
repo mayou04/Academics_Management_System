@@ -39,6 +39,7 @@ const CourseSchema = new Schema(
 const CourseSectionSchema = new Schema(
   {
     classNbr: { type: Number, required: true }, // The 5-digit class number (not unique across semesters)
+    // NOTE: This might be a 6-digit for next semester. 5-digit no more guaranteeed
     semester: { type: Number, ref: "Semester", required: true },
     course: { type: String, ref: "Course", required: true },
     sectionNumber: { type: Number, required: true },

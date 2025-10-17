@@ -93,7 +93,7 @@ scheduleRouter.post(
         const defaultDate = new Date(0); // Default JS date: Jan 1, 1970 UTC
 
         const dummySemester = new SemesterModel({
-          _id: semesterId,
+          sem_id: semesterId, // Numeric semester ID (e.g., 202509)
           term: detected.term,
           year: detected.year,
           majorMinorChangeStart: defaultDate,
@@ -112,7 +112,7 @@ scheduleRouter.post(
         console.log(warningMessage);
       }
 
-      const semesterId: number = (found as unknown as { _id: number })._id; // numeric ID like 202509
+      const semesterId: number = (found as unknown as { sem_id: number }).sem_id; // numeric ID like 202509
 
       const importResult = await importScheduleFromPdf({
         semesterId,
