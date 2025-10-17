@@ -52,6 +52,11 @@ playwright/.auth/
 .github/copilot-instructions.md
 
 # =========================
+# Parser & Test Artifacts
+# =========================
+backend/src/parser/course-parser/test/*
+
+# =========================
 # MongoDB Datastore
 # =========================
 db_data/
