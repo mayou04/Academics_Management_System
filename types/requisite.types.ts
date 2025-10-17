@@ -44,6 +44,8 @@ export const CourseNodeZodSchema = BaseRequisiteZodSchema.extend({
   type: z.literal("COURSE"),
   courseId: z.string(),
   credits: z.union([z.number(), z.tuple([z.number(), z.number()])]).optional(),
+  isCorequisite: z.boolean().default(false),
+  isPrequisite: z.boolean().default(true),
 });
 
 /** "Take X of the following..." rule */

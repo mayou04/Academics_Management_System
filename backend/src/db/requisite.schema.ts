@@ -26,6 +26,8 @@ export const NotNodeSchema = new Schema({
 export const CourseNodeSchema = new Schema({
   courseId: { type: String, required: true },
   credits: Schema.Types.Mixed, // Can be a number or a [number, number] tuple
+  isCorequisite: { type: Boolean, default: false }, // New field to indicate corequisite status
+  isPrequisite: { type: Boolean, default: true }, // New field to indicate prerequisite status
 });
 
 // Represents a "Take X of the following..." rule.
