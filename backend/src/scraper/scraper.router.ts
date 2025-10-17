@@ -77,6 +77,7 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
         }
       }
 
+      console.log(`[API] Spawning process: ${runnerCmd} ${runnerArgs.join(" ")}`);
       const proc = spawn(runnerCmd, runnerArgs, spawnOptions);
 
       if (proc.stdout) {
