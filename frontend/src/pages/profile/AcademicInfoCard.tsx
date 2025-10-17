@@ -1,29 +1,51 @@
-const AcademicInfoCard = () => {
+import type { IUser } from "@/types/user";
+import { Badge } from "@/components/ui/badge";
+
+interface AcademicInfoCardProps {
+  user: IUser;
+}
+
+const AcademicInfoCard = ({ user }: AcademicInfoCardProps) => {
+  const academicRecord = user.academicRecord;
+  const majors = academicRecord?.declaredMajors || [];
+  const minors = academicRecord?.declaredMinors || [];
+  const plannedMajors = academicRecord?.plannedMajors || [];
+  const plannedMinors = academicRecord?.plannedMinors || [];
+  const holds = academicRecord?.accountHolds || [];
+  const waivedConflicts = academicRecord?.waivedTimeConflicts || [];
+
   return (
     <div className="rounded-lg bg-background-card shadow-sm p-6 h-full">
-      <h3 className="text-lg font-semibold mb-4 text-text">Academic Information</h3>
+      <h3 className="text-xl font-bold mb-4 text-[#990000] border-b border-[#990000] pb-1">Academic Information</h3>
       <ul className="space-y-2 text-sm text-text-light">
         <li>
-          <span className="font-medium text-text">College:</span> College of Engineering and Applied Sciences
+          <span className="font-bold text-[#990000]">College:</span> College of Engineering and Applied Sciences
         </li>
         <li>
-          <span className="font-medium text-text">Declared Major:</span> Computer Science
+          <span className="font-bold text-[#990000]">Declared Majors:</span>{" "}
+          {majors.length > 0 ? majors.join(", ") : "None"}
         </li>
         <li>
-          <span className="font-medium text-text">Declared Double Major:</span> Applied Mathematics & Statistics
+          <span className="font-bold text-[#990000]">Declared Minors:</span>{" "}
+          {minors.length > 0 ? minors.join(", ") : "None"}
         </li>
         <li>
-          <span className="font-medium text-text">Planned Majors:</span> Data Science
+          <span className="font-bold text-[#990000]">Planned Majors:</span>{" "}
+          {plannedMajors.length > 0 ? plannedMajors.join(", ") : "None"}
         </li>
         <li>
-          <span className="font-medium text-text">Planned Minors:</span> Digital Art, Art Studio
+          <span className="font-bold text-[#990000]">Planned Minors:</span>{" "}
+          {plannedMinors.length > 0 ? plannedMinors.join(", ") : "None"}
         </li>
         <li>
-          <span className="font-medium text-text">Entry Term:</span> Fall 2022
+          <span className="font-bold text-[#990000]">Class Standing:</span> {academicRecord?.standing || "N/A"}
         </li>
-        <li>
-          <span className="font-medium text-text">Expected Graduation Term:</span> Fall 2026
-        </li>
+        {waivedConflicts.length > 0 && (
+          <li>
+            <span className="font-bold text-[#990000]">Waived Time Conflicts:</span>
+            <div className="mt-1 text-xs">{waivedConflicts.length} conflict(s) waived</div>
+          </li>
+        )}
       </ul>
     </div>
   );

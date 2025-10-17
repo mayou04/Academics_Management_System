@@ -30,11 +30,11 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
   }
 
   const baseUrl =
-    "https://catalog.stonybrook.edu/search_advanced.php?cur_cat_oid=7&ecpage=1&cpage=1&ppage=1&pcpage=1&spage=1&tpage=1&search_database=Search&filter%5Bkeyword%5D=+&filter%5B3%5D=1&filter%5B31%5D=1";
+    "https://catalog.stonybrook.edu/search_advanced.php?cur_cat_oid=7&ecpage=1&cpage=1&ppage=1&pcpage=1&spage=1&tpage=1&search_database=Search&filter%5Bkeyword%5D=BIO&filter%5B3%5D=1&filter%5B31%5D=1";
 
   // If pages empty, then means page shouldnt exist so stop (not fixed number of pages)
-  for (let pageNum = 1; pageNum <= 67; pageNum++) {
-    const url = baseUrl.replace(/([?&]cpage=)\d+/, `$1${pageNum}`);
+  for (let pageNum = 1; pageNum <= 2; pageNum++) {
+    const url = baseUrl.replace(/([?&]ecpage=)\d+/, `$1${pageNum}`);
     console.log(`🧭 Scraping page ${pageNum}`);
     await page.goto(url, { waitUntil: "domcontentloaded" });
 

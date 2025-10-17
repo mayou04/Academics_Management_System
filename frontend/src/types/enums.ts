@@ -7,12 +7,16 @@ export enum DayOfWeek {
   THURSDAY = "THURSDAY",
   FRIDAY = "FRIDAY",
   SATURDAY = "SATURDAY",
+  FLEX = "FLEX",
+  APPT = "APPT",
 }
 
 export enum CourseSectionType {
   LEC = "LEC",
   REC = "REC",
   LAB = "LAB",
+  TUT = "TUT",
+  SEM = "SEM",
 }
 
 export enum InstructionMode {

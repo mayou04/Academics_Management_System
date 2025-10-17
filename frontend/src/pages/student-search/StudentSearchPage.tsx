@@ -14,7 +14,6 @@ const searchTypes = {
   minor: "Minor",
   graduation: "Graduation",
   aoi: "AOI",
-  universityEntry: "University Entry",
   college: "College",
 };
 
@@ -36,12 +35,14 @@ const StudentSearchPage = () => {
       type: searchType,
       value: searchValue,
     }).toString();
-    fetchNow(`/users/search?${query}`);
+    const searchUrl = `/users/search?${query}`;
+    console.log("Searching with URL:", searchUrl);
+    fetchNow(searchUrl);
     setHasSearched(true);
   };
 
-  const handleUserClick = (userId: string) => {
-    navigate(`/profile/${userId}`);
+  const handleUserClick = (sbuId: number) => {
+    navigate(`/profile/${sbuId}`);
   };
 
   return (
@@ -81,13 +82,13 @@ const StudentSearchPage = () => {
             <button
               key={user.id}
               className="w-full text-left p-4 hover:bg-accent transition-colors flex items-center gap-3"
-              onClick={() => handleUserClick(String(user.id))}
+              onClick={() => handleUserClick(user.SBU_ID)}
             >
               {/* TODO: Add Avatar if available */}
               <div className="flex-1">
                 <div className="font-semibold">{user.name}</div>
                 <div className="text-xs text-muted-foreground">
-                  ID: {user.id} | Email: {user.email} | Major: {user.major || "N/A"}
+                  SBU ID: {user.SBU_ID} | Email: {user.email} | Role: {user.role}
                 </div>
               </div>
             </button>

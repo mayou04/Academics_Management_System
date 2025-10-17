@@ -4,6 +4,7 @@ import express, { Router, type Express, type Request, type Response } from "expr
 import path from "path";
 
 // Utils / Middlewares
+import { initMongoose } from "@/db/_initMongoose";
 import errorHandler from "@/utils/errorHandler";
 import {
   logger,
@@ -15,9 +16,12 @@ import {
 import env from "@/utils/env";
 
 // Routers
-import { healthRouter } from "@/health/health.router";
-import { userRouter } from "@/router/user.router";
-import { openAPIRouter } from "@/docs/openAPI.router";
+import healthRouter from "@/health/health.router";
+import userRouter from "@/users/user.router";
+import openapiRouter from "@/openapi/openapi.router";
+import scheduleRouter from "@/schedule/schedule.router";
+import importRouter from "@/import/import.router";
+import authRouter from "@/auth/auth.router";
 
 const app: Express = express();
 const router = Router(); // root router - routed under the BASE env var
@@ -31,11 +35,16 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addRequestId]);
 
+initMongoose();
+
 // --- Routes ---
 const api = Router();
 api.use("/health", healthRouter);
 api.use("/users", userRouter);
-api.use("/", openAPIRouter);
+api.use("/schedule", scheduleRouter);
+api.use("/import", importRouter);
+api.use("/auth", authRouter);
+api.use("/", openapiRouter);
 router.use("/api", api);
 app.use(env.BASE_PATH, router);
 

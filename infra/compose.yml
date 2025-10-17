@@ -6,7 +6,22 @@ services:
     image: app
     container_name: app
     restart: unless-stopped
-    # env_file:
-    #   - /opt/secrets/prod.env
     ports:
       - "8050:8050"
+    depends_on:
+      - mongo
+    environment:
+      DB_NAME: app-db
+      DB_HOST: mongo
+      DB_PORT: 27017
+  mongo:
+    image: mongo:8.0.15
+    container_name: mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  mongo-data:

@@ -1,7 +1,7 @@
 import { type RouteObject, Navigate } from "react-router-dom";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Layout from "@/components/Layout";
-import LoginPage from "@/pages/LoginPage";
+import LoginPage from "@/pages/login/LoginPage";
 import CourseCatalogPage from "@/pages/course-catalog/CourseCatalogPage";
 import AdvisorDashboardPage from "@/pages/advisory/AdvisorDashboardPage";
 import StudentSearchPage from "@/pages/student-search/StudentSearchPage";
@@ -65,6 +65,7 @@ const routes: RouteObject[] = [
             path: "console",
             element: <ConsolePage />,
           },
+
           {
             path: "student-search",
             element: <StudentSearchPage />,

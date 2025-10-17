@@ -8,6 +8,7 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+schedule_log/
 
 # =========================
 # Dependency Folders
@@ -49,3 +50,8 @@ blob-report/
 playwright/.cache/
 playwright/.auth/
 .github/copilot-instructions.md
+
+# =========================
+# MongoDB Datastore
+# =========================
+db_data/

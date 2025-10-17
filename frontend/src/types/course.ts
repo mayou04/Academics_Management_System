@@ -1,4 +1,4 @@
-import type { DayOfWeek } from "@/types/enums";
+import type { DayOfWeek } from "@app-types/enums";
 
 // MeetingTime sub-schema
 export interface MeetingTime {

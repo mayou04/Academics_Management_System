@@ -7,16 +7,33 @@
     "moduleResolution": "Bundler",
     "verbatimModuleSyntax": true,
     /* Global Libraries */
-    "lib": ["esnext", "dom"],
-    "types": ["node"],
+    "lib": [
+      "esnext",
+      "dom"
+    ],
+    "types": [
+      "node"
+    ],
     /* Path Aliases */
+    "rootDir": "../",
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": [
+        "src/*"
+      ],
+      "@app-types": [
+        "../types" // automatically uses index.ts
+      ],
+      "@app-types/enums": [
+        "../types/enums.ts"
+      ]
     },
     "outDir": "./dist",
-    "rootDir": ".",
     "noEmit": false
   },
-  "include": ["src/**/*", "scripts/**/*"]
+  "include": [
+    "src/**/*",
+    "scripts/**/*",
+    "../types/**/*.d.ts",
+  ]
 }

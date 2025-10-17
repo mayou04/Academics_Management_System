@@ -2,6 +2,7 @@
   "name": "binary-trees",
   "private": true,
   "version": "1.0.0",
+  "type": "module",
   "scripts": {
     "dev": "pnpm -r --parallel dev",
     "dev:debug": "pnpm -r --parallel dev:debug",
@@ -36,5 +37,8 @@
       "unrs-resolver"
     ]
   },
-  "dependencies": {}
+  "dependencies": {
+    "@asteasolutions/zod-to-openapi": "7.3.4",
+    "zod": "^3.25.76"
+  }
 }
