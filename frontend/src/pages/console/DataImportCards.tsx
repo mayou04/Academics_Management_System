@@ -22,12 +22,14 @@ interface ImportResponse {
 
 async function importYamlFile(endpoint: string, file: File): Promise<ImportResponse> {
   const text = await file.text();
-  const response = await axios.post<ImportResponse>(`/api/import/${endpoint}`, text, {
-    headers: {
-      "Content-Type": "text/plain",
-    },
+  const response = await fetch(`/api/import/${endpoint}`, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain" },
+    body: text,
   });
-  return response.data;
+  if (!response.ok) throw new Error(`Import failed: ${response.statusText}`);
+  const json = await response.json();
+  return json as ImportResponse;
 }
 
 export const UserDataImportCard = () => {

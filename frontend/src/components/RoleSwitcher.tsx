@@ -1,5 +1,6 @@
 import { useContext } from "react";
-import { RoleContext, UserRole, type RoleContextType } from "@/contexts/RoleContext";
+import { RoleContext, type RoleContextType } from "@/contexts/RoleContext";
+import { UserRole } from "@app-types/enums";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 
 const RoleSwitcher = () => {

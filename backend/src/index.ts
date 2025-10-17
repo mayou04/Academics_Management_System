@@ -22,6 +22,8 @@ import openapiRouter from "@/openapi/openapi.router";
 import scheduleRouter from "@/schedule/schedule.router";
 import importRouter from "@/import/import.router";
 import authRouter from "@/auth/auth.router";
+// import sectionsRouter from "@/sections/sections.router";
+import { scraperRouter } from "@/scraper/scraper.router";
 
 const app: Express = express();
 const router = Router(); // root router - routed under the BASE env var
@@ -44,7 +46,7 @@ api.use("/users", userRouter);
 api.use("/schedule", scheduleRouter);
 api.use("/import", importRouter);
 api.use("/auth", authRouter);
-api.use("/", openapiRouter);
+api.use("/scraper", scraperRouter);
 router.use("/api", api);
 app.use(env.BASE_PATH, router);
 
@@ -55,6 +57,10 @@ router.use(express.static(serveDir));
 router.get("/*splash", (_req: Request, res: Response) => {
   res.sendFile(indexHtml);
 });
+
+// Register OpenAPI after mounting static assets so the swagger UI doesn't hijack API paths
+// Swagger UI serves a static bundle at the root of its router which previously intercepted /api routes
+router.use("/openapi", openapiRouter);
 
 // error handling middleware - MUST be registered LAST
 app.use(errorHandler());

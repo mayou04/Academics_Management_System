@@ -81,7 +81,9 @@ const ProgramDeclarationRequestSchema = new Schema(
 // SECONDARY INDICES: courseSection, status (for enrollment queries)
 const StudentSemesterEntrySchema = new Schema(
   {
-    courseSection: { type: Schema.Types.ObjectId, ref: "CourseSection", required: true },
+    // courseSection may not be available for historical/imported records.
+    // Make this optional so imports that can't map to a CourseSection still succeed.
+    courseSection: { type: Schema.Types.ObjectId, ref: "CourseSection", required: false },
     status: { type: String, required: true },
     gradeSymbol: { type: String, ref: "Grade" },
     workload: Number,

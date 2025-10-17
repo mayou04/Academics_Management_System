@@ -1,4 +1,5 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 import {
   UserDataImportCard,
   ClassScheduleImportCard,
@@ -6,6 +7,7 @@ import {
   DegreeRequirementsImportCard,
   RoomsImportCard,
 } from "./DataImportCards";
+import ScraperCatalogTab from "./ScraperCatalogTab";
 
 const ConsolePage = () => {
   return (
@@ -19,6 +21,9 @@ const ConsolePage = () => {
           <TabsTrigger value="roster">Class Roster & Management</TabsTrigger>
           <TabsTrigger value="degree-req">Degree Requirement Management</TabsTrigger>
         </TabsList>
+        <TabsContent value="scraper" className="mt-6">
+          <ScraperCatalogTab />
+        </TabsContent>
         <TabsContent value="data-import" className="mt-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <UserDataImportCard />

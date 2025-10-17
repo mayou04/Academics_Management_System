@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useManualApiResource } from "@/hooks/api";
-import { type IUser } from "@/types/user";
+import type { User as IUser } from "@app-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
@@ -12,7 +12,6 @@ const searchTypes = {
   email: "Email",
   major: "Major",
   minor: "Minor",
-  graduation: "Graduation",
   aoi: "AOI",
   college: "College",
 };
@@ -80,7 +79,7 @@ const StudentSearchPage = () => {
         ) : users && users.length > 0 ? (
           users.map((user) => (
             <button
-              key={user.id}
+              key={user._id}
               className="w-full text-left p-4 hover:bg-accent transition-colors flex items-center gap-3"
               onClick={() => handleUserClick(user.SBU_ID)}
             >
@@ -88,7 +87,7 @@ const StudentSearchPage = () => {
               <div className="flex-1">
                 <div className="font-semibold">{user.name}</div>
                 <div className="text-xs text-muted-foreground">
-                  SBU ID: {user.SBU_ID} | Email: {user.email} | Role: {user.role}
+                  SBU ID: {user.SBU_ID} | Email: {user.email} | Role: {String(user.role)}
                 </div>
               </div>
             </button>

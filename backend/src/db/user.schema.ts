@@ -12,7 +12,8 @@ const UserSchema = new Schema(
     SBU_ID: { type: Number, required: true, unique: true },
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true },
-    picture: { type: String, required: true },
+    // Provide a default generic avatar so imports that don't include picture don't fail
+    picture: { type: String, required: false, default: "/images/default-avatar.png" },
     role: {
       type: String,
       enum: Object.values(UserRole),
