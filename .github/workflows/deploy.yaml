@@ -71,7 +71,7 @@ jobs:
         run: |
           docker compose -f infra/compose.yml down || true
           docker compose -f infra/compose.yml up -d --build
-      - name: Wait for service to be ready (show logs)
+      - name: Wait 10s for service to be ready (show logs)
         run: |
           echo "Waiting for service to be ready..."
           since=$(date +%s)
