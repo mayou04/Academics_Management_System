@@ -11,7 +11,7 @@ import AcademicHistoryTab from "@/pages/profile/AcademicHistoryTab";
 import DegreeStatusTab from "@/pages/profile/DegreeStatusTab";
 import AuditLogTab from "@/pages/profile/AuditLogTab";
 import { useAutoApiResource } from "@/hooks/api";
-import type { IUser } from "@/types/user";
+import type { User as IUser } from "@app-types";
 import { useAuth } from "@/contexts/AuthContext";
 
 const ProfilePage = () => {

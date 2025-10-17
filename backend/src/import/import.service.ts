@@ -223,7 +223,8 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
             for (const cls of classes) {
               // Create StudentSemesterEntry for each course
               const entry = new StudentSemesterEntryModel({
-                courseSection: 0, // Will need to link to actual CourseSection if available
+                // don't set courseSection when we don't have a matching CourseSection object.
+                // Previously this used the number 0 which caused Mongoose to try casting to ObjectId and fail.
                 status: cls.grade ? "COMPLETED" : "ENROLLED",
                 gradeSymbol: cls.grade || undefined,
                 workload: cls.credits,

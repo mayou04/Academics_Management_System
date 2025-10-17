@@ -1,13 +1,20 @@
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { IUser } from "@/types/user";
+import type { User as IUser, AccountHold } from "@app-types";
+import { UserRole } from "@app-types/enums";
 
 interface HoldsCardProps {
   user: IUser;
 }
 
 const HoldsCard = ({ user }: HoldsCardProps) => {
-  const holds = user.academicRecord?.accountHolds || [];
+  // Narrow the union to Student before accessing academicRecord
+  const isStudent = user.role === UserRole.Student;
+  const academicRecord =
+    isStudent && user.academicRecord && typeof user.academicRecord !== "string" ? user.academicRecord : null;
+  // accountHolds can be an array of AccountHold objects or string IDs; filter to objects
+  const rawHolds = academicRecord ? academicRecord.accountHolds || [] : [];
+  const holds: AccountHold[] = rawHolds.filter((h): h is AccountHold => typeof h !== "string");
 
   return (
     <div className="rounded-lg bg-background-card shadow-sm p-6 h-full">

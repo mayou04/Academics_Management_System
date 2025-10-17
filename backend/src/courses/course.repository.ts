@@ -1,8 +1,6 @@
 import type { Course } from "@app-types";
 import { Term } from "@app-types/enums";
-import type { Course } from "@/types/models.types";
-import type { Term } from "@/types/enums";
-import { Course as CourseModel } from "@/db/course.schema";
+import { CourseModel } from "@/db/course.schema";
 import { ServiceResponse } from "@/utils/serviceResponse";
 // Multi-field search for course catalog
 export async function searchCourses(filters: {
@@ -34,11 +32,12 @@ export async function searchCourses(filters: {
   const results = await CourseModel.find(query).lean();
   // Map MongoDB result to Course type, ensuring all required fields are present
   const mapped: Course[] = results.map((c: Record<string, unknown>) => ({
-    id: c._id as string,
+    _id: (c._id as unknown as { toString?: () => string })?.toString?.() ?? String(c._id ?? ""),
+    courseCode: (c.courseCode as string) ?? "",
     department: c.department as string,
     number: c.number as number,
     credits: c.credits as number,
-    requisite: c.requisite as import("@/requisites/requisite.types").Requisite,
+    requisite: c.requisite as import("@app-types").Requisite,
     sbcs: c.sbcs as string[],
     name: c.name as string,
     description: c.description as string,

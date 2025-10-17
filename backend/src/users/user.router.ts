@@ -4,6 +4,7 @@ import express, { type Router, type Request, type Response } from "express";
 import { validateRequest } from "@/utils/httpHandlers";
 import { ServiceResponse } from "@/utils/serviceResponse";
 import { getUsers, createUser, deleteUser } from "@/users/user.repository";
+import { UserRole } from "@app-types/enums";
 import { BaseUserZodSchema } from "@app-types";
 
 export const requestSchemas = {
@@ -107,6 +108,25 @@ userRouter.delete(":id", validateRequest(requestSchemas.delete), async (req: Req
     }
   } catch (err) {
     const response = ServiceResponse.failure("Failed to delete user", { error: (err as Error).message }, 500);
+    res.status(response.statusCode).json(response);
+  }
+});
+
+// Compatibility: support legacy GET /users/search?type=...&value=... (frontend uses this)
+userRouter.get("/search", async (req: Request, res: Response) => {
+  try {
+    const type = (req.query.type as string) || (req.query.name as string) || "name";
+    const value = (req.query.value as string) || (req.query.name as string) || "";
+    const skip = req.query.skip ? Number(req.query.skip) : undefined;
+    const limit = req.query.limit ? Number(req.query.limit) : undefined;
+
+    // Delegate to repository getUsers which supports advanced search via options.
+    // Force search to only return students (legacy frontend expects student search).
+    const users = await getUsers({ role: UserRole.Student }, { searchType: type, searchValue: value, skip, limit });
+    const response = ServiceResponse.success("Users fetched successfully", users);
+    res.status(response.statusCode).json(response);
+  } catch (err) {
+    const response = ServiceResponse.failure("Failed to search users", { error: (err as Error).message }, 500);
     res.status(response.statusCode).json(response);
   }
 });
