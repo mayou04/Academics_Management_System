@@ -17,7 +17,7 @@ const DEV = !PROD;
 
 // Parse .env files
 const schema = z.object({
-  HOST: z.string().default("0.0.0.0"),
+  HOST: z.string().ip().default("0.0.0.0"),
   PORT: z.coerce.number().int().positive().default(8050),
   BASE_URL: z.string().url().default("http://localhost:8050"),
 
