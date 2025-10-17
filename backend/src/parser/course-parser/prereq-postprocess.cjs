@@ -142,6 +142,36 @@ function createAttributeNode(attributeType, value, comparison) {
 }
 
 /**
+ * ========== MINIMUM OF NODE CREATOR ==========
+ * Creates minimum-of nodes for quantified requirements like "one of the following: CSE 373, CSE 417".
+ *
+ * @param {number} count - Number of items required
+ * @param {Array} children - Array of child nodes to choose from
+ * @returns {Object} - Clean MINIMUM_OF node for Mongoose
+ */
+function createMinimumOfNode(count, children) {
+  return {
+    type: "MINIMUM_OF",
+    count,
+    children: children.filter(Boolean),
+  };
+}
+
+/**
+ * ========== QUERY NODE CREATOR ==========
+ * Creates query nodes for department-based requirements like "two PSY courses".
+ *
+ * @param {Object} options - Configuration options for the query
+ * @returns {Object} - Clean QUERY node for Mongoose
+ */
+function createQueryNode(options) {
+  return {
+    type: "QUERY",
+    ...options,
+  };
+}
+
+/**
  * ========== MAIN PARSING FUNCTION ==========
  * This is the core function that transforms Nearley's raw parse results into clean ASTs.
  *
@@ -231,6 +261,14 @@ function parsePrerequisiteWithNotes(parseResult) {
           // Attribute requirement (major, standing, etc.) - already properly formed
           return result;
 
+        case "MINIMUM_OF":
+          // Minimum of requirement - already properly formed
+          return result;
+
+        case "QUERY":
+          // Query requirement - already properly formed
+          return result;
+
         case "UNKNOWN":
           // Unknown phrase - DON'T create a node, just collect the text
           const unknownText =
@@ -277,5 +315,7 @@ module.exports = {
   createCourseNode, // For creating course nodes
   createConstraintNode, // For creating grade constraint nodes
   createAttributeNode, // For creating major/standing attribute nodes
+  createMinimumOfNode, // For creating minimum-of nodes
+  createQueryNode, // For creating query nodes
   deepFlatten, // Utility for flattening nested arrays
 };
