@@ -1,33 +1,40 @@
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import type { IUser } from "@/types/user";
+import type { User as IUser } from "@app-types";
 
 interface ProfileHeaderProps {
   user: IUser;
 }
 
 const ProfileHeader = ({ user }: ProfileHeaderProps) => {
-  const academicRecord = user.academicRecord;
-  const standing = academicRecord?.standing || "Unknown";
-  const cumulativeGpa = academicRecord?.cumulativeGpa?.toFixed(2) || "N/A";
-  const cumulativeCredits = academicRecord?.cumulativeCredits || 0;
+  const academicRecord = "academicRecord" in user ? user.academicRecord : undefined;
+
+  const isAcademicRecordObject =
+    academicRecord !== undefined && academicRecord !== null && typeof academicRecord !== "string";
+
+  const standing = isAcademicRecordObject ? (academicRecord.standing ?? "Unknown") : "Unknown";
+  const cumulativeGpa =
+    isAcademicRecordObject && typeof academicRecord.cumulativeGpa === "number"
+      ? academicRecord.cumulativeGpa.toFixed(2)
+      : "N/A";
+  const cumulativeCredits = isAcademicRecordObject ? (academicRecord.cumulativeCredits ?? 0) : 0;
 
   // Get most recent semester for term GPA
-  const completedSemesters = academicRecord?.completedSemesters || [];
+  const completedSemesters = isAcademicRecordObject ? (academicRecord.completedSemesters ?? []) : [];
+  const programs = isAcademicRecordObject ? (academicRecord.programs ?? []) : [];
 
   return (
     <div className="rounded-lg bg-primary-light p-6 flex items-center gap-6">
       <Avatar className="w-16 h-16 text-xl bg-primary text-primary-onPrimary flex items-center justify-center">
-        {user?.picture ? (
-          <img src={user.picture} alt={user?.name || "?"} className="rounded-full" />
-        ) : (
-          <span>{user?.name ? user.name[0] : "?"}</span>
-        )}
+        <div className="text-text-light mb-1">
+          {programs.length ? programs.map((p) => (typeof p === "string" ? p : p.name)).join(", ") : "Undeclared"}
+        </div>
+        <span>{user?.name ? user.name[0] : "?"}</span>
       </Avatar>
       <div className="flex-1">
         <h2 className="text-2xl font-bold mb-1 text-text">{user?.name || "Student"}</h2>
         <div className="text-text-light mb-1">
-          {academicRecord?.programs.map((p) => p.name).join(", ") || "Undeclared"}
+          {programs.length ? programs.map((p) => (typeof p === "string" ? p : p.name)).join(", ") : "Undeclared"}
         </div>
         <div className="flex items-center gap-2 text-xs text-text-light">
           <Badge variant="default" className="font-bold bg-primary text-primary-onPrimary">

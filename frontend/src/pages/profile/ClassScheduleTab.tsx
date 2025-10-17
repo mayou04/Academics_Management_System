@@ -1,6 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { IUser, ICourseSection } from "@/types/user";
+import type { User as IUser } from "@app-types";
+import type { CourseSection as ICourseSection } from "@app-types";
+import { UserRole } from "@app-types/enums";
 
 interface ClassScheduleTabProps {
   user: IUser;
@@ -24,19 +26,26 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
   // Get the current semester (Fall 2025 = 202509)
   const currentSemesterId = 202509;
 
+  // Narrow to Student before accessing academic record
+  const isStudent = user.role === UserRole.Student;
+  const academicRecord =
+    isStudent && user.academicRecord && typeof user.academicRecord !== "string" ? user.academicRecord : null;
   // Find the current semester from completedSemesters or plannedSchedules
-  const allSemesters = [
-    ...(user.academicRecord?.completedSemesters || []),
-    ...(user.academicRecord?.plannedSchedules || []),
-  ];
+  const allSemesters = [...(academicRecord?.completedSemesters || []), ...(academicRecord?.plannedSchedules || [])];
 
-  const currentSemester = allSemesters.find((sem) => sem.semester === currentSemesterId);
+  const isSemesterObject = (s: unknown): s is { semester: number; courses?: unknown[] } =>
+    !!s && typeof s === "object" && "semester" in (s as object);
+  const currentSemester =
+    (allSemesters.find((sem) => isSemesterObject(sem) && sem.semester === currentSemesterId) as
+      | ((typeof allSemesters)[number] & { semester: number; courses?: unknown[] })
+      | undefined) || undefined;
 
   // Extract schedule from current semester
   const currentSchedule: ClassScheduleEntry[] = [];
 
-  if (currentSemester?.courses) {
-    for (const entry of currentSemester.courses) {
+  if (currentSemester && isSemesterObject(currentSemester) && Array.isArray(currentSemester.courses)) {
+    for (const rawEntry of currentSemester.courses) {
+      const entry = rawEntry as { courseSection?: unknown; workload?: number; status?: string };
       const courseSection = entry.courseSection;
 
       // Handle both populated and unpopulated courseSection

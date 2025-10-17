@@ -1,23 +1,23 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useManualApiResource } from "@/hooks/api";
-import { type IUser } from "@/types/user";
+import type { User as IUser } from "@app-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 
 const searchTypes = {
   name: "Name",
-  studentId: "Student ID",
+  studentId: "User ID",
   email: "Email",
   major: "Major",
   minor: "Minor",
-  graduation: "Graduation",
   aoi: "AOI",
   college: "College",
+  role: "Role",
 };
 
-const StudentSearchPage = () => {
+const UserSearchPage = () => {
   const [searchType, setSearchType] = useState("name");
   const [searchValue, setSearchValue] = useState("");
   const [hasSearched, setHasSearched] = useState(false);
@@ -47,7 +47,7 @@ const StudentSearchPage = () => {
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold mb-4">Student Search</h1>
+      <h1 className="text-2xl font-bold mb-4">User Search</h1>
       <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-4 mb-6">
         <Select value={searchType} onValueChange={setSearchType}>
           <SelectTrigger className="w-48">
@@ -80,7 +80,7 @@ const StudentSearchPage = () => {
         ) : users && users.length > 0 ? (
           users.map((user) => (
             <button
-              key={user.id}
+              key={user.SBU_ID}
               className="w-full text-left p-4 hover:bg-accent transition-colors flex items-center gap-3"
               onClick={() => handleUserClick(user.SBU_ID)}
             >
@@ -88,17 +88,17 @@ const StudentSearchPage = () => {
               <div className="flex-1">
                 <div className="font-semibold">{user.name}</div>
                 <div className="text-xs text-muted-foreground">
-                  SBU ID: {user.SBU_ID} | Email: {user.email} | Role: {user.role}
+                  SBU ID: {user.SBU_ID} | Email: {user.email} | Role: {String(user.role)}
                 </div>
               </div>
             </button>
           ))
         ) : (
-          <div className="p-4 text-muted-foreground">No students found.</div>
+          <div className="p-4 text-muted-foreground">No users found.</div>
         )}
       </div>
     </div>
   );
 };
 
-export default StudentSearchPage;
+export default UserSearchPage;

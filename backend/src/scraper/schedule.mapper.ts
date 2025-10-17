@@ -4,7 +4,7 @@
  */
 
 import { CourseModel, LocationModel } from "@/db/course.schema";
-import { UserModel } from "@/db/user.schema";
+import { UserModel, InstructorModel } from "@/db/user.schema";
 import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus, UserRole } from "@app-types/enums";
 import { debugLog, debugWarn } from "@/utils/scheduleImportDebug";
 import type { ParsedSection } from "./parser-pdfjs";
@@ -218,11 +218,11 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
       const tempEmail = `IMPORTED.${emailSafeName}@stonybrook.edu`;
 
       try {
-        const newInstructor = await UserModel.create({
+        const newInstructor = await InstructorModel.create({
           SBU_ID: tempSbuId,
           name: trimmedName,
           email: tempEmail,
-          role: UserRole.Instructor,
+          picture: "https://via.placeholder.com/150?text=No+Picture", // Placeholder for imported instructors
           schedules: new Map(), // Empty schedules map for new instructor
           permissionRequests: [], // Empty permission requests array
           incompleteDeadlineRequests: [], // Empty incomplete deadline requests array
@@ -231,8 +231,26 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
         ids.push(newInstructor._id.toString());
         warnings.push(`Created temporary instructor: ${trimmedName} (SBU_ID: ${tempSbuId})`);
       } catch (error) {
-        debugWarn(`Failed to create temporary instructor "${trimmedName}":`, error);
-        warnings.push(`Failed to create temporary instructor "${trimmedName}"`);
+        // Log detailed error for debugging
+        const errorMsg = error instanceof Error ? error.message : String(error);
+        debugWarn(`Failed to create temporary instructor "${trimmedName}":`, errorMsg);
+
+        // If instructor already exists (duplicate email/SBU_ID), try to find and use it
+        if (errorMsg.includes("duplicate") || errorMsg.includes("E11000")) {
+          const existing = await UserModel.findOne({
+            name: { $regex: new RegExp(`^${trimmedName}$`, "i") },
+            role: UserRole.Instructor,
+          }).exec();
+
+          if (existing) {
+            ids.push(existing._id.toString());
+            debugLog(`  Found existing instructor after duplicate error: ${trimmedName}`);
+          } else {
+            warnings.push(`Failed to create temporary instructor "${trimmedName}": ${errorMsg}`);
+          }
+        } else {
+          warnings.push(`Failed to create temporary instructor "${trimmedName}": ${errorMsg}`);
+        }
       }
     } else if (instructors.length > 1) {
       warnings.push(`Multiple instructors named "${trimmedName}" found, using first match`);
@@ -281,7 +299,7 @@ export async function mapParsedSectionToDocument(
       credits: 0,
       requisite: {},
       sbcs: [],
-      name: parsed.title || courseCode,
+      name: `${courseCode} (imported from schedule)`, // Placeholder - parsed.title includes section letter
       description: "Imported from schedule",
     });
   }
@@ -374,7 +392,7 @@ export async function mapParsedSectionToDocument(
 
   // Build document update
   const data: Record<string, unknown> = {
-    classNbr, // The 5-digit class number (not unique across semesters)
+    classNbr, // The 5-digit class number (or synthetic ID for header sections)
     semester: semesterId,
     course: courseCode,
     sectionNumber,
@@ -388,6 +406,14 @@ export async function mapParsedSectionToDocument(
 
   if (instructorIds.length > 0) {
     data.instructors = instructorIds;
+  }
+
+  // ASSOCIATED SECTIONS: Include associatedSections array if present
+  // This temporarily stores classNbr strings; import.ts will resolve them to ObjectIds in a second pass
+  // Example: LEC 01 (synthetic ID 1000001) -> ["12345", "12346"] (classNbrs of REC sections)
+  if (parsed.associatedSections && parsed.associatedSections.length > 0) {
+    data.associatedSections = parsed.associatedSections; // Keep as strings for now
+    debugLog(`  Associated sections (will be resolved to ObjectIds): ${parsed.associatedSections.join(", ")}`);
   }
 
   return {

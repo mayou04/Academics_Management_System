@@ -35,7 +35,7 @@
 # This ensures correct precedence without ambiguity.
 
 # Declare typescript
-# @preprocessor typescript
+@preprocessor typescript
 
 # Define the lexer/tokenizer using Moo
 @lexer lexer
@@ -91,9 +91,102 @@ Statement -> GradeRequirement {% d => d[0] %}
            | GradeRequirementColon {% d => d[0] %}
            | MajorRequirement {% d => d[0] %}
            | StandingRequirement {% d => d[0] %}
+           | QuantifiedCourseList {% d => d[0] %}
+           | QuantifiedDepartment {% d => d[0] %}
            | OrExpr {% d => d[0] %}
            | GradeCourseList {% d => d[0] %}
            | UnknownPhrase {% d => d[0] %}
+
+# ========== QUANTIFIED REQUIREMENTS ==========
+# Handles "one of the following: CSE 373, CSE 417" -> MINIMUM_OF node
+# Handles "two PSY courses" -> QUERY node
+
+# --- QUANTIFIED COURSE LIST ---
+# Pattern: "one of the following: CSE 373, CSE 417, CSE 373"
+QuantifiedCourseList -> NumberWord _ %of _ %the _ %following ":" _ CourseList (_ UnknownPhrase):? {%
+  d => {
+    const count = d[0]; // Number from NumberWord
+    const courseList = d[9]; // CourseList result
+    const unknownPhrase = d[10] ? d[10][1] : null;
+
+    // Extract courses from the course list (could be AND or OR node)
+    let courses = [];
+    if (courseList.type === 'OR' || courseList.type === 'AND') {
+      courses = courseList.children;
+    } else {
+      courses = [courseList];
+    }
+
+    const minimumOfNode = {
+      type: 'MINIMUM_OF',
+      count: count,
+      children: courses
+    };
+
+    if (unknownPhrase) {
+      return createLogicalNode("AND", [minimumOfNode, unknownPhrase]);
+    }
+
+    return minimumOfNode;
+  }
+%}
+
+# --- QUANTIFIED DEPARTMENT ---
+# Pattern: "two PSY courses", "any statistics course"
+QuantifiedDepartment -> (NumberWord | %any) _ (%DEPT_CODE _ | %MAJOR_CODE _ | %UNKNOWN_PHRASE _):? %courses (_ UnknownPhrase):? {%
+  d => {
+    const quantifier = d[0];
+    const departmentInfo = d[2];
+    let department = null;
+
+    if (departmentInfo) {
+      if (departmentInfo[0].type === 'DEPT_CODE' || departmentInfo[0].type === 'MAJOR_CODE') {
+        department = departmentInfo[0].value;
+      } else if (departmentInfo[0].type === 'UNKNOWN_PHRASE') {
+        department = departmentInfo[0].value || departmentInfo[0].text;
+      }
+    }
+
+    const unknownPhrase = d[4] ? d[4][1] : null;
+
+    let queryNode;
+    if (quantifier === 'any' || (quantifier && quantifier.value === 'any')) {
+      // "any X courses" - no specific count
+      queryNode = {
+        type: 'QUERY',
+        department: department,
+        minCount: 1
+      };
+    } else {
+      // "two PSY courses" - specific count
+      queryNode = {
+        type: 'QUERY',
+        department: department,
+        minCount: quantifier
+      };
+    }
+
+    if (unknownPhrase) {
+      return createLogicalNode("AND", [queryNode, unknownPhrase]);
+    }
+
+    return queryNode;
+  }
+%}
+
+# --- NUMBER WORD CONVERSION ---
+# Converts number words to integers
+NumberWord -> %one {% d => 1 %}
+            | %two {% d => 2 %}
+            | %three {% d => 3 %}
+            | %four {% d => 4 %}
+            | %five {% d => 5 %}
+
+# --- COURSE LIST ---
+# Reusable course list for quantified requirements
+CourseList -> Course ( _ ("," _):? (%or | ",") _ Course ):* {%
+  d => buildChain('OR', d[0], d[1])
+%}
 
 # --- LAYER 2: OR (Middle Precedence) ---
 # Handles "or" and ", or" (comma-or)
@@ -379,6 +472,19 @@ const lexer = moo.compile({
   "higher":  /\b[Hh][Ii][Gg][Hh][Ee][Rr]\b/,  // "higher", "Higher", etc.
   "major":   /\b[Mm][Aa][Jj][Oo][Rr]\b/,      // "major", "Major", etc.
   "standing": /\b[Ss][Tt][Aa][Nn][Dd][Ii][Nn][Gg]\b/, // "standing", etc.
+  "following": /\b[Ff][Oo][Ll][Ll][Oo][Ww][Ii][Nn][Gg]\b/, // "following", etc.
+  "courses": /\b[Cc][Oo][Uu][Rr][Ss][Ee][Ss]?\b/, // "course", "courses", etc.
+  "any":     /\b[Aa][Nn][Yy]\b/,        // "any", "Any", etc.
+  "of":      /\b[Oo][Ff]\b/,            // "of", "Of", etc.
+  "the":     /\b[Tt][Hh][Ee]\b/,        // "the", "The", etc.
+
+  // ========== NUMBER WORDS ==========
+  // For quantified requirements like "one of the following"
+  "one":     /\b[Oo][Nn][Ee]\b/,        // "one", "One", etc.
+  "two":     /\b[Tt][Ww][Oo]\b/,        // "two", "Two", etc.
+  "three":   /\b[Tt][Hh][Rr][Ee][Ee]\b/, // "three", "Three", etc.
+  "four":    /\b[Ff][Oo][Uu][Rr]\b/,    // "four", "Four", etc.
+  "five":    /\b[Ff][Ii][Vv][Ee]\b/,    // "five", "Five", etc.
 
   // ========== PUNCTUATION ==========
   // These create the logical structure of prerequisites
@@ -410,6 +516,10 @@ const lexer = moo.compile({
   // Matches when followed by "major" or when part of a major list (followed by comma/or)
   MAJOR_CODE: /[A-Z]{3}(?=\s+(?:[Mm][Aa][Jj][Oo][Rr]|[Oo][Rr])|,|\s*$)/,
 
+  // Department codes for courses like "PSY courses", "BIO courses"
+  // Matches 3-letter codes when followed by "courses" or "course"
+  DEPT_CODE: /[A-Z]{3}(?=\s+[Cc][Oo][Uu][Rr][Ss][Ee][Ss]?)/,
+
   // Standing codes like "U2", "U3", "U4" before "standing"
   STANDING_CODE: /[Uu]\d+(?=\s+[Ss][Tt][Aa][Nn][Dd][Ii][Nn][Gg]|\s*,|\s+[Oo][Rr])/,
 
@@ -417,7 +527,7 @@ const lexer = moo.compile({
   // This captures anything that doesn't match the specific patterns above
   // More greedy pattern that captures longer phrases
   UNKNOWN_PHRASE: {
-    match: /[A-Za-z][A-Za-z0-9\s,.\-()/:]+/,
+    match: /[A-Za-z][A-Za-z0-9\s,.\-()/:\']+/,
     value: s => s.trim()
   },
 

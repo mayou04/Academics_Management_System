@@ -1,11 +1,5 @@
 import { createContext, useState, useMemo, type ReactNode } from "react";
-
-export enum UserRole {
-  Student = "Student",
-  Instructor = "Instructor",
-  AcademicAdvisor = "Academic Advisor",
-  Registrar = "Registrar",
-}
+import { UserRole } from "@app-types/enums";
 
 export interface RoleContextType {
   role: UserRole;
