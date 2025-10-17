@@ -1,0 +1,237 @@
+# Stony Brook University - Biology Requirements
+# Version: Fall 2025
+# This file specifies the degree completion requirements for the
+# Bachelor of Arts in Biology.
+
+major: "BIO"
+degree: "Bachelor of Arts"
+version:
+  term: "Fall"
+  year: 2025
+
+# Note: The B.A. in Biology requires the completion of an approved minor,
+# which is not represented in this course-based AST.
+
+degreeRequirements:
+  type: AND
+  description: "All requirements for the B.A. in Biology."
+  children:
+    # ==========================================================
+    # Section 1: Foundational Courses in Related Fields
+    # ==========================================================
+    - type: AND
+      description: "Foundational courses in Chemistry, Physics, Calculus, and Statistics."
+      children:
+        # --- General Chemistry Lecture ---
+        - type: OR
+          description: "One complete general chemistry lecture sequence."
+          children:
+            - type: AND
+              children:
+                - { type: COURSE, courseId: "CHE 129" }
+                - { type: COURSE, courseId: "CHE 130" }
+                - { type: COURSE, courseId: "CHE 132" }
+            - type: AND
+              children:
+                - { type: COURSE, courseId: "CHE 131" }
+                - { type: COURSE, courseId: "CHE 132" }
+            - { type: COURSE, courseId: "CHE 152" }
+
+        # --- General Chemistry Laboratory ---
+        - type: OR
+          description: "One complete general chemistry lab sequence."
+          children:
+            - type: AND
+              children:
+                - { type: COURSE, courseId: "CHE 133" }
+                - { type: COURSE, courseId: "CHE 134" }
+            - { type: COURSE, courseId: "CHE 154" }
+
+        # --- Organic Chemistry Lecture (with C or higher) ---
+        - type: CONSTRAINT
+          minGrade: "C"
+          child:
+            type: OR
+            description: "One complete organic chemistry lecture sequence."
+            children:
+              - type: AND
+                children:
+                  - { type: COURSE, courseId: "CHE 321" }
+                  - { type: COURSE, courseId: "CHE 322" }
+              - type: AND
+                children:
+                  - { type: COURSE, courseId: "CHE 321" }
+                  - { type: COURSE, courseId: "CHE 326" }
+              - type: AND
+                children:
+                  - { type: COURSE, courseId: "CHE 331" }
+                  - { type: COURSE, courseId: "CHE 332" }
+
+        # --- Organic Chemistry Laboratory (with C or higher) ---
+        - type: CONSTRAINT
+          minGrade: "C"
+          child:
+            type: OR
+            description: "One organic chemistry lab."
+            children:
+              - { type: COURSE, courseId: "CHE 327" }
+              - { type: COURSE, courseId: "CHE 383" }
+
+        # --- Calculus ---
+        - type: OR
+          description: "One approved calculus course or sequence."
+          children:
+            - { type: COURSE, courseId: "MAT 125" }
+            - type: AND
+              children:
+                - { type: COURSE, courseId: "MAT 130" }
+                - { type: COURSE, courseId: "MAT 125" }
+            - { type: COURSE, courseId: "MAT 131" }
+            - { type: COURSE, courseId: "MAT 141" }
+            - { type: COURSE, courseId: "MAT 171" }
+            - { type: COURSE, courseId: "AMS 151" }
+            # Note: Math placement exam is a non-course requirement and not represented here.
+
+        # --- Physics ---
+        - type: OR
+          description: "One complete physics sequence. Classical options require higher math."
+          children:
+            - type: AND
+              children:
+                - { type: COURSE, courseId: "PHY 121" }
+                - { type: COURSE, courseId: "PHY 122" }
+            - type: AND
+              description: "Classical Physics option with required Calculus B."
+              children:
+                - { type: COURSE, courseId: "PHY 125" }
+                - { type: COURSE, courseId: "PHY 126" }
+                - { type: COURSE, courseId: "PHY 127" }
+                - { type: COURSE, courseId: "PHY 133" }
+                - { type: COURSE, courseId: "PHY 134" }
+                - type: OR
+                  children:
+                    - { type: COURSE, courseId: "AMS 161" }
+                    - { type: COURSE, courseId: "MAT 126" }
+                    - { type: COURSE, courseId: "MAT 132" }
+                    - { type: COURSE, courseId: "MAT 142" }
+                    - { type: COURSE, courseId: "MAT 171" }
+            - type: AND
+              description: "Classical Physics option with required Calculus B."
+              children:
+                - { type: COURSE, courseId: "PHY 131" }
+                - { type: COURSE, courseId: "PHY 133" }
+                - { type: COURSE, courseId: "PHY 132" }
+                - { type: COURSE, courseId: "PHY 134" }
+                - type: OR
+                  children:
+                    - { type: COURSE, courseId: "AMS 161" }
+                    - { type: COURSE, courseId: "MAT 126" }
+                    - { type: COURSE, courseId: "MAT 132" }
+                    - { type: COURSE, courseId: "MAT 142" }
+                    - { type: COURSE, courseId: "MAT 171" }
+            - type: AND
+              description: "Honors Physics option with required Calculus B."
+              children:
+                - { type: COURSE, courseId: "PHY 141" }
+                - { type: COURSE, courseId: "PHY 142" }
+                - type: OR # Lab not explicitly stated for honors, assuming 133/134 as per other classical tracks
+                  children:
+                    - { type: COURSE, courseId: "PHY 133" }
+                    - { type: COURSE, courseId: "PHY 134" }
+                - type: OR
+                  children:
+                    - { type: COURSE, courseId: "AMS 161" }
+                    - { type: COURSE, courseId: "MAT 126" }
+                    - { type: COURSE, courseId: "MAT 132" }
+                    - { type: COURSE, courseId: "MAT 142" }
+                    - { type: COURSE, courseId: "MAT 171" }
+
+        # --- Statistics (with D or higher) ---
+        - type: CONSTRAINT
+          minGrade: "D"
+          child:
+            type: OR
+            description: "One approved statistics course."
+            children:
+              - { type: COURSE, courseId: "BIO 211" }
+              - { type: COURSE, courseId: "AMS 110" }
+              - { type: COURSE, courseId: "AMS 310" }
+              - { type: COURSE, courseId: "EBH 230" }
+
+    # ==========================================================
+    # Section 2: Core and Advanced Biology Courses (C or higher)
+    # ==========================================================
+    - type: CONSTRAINT
+      minGrade: "C"
+      child:
+        type: AND
+        description: "All core and advanced biology courses."
+        children:
+          # --- Core Biology Lectures ---
+          - { type: COURSE, courseId: "BIO 201" }
+          - { type: COURSE, courseId: "BIO 202" }
+          - { type: COURSE, courseId: "BIO 203" }
+
+          # --- Core Biology Laboratories ---
+          - type: AND
+            children:
+              - { type: COURSE, courseId: "BIO 204" }
+              - type: OR
+                children:
+                  - { type: COURSE, courseId: "BIO 205" }
+                  - { type: COURSE, courseId: "BIO 207" }
+
+          # --- Advanced Biology Core ---
+          - type: MINIMUM_OF
+            count: 1
+            description: "At least one course from the genetics/evolution group."
+            children:
+              - { type: COURSE, courseId: "BIO 320" }
+              - { type: COURSE, courseId: "BIO 321" }
+              - { type: COURSE, courseId: "BIO 354" }
+              - { type: COURSE, courseId: "EBH 302" }
+
+          # --- Advanced Biology Electives ---
+          - type: QUERY
+            description: "Two additional upper division BIO electives."
+            minCount: 2
+            department: "BIO"
+            minNumber: 300
+            # Note: Specific course exclusions for research, readings etc. are not listed.
+
+          # --- Rule: Cannot take both BIO 320 and BIO 321 ---
+          - type: NOT
+            child:
+              type: AND
+              children:
+                - { type: COURSE, courseId: "BIO 320" }
+                - { type: COURSE, courseId: "BIO 321" }
+
+    # ==========================================================
+    # Section 3: Upper-Division Writing Requirement
+    # ==========================================================
+    - type: AND
+      description: "Completion of the Upper Division Writing Requirement (WRTD)."
+      children:
+        - { type: COURSE, courseId: "BIO 459" }
+        - type: MINIMUM_OF
+          count: 1
+          description: "Must be co-registered with one of the approved advanced courses."
+          children:
+            - { type: COURSE, courseId: "BIO 312" }
+            - { type: COURSE, courseId: "BIO 320" }
+            - { type: COURSE, courseId: "BIO 321" }
+            - { type: COURSE, courseId: "BIO 327" }
+            - { type: COURSE, courseId: "BIO 335" }
+            - { type: COURSE, courseId: "BIO 336" }
+            - { type: COURSE, courseId: "BIO 344" }
+            - { type: COURSE, courseId: "BIO 352" }
+            - { type: COURSE, courseId: "BIO 353" }
+            - { type: COURSE, courseId: "BIO 354" }
+            - { type: COURSE, courseId: "BIO 364" }
+            - { type: COURSE, courseId: "BIO 365" }
+            - { type: COURSE, courseId: "BIO 366" }
+            - { type: COURSE, courseId: "BIO 367" }
+            - { type: COURSE, courseId: "BIO 385" }
+            - { type: COURSE, courseId: "BIO 386" }
+            - { type: COURSE, courseId: "EBH 302" }

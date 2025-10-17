@@ -1,0 +1,120 @@
+# Stony Brook University - Applied Mathematics and Statistics Requirements
+# Version: Fall 2025
+# This file specifies the admission and degree completion requirements for the
+# Bachelor of Science in Applied Mathematics and Statistics.
+
+major: "AMS"
+degree: "Bachelor of Science"
+version:
+  term: "Fall"
+  year: 2025
+
+# ==========================================================
+# Section 1: Major Admission Requirements
+# ==========================================================
+admissionRequirements:
+  type: AND
+  description: "Criteria for admission into the AMS major."
+  children:
+    # Requirement: Grades of B- or better in linear algebra and multivariable calculus.
+    - type: CONSTRAINT
+      minGrade: "B-"
+      child:
+        type: AND
+        children:
+          - type: OR
+            children:
+              - { type: COURSE, courseId: "AMS 210" }
+              - { type: COURSE, courseId: "MAT 211" }
+          - type: OR
+            children:
+              - { type: COURSE, courseId: "AMS 261" }
+              - { type: COURSE, courseId: "MAT 203" }
+
+    # Requirement: Overall GPA of 2.8 or better in all calculus and linear algebra courses.
+    - type: ATTRIBUTE
+      attribute: "GPA"
+      comparison: "GTE"
+      value: 2.8
+      # Note: The schema only supports checking overall cumulative GPA, not a GPA
+      # calculated on a specific subset of courses. This is an approximation.
+
+# ==========================================================
+# Section 2: Degree Completion Requirements
+# ==========================================================
+degreeRequirements:
+  # Global rule: All courses for requirements 1, 2, and 3 must be passed with a C or higher.
+  type: CONSTRAINT
+  minGrade: "C"
+  child:
+    type: AND
+    description: "All requirements for the B.S. in Applied Mathematics and Statistics."
+    children:
+      # --- 1. Required Foundational Courses ---
+      - type: AND
+        description: "Core calculus and linear algebra courses."
+        children:
+          - type: OR
+            description: "Calculus I & II sequence."
+            children:
+              - type: AND
+                children:
+                  - { type: COURSE, courseId: "AMS 151" }
+                  - { type: COURSE, courseId: "AMS 161" }
+              - type: AND
+                children:
+                  - { type: COURSE, courseId: "MAT 125" }
+                  - { type: COURSE, courseId: "MAT 126" }
+                  - { type: COURSE, courseId: "MAT 127" }
+              - type: AND
+                children:
+                  - { type: COURSE, courseId: "MAT 131" }
+                  - { type: COURSE, courseId: "MAT 132" }
+          - type: OR
+            description: "Linear Algebra."
+            children:
+              - { type: COURSE, courseId: "AMS 210" }
+              - { type: COURSE, courseId: "MAT 211" }
+          - type: OR
+            description: "Calculus III."
+            children:
+              - { type: COURSE, courseId: "AMS 261" }
+              - { type: COURSE, courseId: "MAT 203" }
+
+      # --- 2. Computing Course ---
+      - type: MINIMUM_OF
+        count: 1
+        description: "One approved computing course."
+        children:
+          - { type: COURSE, courseId: "AMS 325" }
+          - { type: COURSE, courseId: "CSE 101" }
+          - { type: COURSE, courseId: "CSE 114" }
+          - { type: COURSE, courseId: "ESG 111" }
+
+      # --- 3. Additional Upper-Division Requirements (27 credits) ---
+      - type: AND
+        description: "27 credits of upper-division AMS or approved courses."
+        children:
+          - { type: COURSE, courseId: "AMS 301" }
+          - type: OR
+            children:
+              - { type: COURSE, courseId: "AMS 310" }
+              - { type: COURSE, courseId: "AMS 311" }
+          - type: OR
+            children:
+              - { type: COURSE, courseId: "AMS 315" }
+              - { type: COURSE, courseId: "AMS 361" }
+              - { type: COURSE, courseId: "MAT 303" }
+          - type: QUERY
+            description: "Remaining 18 credits (approx. 6 courses) of upper-division electives."
+            minCount: 6
+            department: "AMS"
+            minNumber: 301
+            # Note: Up to 6 of these credits (2 courses) can be from approved non-AMS
+            # mathematically-oriented courses (e.g., ECO 321, specific CSE/MAT 300+).
+            # This complex rule is approximated here by querying for AMS courses.
+
+      # --- 4. Upper-Division Writing Requirement ---
+      - type: COURSE
+        courseId: "AMS 300"
+        description: "Fulfills the WRTD requirement. Other WRTD courses are also acceptable."

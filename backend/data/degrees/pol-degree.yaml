@@ -1,0 +1,186 @@
+# Stony Brook University - Political Science Requirements
+# Version: Fall 2025
+# This file specifies the degree completion requirements for the
+# Bachelor of Arts in Political Science.
+
+major: "POL"
+degree: "Bachelor of Arts"
+version:
+  term: "Fall"
+  year: 2025
+
+degreeRequirements:
+  # Global rule: All courses must be passed with a grade of C or higher.
+  type: CONSTRAINT
+  minGrade: "C"
+  child:
+    type: AND
+    description: "All requirements for the B.A. in Political Science."
+    children:
+      # ==========================================================
+      # Section A: Study Within the Area of the Major (33 credits)
+      # ==========================================================
+      - type: AND
+        description: "Core requirements, concentration, and electives."
+        children:
+          # --- Required introductory courses ---
+          - type: AND
+            description: "Three required introductory courses."
+            children:
+              - { type: COURSE, courseId: "POL 101" }
+              - { type: COURSE, courseId: "POL 102" }
+              - { type: COURSE, courseId: "POL 103" }
+
+          # --- Concentration ---
+          - type: OR
+            description: "Complete one of the three concentrations (4 courses / 12 credits)."
+            children:
+              - type: MINIMUM_OF
+                count: 4
+                description: "Comparative Politics and International Relations Concentration"
+                children:
+                  - { type: COURSE, courseId: "POL 214" }
+                  - { type: COURSE, courseId: "POL 216" }
+                  - { type: COURSE, courseId: "POL 302" }
+                  - { type: COURSE, courseId: "POL 303" }
+                  - { type: COURSE, courseId: "POL 304" }
+                  - { type: COURSE, courseId: "POL 305" }
+                  - { type: COURSE, courseId: "POL 308" }
+                  - { type: COURSE, courseId: "POL 309" }
+                  - { type: COURSE, courseId: "POL 310" }
+                  - { type: COURSE, courseId: "POL 311" }
+                  - { type: COURSE, courseId: "POL 313" }
+                  - { type: COURSE, courseId: "POL 334" }
+                  - { type: COURSE, courseId: "POL 336" }
+                  - { type: COURSE, courseId: "POL 337" }
+                  - { type: COURSE, courseId: "POL 338" }
+                  - { type: COURSE, courseId: "POL 339" }
+                  - { type: COURSE, courseId: "POL 350" }
+                  - { type: COURSE, courseId: "POL 365" }
+                  - { type: COURSE, courseId: "POL 371" }
+                  - { type: COURSE, courseId: "POL 374" }
+                  - { type: COURSE, courseId: "POL 380" }
+                  - { type: COURSE, courseId: "PHI 367" }
+              - type: MINIMUM_OF
+                count: 4
+                description: "American Government, Law, and Public Policy Concentration"
+                children:
+                  - { type: COURSE, courseId: "POL 317" }
+                  - { type: COURSE, courseId: "POL 318" }
+                  - { type: COURSE, courseId: "POL 319" }
+                  - { type: COURSE, courseId: "POL 320" }
+                  - { type: COURSE, courseId: "POL 322" }
+                  - { type: COURSE, courseId: "POL 323" }
+                  - { type: COURSE, courseId: "POL 324" }
+                  - { type: COURSE, courseId: "POL 325" }
+                  - { type: COURSE, courseId: "POL 327" }
+                  - { type: COURSE, courseId: "POL 328" }
+                  - { type: COURSE, courseId: "POL 330" }
+                  - { type: COURSE, courseId: "POL 332" }
+                  - { type: COURSE, courseId: "POL 333" }
+                  - { type: COURSE, courseId: "POL 336" }
+                  - { type: COURSE, courseId: "POL 344" }
+                  - { type: COURSE, courseId: "POL 347" }
+                  - { type: COURSE, courseId: "POL 349" }
+                  - { type: COURSE, courseId: "POL 350" }
+                  - { type: COURSE, courseId: "POL 351" }
+                  - { type: COURSE, courseId: "POL 352" }
+                  - { type: COURSE, courseId: "POL 353" }
+                  - { type: COURSE, courseId: "POL 359" }
+                  - { type: COURSE, courseId: "POL 365" }
+                  - { type: COURSE, courseId: "POL 366" }
+                  - { type: COURSE, courseId: "POL 367" }
+                  - { type: COURSE, courseId: "POL 368" }
+                  - { type: COURSE, courseId: "POL 369" }
+                  - { type: COURSE, courseId: "POL 371" }
+                  - { type: COURSE, courseId: "PHI 277" }
+                  - { type: COURSE, courseId: "PHI 375" }
+                  - { type: COURSE, courseId: "PHI 377" }
+              - type: MINIMUM_OF
+                count: 4
+                description: "Political Behavior and Political Psychology Concentration"
+                children:
+                  - { type: COURSE, courseId: "POL 270" }
+                  - { type: COURSE, courseId: "POL 303" }
+                  - { type: COURSE, courseId: "POL 317" }
+                  - { type: COURSE, courseId: "POL 318" }
+                  - { type: COURSE, courseId: "POL 323" }
+                  - { type: COURSE, courseId: "POL 344" }
+                  - { type: COURSE, courseId: "POL 346" }
+                  - { type: COURSE, courseId: "POL 347" }
+                  - { type: COURSE, courseId: "POL 348" }
+                  - { type: COURSE, courseId: "POL 349" }
+                  - { type: COURSE, courseId: "POL 350" }
+                  - { type: COURSE, courseId: "POL 351" }
+                  - { type: COURSE, courseId: "POL 352" }
+                  - { type: COURSE, courseId: "POL 353" }
+                  - { type: COURSE, courseId: "POL 367" }
+                  - { type: COURSE, courseId: "POL 368" }
+                  - { type: COURSE, courseId: "POL 369" }
+                  - { type: COURSE, courseId: "POL 371" }
+                  - { type: COURSE, courseId: "POL 373" }
+                  - { type: COURSE, courseId: "POL 375" }
+                  - { type: COURSE, courseId: "PHI 379" }
+
+          # --- Political Science electives ---
+          - type: QUERY
+            description: "Four POL electives (12 credits) at 200-level or above."
+            minCount: 4
+            department: "POL"
+            minNumber: 200
+            exclusions: ["POL 201", "POL 475", "POL 476"]
+
+          # --- Upper Division Rule ---
+          - type: QUERY
+            description: "At least four courses (12 credits) from concentration/electives must be 300-level or above."
+            minCount: 4
+            department: "POL"
+            minNumber: 300
+            exclusions: ["POL 475", "POL 476"]
+
+      # ==========================================================
+      # Section B: Study in Related Areas (6 credits)
+      # ==========================================================
+      - type: MINIMUM_OF
+        count: 2
+        description: "Two 300-level courses from a single related area. Approximation: two courses from the combined list."
+        # Note: The schema cannot enforce that both courses come from the *same* department.
+        # This node checks that two courses are taken from the total pool of approved departments.
+        children:
+          - { type: QUERY, department: "AAS", minNumber: 300 }
+          - { type: QUERY, department: "AFS", minNumber: 300 }
+          - { type: QUERY, department: "ANT", minNumber: 300 }
+          - { type: QUERY, department: "BUS", minNumber: 300 }
+          - { type: QUERY, department: "ECO", minNumber: 300 }
+          - { type: QUERY, department: "GLI", minNumber: 300 }
+          - { type: QUERY, department: "HIS", minNumber: 300 }
+          - { type: QUERY, department: "JRN", minNumber: 300 }
+          - { type: QUERY, department: "PHI", minNumber: 300 }
+          - { type: QUERY, department: "PSY", minNumber: 300 }
+          - { type: QUERY, department: "SOC", minNumber: 300 }
+          - { type: QUERY, department: "WST", minNumber: 300 }
+
+      # ==========================================================
+      # Section C: Methodology Requirement (3 credits)
+      # ==========================================================
+      - type: OR
+        description: "One approved methodology course. Cannot also count for other major requirements."
+        children:
+          - { type: COURSE, courseId: "POL 201" }
+          - { type: COURSE, courseId: "AMS 102" }
+          - { type: COURSE, courseId: "AMS 110" }
+          - { type: COURSE, courseId: "BIO 211" }
+          - { type: COURSE, courseId: "BUS 215" }
+          - { type: COURSE, courseId: "ECO 320" }
+          - { type: COURSE, courseId: "PSY 201" }
+          - { type: COURSE, courseId: "SOC 202" }
+
+      # ==========================================================
+      # Section D: Upper-Division Writing Requirement
+      # ==========================================================
+      - type: OR
+        description: "One course satisfying the Upper-Division Writing Requirement (WRTD)."
+        children:
+          - { type: COURSE, courseId: "POL 368" }
+          - { type: COURSE, courseId: "POL 459" }
+          - { type: COURSE, courseId: "POL 496" }
