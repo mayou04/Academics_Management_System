@@ -42,6 +42,14 @@ jobs:
           docker stop mongo || true
           docker rm -f mongo || true
 
+      - name: Check for lingering 'app' container (fail early)
+        run: |
+          if docker ps -a --format '{{.Names}}' | grep -wq app; then
+            echo "Error: A container named 'app' still exists after attempted removal. Aborting deploy." >&2
+            docker ps -a
+            exit 1
+          fi
+
       - name: Tag current image as backup
         run: |
           timestamp=$(date +%Y%m%d_%H%M%S)
