@@ -1,7 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import type { IUser } from "@/types/user";
+import type { User as IUser } from "@app-types";
+
+import { UserRole } from "@app-types/enums";
 import { CheckCircle2, Circle, AlertCircle } from "lucide-react";
 import type { IProgram } from "@/types/user";
 
@@ -26,8 +28,12 @@ interface RequirementCourse {
 }
 
 const DegreeStatusTab = ({ user }: DegreeStatusTabProps) => {
+  // Narrow to Student before accessing academicRecord
+  const isStudent = user.role === UserRole.Student;
+  const academicRecord =
+    isStudent && user.academicRecord && typeof user.academicRecord !== "string" ? user.academicRecord : null;
   // Use dynamic degree requirements from user.academicRecord.programs if present
-  const programs = user.academicRecord?.programs || [];
+  const programs = academicRecord?.programs || [];
 
   // Helper functions (define only once)
   const getStatusIcon = (status: string) => {
@@ -128,7 +134,9 @@ const DegreeStatusTab = ({ user }: DegreeStatusTabProps) => {
   // If no programs or no requirements, show fallback
   // Type guard for programs with requirements
   type ProgramWithRequirements = IProgram & { requirements?: RequirementCategory[] };
-  const hasRequirements = (p: IProgram | ProgramWithRequirements): p is ProgramWithRequirements =>
+  const hasRequirements = (p: unknown): p is ProgramWithRequirements =>
+    typeof p !== "string" &&
+    typeof p === "object" &&
     Array.isArray((p as ProgramWithRequirements).requirements) &&
     (p as ProgramWithRequirements).requirements!.length > 0;
 
@@ -147,7 +155,24 @@ const DegreeStatusTab = ({ user }: DegreeStatusTabProps) => {
     );
   }
 
-  // Only the dynamic return block should be present (already above)
+  // Render dynamic requirement sections for each program with requirements
+  const programRequirements = programs.filter(hasRequirements) as ProgramWithRequirements[];
+
+  return (
+    <div className="space-y-6">
+      {programRequirements.map((prog, idx) => (
+        <div key={idx}>
+          <Card className="mb-4">
+            <CardHeader>
+              <CardTitle>{typeof prog === "string" ? prog : prog.name}</CardTitle>
+              <CardDescription>{typeof prog === "string" ? "Degree Program" : prog.name}</CardDescription>
+            </CardHeader>
+            <CardContent>{renderRequirementSection("Program Requirements", prog.requirements || [])}</CardContent>
+          </Card>
+        </div>
+      ))}
+    </div>
+  );
 };
 
 export default DegreeStatusTab;

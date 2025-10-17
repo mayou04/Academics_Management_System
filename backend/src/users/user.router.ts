@@ -3,7 +3,7 @@ import express, { type Router, type Request, type Response } from "express";
 
 import { validateRequest } from "@/utils/httpHandlers";
 import { ServiceResponse } from "@/utils/serviceResponse";
-import { getUsers, createUser, deleteUser } from "@/users/user.repository";
+import { getUsers, getStudents, createUser, deleteUser } from "@/users/user.repository";
 import { UserRole } from "@app-types/enums";
 import { BaseUserZodSchema } from "@app-types";
 
@@ -95,7 +95,7 @@ userRouter.post(
   },
 );
 
-userRouter.delete(":id", validateRequest(requestSchemas.delete), async (req: Request, res: Response) => {
+userRouter.delete("/:id", validateRequest(requestSchemas.delete), async (req: Request, res: Response) => {
   try {
     const id = req.params.id;
     const user = await deleteUser(id);
@@ -127,6 +127,49 @@ userRouter.get("/search", async (req: Request, res: Response) => {
     res.status(response.statusCode).json(response);
   } catch (err) {
     const response = ServiceResponse.failure("Failed to search users", { error: (err as Error).message }, 500);
+    res.status(response.statusCode).json(response);
+  }
+});
+
+// Support lookup by email: GET /users/email?email=...
+userRouter.get("/email", validateRequest(requestSchemas.getByEmail), async (req: Request, res: Response) => {
+  try {
+    const email = (req.query.email as string) || "";
+    const students = await getStudents({ email }, { limit: 1 });
+    if (!students || students.length === 0) {
+      const response = ServiceResponse.failure("Student not found", null, 404);
+      return res.status(response.statusCode).json(response);
+    }
+    const response = ServiceResponse.success("Student fetched successfully", students[0]);
+    res.status(response.statusCode).json(response);
+  } catch (err) {
+    const response = ServiceResponse.failure(
+      "Failed to fetch student by email",
+      { error: (err as Error).message },
+      500,
+    );
+    res.status(response.statusCode).json(response);
+  }
+});
+
+// Support lookup by SBU_ID (legacy frontend navigates to /profile/:SBU_ID)
+userRouter.get("/:userId", async (req: Request, res: Response) => {
+  try {
+    const raw = req.params.userId;
+    const sbu = Number(raw);
+    if (!Number.isFinite(sbu) || sbu <= 0) {
+      const response = ServiceResponse.failure("Invalid SBU_ID", null, 400);
+      return res.status(response.statusCode).json(response);
+    }
+    const students = await getStudents({ SBU_ID: sbu }, { limit: 1 });
+    if (!students || students.length === 0) {
+      const response = ServiceResponse.failure("Student not found", null, 404);
+      return res.status(response.statusCode).json(response);
+    }
+    const response = ServiceResponse.success("Student fetched successfully", students[0]);
+    res.status(response.statusCode).json(response);
+  } catch (err) {
+    const response = ServiceResponse.failure("Failed to fetch student", { error: (err as Error).message }, 500);
     res.status(response.statusCode).json(response);
   }
 });
