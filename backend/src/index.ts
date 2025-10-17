@@ -22,7 +22,7 @@ import openapiRouter from "@/openapi/openapi.router";
 import scheduleRouter from "@/schedule/schedule.router";
 import importRouter from "@/import/import.router";
 import authRouter from "@/auth/auth.router";
-// import sectionsRouter from "@/sections/sections.router";
+import sectionsRouter from "@/sections/sections.router";
 import { scraperRouter } from "@/scraper/scraper.router";
 
 const app: Express = express();
@@ -47,6 +47,7 @@ api.use("/schedule", scheduleRouter);
 api.use("/import", importRouter);
 api.use("/auth", authRouter);
 api.use("/scraper", scraperRouter);
+api.use("/sections", sectionsRouter);
 router.use("/api", api);
 app.use(env.BASE_PATH, router);
 
