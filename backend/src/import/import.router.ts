@@ -1,4 +1,4 @@
-import express, { Router, type Request, type Response } from "express";
+import express, { type Request, type Response, type Router } from "express";
 import {
   importUsers,
   importAcademicCalendar,
@@ -6,7 +6,7 @@ import {
   importRooms,
 } from "@/import/import.service";
 
-const importRouter = Router();
+const importRouter: Router = express.Router();
 
 // Middleware to parse text/plain as raw text
 importRouter.use(express.text({ type: "text/plain", limit: "10mb" }));

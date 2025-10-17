@@ -1,7 +1,7 @@
-import { Router, type Request, type Response } from "express";
+import express, { type Request, type Response, type Router } from "express";
 import { authService } from "@/auth/auth.service";
 
-const authRouter = Router();
+const authRouter: Router = express.Router();
 
 interface LoginRequestBody {
   credential: string;
