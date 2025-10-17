@@ -37,7 +37,9 @@ jobs:
 
       - name: Remove any existing app/mongo containers (force cleanup)
         run: |
+          docker stop app || true
           docker rm -f app || true
+          docker stop mongo || true
           docker rm -f mongo || true
 
       - name: Tag current image as backup
