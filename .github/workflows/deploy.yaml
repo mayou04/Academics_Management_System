@@ -19,7 +19,7 @@ concurrency:
 env:
   COMPOSE_FILE: infra/compose.yml
   APP_IMAGE: app
-  BACKUP_DIR: /var/backups/binarytrees
+  BACKUP_DIR: ~/binarytrees-backups
   DOMAIN: https://www.binarytrees.dev
 
 jobs:
