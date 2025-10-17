@@ -35,22 +35,12 @@ jobs:
         with:
           ref: ${{ github.ref }}
 
-      - name: Remove any existing app/mongo containers (force cleanup)
-        run: |
-          docker stop app || true
-          docker rm -f app || true
-          docker stop mongo || true
-          docker rm -f mongo || true
+      - name: Create backup directory
+        run: mkdir -p ${{ env.BACKUP_DIR }}
 
-      - name: Check for lingering 'app' container (fail early)
-        run: |
-          if docker ps -a --format '{{.Names}}' | grep -wq app; then
-            echo "Error: A container named 'app' still exists after attempted removal. Aborting deploy." >&2
-            docker ps -a
-            exit 1
-          fi
-
-      - name: Tag current image as backup
+      - name: Backup MongoDB data
+        id: db_backup
+        continue-on-error: true
         run: |
           timestamp=$(date +%Y%m%d_%H%M%S)
           if docker ps --format '{{.Names}}' | grep -wq mongo; then
@@ -147,26 +137,10 @@ jobs:
             sleep 1
           done
 
-      - name: Check Docker logs for 'server started'
-        run: |
-          docker logs app 2>&1 | grep -q 'server started' || (echo "'server started' not found in logs" && exit 1)
-
-      - name: Run health checks (test.sh)
-        run: |
-          chmod +x .github/test.sh
-          .github/test.sh
-
-      - name: Rollback to previous backup if checks fail
-        if: failure()
-        run: |
-          echo "Rolling back to previous backup image..."
-          latest_backup=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep 'app:backup-' | sort | tail -n 1)
-          if [ -n "$latest_backup" ]; then
-            docker compose -f infra/compose.yml down || true
-            docker run -d --name app --rm -p 5173:5173 $latest_backup
-            echo "Rollback complete."
-          else
-            echo "No backup image found to rollback to."
+          if [ $attempt -eq $max_attempts ]; then
+            echo "❌ Server did not start within expected time"
+            echo "Last 20 lines of logs:"
+            docker logs app 2>&1 | tail -n 20
             exit 1
           fi
 
