@@ -4,7 +4,7 @@ import { Standing, ProgramType, HoldType, LogAction, WaiverType, EnrollmentStatu
 
 /** University-wide requirements (SBC, total credits, etc.) */
 export const UniversityRequirementZodSchema = z.object({
-  id: z.string(), // ObjectId
+  _id: z.string(), // ObjectId
   type: z.enum(["SBC", "CREDITS_TOTAL"]),
   requisite: RequisiteZodSchema,
   createdAt: z.date().optional(),
@@ -13,7 +13,7 @@ export const UniversityRequirementZodSchema = z.object({
 
 /** Represents a formal waiver for an academic requirement */
 export const WaiverZodSchema = z.object({
-  id: z.string(), // ObjectId
+  _id: z.string(), // ObjectId
   type: z.nativeEnum(WaiverType),
   description: z.string(),
   grantedByUser: z.string().optional(), // ObjectId reference to User
@@ -26,7 +26,7 @@ export const WaiverZodSchema = z.object({
 
 /** Represents a student's declared academic program (e.g., major, minor) */
 export const ProgramZodSchema = z.object({
-  id: z.string(), // ObjectId
+  _id: z.string(), // ObjectId
   type: z.nativeEnum(ProgramType),
   name: z.string(),
   admissionRequisite: RequisiteZodSchema.optional(),
@@ -39,7 +39,7 @@ export const ProgramZodSchema = z.object({
 
 /** Request for program declaration approval */
 export const ProgramDeclarationRequestZodSchema = z.object({
-  id: z.string(), // ObjectId
+  _id: z.string(), // ObjectId
   student: z.string().optional(), // ObjectId reference to User
   program: z.union([z.lazy(() => ProgramZodSchema), z.string()]).optional(),
   effectiveTerm: z.number(), // Reference to Semester
@@ -51,7 +51,7 @@ export const ProgramDeclarationRequestZodSchema = z.object({
 
 /** Represents a hold placed on a student's account */
 export const AccountHoldZodSchema = z.object({
-  id: z.string(), // ObjectId
+  _id: z.string(), // ObjectId
   type: z.nativeEnum(HoldType),
   description: z.string(),
   placedByUser: z.string().optional(), // ObjectId reference to User
@@ -64,7 +64,7 @@ export const AccountHoldZodSchema = z.object({
 
 /** Represents an entry in a student's audit log */
 export const LogEntryZodSchema = z.object({
-  id: z.string(), // ObjectId
+  _id: z.string(), // ObjectId
   action: z.nativeEnum(LogAction),
   note: z.string().optional(),
   performingUser: z.string().optional(), // ObjectId reference to User
@@ -76,7 +76,7 @@ export const LogEntryZodSchema = z.object({
 
 /** Represents a student's enrollment in a single course for a given semester */
 export const StudentSemesterEntryZodSchema = z.object({
-  id: z.string(), // ObjectId
+  _id: z.string(), // ObjectId
   courseSection: z.string().optional(), // ObjectId reference to CourseSection
   status: z.nativeEnum(EnrollmentStatus),
   gradeSymbol: z.string().optional(), // Reference to Grade
@@ -90,7 +90,7 @@ export const StudentSemesterEntryZodSchema = z.object({
 
 /** Represents a student's academic performance and enrollment in a single semester */
 export const StudentSemesterZodSchema = z.object({
-  id: z.string(), // ObjectId
+  _id: z.string(), // ObjectId
   termGpa: z.number(),
   credits: z.number(),
   courses: z.array(z.union([z.lazy(() => StudentSemesterEntryZodSchema), z.string()])).optional(),
@@ -104,7 +104,7 @@ export const StudentSemesterZodSchema = z.object({
 
 /** Represents the complete academic record for a single student */
 export const AcademicRecordZodSchema = z.object({
-  id: z.string(), // ObjectId
+  _id: z.string(), // ObjectId
   programs: z.array(z.union([z.lazy(() => ProgramZodSchema), z.string()])).optional(),
   completedSemesters: z.array(z.union([z.lazy(() => StudentSemesterZodSchema), z.string()])).optional(),
   cumulativeGpa: z.number(),
@@ -135,7 +135,7 @@ export const AcademicRecordZodSchema = z.object({
 
 /** Request for extending an incomplete grade deadline */
 export const IncompleteDeadlineRequestZodSchema = z.object({
-  id: z.string(), // ObjectId
+  _id: z.string(), // ObjectId
   gradeEntry: z.string().optional(), // ObjectId reference to GradeEntry
   newDeadline: z.date(),
   justification: z.string(),

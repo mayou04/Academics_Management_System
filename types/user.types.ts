@@ -4,11 +4,11 @@ import { AcademicRecordZodSchema } from "./academicRecord.types";
 
 /** Base schema for all users in the system */
 export const BaseUserZodSchema = z.object({
-  id: z.string(), // ObjectId
+  _id: z.string(), // ObjectId
   SBU_ID: z.number(),
   name: z.string(),
   email: z.string().email(),
-  picture: z.string().optional(),
+  picture: z.string(),
   role: z.nativeEnum(UserRole),
   createdAt: z.date().optional(),
   updatedAt: z.date().optional(),

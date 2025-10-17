@@ -12,7 +12,7 @@ const UserSchema = new Schema(
     SBU_ID: { type: Number, required: true, unique: true },
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true },
-    picture: { type: String, required: false },
+    picture: { type: String, required: true },
     role: {
       type: String,
       enum: Object.values(UserRole),

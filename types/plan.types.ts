@@ -3,7 +3,7 @@ import { StudentSemesterZodSchema } from "./academicRecord.types";
 
 /** Represents a student's multi-semester academic plan */
 export const PlanZodSchema = z.object({
-  id: z.string(), // ObjectId
+  _id: z.string(), // ObjectId
   student: z.string().optional(), // ObjectId reference to User
   name: z.string(),
   semesters: z.array(z.union([StudentSemesterZodSchema, z.string()])).optional(),

@@ -1,5 +1,6 @@
 import { StudentModel, UserModel } from "@/db/user.schema";
-import { UserRole, type BaseUser, type User, type Student, type AcademicRecord } from "@app-types";
+import type { BaseUser, User, Student, AcademicRecord } from "@app-types";
+import { UserRole } from "@app-types/enums";
 
 // MongoDB-based operations
 
@@ -57,7 +58,6 @@ export async function getUsers(
 
   // Optionally merge in filter-based query
   if (filter) {
-    if (filter.id) match._id = filter.id;
     if (filter.SBU_ID) match.SBU_ID = filter.SBU_ID;
     if (filter.name) match.name = { $regex: filter.name, $options: "i" };
     if (filter.email) match.email = filter.email;
@@ -80,7 +80,7 @@ export async function getUsers(
   ]);
 
   return users.map((u) => ({
-    id: u._id.toString(),
+    _id: u._id.toString(),
     SBU_ID: u.SBU_ID,
     name: u.name,
     email: u.email,
@@ -103,7 +103,7 @@ export async function getStudents(
 ): Promise<Student[]> {
   const query: Record<string, unknown> = {};
   if (filter) {
-    if (filter.id) query._id = filter.id;
+    if (filter._id) query._id = filter._id;
     if (filter.SBU_ID) query.SBU_ID = filter.SBU_ID;
     if (filter.name) query.name = { $regex: filter.name, $options: "i" };
     if (filter.email) query.email = filter.email;
@@ -127,7 +127,7 @@ export async function getStudents(
     .lean();
 
   return students.map((s) => ({
-    id: s._id.toString(),
+    _id: s._id.toString(),
     SBU_ID: s.SBU_ID,
     name: s.name,
     email: s.email,
@@ -152,7 +152,7 @@ export async function createUser(user: Partial<User>): Promise<User> {
   switch (newUserDoc.role) {
     case UserRole.Student:
       return {
-        id: newUserDoc._id.toString(),
+        _id: newUserDoc._id.toString(),
         SBU_ID: newUserDoc.SBU_ID,
         name: newUserDoc.name,
         email: newUserDoc.email,
@@ -164,7 +164,7 @@ export async function createUser(user: Partial<User>): Promise<User> {
       };
     case UserRole.Instructor:
       return {
-        id: newUserDoc._id.toString(),
+        _id: newUserDoc._id.toString(),
         SBU_ID: newUserDoc.SBU_ID,
         name: newUserDoc.name,
         email: newUserDoc.email,
@@ -177,7 +177,7 @@ export async function createUser(user: Partial<User>): Promise<User> {
       };
     case UserRole.Registrar:
       return {
-        id: newUserDoc._id.toString(),
+        _id: newUserDoc._id.toString(),
         SBU_ID: newUserDoc.SBU_ID,
         name: newUserDoc.name,
         email: newUserDoc.email,
@@ -188,7 +188,7 @@ export async function createUser(user: Partial<User>): Promise<User> {
       };
     case UserRole.AcademicAdvisor:
       return {
-        id: newUserDoc._id.toString(),
+        _id: newUserDoc._id.toString(),
         SBU_ID: newUserDoc.SBU_ID,
         name: newUserDoc.name,
         email: newUserDoc.email,
@@ -212,7 +212,7 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
   switch (updated.role) {
     case UserRole.Student:
       return {
-        id: updated._id.toString(),
+        _id: updated._id.toString(),
         SBU_ID: updated.SBU_ID,
         name: updated.name,
         email: updated.email,
@@ -224,7 +224,7 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
       };
     case UserRole.Instructor:
       return {
-        id: updated._id.toString(),
+        _id: updated._id.toString(),
         SBU_ID: updated.SBU_ID,
         name: updated.name,
         email: updated.email,
@@ -237,7 +237,7 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
       };
     case UserRole.Registrar:
       return {
-        id: updated._id.toString(),
+        _id: updated._id.toString(),
         SBU_ID: updated.SBU_ID,
         name: updated.name,
         email: updated.email,
@@ -248,7 +248,7 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
       };
     case UserRole.AcademicAdvisor:
       return {
-        id: updated._id.toString(),
+        _id: updated._id.toString(),
         SBU_ID: updated.SBU_ID,
         name: updated.name,
         email: updated.email,
@@ -272,7 +272,7 @@ export async function deleteUser(id: string): Promise<User | null> {
   switch (deleted.role) {
     case UserRole.Student:
       return {
-        id: deleted._id.toString(),
+        _id: deleted._id.toString(),
         SBU_ID: deleted.SBU_ID,
         name: deleted.name,
         email: deleted.email,
@@ -283,7 +283,7 @@ export async function deleteUser(id: string): Promise<User | null> {
       };
     case UserRole.Instructor:
       return {
-        id: deleted._id.toString(),
+        _id: deleted._id.toString(),
         SBU_ID: deleted.SBU_ID,
         name: deleted.name,
         email: deleted.email,
@@ -296,7 +296,7 @@ export async function deleteUser(id: string): Promise<User | null> {
       };
     case UserRole.Registrar:
       return {
-        id: deleted._id.toString(),
+        _id: deleted._id.toString(),
         SBU_ID: deleted.SBU_ID,
         name: deleted.name,
         email: deleted.email,
@@ -307,7 +307,7 @@ export async function deleteUser(id: string): Promise<User | null> {
       };
     case UserRole.AcademicAdvisor:
       return {
-        id: deleted._id.toString(),
+        _id: deleted._id.toString(),
         SBU_ID: deleted.SBU_ID,
         name: deleted.name,
         email: deleted.email,
