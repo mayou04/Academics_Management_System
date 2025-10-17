@@ -82,17 +82,10 @@ jobs:
         run: |
           docker logs app 2>&1 | grep -q 'server started' || (echo "'server started' not found in logs" && exit 1)
 
-      - name: Check frontend returns HTML
-        id: check_frontend
+      - name: Run health checks (test.sh)
         run: |
-          html=$(curl -s https://www.binarytrees.dev)
-          echo "$html" | grep -q '<html' || (echo "Frontend did not return HTML" && exit 1)
-
-      - name: Check backend health endpoint returns valid JSON
-        id: check_backend
-        run: |
-          json=$(curl -s https://www.binarytrees.dev/api/health)
-          echo "$json" | grep -q '"success":true' || (echo "Backend health check failed" && exit 1)
+          chmod +x .github/test.sh
+          .github/test.sh
 
       - name: Rollback to previous backup if checks fail
         if: failure()
