@@ -29,6 +29,13 @@ const CourseSchema = new Schema(
     advisoryPrerequisites: { type: String },
     createdAt: { type: Date, required: false }, // for type safety
     updatedAt: { type: Date, required: false }, // for type safety
+    offered: { type: String },
+    crosslisted: { type: String },
+    repeatable: { type: String },
+    grading: { type: String },
+    notes: { type: String },
+    term: { type: String }, // e.g., 'Fall 2025'
+    subject: { type: String }, // e.g., 'BIO', 'CSE'
   },
   { timestamps: true },
 );
