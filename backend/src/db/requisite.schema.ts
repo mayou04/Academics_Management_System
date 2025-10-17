@@ -66,16 +66,18 @@ export const ConstraintNodeSchema = new Schema({
   child: { type: RequisiteSchema, required: true },
 });
 
-// Add the specific node schemas as discriminators to the base RequisiteSchema.
+// Create the model first
 const RequisiteModel = model("Requisite", RequisiteSchema);
-RequisiteSchema.discriminator("AND", AndOrNodeSchema);
-RequisiteSchema.discriminator("OR", AndOrNodeSchema);
-RequisiteSchema.discriminator("NOT", NotNodeSchema);
-RequisiteSchema.discriminator("COURSE", CourseNodeSchema);
-RequisiteSchema.discriminator("MINIMUM_OF", MinimumOfNodeSchema);
-RequisiteSchema.discriminator("QUERY", QueryNodeSchema);
-RequisiteSchema.discriminator("ATTRIBUTE", AttributeNodeSchema);
-RequisiteSchema.discriminator("CONTEXT", ContextNodeSchema);
-RequisiteSchema.discriminator("CONSTRAINT", ConstraintNodeSchema);
+
+// Add the specific node schemas as discriminators to the base RequisiteSchema.
+RequisiteModel.discriminator("AND", AndOrNodeSchema);
+RequisiteModel.discriminator("OR", AndOrNodeSchema);
+RequisiteModel.discriminator("NOT", NotNodeSchema);
+RequisiteModel.discriminator("COURSE", CourseNodeSchema);
+RequisiteModel.discriminator("MINIMUM_OF", MinimumOfNodeSchema);
+RequisiteModel.discriminator("QUERY", QueryNodeSchema);
+RequisiteModel.discriminator("ATTRIBUTE", AttributeNodeSchema);
+RequisiteModel.discriminator("CONTEXT", ContextNodeSchema);
+RequisiteModel.discriminator("CONSTRAINT", ConstraintNodeSchema);
 
 export { RequisiteModel, RequisiteSchema };

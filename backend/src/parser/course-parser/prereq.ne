@@ -35,7 +35,7 @@
 # This ensures correct precedence without ambiguity.
 
 # Declare typescript
-# @preprocessor typescript
+@preprocessor typescript
 
 # Define the lexer/tokenizer using Moo
 @lexer lexer
