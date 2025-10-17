@@ -608,6 +608,11 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
   let lastCourseKey = ""; // Track course across pages (e.g., "CSE220")
   let lastCourseTitle = ""; // Track course title across pages
 
+  // ASSOCIATED SECTIONS: Stack-based tracking for header sections (no CRN)
+  // Header sections (no class number) are stored with synthetic IDs starting at 1000000
+  let syntheticIdCounter = 1; // Will be prefixed with 1000000
+  let headerStack: ParsedSection[] = []; // LIFO stack of header sections for current course
+
   for (const line of lines) {
     // Use the single columnMap detected earlier for all lines
     const text = line.fullText.trim();
@@ -640,6 +645,9 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       // FEATURE 4: Track course across pages
       lastCourseKey = `${subject}${number}`;
       lastCourseTitle = title;
+
+      // ASSOCIATED SECTIONS: Reset header stack for new course
+      headerStack = [];
 
       currentCourse = {
         subject,
@@ -688,13 +696,21 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       continue;
     }
 
-    // Section row: starts with 5-digit class number
+    // Section row: starts with 5-digit class number OR is a section line without CRN
     const classNbrText = extractColumn(line, columnMap.classNbr);
     const isClassNbrLine = /^\d{5}$/.test(classNbrText);
 
+    // Check if this is a section line (has component + section code) even without CRN
+    const component = extractColumn(line, columnMap.cmp);
+    const sectionCode = extractColumn(line, columnMap.sct);
+    const isSectionLine =
+      component &&
+      sectionCode &&
+      (component === "LEC" || component === "REC" || component === "LAB" || component === "SEM" || component === "TUT");
+
     // FEATURE 4: Cross-page course recovery
     // If we have a section line but no currentCourse, try to recover from lastCourseKey
-    if (isClassNbrLine && !currentCourse && lastCourseKey) {
+    if ((isClassNbrLine || isSectionLine) && !currentCourse && lastCourseKey) {
       const subjectMatch = lastCourseKey.match(/^[A-Z]+/);
       const numberMatch = lastCourseKey.match(/\d+$/);
 
@@ -712,62 +728,9 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       }
     }
 
-    // Only extract columns and debug for actual section lines
-    // if (isClassNbrLine) {
-    //   // Extract daysStr and other columns
-    //   const daysStr = extractColumn(line, columnMap.days);
-    //   const component = extractColumn(line, columnMap.cmp);
-    //   const sectionCode = extractColumn(line, columnMap.sct);
-    //   const timeStr = extractColumn(line, columnMap.time);
-    //   const startDtStr = extractColumn(line, columnMap.startDt);
-    //   const endDtStr = extractColumn(line, columnMap.endDt);
-    //   const building = extractColumn(line, columnMap.bldg);
-    //   const room = extractColumn(line, columnMap.room);
-    //   const instructor = extractColumn(line, columnMap.instructor);
-
-    // Debug output for each line entry is commented out. Uncomment if needed for troubleshooting.
-    // // Debug: Show what we're extracting for section lines
-    //   console.log(`Section line: "${text.substring(0, 80)}..."`);
-    //   console.log(`  Extracted classNbr: "${classNbrText}" (valid: ${isClassNbrLine})`);
-    //   console.log(`  Component: "${component}"`);
-    //   console.log(`  Section: "${sectionCode}"`);
-    //   console.log(`  DaysStr: "${daysStr}"`);
-    //
-    //   if (!daysStr || !component || !timeStr) {
-    //     console.warn("  [WARN] Missing core section data! Dumping all extracted columns:");
-    //     console.log(`    Component: "${component}"`);
-    //     console.log(`    Section: "${sectionCode}"`);
-    //     console.log(`    DaysStr: "${daysStr}"`);
-    //     console.log(`    Time: "${timeStr}"`);
-    //     console.log(`    StartDt: "${startDtStr}"`);
-    //     console.log(`    EndDt: "${endDtStr}"`);
-    //     console.log(`    Building: "${building}"`);
-    //     console.log(`    Room: "${room}"`);
-    //     console.log(`    Instructor: "${instructor}"`);
-    //     console.log(`    FullText: "${text}"`);
-    //     console.log(`    Column map for this page:`, {
-    //       classNbr: columnMap.classNbr,
-    //       cmp: columnMap.cmp,
-    //       sct: columnMap.sct,
-    //       days: columnMap.days,
-    //       time: columnMap.time,
-    //       startDt: columnMap.startDt,
-    //       endDt: columnMap.endDt,
-    //       bldg: columnMap.bldg,
-    //       room: columnMap.room,
-    //       instructor: columnMap.instructor,
-    //     });
-    //     console.log(`    Spans with x-positions:`);
-    //     line.spans.forEach((span, i) => {
-    //       console.log(`      [${i}] x=${span.x}: "${span.text}"`);
-    //     });
-    //   }
-    // }
-
-    if (isClassNbrLine && currentCourse) {
-      // Extract all columns (already extracted above in debug section)
-      const component = extractColumn(line, columnMap.cmp);
-      const sectionCode = extractColumn(line, columnMap.sct);
+    // ASSOCIATED SECTIONS: Handle section lines (with or without CRN)
+    if (isSectionLine && currentCourse) {
+      // Extract all columns
       const daysStr = extractColumn(line, columnMap.days);
       const timeStr = extractColumn(line, columnMap.time);
       const startDtStr = extractColumn(line, columnMap.startDt);
@@ -790,40 +753,7 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       const dateStart = parseDate(startDtStr);
       const dateEnd = parseDate(endDtStr);
 
-      // Removed per-section debug logging for performance (was logging thousands of times)
-      // This was causing massive slowdown on large PDFs
-      // Uncomment below if debugging individual sections:
-      // console.log(`  Parsed meeting data:`);
-      // console.log(`    Days (parsed): ${JSON.stringify(days)}`);
-      // console.log(`    Time: ${timeStart || "N/A"} - ${timeEnd || "N/A"}`);
-      // console.log(`    Dates: ${dateStart} to ${dateEnd}`);
-      // console.log(`    Building (raw): "${building}"`);
-      // console.log(`    Room (raw): "${room}"`);
-      // console.log(`    Instructor (raw): "${instructor}"`);
-
-      // FEATURE 1: Check if this class number already exists (multi-meeting/hybrid case)
-      // Example: 82289 appears twice - once for ONLINE, once for in-person location
-      let section = sections.find((s) => s.classNbr === classNbrText);
-
-      if (!section) {
-        // Create new section
-        section = {
-          ...currentCourse,
-          classNbr: classNbrText,
-          component: actualComponent,
-          sectionCode,
-          meetings: [],
-        } as ParsedSection;
-        // Removed per-section logging for performance
-        // console.log(`  Created new section: ${currentCourse?.subject} ${currentCourse?.courseNumber} - ${currentCourse?.title}`);
-        sections.push(section);
-      } else {
-        // Duplicate class number found - this is a multi-meeting section (often hybrid)
-        // Removed per-section logging for performance
-        // console.log(`  Found duplicate class number ${classNbrText} - merging meetings (likely hybrid course)`);
-      }
-
-      // Add meeting to the section (whether new or existing)
+      // Prepare meeting data
       const meetingData = {
         days,
         timeStart,
@@ -834,13 +764,87 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
         room: room === "TBA" ? undefined : room,
         instructors: instructor && instructor !== "TBA" ? [cleanInstructorName(instructor)] : [],
       };
-      section.meetings.push(meetingData);
-      // Removed per-meeting logging for performance
-      // console.log(`  Meeting object: ${JSON.stringify(meetingData, null, 2)}`);
 
-      lastSection = section;
-    } else if (lastSection && !isClassNbrLine && classNbrText === "") {
-      // Continuation line (empty class number) - append to last section's instructor
+      // CASE 1: Section WITHOUT CRN (header section)
+      if (!isClassNbrLine) {
+        const syntheticId = `${1000000 + syntheticIdCounter++}`;
+        const headerSection: ParsedSection = {
+          ...currentCourse,
+          classNbr: syntheticId,
+          component: actualComponent,
+          sectionCode,
+          meetings: [meetingData],
+          associatedSections: [],
+        } as ParsedSection;
+
+        // Link to parent (top of stack) if exists
+        if (headerStack.length > 0) {
+          const parent = headerStack[headerStack.length - 1];
+          if (!parent.associatedSections) {
+            parent.associatedSections = [];
+          }
+          parent.associatedSections.push(syntheticId);
+        }
+
+        // RULE: LEC replaces stack, REC/LAB/SEM/TUT pushes to stack
+        if (actualComponent === "LEC") {
+          headerStack = [headerSection];
+        } else {
+          headerStack.push(headerSection);
+        }
+
+        sections.push(headerSection);
+        lastSection = headerSection;
+        console.log(`  Created header section (no CRN): ${syntheticId} - ${actualComponent} ${sectionCode}`);
+      }
+      // CASE 2: Section WITH CRN
+      else {
+        // FEATURE 1: Check if this class number already exists (multi-meeting/hybrid case)
+        let section = sections.find((s) => s.classNbr === classNbrText);
+
+        if (!section) {
+          // Create new section
+          section = {
+            ...currentCourse,
+            classNbr: classNbrText,
+            component: actualComponent,
+            sectionCode,
+            meetings: [],
+            associatedSections: [],
+          } as ParsedSection;
+          sections.push(section);
+        }
+
+        // Add meeting to the section
+        section.meetings.push(meetingData);
+
+        // ASSOCIATED SECTIONS: Link to parent (top of stack) if exists
+        if (
+          actualComponent === "REC" ||
+          actualComponent === "LAB" ||
+          actualComponent === "SEM" ||
+          actualComponent === "TUT"
+        ) {
+          if (headerStack.length > 0) {
+            const parent = headerStack[headerStack.length - 1];
+            if (!parent.associatedSections) {
+              parent.associatedSections = [];
+            }
+            parent.associatedSections.push(classNbrText);
+            console.log(`  Linked section ${classNbrText} to parent ${parent.classNbr}`);
+          }
+          // DON'T clear stack - next section also links to same parent
+        }
+        // If LEC with CRN, clear the stack (standalone LEC)
+        else if (actualComponent === "LEC") {
+          headerStack = [];
+        }
+
+        lastSection = section;
+      }
+    }
+    // Continuation line (empty class number) - append to last section's instructor
+    else if (lastSection && !isClassNbrLine && !isSectionLine && classNbrText === "") {
       const instructorText = extractColumn(line, columnMap.instructor);
       // Skip TBA instructors on continuation lines
       if (instructorText && instructorText !== "TBA" && lastSection.meetings.length > 0) {
@@ -850,12 +854,17 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
     }
   }
 
-  // Warn about sections missing class numbers (SHould not be the case because there are spececial cases)
-  const withoutClassNbr = sections.filter((s) => !s.classNbr);
-  if (withoutClassNbr.length > 0) {
-    console.warn(`Warning: ${withoutClassNbr.length} sections are missing class numbers and will be skipped`);
+  // Log summary of header sections vs regular sections
+  const headerSections = sections.filter((s) => s.classNbr && Number(s.classNbr) >= 1000000);
+  const regularSections = sections.filter((s) => s.classNbr && Number(s.classNbr) < 1000000);
+  console.log(
+    `Parsing complete: ${regularSections.length} regular sections, ${headerSections.length} header sections (with synthetic IDs)`,
+  );
+
+  if (headerSections.length > 0) {
+    console.log(`Header sections will be stored in DB with synthetic IDs and linked via associatedSections`);
   }
 
-  // console.log(`Final result: parsed ${sections.length} sections`);
-  return sections.filter((s) => s.classNbr); // Only return sections with valid class numbers
+  // Return ALL sections (including header sections with synthetic IDs)
+  return sections.filter((s) => s.classNbr); // Only return sections with valid class numbers (including synthetic)
 }

@@ -107,6 +107,7 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
             SBU_ID: instructor.SBU_ID,
             name: `${instructor.first_name} ${instructor.last_name}`,
             email: instructor.email,
+            picture: "https://via.placeholder.com/150?text=No+Picture", // Placeholder for YAML-imported instructors
             role: UserRole.Instructor,
           });
           imported++;
@@ -418,6 +419,7 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
             SBU_ID: student.SBU_ID,
             name: `${student.first_name} ${student.last_name}`,
             email: student.email,
+            picture: "https://via.placeholder.com/150?text=No+Picture", // Placeholder for YAML-imported students
             role: UserRole.Student,
             academicRecord: academicRecord._id,
             AOI: student.AOI,
