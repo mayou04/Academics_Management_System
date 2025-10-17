@@ -1,108 +1,82 @@
-import React, { useState } from "react";
-import { useManualApiResource } from "@/hooks/api";
-import { apiFetch } from "@/lib/utils";
-import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from "@/components/ui/table";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { apiFetch } from "@/lib/utils";
 
-interface ScraperCatalogSummary {
-  id: string;
-  subject: string;
-  term: string;
-  scrapedAt: string | null;
-  sourceUrl?: string | null;
-}
+const ScraperCatalogTab = () => {
+  const [term, setTerm] = useState("Fall 2025");
+  const [subjects, setSubjects] = useState("CSE");
+  const [running, setRunning] = useState(false);
+  const [log, setLog] = useState("");
+  const pollRef = useRef<number | null>(null);
 
-const ScraperCatalogTab: React.FC = () => {
-  const { data, loading, error, fetchNow } = useManualApiResource<ScraperCatalogSummary[]>();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-
-  const loadCatalogs = async () => {
-    await fetchNow("/scraper/catalogs");
-  };
-
-  const runScraper = async (subject?: string) => {
+  const startScrape = async () => {
+    setRunning(true);
+    setLog((l) => l + `Starting scrape for subjects=${subjects} term=${term}...\n`);
     try {
-      await apiFetch(`/scraper/run${subject ? `?subject=${encodeURIComponent(subject)}` : ""}`, { method: "POST" });
-      // refresh list
-      await loadCatalogs();
-    } catch (e) {
-      // swallow - use error UI below
-      console.error(e);
+      await apiFetch("/scraper/scrape", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ term, subject: subjects }),
+      });
+      pollLogs();
+    } catch (err) {
+      setLog((l) => l + `Failed to start scraper: ${String(err)}\n`);
+      setRunning(false);
     }
   };
 
-  const importCatalog = async (id: string) => {
+  const pollLogs = async () => {
     try {
-      await apiFetch(`/scraper/import/${encodeURIComponent(id)}`, { method: "POST" });
-      await loadCatalogs();
-    } catch (e) {
-      console.error(e);
+      const res = await apiFetch<{ log: string; running: boolean }>("/scraper/scrape/log");
+      // apiFetch returns the parsed .data for endpoints that use ServiceResponse; our scraper route returns raw JSON
+      const logStr = (res && (res as any).log) || (res as any).data?.log || "";
+      const runningFlag = (res && (res as any).running) || (res as any).data?.running || false;
+      setLog(String(logStr));
+      setRunning(Boolean(runningFlag));
+      if (runningFlag) {
+        pollRef.current = window.setTimeout(pollLogs, 1500);
+      } else {
+        if (pollRef.current) clearTimeout(pollRef.current);
+        pollRef.current = null;
+      }
+    } catch (err) {
+      setLog((l) => l + `Error polling logs: ${String(err)}\n`);
+      setRunning(false);
     }
   };
+
+  useEffect(() => {
+    return () => {
+      if (pollRef.current) clearTimeout(pollRef.current);
+    };
+  }, []);
 
   return (
-    <div>
-      <div className="flex items-center gap-3 mb-4">
-        <Button onClick={loadCatalogs} disabled={loading}>
-          Refresh
-        </Button>
-        <Button onClick={() => runScraper()} variant="secondary">
-          Run Full Scraper
-        </Button>
-        <Button onClick={() => runScraper("CSE")} variant="ghost">
-          Scrape CSE (example)
-        </Button>
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <Label>Term</Label>
+          <Input value={term} onChange={(e) => setTerm((e.target as HTMLInputElement).value)} />
+        </div>
+        <div>
+          <Label>Departments (comma-separated)</Label>
+          <Input value={subjects} onChange={(e) => setSubjects((e.target as HTMLInputElement).value)} />
+        </div>
+        <div className="flex items-end">
+          <Button className="w-full" onClick={startScrape} disabled={running}>
+            {running ? "Scraping..." : "Start Scrape"}
+          </Button>
+        </div>
       </div>
 
-      {error && <div className="text-red-600">Error loading catalogs: {String(error)}</div>}
-
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Subject</TableHead>
-            <TableHead>Term</TableHead>
-            <TableHead>Scraped At</TableHead>
-            <TableHead>Source</TableHead>
-            <TableHead>Action</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {(data || []).map((c) => (
-            <TableRow
-              key={c.id}
-              className={selectedId === c.id ? "bg-slate-50" : ""}
-              onClick={() => setSelectedId(c.id)}
-            >
-              <TableCell>{c.subject}</TableCell>
-              <TableCell>{c.term}</TableCell>
-              <TableCell>{c.scrapedAt ? new Date(c.scrapedAt).toLocaleString() : "-"}</TableCell>
-              <TableCell>
-                {c.sourceUrl ? (
-                  <a className="text-blue-600 underline" href={c.sourceUrl} target="_blank" rel="noreferrer">
-                    Source
-                  </a>
-                ) : (
-                  "-"
-                )}
-              </TableCell>
-              <TableCell>
-                <div className="flex gap-2">
-                  <Button size="sm" onClick={() => runScraper(c.subject)}>
-                    Re-Scrape
-                  </Button>
-                  <Button size="sm" onClick={() => importCatalog(c.id)}>
-                    Import
-                  </Button>
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-
-      {(!data || (data && data.length === 0)) && (
-        <div className="mt-4 text-sm text-gray-600">No scraped catalogs available. Click Refresh to load.</div>
-      )}
+      <div>
+        <h3 className="font-semibold mb-2">Scrape log</h3>
+        <pre className="p-4 bg-black text-white rounded h-64 overflow-auto whitespace-pre-wrap">
+          {log || "No logs yet."}
+        </pre>
+      </div>
     </div>
   );
 };
