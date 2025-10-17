@@ -10,105 +10,428 @@ on:
       - "infra/**"
       - "package.json"
       - ".github/workflows/deploy.yaml"
-
   workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  COMPOSE_FILE: infra/compose.yml
+  APP_IMAGE: app
+  BACKUP_DIR: /var/backups/binarytrees
+  DOMAIN: https://www.binarytrees.dev
+
 jobs:
-  cleanup:
-    name: Cleanup and Stop Docker
+  pre-deploy:
+    name: Pre-Deploy Backup
     runs-on: self-hosted
+    outputs:
+      backup_tag: ${{ steps.backup.outputs.tag }}
+      has_backup: ${{ steps.backup.outputs.has_backup }}
     steps:
-      - name: Checkout triggering branch
+      - name: Checkout code
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
-      - name: Remove any existing app/mongo containers
+
+      - name: Create backup directory
+        run: mkdir -p ${{ env.BACKUP_DIR }}
+
+      - name: Backup MongoDB data
+        id: db_backup
+        continue-on-error: true
         run: |
-          docker stop app || true
-          docker rm -f app || true
-          docker stop mongo || true
-          docker rm -f mongo || true
-      - name: Check for lingering 'app' container
-        run: |
-          if docker ps -a --format '{{.Names}}' | grep -wq app; then
-            echo "Error: A container named 'app' still exists after attempted removal. Aborting deploy." >&2
-            docker ps -a
-            exit 1
+          timestamp=$(date +%Y%m%d_%H%M%S)
+          if docker ps --format '{{.Names}}' | grep -wq mongo; then
+            echo "📦 Backing up MongoDB..."
+            docker exec mongo mongodump --archive=/tmp/backup-$timestamp.archive
+            docker cp mongo:/tmp/backup-$timestamp.archive ${{ env.BACKUP_DIR }}/mongo-$timestamp.archive
+            docker exec mongo rm /tmp/backup-$timestamp.archive
+            echo "✓ MongoDB backup saved: mongo-$timestamp.archive"
+          else
+            echo "⚠️  MongoDB not running, skipping DB backup"
           fi
+
+      - name: Tag current Docker image as backup
+        id: backup
+        run: |
+          timestamp=$(date +%Y%m%d_%H%M%S)
+          if docker images --format '{{.Repository}}:{{.Tag}}' | grep -q '^${{ env.APP_IMAGE }}:latest$'; then
+            backup_tag="backup-$timestamp"
+            docker tag ${{ env.APP_IMAGE }}:latest ${{ env.APP_IMAGE }}:$backup_tag
+            echo "tag=$backup_tag" >> $GITHUB_OUTPUT
+            echo "has_backup=true" >> $GITHUB_OUTPUT
+            echo "✓ Image backup tagged: ${{ env.APP_IMAGE }}:$backup_tag"
+          else
+            echo "⚠️  No existing image found, skipping image backup"
+            echo "tag=none" >> $GITHUB_OUTPUT
+            echo "has_backup=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Cleanup old backups (keep last 5)
+        run: |
+          echo "🧹 Cleaning up old backups..."
+
+          # Remove old image backups (keep 5)
+          docker images --format '{{.Repository}}:{{.Tag}}' \
+            | grep '${{ env.APP_IMAGE }}:backup-' \
+            | sort -r \
+            | tail -n +6 \
+            | xargs -r docker rmi 2>/dev/null || true
+
+          # Remove old DB backups (keep 5)
+          ls -t ${{ env.BACKUP_DIR }}/mongo-*.archive 2>/dev/null \
+            | tail -n +6 \
+            | xargs -r rm -f 2>/dev/null || true
+
+          echo "✓ Cleanup complete"
 
   build:
-    name: Build Docker Images
+    name: Build New Images
     runs-on: self-hosted
-    needs: cleanup
+    needs: pre-deploy
     steps:
-      - name: Tag current image as backup
+      - name: Build Docker images
         run: |
-          timestamp=$(date +%Y%m%d%H%M%S)
-          if docker images | grep -q '^app\s'; then
-            docker image tag app:latest app:backup-$timestamp
-          fi
-      - name: Prune old backup images (keep 10)
-        run: |
-          backups=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep 'app:backup-' | sort)
-          count=$(echo "$backups" | wc -l)
-          if [ "$count" -gt 10 ]; then
-            to_delete=$(echo "$backups" | head -n -10)
-            for img in $to_delete; do
-              docker rmi $img || true
-            done
-          fi
+          echo "🔨 Building new Docker images..."
+          docker compose -f ${{ env.COMPOSE_FILE }} build --no-cache
+
+          echo "✓ Build complete"
+          docker images | grep ${{ env.APP_IMAGE }}
 
   deploy:
-    name: Deploy Docker Containers
+    name: Deploy Application
     runs-on: self-hosted
     needs: build
     steps:
-      - name: Deploy with Docker Compose
+      - name: Stop current containers
         run: |
-          docker compose -f infra/compose.yml down || true
-          docker compose -f infra/compose.yml up -d --build
-      - name: Wait 10s for service to be ready (show logs)
-        run: |
-          echo "Waiting for service to be ready..."
-          since=$(date +%s)
-          for i in {1..10}; do
-            sleep 1
-            now=$(date +%s)
-            docker logs --since $since --until $now app 2>&1 || true
-            since=$now
-          done
-      - name: Check Docker logs for 'server started'
-        run: |
-          docker logs app 2>&1 | grep -q 'server started' || (echo "'server started' not found in logs" && exit 1)
+          echo "🛑 Stopping current deployment..."
+          docker compose -f ${{ env.COMPOSE_FILE }} down
+          echo "✓ Containers stopped"
 
-  test:
-    name: Test Site Health
+      - name: Start new deployment
+        run: |
+          echo "🚀 Starting new deployment..."
+          docker compose -f ${{ env.COMPOSE_FILE }} up -d
+          echo "✓ Containers started"
+
+      - name: Wait for application startup
+        run: |
+          echo "⏳ Waiting for application to be ready..."
+          max_attempts=60
+          attempt=0
+
+          while [ $attempt -lt $max_attempts ]; do
+            if docker logs app 2>&1 | tail -n 50 | grep -q 'server started'; then
+              echo "✓ Server startup confirmed in logs"
+              sleep 2  # Give it 2 more seconds to fully initialize
+              break
+            fi
+
+            attempt=$((attempt + 1))
+            if [ $((attempt % 5)) -eq 0 ]; then
+              echo "  Attempt $attempt/$max_attempts - still waiting..."
+            fi
+            sleep 1
+          done
+
+          if [ $attempt -eq $max_attempts ]; then
+            echo "❌ Server did not start within expected time"
+            echo "Last 20 lines of logs:"
+            docker logs app 2>&1 | tail -n 20
+            exit 1
+          fi
+
+      - name: Health check deployment
+        run: |
+          echo "🏥 Running health checks..."
+
+          # Check if container is running
+          if ! docker ps --format '{{.Names}}' | grep -q '^app$'; then
+            echo "❌ App container is not running"
+            exit 1
+          fi
+
+          # Check if port is responding
+          max_attempts=10
+          attempt=0
+          while [ $attempt -lt $max_attempts ]; do
+            if curl -f -s -o /dev/null http://localhost:8050; then
+              echo "✓ Application responding on port 8050"
+              break
+            fi
+            attempt=$((attempt + 1))
+            echo "  Attempt $attempt/$max_attempts - waiting for port response..."
+            sleep 2
+          done
+
+          if [ $attempt -eq $max_attempts ]; then
+            echo "❌ Application not responding on port 8050"
+            exit 1
+          fi
+
+          # Check MongoDB connection
+          if ! docker ps --format '{{.Names}}' | grep -q '^mongo$'; then
+            echo "⚠️  MongoDB container not running"
+          else
+            echo "✓ MongoDB container is running"
+          fi
+
+          echo "✓ Health checks passed"
+
+      - name: Display deployment status
+        if: always()
+        run: |
+          echo "📊 Deployment Status:"
+          echo "===================="
+          docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+          echo ""
+          echo "Recent logs from app:"
+          docker logs app 2>&1 | tail -n 10
+
+  verify-production:
+    name: Verify Production Domain
     runs-on: self-hosted
     needs: deploy
     steps:
-      - name: Run health checks (test.sh)
+      - name: Wait for reverse proxy propagation
         run: |
-          chmod +x .github/test.sh
-          .github/test.sh
+          echo "⏳ Waiting for reverse proxy to update..."
+          sleep 5
+
+      - name: Check API health endpoint
+        run: |
+          echo "🔍 Checking API health endpoint..."
+
+          max_attempts=10
+          attempt=0
+
+          while [ $attempt -lt $max_attempts ]; do
+            response=$(curl -s -w "\n%{http_code}" ${{ env.DOMAIN }}/api/health)
+            http_code=$(echo "$response" | tail -n 1)
+            body=$(echo "$response" | head -n -1)
+
+            if [ "$http_code" = "200" ]; then
+              echo "✓ API health endpoint responding with 200"
+
+              # Verify it's valid JSON
+              if echo "$body" | jq . > /dev/null 2>&1; then
+                echo "✓ Response is valid JSON"
+                echo "Response body: $body"
+                break
+              else
+                echo "⚠️  Response is not valid JSON: $body"
+              fi
+            else
+              echo "  Attempt $((attempt + 1))/$max_attempts - Got HTTP $http_code"
+            fi
+
+            attempt=$((attempt + 1))
+            sleep 3
+          done
+
+          if [ $attempt -eq $max_attempts ]; then
+            echo "❌ API health check failed after $max_attempts attempts"
+            exit 1
+          fi
+
+      - name: Check frontend homepage
+        run: |
+          echo "🔍 Checking frontend homepage..."
+
+          max_attempts=10
+          attempt=0
+
+          while [ $attempt -lt $max_attempts ]; do
+            response=$(curl -s -w "\n%{http_code}" ${{ env.DOMAIN }})
+            http_code=$(echo "$response" | tail -n 1)
+            body=$(echo "$response" | head -n -1)
+
+            if [ "$http_code" = "200" ]; then
+              echo "✓ Homepage responding with 200"
+
+              # Verify it's HTML
+              if echo "$body" | grep -qi "<!DOCTYPE html\|<html"; then
+                echo "✓ Response is valid HTML"
+
+                # Check for expected content (optional - customize as needed)
+                if echo "$body" | grep -qi "binarytrees\|binary trees"; then
+                  echo "✓ Page contains expected content"
+                fi
+                break
+              else
+                echo "⚠️  Response doesn't look like HTML"
+              fi
+            else
+              echo "  Attempt $((attempt + 1))/$max_attempts - Got HTTP $http_code"
+            fi
+
+            attempt=$((attempt + 1))
+            sleep 3
+          done
+
+          if [ $attempt -eq $max_attempts ]; then
+            echo "❌ Frontend health check failed after $max_attempts attempts"
+            exit 1
+          fi
+
+      - name: Verify SSL certificate
+        run: |
+          echo "🔒 Verifying SSL certificate..."
+
+          cert_info=$(echo | openssl s_client -servername www.binarytrees.dev -connect www.binarytrees.dev:443 2>/dev/null | openssl x509 -noout -dates)
+
+          if [ -n "$cert_info" ]; then
+            echo "✓ SSL certificate is valid"
+            echo "$cert_info"
+
+            # Check expiration
+            not_after=$(echo "$cert_info" | grep "notAfter" | cut -d= -f2)
+            expiry_epoch=$(date -d "$not_after" +%s)
+            current_epoch=$(date +%s)
+            days_until_expiry=$(( ($expiry_epoch - $current_epoch) / 86400 ))
+
+            echo "📅 Certificate expires in $days_until_expiry days"
+
+            if [ $days_until_expiry -lt 7 ]; then
+              echo "⚠️  WARNING: Certificate expires in less than 7 days!"
+            fi
+          else
+            echo "❌ Could not verify SSL certificate"
+            exit 1
+          fi
+
+      - name: Production verification summary
+        run: |
+          echo ""
+          echo "✅ Production Verification Complete"
+          echo "===================================="
+          echo "🌐 Domain: ${{ env.DOMAIN }}"
+          echo "✓ API Health: OK"
+          echo "✓ Frontend: OK"
+          echo "✓ SSL: Valid"
+          echo ""
+          echo "Deployment is live and accessible!"
+
+  post-deploy:
+    name: Post-Deploy Cleanup
+    runs-on: self-hosted
+    needs: verify-production
+    if: success()
+    steps:
+      - name: Cleanup dangling images
+        run: |
+          echo "🧹 Cleaning up unused Docker resources..."
+          docker image prune -f
+          docker container prune -f
+          echo "✓ Cleanup complete"
 
   rollback:
-    name: Rollback if Failure
+    name: Rollback on Failure
     runs-on: self-hosted
-    if: failure()
+    needs: [pre-deploy, deploy, verify-production]
+    if: failure() && needs.pre-deploy.outputs.has_backup == 'true'
     steps:
-      - name: Rollback to previous backup
+      - name: Stop failed deployment
         run: |
-          echo "Rolling back to previous backup image..."
-          latest_backup=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep 'app:backup-' | sort | tail -n 1)
+          echo "❌ Deployment failed - initiating rollback"
+          docker compose -f ${{ env.COMPOSE_FILE }} down || true
+
+      - name: Restore Docker image from backup
+        run: |
+          backup_tag="${{ needs.pre-deploy.outputs.backup_tag }}"
+          echo "🔄 Rolling back to: ${{ env.APP_IMAGE }}:$backup_tag"
+
+          # Remove the failed latest tag
+          docker rmi ${{ env.APP_IMAGE }}:latest 2>/dev/null || true
+
+          # Restore backup as latest
+          docker tag ${{ env.APP_IMAGE }}:$backup_tag ${{ env.APP_IMAGE }}:latest
+          echo "✓ Backup image restored as latest"
+
+      - name: Restore MongoDB backup (if needed)
+        id: db_restore
+        continue-on-error: true
+        run: |
+          # Find most recent backup
+          latest_backup=$(ls -t ${{ env.BACKUP_DIR }}/mongo-*.archive 2>/dev/null | head -n 1)
+
           if [ -n "$latest_backup" ]; then
-            docker compose -f infra/compose.yml down || true
-            docker run -d --name app --rm -p 5173:5173 $latest_backup
-            echo "Rollback complete."
+            echo "🔄 Restoring MongoDB from: $latest_backup"
+
+            # Start mongo if not running
+            if ! docker ps --format '{{.Names}}' | grep -q '^mongo$'; then
+              docker compose -f ${{ env.COMPOSE_FILE }} up -d mongo
+              sleep 5
+            fi
+
+            # Copy backup into container and restore
+            docker cp "$latest_backup" mongo:/tmp/restore.archive
+            docker exec mongo mongorestore --archive=/tmp/restore.archive --drop
+            docker exec mongo rm /tmp/restore.archive
+            echo "✓ MongoDB restored"
           else
-            echo "No backup image found to rollback to."
+            echo "⚠️  No MongoDB backup found to restore"
+          fi
+
+      - name: Start rolled-back deployment
+        run: |
+          echo "🚀 Starting rolled-back deployment..."
+          docker compose -f ${{ env.COMPOSE_FILE }} up -d
+          sleep 5
+
+      - name: Verify rollback success
+        run: |
+          echo "🔍 Verifying rollback..."
+
+          if docker ps --format '{{.Names}}' | grep -q '^app$'; then
+            echo "✓ App container is running"
+
+            # Check if responding
+            if curl -f -s -o /dev/null http://localhost:8050; then
+              echo "✓ Application is responding"
+              echo "✅ Rollback successful"
+            else
+              echo "⚠️  Application not responding after rollback"
+              echo "Container logs:"
+              docker logs app 2>&1 | tail -n 20
+            fi
+          else
+            echo "❌ App container failed to start after rollback"
             exit 1
+          fi
+
+      - name: Log rollback event
+        if: always()
+        run: |
+          echo "::error::🔄 Deployment failed and was rolled back to: ${{ needs.pre-deploy.outputs.backup_tag }}"
+          echo "Check the logs above for details on what failed."
+
+  notify:
+    name: Deployment Notification
+    runs-on: self-hosted
+    needs: [verify-production, rollback]
+    if: always()
+    steps:
+      - name: Report deployment result
+        run: |
+          if [ "${{ needs.verify-production.result }}" == "success" ]; then
+            echo "✅ Deployment to production successful!"
+            echo "🌐 Site: ${{ env.DOMAIN }}"
+            echo "📅 Time: $(date)"
+            echo ""
+            echo "All health checks passed:"
+            echo "  ✓ API health endpoint"
+            echo "  ✓ Frontend homepage"
+            echo "  ✓ SSL certificate"
+          elif [ "${{ needs.rollback.result }}" == "success" ]; then
+            echo "⚠️  Deployment failed but rollback successful"
+            echo "🔄 System restored to previous version"
+            echo "🌐 Site should still be accessible at ${{ env.DOMAIN }}"
+          else
+            echo "❌ Deployment failed"
+            echo "⚠️  Manual intervention may be required"
+            echo "🔍 Check the logs above for details"
           fi
