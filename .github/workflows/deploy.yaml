@@ -18,24 +18,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy-prod:
-    name: Deploy to Production Server
+  cleanup:
+    name: Cleanup and Stop Docker
     runs-on: self-hosted
-
     steps:
       - name: Checkout triggering branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
-
-      - name: Remove any existing app/mongo containers (force cleanup)
+      - name: Remove any existing app/mongo containers
         run: |
           docker stop app || true
           docker rm -f app || true
           docker stop mongo || true
           docker rm -f mongo || true
-
-      - name: Check for lingering 'app' container (fail early)
+      - name: Check for lingering 'app' container
         run: |
           if docker ps -a --format '{{.Names}}' | grep -wq app; then
             echo "Error: A container named 'app' still exists after attempted removal. Aborting deploy." >&2
@@ -43,13 +40,17 @@ jobs:
             exit 1
           fi
 
+  build:
+    name: Build Docker Images
+    runs-on: self-hosted
+    needs: cleanup
+    steps:
       - name: Tag current image as backup
         run: |
           timestamp=$(date +%Y%m%d%H%M%S)
           if docker images | grep -q '^app\s'; then
             docker image tag app:latest app:backup-$timestamp
           fi
-
       - name: Prune old backup images (keep 10)
         run: |
           backups=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep 'app:backup-' | sort)
@@ -61,12 +62,15 @@ jobs:
             done
           fi
 
+  deploy:
+    name: Deploy Docker Containers
+    runs-on: self-hosted
+    needs: build
+    steps:
       - name: Deploy with Docker Compose
-        id: deploy
         run: |
           docker compose -f infra/compose.yml down || true
           docker compose -f infra/compose.yml up -d --build
-
       - name: Wait for service to be ready (show logs)
         run: |
           echo "Waiting for service to be ready..."
@@ -77,18 +81,26 @@ jobs:
             docker logs --since $since --until $now app 2>&1 || true
             since=$now
           done
-
       - name: Check Docker logs for 'server started'
         run: |
           docker logs app 2>&1 | grep -q 'server started' || (echo "'server started' not found in logs" && exit 1)
 
+  test:
+    name: Test Site Health
+    runs-on: self-hosted
+    needs: deploy
+    steps:
       - name: Run health checks (test.sh)
         run: |
           chmod +x .github/test.sh
           .github/test.sh
 
-      - name: Rollback to previous backup if checks fail
-        if: failure()
+  rollback:
+    name: Rollback if Failure
+    runs-on: self-hosted
+    if: failure()
+    steps:
+      - name: Rollback to previous backup
         run: |
           echo "Rolling back to previous backup image..."
           latest_backup=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep 'app:backup-' | sort | tail -n 1)
