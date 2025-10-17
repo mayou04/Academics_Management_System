@@ -12,7 +12,6 @@ const searchTypes = {
   email: "Email",
   major: "Major",
   minor: "Minor",
-  graduation: "Graduation",
   aoi: "AOI",
   college: "College",
 };
