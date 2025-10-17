@@ -117,25 +117,11 @@ This guide outlines how to build and run the application as a Docker container.
 
 ### Deployment Steps
 
-1.  **Create a Secrets File on the Server**
+From your project's root directory on the server, use Docker Compose to build and run the application:
 
-    The Docker image contains the base, non-secret configuration. You must provide a separate file on the server containing **only your production secrets**. Create a file (e.g., at `/opt/secrets/prod.env`) with the content that would normally be in `.env.local`.
+```bash
+docker compose -f infra/compose.yml up -d --build
+```
 
-    **Example `/opt/secrets/prod.env`:**
+This will build the image and start the container.
 
-    ```
-    DATABASE_URL=mongodb://user:SECRET_PASSWORD@host...
-    JWT_SECRET=YOUR_PRODUCTION_JWT_SECRET
-    ```
-
-2.  **Build and Run with Docker Compose**
-
-    From your project's root directory on the server, use Docker Compose to build and run the application:
-
-    ```bash
-    docker compose -f infra/compose.yml up -d --build
-    ```
-
-    This will build the image, start the container, and automatically inject your secrets from `/opt/secrets/prod.env` as configured in `infra/compose.yml`.
-
-Your application will now start, load the base configuration from the files inside the image, and then override them with the secrets you provided at runtime.
