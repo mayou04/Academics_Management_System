@@ -39,8 +39,6 @@
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "7.3.4",
-    "pdf-parse": "^1.1.1",
-    "pdfjs-dist": "^5.4.296",
     "zod": "^3.25.76"
   }
 }
