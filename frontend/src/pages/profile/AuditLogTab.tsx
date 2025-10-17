@@ -1,6 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { IUser } from "@/types/user";
+import type { User as IUser } from "@app-types";
+import { UserRole } from "@app-types/enums";
 import { FileText, UserCheck, BookOpen, AlertTriangle, Clock } from "lucide-react";
 
 interface AuditLogTabProps {
@@ -18,9 +19,13 @@ interface AuditEntry {
 }
 
 const AuditLogTab = ({ user }: AuditLogTabProps) => {
+  // Narrow to Student before accessing audit log on academicRecord
+  const isStudent = user.role === UserRole.Student;
+  const academicRecord =
+    isStudent && user.academicRecord && typeof user.academicRecord !== "string" ? user.academicRecord : null;
   // Use dynamic audit log entries from user.academicRecord.auditLog or auditLogs
   // TODO: Replace with correct audit log field from backend when available
-  const auditEntries: AuditEntry[] = [];
+  const auditEntries: AuditEntry[] = (academicRecord?.auditLog || []) as any[];
 
   if (!auditEntries.length) {
     return (

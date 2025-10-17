@@ -1,4 +1,5 @@
-import type { IUser } from "@/types/user";
+import type { User as IUser } from "@app-types";
+import { UserRole } from "@app-types/enums";
 import { Badge } from "@/components/ui/badge";
 
 interface AcademicInfoCardProps {
@@ -6,7 +7,9 @@ interface AcademicInfoCardProps {
 }
 
 const AcademicInfoCard = ({ user }: AcademicInfoCardProps) => {
-  const academicRecord = user.academicRecord;
+  const isStudent = user.role === UserRole.Student;
+  const academicRecord =
+    isStudent && user.academicRecord && typeof user.academicRecord !== "string" ? user.academicRecord : null;
   const majors = academicRecord?.declaredMajors || [];
   const minors = academicRecord?.declaredMinors || [];
   const plannedMajors = academicRecord?.plannedMajors || [];
