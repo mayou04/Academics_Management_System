@@ -374,7 +374,7 @@ export async function mapParsedSectionToDocument(
 
   // Build document update
   const data: Record<string, unknown> = {
-    classNbr, // The 5-digit class number (not unique across semesters)
+    classNbr, // The 5-digit class number (or synthetic ID for header sections)
     semester: semesterId,
     course: courseCode,
     sectionNumber,
@@ -388,6 +388,14 @@ export async function mapParsedSectionToDocument(
 
   if (instructorIds.length > 0) {
     data.instructors = instructorIds;
+  }
+
+  // ASSOCIATED SECTIONS: Include associatedSections array if present
+  // This temporarily stores classNbr strings; import.ts will resolve them to ObjectIds in a second pass
+  // Example: LEC 01 (synthetic ID 1000001) -> ["12345", "12346"] (classNbrs of REC sections)
+  if (parsed.associatedSections && parsed.associatedSections.length > 0) {
+    data.associatedSections = parsed.associatedSections; // Keep as strings for now
+    debugLog(`  Associated sections (will be resolved to ObjectIds): ${parsed.associatedSections.join(", ")}`);
   }
 
   return {
