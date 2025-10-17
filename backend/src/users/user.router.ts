@@ -4,7 +4,6 @@ import express, { type Router, type Request, type Response } from "express";
 import { validateRequest } from "@/utils/httpHandlers";
 import { ServiceResponse } from "@/utils/serviceResponse";
 import { getUsers, getStudents, createUser, deleteUser } from "@/users/user.repository";
-import { UserRole } from "@app-types/enums";
 import { BaseUserZodSchema } from "@app-types";
 
 export const requestSchemas = {
@@ -119,10 +118,17 @@ userRouter.get("/search", async (req: Request, res: Response) => {
     const value = (req.query.value as string) || (req.query.name as string) || "";
     const skip = req.query.skip ? Number(req.query.skip) : undefined;
     const limit = req.query.limit ? Number(req.query.limit) : undefined;
+    const roleQuery = (req.query.role as string) || undefined;
 
     // Delegate to repository getUsers which supports advanced search via options.
-    // Force search to only return students (legacy frontend expects student search).
-    const users = await getUsers({ role: UserRole.Student }, { searchType: type, searchValue: value, skip, limit });
+    // By default return all users; if role query param is provided, filter by that role.
+    const filter: Record<string, unknown> = {};
+    if (roleQuery && roleQuery !== "all") {
+      // allow string roles (e.g., 'Student', 'Instructor') or numeric values
+      filter.role = isNaN(Number(roleQuery)) ? roleQuery : Number(roleQuery);
+    }
+
+    const users = await getUsers(filter, { searchType: type, searchValue: value, skip, limit });
     const response = ServiceResponse.success("Users fetched successfully", users);
     res.status(response.statusCode).json(response);
   } catch (err) {
