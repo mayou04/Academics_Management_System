@@ -28,6 +28,11 @@ jobs:
         with:
           ref: ${{ github.ref }}
 
+      - name: Remove any existing app/mongo containers (force cleanup)
+        run: |
+          docker rm -f app || true
+          docker rm -f mongo || true
+
       - name: Tag current image as backup
         run: |
           timestamp=$(date +%Y%m%d%H%M%S)
