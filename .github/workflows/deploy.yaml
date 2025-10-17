@@ -35,12 +35,12 @@ jobs:
         with:
           ref: ${{ github.ref }}
 
-      - name: Create backup directory
-        run: mkdir -p ${{ env.BACKUP_DIR }}
+      - name: Remove any existing app/mongo containers (force cleanup)
+        run: |
+          docker rm -f app || true
+          docker rm -f mongo || true
 
-      - name: Backup MongoDB data
-        id: db_backup
-        continue-on-error: true
+      - name: Tag current image as backup
         run: |
           timestamp=$(date +%Y%m%d_%H%M%S)
           if docker ps --format '{{.Names}}' | grep -wq mongo; then
