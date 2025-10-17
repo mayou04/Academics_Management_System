@@ -526,6 +526,10 @@ export async function importGraduationRequirements(yamlContent: string): Promise
     // For now, we'll just acknowledge the data is parsed
     // In a full implementation, you'd create requisite AST nodes here
 
+    // TODO: Actually implement the degree requirement storage logic
+    // Will either use the same or create a brand new function for parsing the tree nodes, probably the same though
+    // Save it to the database, and we will fetch using the degree shorthand codes like "CSE", "AMS", etc.
+
     return ServiceResponse.success(
       `Successfully parsed graduation requirements (${requirements.minimum_credits} credits, ${requirements.SBCs?.length || 0} SBCs)`,
       { success: true, message: "Graduation requirements imported", imported: 1, skipped: 0 },

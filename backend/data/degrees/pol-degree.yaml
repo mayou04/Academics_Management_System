@@ -184,3 +184,45 @@ degreeRequirements:
           - { type: COURSE, courseId: "POL 368" }
           - { type: COURSE, courseId: "POL 459" }
           - { type: COURSE, courseId: "POL 496" }
+
+minorRequirements:
+  degree:
+    type: CONSTRAINT
+    minGrade: "C"
+    child:
+      type: AND
+      description: "Requirements for the POL Minor (21 credits)."
+      children:
+        - {
+            type: MINIMUM_OF,
+            count: 2,
+            description: "Two introductory courses.",
+            children:
+              [
+                { courseId: "POL 101" },
+                { courseId: "POL 102" },
+                { courseId: "POL 103" },
+                { courseId: "POL 201" },
+              ],
+          }
+        - {
+            type: MINIMUM_OF,
+            count: 3,
+            description: "Three courses from one concentration.",
+          } # This is a placeholder as the choices are extensive
+        - {
+            type: QUERY,
+            description: "Two POL electives 200-level or higher.",
+            minCount: 2,
+            department: "POL",
+            minNumber: 200,
+            exclusions: ["POL 201", "POL 475", "POL 476"],
+          }
+        - {
+            type: QUERY,
+            description: "At least three courses (9 credits) must be 300-level or higher.",
+            minCount: 3,
+            department: "POL",
+            minNumber: 300,
+            exclusions: ["POL 475", "POL 476"],
+          }

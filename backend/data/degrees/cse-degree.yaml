@@ -215,3 +215,61 @@ degreeRequirements:
 
     # --- 10. Upper-Division Writing ---
     - { type: COURSE, courseId: "CSE 300" }
+
+minorRequirements:
+  type: "minor"
+  prohibitedMajors: ["Computer Science", "Information Systems"]
+  prohibitedMinors: ["Information Systems"]
+  admission:
+    type: AND
+    description: "Requirements to declare the CSE minor."
+    children:
+      - type: CONSTRAINT
+        minGrade: "B-"
+        child:
+          type: AND
+          children:
+            - {
+                type: OR,
+                children: [{ courseId: "CSE 114" }, { courseId: "CSE 160" }],
+              }
+            - {
+                type: OR,
+                children:
+                  [
+                    { courseId: "CSE 214" },
+                    { courseId: "CSE 260" },
+                    { courseId: "CSE 215" },
+                    { courseId: "CSE 150" },
+                  ],
+              }
+      - type: ATTRIBUTE
+        attribute: "GPA"
+        comparison: "GTE"
+        value: 3.00
+  degree:
+    type: CONSTRAINT
+    minGrade: "C"
+    child:
+      type: AND
+      description: "Seven CSE courses required for the minor."
+      children:
+        - { type: COURSE, courseId: "CSE 114" }
+        - { type: COURSE, courseId: "CSE 214" }
+        - {
+            type: OR,
+            children: [{ courseId: "CSE 216" }, { courseId: "CSE 220" }],
+          }
+        - type: QUERY
+          description: "Four additional CSE courses, with three being upper division."
+          minCount: 4
+          department: "CSE"
+          exclusions:
+            ["CSE 300", "CSE 301", "CSE 312", "CSE 475", "CSE 487", "CSE 488"]
+        - type: QUERY
+          description: "At least three of the electives must be upper division."
+          minCount: 3
+          department: "CSE"
+          minNumber: 300
+          exclusions:
+            ["CSE 300", "CSE 301", "CSE 312", "CSE 475", "CSE 487", "CSE 488"]

@@ -235,3 +235,72 @@ degreeRequirements:
             - { type: COURSE, courseId: "BIO 385" }
             - { type: COURSE, courseId: "BIO 386" }
             - { type: COURSE, courseId: "EBH 302" }
+
+minorRequirements:
+  prohibitedMajors:
+    [
+      "Biology",
+      "Biochemistry",
+      "Human Evolutionary Biology",
+      "Pharmacology",
+      "Marine Sciences",
+      "Marine Vertebrate Biology",
+    ]
+  degree:
+    type: CONSTRAINT
+    minGrade: "C"
+    child:
+      type: AND
+      description: "Requirements for the BIO Minor."
+      children:
+        - {
+            type: MINIMUM_OF,
+            count: 2,
+            description: "At least two core lecture courses.",
+            children:
+              [
+                { courseId: "BIO 201" },
+                { courseId: "BIO 202" },
+                { courseId: "BIO 203" },
+              ],
+          }
+        - {
+            type: AND,
+            description: "Core lab sequence.",
+            children:
+              [
+                { courseId: "BIO 204" },
+                {
+                  type: OR,
+                  children: [{ courseId: "BIO 205" }, { courseId: "BIO 207" }],
+                },
+              ],
+          }
+        - {
+            type: QUERY,
+            description: "Advanced BIO/EBH electives.",
+            minCount: 1,
+            children:
+              [
+                { department: "BIO", minNumber: 300 },
+                {
+                  department: "EBH",
+                  courseId:
+                    ["EBH 302", "EBH 370", "EBH 359", "EBH 380", "EBH 381"],
+                },
+              ],
+          }
+        - {
+            type: QUERY,
+            description: "At least 9 credits of 300+ level BIO/EBH courses (approx. 3 courses).",
+            minCount: 3,
+            children:
+              [
+                { department: "BIO", minNumber: 300 },
+                {
+                  department: "EBH",
+                  courseId:
+                    ["EBH 302", "EBH 370", "EBH 359", "EBH 380", "EBH 381"],
+                },
+              ],
+          }

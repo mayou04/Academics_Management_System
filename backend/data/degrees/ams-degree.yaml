@@ -118,3 +118,62 @@ degreeRequirements:
       - type: COURSE
         courseId: "AMS 300"
         description: "Fulfills the WRTD requirement. Other WRTD courses are also acceptable."
+
+minorRequirements:
+  type: "minor"
+  degree:
+    type: CONSTRAINT
+    minGrade: "C"
+    child:
+      type: AND
+      description: "Requirements for the AMS Minor."
+      children:
+        - {
+            type: OR,
+            description: "Calculus Sequence",
+            children:
+              [
+                {
+                  type: AND,
+                  children: [{ courseId: "AMS 151" }, { courseId: "AMS 161" }],
+                },
+                {
+                  type: AND,
+                  children:
+                    [
+                      { courseId: "MAT 125" },
+                      { courseId: "MAT 126" },
+                      { courseId: "MAT 127" },
+                    ],
+                },
+                {
+                  type: AND,
+                  children: [{ courseId: "MAT 131" }, { courseId: "MAT 132" }],
+                },
+              ],
+          }
+        - {
+            type: OR,
+            description: "Linear Algebra",
+            children: [{ courseId: "AMS 210" }, { courseId: "MAT 211" }],
+          }
+        - {
+            type: AND,
+            description: "Core AMS Courses",
+            children:
+              [
+                { courseId: "AMS 301" },
+                {
+                  type: OR,
+                  children: [{ courseId: "AMS 310" }, { courseId: "AMS 311" }],
+                },
+              ],
+          }
+        - {
+            type: QUERY,
+            description: "Three additional 300+ level AMS electives.",
+            minCount: 3,
+            department: "AMS",
+            minNumber: 300,
+            exclusions: ["AMS 300", "AMS 301", "AMS 310", "AMS 311"],
+          }
