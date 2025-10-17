@@ -147,10 +147,26 @@ jobs:
             sleep 1
           done
 
-          if [ $attempt -eq $max_attempts ]; then
-            echo "❌ Server did not start within expected time"
-            echo "Last 20 lines of logs:"
-            docker logs app 2>&1 | tail -n 20
+      - name: Check Docker logs for 'server started'
+        run: |
+          docker logs app 2>&1 | grep -q 'server started' || (echo "'server started' not found in logs" && exit 1)
+
+      - name: Run health checks (test.sh)
+        run: |
+          chmod +x .github/test.sh
+          .github/test.sh
+
+      - name: Rollback to previous backup if checks fail
+        if: failure()
+        run: |
+          echo "Rolling back to previous backup image..."
+          latest_backup=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep 'app:backup-' | sort | tail -n 1)
+          if [ -n "$latest_backup" ]; then
+            docker compose -f infra/compose.yml down || true
+            docker run -d --name app --rm -p 5173:5173 $latest_backup
+            echo "Rollback complete."
+          else
+            echo "No backup image found to rollback to."
             exit 1
           fi
 
