@@ -221,12 +221,17 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
           // Log warnings from mapping
           warnings.forEach((w) => logger.warning(w, { classNbr })); // [IMPORT_LOGGER_REMOVE]
 
+          // IMPORTANT: Remove associatedSections from first pass - will be resolved in second pass
+          // The schema expects ObjectId[], but we have string[] (classNbr) at this stage
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          const { associatedSections, ...dataWithoutAssociations } = data;
+
           // Upsert section using composite index (semester, classNbr)
           // classNbr is no longer unique across semesters, so we query by both
           const updateResult = await CourseSectionModel.updateOne(
             { semester: semesterId, classNbr },
             {
-              $set: data,
+              $set: dataWithoutAssociations,
             },
             { upsert: true },
           ).exec();
@@ -262,12 +267,64 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
     logger.info("Import complete", finalStats); // [IMPORT_LOGGER_REMOVE]
     debugLog("Import complete:", finalStats);
 
+    // Step 6: ASSOCIATED SECTIONS - Second pass to resolve classNbr → ObjectId references
+    // This updates header sections (synthetic IDs) with ObjectId references to their child sections
+    debugLog("\n=== Resolving associated sections (second pass) ===");
+    logger.info("Starting second pass to resolve associated sections"); // [IMPORT_LOGGER_REMOVE]
+
+    let associationsResolved = 0;
+    let associationErrors = 0;
+
+    for (const section of sectionArray) {
+      if (section.associatedSections && section.associatedSections.length > 0) {
+        try {
+          const classNbr = Number(section.classNbr);
+
+          // Find ObjectIds for all associated classNbrs
+          const associatedObjectIds: unknown[] = [];
+          for (const assocClassNbr of section.associatedSections) {
+            const assocSection = await CourseSectionModel.findOne({
+              semester: semesterId,
+              classNbr: Number(assocClassNbr),
+            }).exec();
+
+            if (assocSection) {
+              associatedObjectIds.push(assocSection._id);
+            } else {
+              const warnMsg = `Associated section ${assocClassNbr} not found for section ${classNbr}`;
+              result.warnings.push(warnMsg);
+              logger.warning(warnMsg); // [IMPORT_LOGGER_REMOVE]
+            }
+          }
+
+          // Update the section with resolved ObjectId references
+          if (associatedObjectIds.length > 0) {
+            await CourseSectionModel.updateOne(
+              { semester: semesterId, classNbr },
+              { $set: { associatedSections: associatedObjectIds } },
+            ).exec();
+            associationsResolved++;
+            debugLog(`  Resolved ${associatedObjectIds.length} associations for section ${classNbr}`);
+          }
+        } catch (error) {
+          const msg = error instanceof Error ? error.message : String(error);
+          const errorMsg = `Failed to resolve associations for class ${section.classNbr}: ${msg}`;
+          result.errors.push(errorMsg);
+          logger.error(errorMsg); // [IMPORT_LOGGER_REMOVE]
+          associationErrors++;
+        }
+      }
+    }
+
+    debugLog(`Associations resolved: ${associationsResolved} sections, ${associationErrors} errors`);
+    logger.info(`Associations resolved: ${associationsResolved} sections, ${associationErrors} errors`); // [IMPORT_LOGGER_REMOVE]
+
     // Finalize logger and save to file
     await logger.finalize({
       // [IMPORT_LOGGER_REMOVE]
       success: result.errors.length === 0 || result.upserted + result.updated > 0,
-      summary: `Imported ${result.total} sections: ${result.upserted} upserted, ${result.updated} updated, ${result.skipped} skipped`,
-      stats: finalStats,
+      summary: `Imported ${result.total} sections: ${result.upserted} upserted, ${result.updated} updated, ${result.skipped} skipped, ${associationsResolved} associations resolved`,
+      stats: { ...finalStats, associationsResolved, associationErrors },
     });
 
     return result;
