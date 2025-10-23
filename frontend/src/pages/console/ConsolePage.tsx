@@ -8,6 +8,7 @@ import {
   RoomsImportCard,
 } from "./DataImportCards";
 import ScraperCatalogTab from "./ScraperCatalogTab";
+import SectionsManagement from "./SectionsManagement";
 
 const ConsolePage = () => {
   return (
@@ -33,7 +34,9 @@ const ConsolePage = () => {
             <RoomsImportCard />
           </div>
         </TabsContent>
-        {/* Add other TabsContent components here */}
+        <TabsContent value="roster" className="mt-6">
+          <SectionsManagement />
+        </TabsContent>
       </Tabs>
     </div>
   );
