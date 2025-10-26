@@ -3,13 +3,17 @@ import { Term } from "@app-types/enums";
 import { CourseModel } from "@/db/course.schema";
 import { ServiceResponse } from "@/utils/serviceResponse";
 // Multi-field search for course catalog
-export async function searchCourses(filters: {
-  subject?: string;
-  courseNumber?: string;
-  numberOperator?: string;
-  description?: string;
-  sbc?: string;
-}): Promise<ServiceResponse<Course[]>> {
+export async function searchCourses(
+  filters: {
+    subject?: string;
+    courseNumber?: string;
+    numberOperator?: string;
+    description?: string;
+    sbc?: string;
+  },
+  page?: number,
+  pageSize?: number,
+): Promise<ServiceResponse<{ items: Course[]; total: number }>> {
   const query: Record<string, unknown> = {};
   if (filters.subject) {
     query["department"] = { $regex: filters.subject, $options: "i" };
@@ -29,31 +33,45 @@ export async function searchCourses(filters: {
   if (filters.sbc && filters.sbc !== "Any") {
     query["sbcs"] = filters.sbc;
   }
-  const results = await CourseModel.find(query).lean();
+  const total = await CourseModel.countDocuments(query);
+  const q = CourseModel.find(query).lean();
+  if (pageSize && page && page > 0) {
+    const skip = (page - 1) * pageSize;
+    q.skip(skip).limit(pageSize);
+  } else if (pageSize && (!page || page <= 0)) {
+    q.limit(pageSize);
+  }
+
+  const results = await q.exec();
+
   // Map MongoDB result to Course type, ensuring all required fields are present
-  const mapped: Course[] = results.map((c: Record<string, unknown>) => ({
-    _id: (c._id as unknown as { toString?: () => string })?.toString?.() ?? String(c._id ?? ""),
-    courseCode: (c.courseCode as string) ?? "",
-    department: c.department as string,
-    number: c.number as number,
-    credits: c.credits as number,
-    requisite: c.requisite as import("@app-types").Requisite,
-    sbcs: c.sbcs as string[],
-    name: c.name as string,
-    description: c.description as string,
-    antirequisites: (c.antirequisites as string) ?? "",
-    prerequisites: (c.prerequisites as string) ?? "",
-    corequisites: (c.corequisites as string) ?? "",
-    advisoryPrerequisites: (c.advisoryPrerequisites as string) ?? "",
-    term: c.term as string | undefined,
-    subject: c.subject as string | undefined,
-    offered: c.offered as string | undefined,
-    crosslisted: c.crosslisted as string | undefined,
-    repeatable: c.repeatable as string | undefined,
-    grading: c.grading as string | undefined,
-    notes: c.notes as string | undefined,
-  }));
-  return ServiceResponse.success("Courses found", mapped, 200);
+  const mapped: Course[] = results.map((c: Record<string, unknown>) => {
+    const rawId = (c._id as unknown as { toString?: () => string })?.toString?.() ?? String(c._id ?? "");
+    const dept = (c.department as string) ?? "";
+    const numStr = c.number !== undefined && c.number !== null ? String(c.number as number) : "";
+    const courseCode = (c.courseCode as string) ?? (dept && numStr ? `${dept} ${numStr}` : undefined);
+    return {
+      _id: rawId,
+      id: courseCode ?? rawId,
+      courseCode: (c.courseCode as string) ?? "",
+      department: dept,
+      number: (c.number as number) ?? 0,
+      credits: (c.credits as number) ?? 0,
+      requisite: (c.requisite as import("@app-types").Requisite) ?? ({} as import("@app-types").Requisite),
+      sbcs: (c.sbcs as string[]) ?? [],
+      name: (c.name as string) ?? "",
+      description: (c.description as string) ?? "",
+      antirequisites: (c.antirequisites as string) ?? "",
+      prerequisites: (c.prerequisites as string) ?? "",
+      corequisites: (c.corequisites as string) ?? "",
+      advisoryPrerequisites: (c.advisoryPrerequisites as string) ?? "",
+      term: (c.term as string) ?? undefined,
+      subject: (c.subject as string) ?? undefined,
+      grading: (c.grading as string) ?? undefined,
+      notes: (c.notes as string) ?? undefined,
+    } as Course;
+  });
+  return ServiceResponse.success("Courses found", { items: mapped, total }, 200);
 }
 
 export async function getCourse(id: string): Promise<Course> {
