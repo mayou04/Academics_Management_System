@@ -4,15 +4,11 @@ import tsconfigPaths from "vite-tsconfig-paths";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import yaml from "@modyfi/vite-plugin-yaml";
-import { Schema, ValidateEnv } from "@julr/vite-plugin-validate-env";
-
-const schema = {
-  VITE_GOOGLE_CLIENT_ID: Schema.string(),
-};
+// import { Schema, ValidateEnv } from "@julr/vite-plugin-validate-env";
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [tsconfigPaths(), react(), tailwindcss(), yaml(), ValidateEnv({ validator: "builtin", schema })],
+  plugins: [tsconfigPaths(), react(), tailwindcss(), yaml() /* ValidateEnv({ validator: "builtin", schema }) */],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
