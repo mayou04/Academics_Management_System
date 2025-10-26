@@ -58,6 +58,8 @@ const ProgramSchema = new Schema(
     waivers: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
     createdAt: { type: Date, required: false }, // for type safety
     updatedAt: { type: Date, required: false }, // for type safety
+    excludedMajors: { type: [String], default: [] }, // e.g. ["CSE", "ISE"]
+    excludedMinors: { type: [String], default: [] }, // e.g. ["CSE", "ISE"]
   },
   { timestamps: true },
 );

@@ -218,8 +218,8 @@ degreeRequirements:
 
 minorRequirements:
   type: "minor"
-  prohibitedMajors: ["Computer Science", "Information Systems"]
-  prohibitedMinors: ["Information Systems"]
+  prohibitedMajors: ["CSE", "ISE"]
+  prohibitedMinors: ["ISE"]
   admission:
     type: AND
     description: "Requirements to declare the CSE minor."

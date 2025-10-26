@@ -12,8 +12,9 @@ import {
   WaiverModel,
   ProgramModel,
 } from "@/db/academic.schema";
-import { UserRole, Term } from "@app-types/enums";
+import { UserRole, Term, ProgramType } from "@app-types/enums";
 import { Types } from "mongoose";
+import { parsePrerequisiteWithNotes } from "@/parser/course-parser/requisite.service";
 
 interface ImportResult {
   success: boolean;
@@ -529,6 +530,28 @@ export async function importGraduationRequirements(yamlContent: string): Promise
     // TODO: Actually implement the degree requirement storage logic
     // Will either use the same or create a brand new function for parsing the tree nodes, probably the same though
     // Save it to the database, and we will fetch using the degree shorthand codes like "CSE", "AMS", etc.
+
+    for (const degree of requirements) {
+      const progType: ProgramType = degree.type;
+      const admissionReq = degree.admission;
+      const degreeReq = degree.degree;
+
+      const admissionRequisite = parsePrerequisiteWithNotes(admissionReq);
+      // gonna have to modify parsePrerequisiteWithNotes to not return descriptions
+
+      const degreeRequisite = parsePrerequisiteWithNotes(degreeReq);
+
+      const createdDegreeReq = new ProgramModel({
+        name: degree.name,
+        type: degree.type,
+        admissionRequisite: admissionRequisite,
+        degreeRequisite,
+        effectiveTerm: degree.version.term,
+        excludedMajors: degree.excluded_majors || [],
+        excludedMinors: degree.excluded_minors || [],
+      });
+      await createdDegreeReq.save();
+    }
 
     return ServiceResponse.success(
       `Successfully parsed graduation requirements (${requirements.minimum_credits} credits, ${requirements.SBCs?.length || 0} SBCs)`,

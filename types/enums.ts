@@ -17,7 +17,7 @@ export enum UserRole {
 export enum ProgramType {
   Major = "Major",
   Minor = "Minor",
-  Specialization = "Specialization",
+  Specialization = "Specialization", // TODO: we do not need to support specializations
   Honors = "Honors",
 }
 

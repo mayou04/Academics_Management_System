@@ -186,6 +186,7 @@ degreeRequirements:
           - { type: COURSE, courseId: "POL 496" }
 
 minorRequirements:
+  type: "minor"
   degree:
     type: CONSTRAINT
     minGrade: "C"
