@@ -62,7 +62,7 @@ const routes: RouteObject[] = [
             element: <InstructorRosterPage />,
           },
           {
-            path: "console",
+            path: "console/*",
             element: <ConsolePage />,
           },
 

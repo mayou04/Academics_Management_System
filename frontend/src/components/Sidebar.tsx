@@ -1,7 +1,7 @@
-import { useAuth } from "@/contexts/AuthContext";
-import { NavLink } from "react-router-dom";
 import { useContext, useState } from "react";
+import { NavLink } from "react-router-dom";
 import { UserRole } from "@app-types/enums";
+import { useAuth } from "@/contexts/AuthContext";
 import { RoleContext, type RoleContextType } from "@/contexts/RoleContext";
 import RoleSwitcher from "@/components/RoleSwitcher";
 import { Button } from "@/components/ui/button";

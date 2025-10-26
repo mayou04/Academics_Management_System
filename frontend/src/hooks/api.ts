@@ -8,16 +8,6 @@ interface ApiResourceState<T> {
   fetchResource: (path: string | null | undefined, options?: RequestInit) => Promise<void>;
 }
 
-interface ApiResponse<T> {
-  data: T;
-  // The API response might have other properties like success, message, etc.
-  [key: string]: unknown;
-}
-
-/**
- * Internal helper to manage API resource state and fetch logic.
- * @returns API resource state and fetch function.
- */
 function useApiResourceState<T = unknown>(): ApiResourceState<T> {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
@@ -28,15 +18,8 @@ function useApiResourceState<T = unknown>(): ApiResourceState<T> {
     setLoading(true);
     setError(null);
     try {
-      const result = await apiFetch<ApiResponse<T>>(path, options);
-      // The API returns a structured response like { success, message, data }.
-      // We need to extract the `data` property to get the actual array.
-      if (result && typeof result === "object" && "data" in result) {
-        setData(result.data);
-      } else {
-        // Fallback for endpoints that might not use the structured response.
-        setData(result as T);
-      }
+      const result = (await apiFetch<T>(path, options)) as T;
+      setData(result);
     } catch (e) {
       const errorMessage = e instanceof Error ? e.message : "An unknown error occurred";
       setError(errorMessage);
@@ -58,14 +41,6 @@ interface AutoApiResourceReturn<T> {
   fetchNow: (newPath?: string | null, newOptions?: RequestInit) => void;
 }
 
-/**
- * Automatically refetches when path/options change after a debounce delay.
- *
- * @param path - The API endpoint to fetch. Pass null to prevent fetching.
- * @param options - Fetch options. Should be memoized with useMemo in the calling component.
- * @param delayMs - Debounce delay in milliseconds. Use 0 to disable debouncing.
- * @returns API resource state and manual fetch function.
- */
 export function useAutoApiResource<T = unknown>(
   path: string | null,
   options?: RequestInit,
@@ -111,14 +86,6 @@ interface ManualApiResourceReturn<T> {
   fetchNow: (newPath?: string, newOptions?: RequestInit) => Promise<void>;
 }
 
-/**
- * Manually fetches data only when its `fetchNow` function is called.
- * Path is fixed after hook call; options can be overridden per fetch.
- *
- * @param path - The API endpoint to fetch. Required.
- * @param options - Default fetch options.
- * @returns API resource state and manual fetch function.
- */
 export function useManualApiResource<T = unknown>(): ManualApiResourceReturn<T> {
   const { data, loading, error, fetchResource } = useApiResourceState<T>();
 

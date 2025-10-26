@@ -1,86 +1,116 @@
-import type { Course } from "@app-types";
+import { type Course, type PaginatedResult, type QueryOptions } from "@app-types";
 import { Term } from "@app-types/enums";
 import { CourseModel } from "@/db/course.schema";
-import { ServiceResponse } from "@/utils/serviceResponse";
-// Multi-field search for course catalog
-export async function searchCourses(
-  filters: {
-    subject?: string;
-    courseNumber?: string;
-    numberOperator?: string;
-    description?: string;
-    sbc?: string;
-  },
-  page?: number,
-  pageSize?: number,
-): Promise<ServiceResponse<{ items: Course[]; total: number }>> {
-  const query: Record<string, unknown> = {};
-  if (filters.subject) {
-    query["department"] = { $regex: filters.subject, $options: "i" };
-  }
-  if (filters.courseNumber && filters.numberOperator) {
-    const num = parseInt(filters.courseNumber);
-    if (!isNaN(num)) {
-      if (filters.numberOperator === "is") query["number"] = num;
-      else if (filters.numberOperator === "gte") query["number"] = { $gte: num };
-      else if (filters.numberOperator === "lte") query["number"] = { $lte: num };
-      else if (filters.numberOperator === "contains") query["number"] = { $regex: filters.courseNumber };
+import { applyFilters } from "@/utils/queryBuilder";
+
+export async function getCourses(options: QueryOptions<Partial<Course>>): Promise<PaginatedResult<Course>> {
+  const { pagination, filter, search } = options;
+
+  // Define field types for the query builder
+  const fieldTypes = {
+    courseCode: "string",
+    department: "string",
+    number: "number", // numeric field
+    credits: "number", // numeric field
+    sbcs: "array", // string[] - supports in, all, size operators
+    name: "string",
+    description: "string",
+    antirequisites: "string",
+    prerequisites: "string",
+    corequisites: "string",
+    advisoryPrerequisites: "string",
+  } as const;
+
+  const filterConditions: Record<string, unknown>[] = [];
+
+  // Apply structured filters
+  if (filter) {
+    const structuredQuery = applyFilters(filter, fieldTypes);
+    if (Object.keys(structuredQuery).length > 0) {
+      filterConditions.push(structuredQuery);
     }
   }
-  if (filters.description) {
-    query["description"] = { $regex: filters.description, $options: "i" };
+
+  // Apply global search - ALL words must match (can be in different fields)
+  if (search?.trim()) {
+    const searchTerms = search.trim().split(/\s+/).filter(Boolean);
+
+    const stringFields = [
+      "courseCode",
+      "department",
+      "name",
+      "description",
+      "antirequisites",
+      "prerequisites",
+      "corequisites",
+      "advisoryPrerequisites",
+    ];
+
+    // Each term must match at least one field (AND logic across terms)
+    const termConditions = searchTerms.map((term) => {
+      const termMatches: Record<string, unknown>[] = [];
+
+      // String fields - regex search
+      termMatches.push(
+        ...stringFields.map((field) => ({
+          [field]: { $regex: term, $options: "i" },
+        })),
+      );
+
+      // Number fields - exact match if numeric
+      const numericValue = Number(term);
+      if (!isNaN(numericValue)) {
+        termMatches.push({ number: numericValue }, { credits: numericValue });
+      }
+
+      // Array field - match any element
+      termMatches.push({ sbcs: { $regex: term, $options: "i" } });
+
+      return { $or: termMatches };
+    });
+
+    // All terms must match (AND)
+    if (termConditions.length > 0) {
+      filterConditions.push({ $and: termConditions });
+    }
   }
-  if (filters.sbc && filters.sbc !== "Any") {
-    query["sbcs"] = filters.sbc;
+
+  // Build final MongoDB filter
+  const mongoFilter = filterConditions.length > 0 ? { $and: filterConditions } : {};
+
+  // Build sort object
+  const sortObj: Record<string, 1 | -1> = {};
+  if (pagination.sortList?.length) {
+    pagination.sortList.forEach(({ field, direction }) => {
+      sortObj[field] = direction === "desc" ? -1 : 1;
+    });
   }
-  const total = await CourseModel.countDocuments(query);
-  const q = CourseModel.find(query).lean();
-  if (pageSize && page && page > 0) {
-    const skip = (page - 1) * pageSize;
-    q.skip(skip).limit(pageSize);
-  } else if (pageSize && (!page || page <= 0)) {
-    q.limit(pageSize);
-  }
 
-  const results = await q.exec();
+  // Execute query
+  const [total, results] = await Promise.all([
+    CourseModel.countDocuments(mongoFilter),
+    CourseModel.find(mongoFilter)
+      .sort(Object.keys(sortObj).length > 0 ? sortObj : { number: 1 })
+      .skip((pagination.page - 1) * pagination.pageSize)
+      .limit(pagination.pageSize)
+      .lean(),
+  ]);
+  // Convert _id to string and cast to Course
+  const data: Course[] = results.map(
+    (doc) =>
+      ({
+        ...doc,
+        _id: doc._id.toString(),
+      }) as Course,
+  );
 
-  // Map MongoDB result to Course type, ensuring all required fields are present
-  const mapped: Course[] = results.map((c: Record<string, unknown>) => {
-    const rawId = (c._id as unknown as { toString?: () => string })?.toString?.() ?? String(c._id ?? "");
-    const dept = (c.department as string) ?? "";
-    const numStr = c.number !== undefined && c.number !== null ? String(c.number as number) : "";
-    const courseCode = (c.courseCode as string) ?? (dept && numStr ? `${dept} ${numStr}` : undefined);
-    return {
-      _id: rawId,
-      id: courseCode ?? rawId,
-      courseCode: (c.courseCode as string) ?? "",
-      department: dept,
-      number: (c.number as number) ?? 0,
-      credits: (c.credits as number) ?? 0,
-      requisite: (c.requisite as import("@app-types").Requisite) ?? ({} as import("@app-types").Requisite),
-      sbcs: (c.sbcs as string[]) ?? [],
-      name: (c.name as string) ?? "",
-      description: (c.description as string) ?? "",
-      antirequisites: (c.antirequisites as string) ?? "",
-      prerequisites: (c.prerequisites as string) ?? "",
-      corequisites: (c.corequisites as string) ?? "",
-      advisoryPrerequisites: (c.advisoryPrerequisites as string) ?? "",
-      term: (c.term as string) ?? undefined,
-      subject: (c.subject as string) ?? undefined,
-      grading: (c.grading as string) ?? undefined,
-      notes: (c.notes as string) ?? undefined,
-    } as Course;
-  });
-  return ServiceResponse.success("Courses found", { items: mapped, total }, 200);
-}
-
-export async function getCourse(id: string): Promise<Course> {
-  console.log(id);
-  return {} as Course;
-}
-
-export async function getAllCourses(): Promise<Course[]> {
-  return [];
+  return {
+    data,
+    total,
+    page: pagination.page,
+    pageSize: pagination.pageSize,
+    totalPages: Math.ceil(total / pagination.pageSize),
+  };
 }
 
 /**

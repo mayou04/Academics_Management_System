@@ -5,3 +5,6 @@ export * from "./planValidation.types";
 export * from "./requisite.types";
 export * from "./semester.types";
 export * from "./user.types";
+
+export * from "./apiResponse";
+export * from "./repository.types";

@@ -1,5 +1,6 @@
 import express, { type Request, type Response, type Router } from "express";
 import { authService } from "@/auth/auth.service";
+import { ApiResponse } from "@app-types";
 
 const authRouter: Router = express.Router();
 
@@ -7,104 +8,62 @@ interface LoginRequestBody {
   credential: string;
 }
 
-/**
- * POST /login
- * Authenticates user with Google OAuth credential
- */
+interface BypassLoginBody {
+  email: string;
+}
+
 authRouter.post("/login", async (req: Request<object, object, LoginRequestBody>, res: Response) => {
   try {
     const { credential } = req.body;
 
     if (!credential) {
-      return res.status(400).json({
-        success: false,
-        message: "Google credential is required",
-      });
+      return res.status(400).json(ApiResponse.fail("Google credential is required", 400));
     }
 
-    // Verify token and get/create user
     const user = await authService.loginWithGoogle(credential);
 
-    // Optionally: Generate your own JWT token here for subsequent requests
-    // const sessionToken = generateJWT(user);
-    // res.cookie('session', sessionToken, { httpOnly: true, secure: true });
-
-    return res.status(200).json({
-      success: true,
-      message: "Login successful",
-      data: {
-        user,
-        token: credential, // Or return your own JWT token
-      },
-    });
+    return res.status(200).json(ApiResponse.success("Login successful", { user, token: credential }, 200));
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
 
-    // Handle specific error cases
     if (errorMessage.includes("stonybrook.edu")) {
-      return res.status(403).json({
-        success: false,
-        message: errorMessage,
-      });
+      return res.status(403).json(ApiResponse.fail(errorMessage, 403));
     }
 
     if (errorMessage.includes("verify")) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid or expired Google token",
-      });
+      return res.status(401).json(ApiResponse.fail("Invalid or expired Google token", 401));
     }
 
-    return res.status(500).json({
-      success: false,
-      message: "Login failed",
-      error: errorMessage,
-    });
+    return res.status(500).json(ApiResponse.fail("Login failed", 500));
   }
 });
 
-/**
- * POST /logout (optional)
- * Handles user logout
- */
+// Bypass endpoint for development
+authRouter.post("/bypass", async (req: Request<object, object, BypassLoginBody>, res: Response) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json(ApiResponse.fail("Email is required", 400));
+    }
+
+    const user = await authService.bypassLogin(email);
+
+    return res
+      .status(200)
+      .json(ApiResponse.success("Bypass login successful", { user, token: `bypass-${user._id}` }, 200));
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    return res.status(404).json(ApiResponse.fail(errorMessage, 404));
+  }
+});
+
 authRouter.post("/logout", async (_req: Request, res: Response) => {
-  try {
-    // Clear session cookie if using cookies
-    // res.clearCookie('session');
-
-    return res.status(200).json({
-      success: true,
-      message: "Logout successful",
-    });
-  } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Logout failed",
-    });
-  }
+  return res.status(200).json(ApiResponse.success("Logout successful", null));
 });
 
-/**
- * GET /verify (optional)
- * Verifies if current session is valid
- */
 authRouter.get("/verify", async (_req: Request, res: Response) => {
-  try {
-    // Implement session verification logic
-    // const token = req.headers.authorization?.replace('Bearer ', '');
-    // const user = await verifySessionToken(token);
-
-    return res.status(200).json({
-      success: true,
-      message: "Session is valid",
-      // data: { user },
-    });
-  } catch (error) {
-    return res.status(401).json({
-      success: false,
-      message: "Invalid session",
-    });
-  }
+  return res.status(200).json(ApiResponse.success("Session is valid", null));
 });
 
 export default authRouter;

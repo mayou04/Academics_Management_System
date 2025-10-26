@@ -1,13 +1,13 @@
-import express, { type Router, type Request, type Response } from "express";
-import { z } from "zod";
-import { validateRequest } from "@/utils/httpHandlers";
-import { spawn, type SpawnOptions } from "child_process";
-
 import path from "path";
 import fs from "fs";
 import yaml from "js-yaml";
-import { CourseModel } from "@/db/course.schema";
+import express, { type Router, type Request, type Response } from "express";
+import { z } from "zod";
+import { spawn, type SpawnOptions } from "child_process";
 import { fileURLToPath } from "url";
+
+import { CourseModel } from "@/db/course.schema";
+import { validateRequest } from "@/utils/httpHandlers";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const scraperRouter: Router = express.Router();
@@ -162,6 +162,7 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
                     const update = {
                       $set: {
                         // core catalog fields mapped to CourseSchema names
+                        courseCode: department + number,
                         department,
                         number,
                         credits,
@@ -181,7 +182,6 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
                         notes: c.notes || "",
                         subject: subj,
                         term: termToUse,
-                        // pre-or-corequisite raw text (matches schema field `preOrCorequisite`)
                         preOrCorequisite: String(c.preOrCorequisite || c.preOrCore || ""),
                       },
                       $setOnInsert: { createdAt: new Date() },

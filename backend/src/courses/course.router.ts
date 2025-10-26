@@ -1,40 +1,55 @@
 import express, { type Router, type Request, type Response } from "express";
-import { z } from "zod";
-import { validateRequest } from "@/utils/httpHandlers";
-import { searchCourses } from "@/courses/course.repository";
-import { CourseModel } from "@/db/course.schema";
+import { getCourses } from "@/courses/course.repository";
+import { ApiResponse, type SortItem } from "@app-types";
 
 export const courseRouter: Router = express.Router();
 
-const searchSchema = z.object({
-  query: z.object({
-    subject: z.string().optional(),
-    courseNumber: z.string().optional(),
-    numberOperator: z.enum(["is", "contains", "gte", "lte"]).optional(),
-    description: z.string().optional(),
-    sbc: z.string().optional(),
-    page: z.string().optional(),
-    pageSize: z.string().optional(),
-  }),
-  // GET requests typically have no body; make body optional to avoid zod errors
-  body: z.object({}).optional(),
-  params: z.object({}),
-});
+courseRouter.get("/", async (req: Request, res: Response) => {
+  try {
+    const { page, pageSize, search, sort, ...filterParams } = req.query;
 
-courseRouter.get("/search", validateRequest(searchSchema), async (req: Request, res: Response) => {
-  const { subject, courseNumber, numberOperator, description, sbc, page, pageSize } = req.query;
-  const pageNum = page ? parseInt(String(page)) : 1;
-  const sizeNum = pageSize ? parseInt(String(pageSize)) : undefined;
-  const result = await searchCourses(
-    {
-      subject: subject as string,
-      courseNumber: courseNumber as string,
-      numberOperator: numberOperator as string,
-      description: description as string,
-      sbc: sbc as string,
-    },
-    pageNum,
-    sizeNum,
-  );
-  res.status(result.statusCode).json(result);
+    // Parse sort
+    let sortList: SortItem[] | undefined;
+    if (typeof sort === "string" && sort) {
+      sortList = sort.split(",").map((s: string): SortItem => {
+        const [field, dir] = s.split(":");
+        return {
+          field: field.trim(),
+          direction: dir === "desc" ? "desc" : "asc",
+        };
+      });
+    }
+
+    // Parse filters with operators
+    const filter: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(filterParams)) {
+      if (!value || typeof value !== "string") continue;
+
+      const match = key.match(/^(.+)\[(.+)\]$/);
+      if (match) {
+        const [, field, op] = match;
+        if (!filter[field]) filter[field] = {};
+        (filter[field] as Record<string, unknown>)[op] = !isNaN(Number(value)) ? Number(value) : value;
+      } else {
+        filter[key] = !isNaN(Number(value)) ? Number(value) : value;
+      }
+    }
+
+    const result = await getCourses({
+      pagination: {
+        page: page ? Number(page) : 1,
+        pageSize: pageSize ? Number(pageSize) : 50,
+        sortList,
+      },
+      filter: Object.keys(filter).length > 0 ? filter : undefined,
+      search: typeof search === "string" ? search : undefined,
+    });
+
+    const response = ApiResponse.fromPaginated(result.total ? "Found courses" : "No courses found", result);
+
+    res.status(response.statusCode).json(response);
+  } catch (error) {
+    console.error("Error fetching courses:", error);
+    res.status(500).json(ApiResponse.fail("Internal server error", 500));
+  }
 });
