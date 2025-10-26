@@ -222,7 +222,7 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
           SBU_ID: tempSbuId,
           name: trimmedName,
           email: tempEmail,
-          picture: "https://via.placeholder.com/150?text=No+Picture", // Placeholder for imported instructors
+          role: UserRole.Instructor, //  set role for discriminator // Placeholder for imported instructors
           schedules: new Map(), // Empty schedules map for new instructor
           permissionRequests: [], // Empty permission requests array
           incompleteDeadlineRequests: [], // Empty incomplete deadline requests array
@@ -269,6 +269,7 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
 export async function mapParsedSectionToDocument(
   parsed: ParsedSection,
   semesterId: number,
+  semesterTerm: string, // e.g., "Fall 2025" - passed from import orchestrator (one PDF = one semester)
 ): Promise<{
   data: Record<string, unknown>;
   warnings: string[];
@@ -288,13 +289,18 @@ export async function mapParsedSectionToDocument(
   const classNbr = Number(parsed.classNbr);
   const courseCode = `${parsed.subject}${parsed.courseNumber}`;
 
-  // Ensure Course exists (search by courseCode field, not _id)
-  const existingCourse = await CourseModel.findOne({ courseCode }).exec();
+  // Search for existing course by courseCode & term (case-insensitive)
+  const existingCourse = await CourseModel.findOne({
+    courseCode,
+    term: { $regex: new RegExp(`^${semesterTerm}$`, "i") },
+  }).exec();
+
   if (!existingCourse) {
     // Create minimal placeholder course
     await CourseModel.create({
       courseCode,
       department: parsed.subject,
+      term: semesterTerm, // e.g., "Fall 2025"
       number: Number(parsed.courseNumber),
       credits: 0,
       requisite: {},
