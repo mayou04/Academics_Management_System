@@ -1,75 +1,63 @@
-import { useEffect, useState } from "react";
-import type { Course } from "@/types/course";
-import { apiFetch } from "@/lib/utils";
-
-type ServiceResponse<T> = { success: boolean; message: string; data?: T; statusCode: number };
+import { useState, useMemo } from "react";
+import { useAutoApiResource } from "@/hooks/api";
 import FullPageContainer from "@/components/FullPageContainer";
 import CourseSearchForm from "@/pages/course-catalog/CourseSearchForm";
 import CourseResults from "@/pages/course-catalog/CourseResults";
 import Pager from "@/components/Pager";
+import type { Course, ApiResponse } from "@app-types";
 
 const CourseCatalogPage = () => {
-  const [searchResults, setSearchResults] = useState<Course[]>([]);
-  const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [pageSize] = useState(50);
-  const [loading, setLoading] = useState(false);
-  const [lastFilters, setLastFilters] = useState<Record<string, unknown> | null>(null);
+  const [filters, setFilters] = useState<Record<string, string>>({});
 
-  // Load initial courses (no filters) on mount
-  useEffect(() => {
-    // load first page on mount
-    fetchCourses({}, 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const path = useMemo(() => {
+    const params = new URLSearchParams();
+    params.set("page", String(page));
+    params.set("pageSize", String(pageSize));
 
-  const fetchCourses = async (filters: Record<string, unknown> | null, pageToLoad = 1) => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      if (filters) {
-        for (const [k, v] of Object.entries(filters)) {
-          if (v !== undefined && v !== null && String(v).trim() !== "" && String(v) !== "Any") {
-            params.set(k, String(v));
-          }
-        }
-      }
-      params.set("page", String(pageToLoad));
-      params.set("pageSize", String(pageSize));
-
-      const resp = (await apiFetch<ServiceResponse<{ items: Course[]; total: number }>>(
-        `/courses/search?${params.toString()}`,
-      )) as ServiceResponse<{ items: Course[]; total: number }>;
-
-      if (resp && resp.data) {
-        setSearchResults(resp.data.items ?? []);
-        setTotal(resp.data.total ?? 0);
-        setPage(pageToLoad);
-        setLastFilters(filters);
-      }
-    } catch (err) {
-      console.error("Failed to load courses:", err);
-    } finally {
-      setLoading(false);
+    for (const [key, value] of Object.entries(filters)) {
+      if (value) params.set(key, value);
     }
+
+    return `/courses?${params.toString()}`;
+  }, [page, pageSize, filters]);
+
+  const { data, loading } = useAutoApiResource<ApiResponse<Course>>(path);
+
+  // Type guard for paginated response
+  let courses: Course[] = [];
+  let total = 0;
+  let invalidApiResponse = false;
+  if (data) {
+    if (data.type === "paginated") {
+      courses = data.data;
+      total = data.pagination.total;
+    } else {
+      invalidApiResponse = true;
+    }
+  }
+
+  const handleSearch = (newFilters: Record<string, string>) => {
+    setFilters(newFilters);
+    setPage(1);
   };
 
-  const handleSearch = async (
-    filters:
-      | { subject?: string; courseNumber?: string; numberOperator?: string; description?: string; sbc?: string }
-      | unknown,
-  ) => {
-    // normalize filters and remove empty values in fetchCourses
-    const f: Record<string, unknown> = {};
-    if (filters && typeof filters === "object") {
-      for (const [k, v] of Object.entries(filters as Record<string, unknown>)) {
-        if (v !== undefined && v !== null && String(v).trim() !== "" && String(v) !== "Any") {
-          f[k] = v;
-        }
-      }
-    }
-    await fetchCourses(f, 1);
-  };
+  let content;
+  if (loading || data == null) {
+    content = <div className="mt-3 text-sm text-muted">Loading...</div>;
+  } else if (invalidApiResponse) {
+    content = <div className="mt-3 text-sm text-error">Invalid API Response</div>;
+  } else if (courses.length === 0) {
+    content = <div className="mt-3 text-sm text-muted">No courses found with your search result.</div>;
+  } else {
+    content = (
+      <>
+        <CourseResults courses={courses} />
+        <Pager page={page} pageSize={pageSize} total={total} loading={loading} onPage={setPage} />
+      </>
+    );
+  }
 
   return (
     <FullPageContainer>
@@ -78,25 +66,8 @@ const CourseCatalogPage = () => {
         <div className="rounded-lg bg-background-card shadow-sm p-6 mb-6">
           <CourseSearchForm onSearch={handleSearch} />
         </div>
-        <Pager
-          page={page}
-          pageSize={pageSize}
-          total={total}
-          loading={loading}
-          onPage={(p) => fetchCourses(lastFilters, p)}
-          className="mb-4"
-        />
-
-        <CourseResults courses={searchResults} />
-        {loading && <div className="mt-3 text-sm text-muted">Loading...</div>}
-
-        <Pager
-          page={page}
-          pageSize={pageSize}
-          total={total}
-          loading={loading}
-          onPage={(p) => fetchCourses(lastFilters, p)}
-        />
+        <Pager page={page} pageSize={pageSize} total={total} loading={loading} onPage={setPage} className="mb-4" />
+        {content}
       </div>
     </FullPageContainer>
   );

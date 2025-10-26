@@ -4,12 +4,10 @@
  */
 
 import { CourseSectionModel } from "@/db/course.schema";
-import { parseSchedulePdf } from "./parser-pdfjs";
-import { mapParsedSectionToDocument, groupSectionsByClassNbr } from "./schedule.mapper";
 import { debugLog, isScheduleImportLoggerDebug } from "@/utils/scheduleImportDebug";
-import type { ParsedSection } from "./parser-pdfjs";
-// [IMPORT_LOGGER_REMOVE] ImportLogger integration - mark for removal when logging is no longer needed
-import { ImportLogger } from "@/utils/importLogger"; // [IMPORT_LOGGER_REMOVE]
+import { mapParsedSectionToDocument, groupSectionsByClassNbr } from "@/scraper/schedule.mapper";
+import { type ParsedSection, parseSchedulePdf } from "@/scraper/parser-pdfjs";
+import { ImportLogger } from "@/utils/importLogger"; // TODO: [IMPORT_LOGGER_REMOVE] ImportLogger integration - mark for removal when logging is no longer needed
 
 export interface ImportOptions {
   /** Semester ID to import into */

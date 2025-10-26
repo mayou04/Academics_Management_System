@@ -14,9 +14,6 @@ interface GoogleTokenPayload {
 }
 
 export class AuthService {
-  /**
-   * Verifies Google JWT token and extracts user information
-   */
   async verifyGoogleToken(token: string): Promise<GoogleTokenPayload> {
     try {
       const ticket = await client.verifyIdToken({
@@ -42,34 +39,36 @@ export class AuthService {
     }
   }
 
-  /**
-   * Validates that the email is from stonybrook.edu domain
-   */
   validateSBUEmail(email: string): boolean {
     return email.endsWith("@stonybrook.edu");
   }
 
-  /**
-   * Main login method - verifies token and creates/retrieves user session
-   */
   async loginWithGoogle(credential: string): Promise<BaseUser> {
-    // Verify the Google token
     const googleUser = await this.verifyGoogleToken(credential);
 
-    // Validate SBU email
     if (!this.validateSBUEmail(googleUser.email)) {
       throw new Error("Only stonybrook.edu accounts are allowed");
     }
 
     let [user] = await getUsers({ email: googleUser.email });
 
-    // TODO: should this be removed? bc you must have an entry in the db to login
     if (!user) {
       user = await createUser({
         email: googleUser.email,
         name: googleUser.name,
         picture: googleUser.picture,
       });
+    }
+
+    return user;
+  }
+
+  // Bypass method for development
+  async bypassLogin(email: string): Promise<BaseUser> {
+    const [user] = await getUsers({ email });
+
+    if (!user) {
+      throw new Error("User not found");
     }
 
     return user;

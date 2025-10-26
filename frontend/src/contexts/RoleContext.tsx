@@ -1,4 +1,4 @@
-import { createContext, useState, useMemo, type ReactNode } from "react";
+import React, { createContext, useState, useMemo } from "react";
 import { UserRole } from "@app-types/enums";
 
 export interface RoleContextType {
@@ -8,7 +8,7 @@ export interface RoleContextType {
 
 export const RoleContext = createContext<RoleContextType | undefined>(undefined);
 
-export const RoleProvider = ({ children }: { children: ReactNode }) => {
+export const RoleProvider = ({ children }: { children: React.ReactNode }) => {
   const [role, setRoleState] = useState<UserRole>(() => {
     try {
       const storedRole = localStorage.getItem("user_role");

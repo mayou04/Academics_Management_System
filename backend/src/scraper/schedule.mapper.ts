@@ -5,9 +5,9 @@
 
 import { CourseModel, LocationModel } from "@/db/course.schema";
 import { UserModel, InstructorModel } from "@/db/user.schema";
-import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus, UserRole } from "@app-types/enums";
 import { debugLog, debugWarn } from "@/utils/scheduleImportDebug";
-import type { ParsedSection } from "./parser-pdfjs";
+import type { ParsedSection } from "@/scraper/parser-pdfjs";
+import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus, UserRole } from "@app-types/enums";
 
 // Cache for room capacity data
 let roomCapacityCache: Map<string, { building: string; room: string; capacity: number }> | null = null;
