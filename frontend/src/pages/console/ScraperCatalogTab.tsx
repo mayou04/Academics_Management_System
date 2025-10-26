@@ -13,7 +13,7 @@ const ScraperCatalogTab = () => {
 
   const startScrape = async () => {
     setRunning(true);
-    setLog((l) => l + `Starting scrape for subjects=${subjects} term=${term}...\n`);
+    // setLog((l) => l + `Starting scrape for subjects=${subjects} term=${term}...\n`);
     try {
       await apiFetch("/scraper/scrape", {
         method: "POST",
@@ -65,7 +65,11 @@ const ScraperCatalogTab = () => {
           <Input value={subjects} onChange={(e) => setSubjects((e.target as HTMLInputElement).value)} />
         </div>
         <div className="flex items-end">
-          <Button className="w-full" onClick={startScrape} disabled={running}>
+          <Button
+            className="w-full border border-gray-300 dark:border-gray-600"
+            onClick={startScrape}
+            disabled={running}
+          >
             {running ? "Scraping..." : "Start Scrape"}
           </Button>
         </div>
