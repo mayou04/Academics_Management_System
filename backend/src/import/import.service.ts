@@ -627,9 +627,9 @@ export async function importGraduationRequirements(yamlContent: string): Promise
         const newProgram = new ProgramModel({
           type: programData.type as ProgramType,
           name: programData.name,
-          code: programData.programCode || "",
+          // programCode: programData.programCode || "",
           degree: programData.degree || "",
-          admissionRequisite: admissionReq,
+          admissionRequisite: admissionReq || null,
           degreeRequisite: degreeReq,
           effectiveTerm: programData.effectiveTerm,
           excludedMajors: programData.excludedMajors || [],
@@ -643,7 +643,7 @@ export async function importGraduationRequirements(yamlContent: string): Promise
     }
     importResult.success = true;
     importResult.message = "Graduation requirements imported";
-
+    importResult.errors = errors;
     // This would typically create UniversityRequirement documents
     // For now, we'll just acknowledge the data is parsed
     // In a full implementation, you'd create requisite AST nodes here
