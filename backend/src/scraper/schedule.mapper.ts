@@ -8,6 +8,7 @@ import { UserModel, InstructorModel } from "@/db/user.schema";
 import { debugLog, debugWarn } from "@/utils/scheduleImportDebug";
 import type { ParsedSection } from "@/scraper/parser-pdfjs";
 import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus, UserRole } from "@app-types/enums";
+import { generateUniqueSBU_ID } from "@/users/user.repository";
 
 // Cache for room capacity data
 let roomCapacityCache: Map<string, { building: string; room: string; capacity: number }> | null = null;
@@ -211,25 +212,24 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
       debugLog(`Creating temporary instructor: ${trimmedName}`);
 
       // Generate a temporary SBU_ID (using negative numbers to avoid conflicts with real IDs)
-      const tempSbuId = -Math.abs(Math.floor(Math.random() * 1000000000));
+      const SBU_ID = generateUniqueSBU_ID();
 
       // Generate a temporary email from name with IMPORTED prefix to indicate it's from schedule import
       const emailSafeName = trimmedName.toLowerCase().replace(/[^a-z0-9]/g, ".");
-      const tempEmail = `IMPORTED.${emailSafeName}@stonybrook.edu`;
 
       try {
         const newInstructor = await InstructorModel.create({
-          SBU_ID: tempSbuId,
+          SBU_ID: SBU_ID,
           name: trimmedName,
-          email: tempEmail,
-          role: UserRole.Instructor, //  set role for discriminator // Placeholder for imported instructors
+          email: `${emailSafeName}@stonybrook.edu`,
+          role: UserRole.Instructor,
           schedules: new Map(), // Empty schedules map for new instructor
           permissionRequests: [], // Empty permission requests array
           incompleteDeadlineRequests: [], // Empty incomplete deadline requests array
         });
 
         ids.push(newInstructor._id.toString());
-        warnings.push(`Created temporary instructor: ${trimmedName} (SBU_ID: ${tempSbuId})`);
+        warnings.push(`Created temporary instructor: ${trimmedName} (SBU_ID: ${SBU_ID})`);
       } catch (error) {
         // Log detailed error for debugging
         const errorMsg = error instanceof Error ? error.message : String(error);
@@ -400,7 +400,7 @@ export async function mapParsedSectionToDocument(
   const data: Record<string, unknown> = {
     classNbr, // The 5-digit class number (or synthetic ID for header sections)
     semester: semesterId,
-    course: courseCode,
+    course: courseCode, // always a string
     sectionNumber,
     type,
     capacity: maxCapacity,

@@ -1,0 +1,242 @@
+import type {
+  ApiCourseSectionCatalog,
+  ApiCourseSectionCatalogGroupedByCourse,
+  PaginatedResult,
+  QueryOptions,
+  NumericFilter,
+} from "@app-types";
+import { Term, CourseSectionType, InstructionMode, DayOfWeek, CourseStatus } from "@app-types/enums";
+import { CourseSectionModel } from "@/db/course.schema";
+import { buildNumericQuery } from "@/utils/queryBuilder";
+
+type CourseSectionFilter = {
+  classNumber?: string;
+  "semester.term"?: string;
+  "semester.year"?: string;
+  "course.code"?: string;
+  "course.department"?: string;
+  "course.number"?: NumericFilter;
+  "section.type"?: string;
+  "section.instructors"?: string;
+  "meeting.mode"?: string;
+  "meeting.days"?: string;
+  "meeting.location.building"?: string;
+  "meeting.location.room"?: string;
+  "enrollment.status"?: string;
+};
+
+// Type for populated fields after .populate().lean()
+type PopulatedCourseSection = {
+  classNbr: number;
+  semester?: { term: string; year: number };
+  course?: { courseCode: string; department: string; number: number };
+  type: string;
+  sectionNumber?: number;
+  instructors?: { name: string }[];
+  meetingTimes?: {
+    weekdays?: string[];
+    timeStart?: Date;
+    timeEnd?: Date;
+    location?: { building?: string; room?: string };
+  }[];
+  instructionMode?: string;
+  courseStatus?: string;
+  waitlist?: unknown[];
+  waitlistCapacity?: number;
+};
+
+export async function getCourseSections(
+  options: QueryOptions<CourseSectionFilter>,
+): Promise<PaginatedResult<ApiCourseSectionCatalog>> {
+  const { pagination, filter } = options;
+
+  const mongoFilter: Record<string, unknown> = {};
+
+  if (filter) {
+    // String contains searches
+    if (filter.classNumber) {
+      mongoFilter.classNbr = { $regex: filter.classNumber, $options: "i" };
+    }
+    if (filter["section.type"]) {
+      mongoFilter.type = { $regex: filter["section.type"], $options: "i" };
+    }
+    if (filter["meeting.mode"]) {
+      mongoFilter.instructionMode = { $regex: filter["meeting.mode"], $options: "i" };
+    }
+    if (filter["enrollment.status"]) {
+      mongoFilter.courseStatus = { $regex: filter["enrollment.status"], $options: "i" };
+    }
+    if (filter["meeting.days"]) {
+      mongoFilter["meetingTimes.weekdays"] = { $regex: filter["meeting.days"], $options: "i" };
+    }
+
+    // Numeric filter with operators (only for course.number)
+    if (filter["course.number"] !== undefined) {
+      // This will need aggregation to filter on populated course.number
+      // For now, store it to apply after population
+    }
+
+    // Fields requiring $lookup will need aggregation:
+    // - semester.term, semester.year
+    // - course.department, course.number
+    // - section.instructors
+    // - meeting.location.building, meeting.location.room
+  }
+
+  // Build sort
+  const sortObj: Record<string, 1 | -1> = {};
+  if (pagination.sortList?.length) {
+    pagination.sortList.forEach(({ field, direction }) => {
+      const dbField = field === "classNumber" ? "classNbr" : field;
+      sortObj[dbField] = direction === "desc" ? -1 : 1;
+    });
+  }
+
+  // Execute query with population
+  // Get total count before pagination
+  const total = await CourseSectionModel.countDocuments(mongoFilter);
+  const results = await CourseSectionModel.find(mongoFilter)
+    .populate({ path: "semester", select: "term year" })
+    .populate({ path: "course", select: "courseCode department number" })
+    .populate({ path: "instructors", select: "name" })
+    .populate({ path: "meetingTimes.location", select: "building room" })
+    .sort(Object.keys(sortObj).length > 0 ? sortObj : { classNbr: 1 })
+    .skip((pagination.page - 1) * pagination.pageSize)
+    .limit(pagination.pageSize)
+    .lean<PopulatedCourseSection[]>();
+
+  // Apply post-population filters
+  let filteredResults = results;
+  if (filter) {
+    filteredResults = results.filter((section) => {
+      // Filter on populated fields, using String() and Number() for safety
+      if (
+        filter["semester.term"] &&
+        !String(section.semester?.term).toLowerCase().includes(filter["semester.term"].toLowerCase())
+      ) {
+        return false;
+      }
+      if (filter["semester.year"] && !String(section.semester?.year).includes(filter["semester.year"])) {
+        return false;
+      }
+      if (
+        filter["course.department"] &&
+        !String(section.course?.department).toLowerCase().includes(filter["course.department"].toLowerCase())
+      ) {
+        return false;
+      }
+      if (filter["course.number"]) {
+        const numCondition = buildNumericQuery(filter["course.number"]);
+        const courseNum = Number(section.course?.number);
+        if (typeof numCondition === "number") {
+          if (courseNum !== numCondition) return false;
+        } else if (numCondition) {
+          if (numCondition.$eq !== undefined && courseNum !== numCondition.$eq) return false;
+          if (numCondition.$ne !== undefined && courseNum === numCondition.$ne) return false;
+          if (numCondition.$gt !== undefined && courseNum <= numCondition.$gt) return false;
+          if (numCondition.$gte !== undefined && courseNum < numCondition.$gte) return false;
+          if (numCondition.$lt !== undefined && courseNum >= numCondition.$lt) return false;
+          if (numCondition.$lte !== undefined && courseNum > numCondition.$lte) return false;
+        }
+      }
+      if (filter["section.instructors"]) {
+        const instructorMatch = section.instructors?.some((i) =>
+          String(i.name).toLowerCase().includes(filter["section.instructors"]!.toLowerCase()),
+        );
+        if (!instructorMatch) return false;
+      }
+      if (filter["meeting.location.building"]) {
+        const buildingMatch = section.meetingTimes?.some((mt) =>
+          String(mt.location?.building).toLowerCase().includes(filter["meeting.location.building"]!.toLowerCase()),
+        );
+        if (!buildingMatch) return false;
+      }
+      if (filter["meeting.location.room"]) {
+        const roomMatch = section.meetingTimes?.some((mt) =>
+          String(mt.location?.room).toLowerCase().includes(filter["meeting.location.room"]!.toLowerCase()),
+        );
+        if (!roomMatch) return false;
+      }
+      return true;
+    });
+  }
+
+  // Map to API type
+  const data: ApiCourseSectionCatalog[] = filteredResults.map((section) => ({
+    classNumber: Number(section.classNbr),
+    semester: {
+      term: section.semester?.term as Term,
+      year: Number(section.semester?.year),
+    },
+    course: {
+      code: String(section.course?.courseCode),
+      department: String(section.course?.department),
+      number: Number(section.course?.number),
+    },
+    section: {
+      code: `${String(section.sectionNumber).padStart(2, "0")}`,
+      type: section.type as CourseSectionType,
+      instructors: section.instructors?.map((i) => String(i.name)) || [],
+      startDate: section.meetingTimes?.[0]?.timeStart ?? new Date(),
+      endDate: section.meetingTimes?.[0]?.timeEnd ?? new Date(),
+    },
+    meeting: {
+      mode: section.instructionMode as InstructionMode,
+      days: (section.meetingTimes?.[0]?.weekdays ?? []).map((d) => d as DayOfWeek),
+      startTime: section.meetingTimes?.[0]?.timeStart ?? new Date(),
+      endTime: section.meetingTimes?.[0]?.timeEnd ?? new Date(),
+      location: {
+        building: String(section.meetingTimes?.[0]?.location?.building),
+        room: String(section.meetingTimes?.[0]?.location?.room),
+      },
+    },
+    enrollment: {
+      status: section.courseStatus as CourseStatus,
+      waitlistCount: Array.isArray(section.waitlist) ? section.waitlist.length : 0,
+      waitlistCapacity: Number(section.waitlistCapacity),
+    },
+  }));
+
+  return {
+    data,
+    total,
+    page: pagination.page,
+    pageSize: pagination.pageSize,
+    totalPages: Math.ceil(total / pagination.pageSize),
+  };
+}
+
+export async function getCourseSectionsGroupedByCourse(
+  options: QueryOptions<CourseSectionFilter>,
+): Promise<PaginatedResult<ApiCourseSectionCatalogGroupedByCourse>> {
+  const paginatedCourseSections = await getCourseSections(options);
+  // Group sections by course code
+  const grouped: Record<string, ApiCourseSectionCatalogGroupedByCourse> = {};
+  for (const section of paginatedCourseSections.data) {
+    const { code, department, number } = section.course;
+    const key = code;
+    if (!grouped[key]) {
+      grouped[key] = {
+        courseCode: code,
+        department,
+        number,
+        sections: [],
+      };
+    }
+    // Omit the course field from each section
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { course, ...sectionWithoutCourse } = section;
+    grouped[key].sections.push(sectionWithoutCourse);
+  }
+
+  // Convert grouped object to array
+  const groupedArray = Object.values(grouped);
+
+  return {
+    data: groupedArray,
+    total: groupedArray.length,
+    page: paginatedCourseSections.page,
+    pageSize: paginatedCourseSections.pageSize,
+    totalPages: Math.ceil(groupedArray.length / paginatedCourseSections.pageSize),
+  };
+}

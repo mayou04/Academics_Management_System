@@ -9,6 +9,7 @@ import { debugLog, isScheduleImportLoggerDebug } from "@/utils/scheduleImportDeb
 import { mapParsedSectionToDocument, groupSectionsByClassNbr } from "@/scraper/schedule.mapper";
 import { type ParsedSection, parseSchedulePdf } from "@/scraper/parser-pdfjs";
 import { ImportLogger } from "@/utils/importLogger"; // TODO: [IMPORT_LOGGER_REMOVE] ImportLogger integration - mark for removal when logging is no longer needed
+import { findOrCreateCourse } from "@/courses/course.repository";
 
 export interface ImportOptions {
   /** Semester ID to import into */
@@ -157,12 +158,19 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
 
     // Step 3: NOW safe to delete old data (parsing succeeded and validated)
     if (replaceExisting) {
-      const deleteQuery: Record<string, unknown> = { semester: semesterId };
+      const deleteQuery: Record<string, unknown> = { semester: semester._id };
 
       if (subjects && subjects.length > 0) {
         // Delete only sections for filtered subjects
-        const coursePatterns = subjects.map((subj) => new RegExp(`^${subj}\\d+$`, "i"));
-        deleteQuery.course = { $in: coursePatterns };
+        // Need to find Course ObjectIds for these subjects
+        const courseDocs = await Promise.all(
+          subjects.map((subj) =>
+            // Find all courses for this subject
+            CourseSectionModel.db.model("Course").find({ department: subj }).select("_id").exec(),
+          ),
+        );
+        const courseIds = courseDocs.flat().map(({ _id }) => _id);
+        deleteQuery.course = { $in: courseIds };
 
         logger.info(`Deleting existing sections for subjects: ${subjects.join(", ")}`, { semesterId }); // [IMPORT_LOGGER_REMOVE]
         debugLog(`Deleting existing sections for semester ${semesterId} and subjects: ${subjects.join(", ")}`);
@@ -233,12 +241,27 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { associatedSections, ...dataWithoutAssociations } = data;
 
+          // Use section.subject, section.courseNumber, semester.term, semester.year for course creation
+          const courseDoc = await findOrCreateCourse(
+            String(data.course),
+            section.subject,
+            Number(section.courseNumber),
+            semester.term,
+            semester.year,
+          );
+          const courseId = courseDoc._id;
+
           // Upsert section using composite index (semester, classNbr)
           // classNbr is no longer unique across semesters, so we query by both
+          // Set semester and course as ObjectIds
           const updateResult = await CourseSectionModel.updateOne(
-            { semester: semesterId, classNbr },
+            { semester: semester._id, classNbr },
             {
-              $set: dataWithoutAssociations,
+              $set: {
+                ...dataWithoutAssociations,
+                semester: semester._id,
+                course: courseId,
+              },
             },
             { upsert: true },
           ).exec();
@@ -291,7 +314,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
           const associatedObjectIds: unknown[] = [];
           for (const assocClassNbr of section.associatedSections) {
             const assocSection = await CourseSectionModel.findOne({
-              semester: semesterId,
+              semester: semester._id,
               classNbr: Number(assocClassNbr),
             }).exec();
 
@@ -307,7 +330,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
           // Update the section with resolved ObjectId references
           if (associatedObjectIds.length > 0) {
             await CourseSectionModel.updateOne(
-              { semester: semesterId, classNbr },
+              { semester: semester._id, classNbr },
               { $set: { associatedSections: associatedObjectIds } },
             ).exec();
             associationsResolved++;

@@ -1,6 +1,6 @@
 import { z } from "./zod-setup";
 import { RequisiteZodSchema } from "./requisite.types";
-import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus } from "./enums";
+import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus, Term } from "./enums";
 
 /** Represents a course entry in the university's official catalog */
 export const CourseZodSchema = z.object({
@@ -125,3 +125,48 @@ export const CoursePermissionZodSchema = z.object({
 });
 
 export type CoursePermission = z.infer<typeof CoursePermissionZodSchema>;
+
+// ApiResponse for Course Section Catalog
+// Only for the student search catalog
+// Another type is needed for registrar, to give more details
+export type ApiCourseSectionCatalog = {
+  classNumber: number;
+  semester: {
+    term: Term;
+    year: number;
+  };
+  course: {
+    code: string;
+    department: string;
+    number: number;
+  };
+  section: {
+    code: string; // e.g. L01, 90
+    type: CourseSectionType;
+    instructors: string[]; // instructor names
+    startDate: Date;
+    endDate: Date;
+  };
+  meeting: {
+    mode: InstructionMode;
+    days: DayOfWeek[];
+    startTime: Date;
+    endTime: Date;
+    location: {
+      building: string;
+      room: string;
+    };
+  };
+  enrollment: {
+    status: CourseStatus;
+    waitlistCount: number;
+    waitlistCapacity: number;
+  };
+};
+
+export type ApiCourseSectionCatalogGroupedByCourse = {
+  courseCode: string;
+  department: string;
+  number: number;
+  sections: Omit<ApiCourseSectionCatalog, "course">[];
+};

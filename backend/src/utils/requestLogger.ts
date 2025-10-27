@@ -95,7 +95,12 @@ const requestConsoleLogger = (req: Request, res: Response, next: NextFunction) =
       response: res.locals.responseBody ?? res.statusCode,
       responseTime: `${responseTime.toFixed(2)}ms`,
     };
-    console.log(JSON.stringify(logObj, null, 2));
+    let logStr = JSON.stringify(logObj, null, 2);
+    const MAX_LOG_LENGTH = 1000;
+    if (logStr.length > MAX_LOG_LENGTH) {
+      logStr = logStr.slice(0, MAX_LOG_LENGTH) + "... (truncated)";
+    }
+    console.log(logStr);
   });
   next();
 };
