@@ -18,7 +18,7 @@ export enum ProgramType {
   Major = "Major",
   Minor = "Minor",
   Specialization = "Specialization", // TODO: we do not need to support specializations
-  Honors = "Honors",
+  Honors = "Honors", // TODO: don't need honors
 }
 
 /** Represents the academic standing of a student based on earned credits */
