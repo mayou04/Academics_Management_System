@@ -4,6 +4,7 @@
  */
 
 import { CourseSectionModel } from "@/db/course.schema";
+import { SemesterModel } from "@/db/semester.schema";
 import { debugLog, isScheduleImportLoggerDebug } from "@/utils/scheduleImportDebug";
 import { mapParsedSectionToDocument, groupSectionsByClassNbr } from "@/scraper/schedule.mapper";
 import { type ParsedSection, parseSchedulePdf } from "@/scraper/parser-pdfjs";
@@ -94,6 +95,14 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
       subjects: subjects?.join(", ") || "all",
       replaceExisting,
     });
+
+    // Step 0: Fetch semester once for this import (one PDF = one semester)
+    const semester = await SemesterModel.findOne({ sem_id: semesterId }).exec();
+    if (!semester) {
+      throw new Error(`Semester ${semesterId} not found in database`);
+    }
+    const semesterTerm = `${semester.term} ${semester.year}`; // e.g., "Fall 2025"
+    debugLog(`Semester term: ${semesterTerm}`);
 
     // Step 1: Parse PDF FIRST (before any destructive operations)
     let parsedSections: ParsedSection[];
@@ -213,7 +222,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
           const classNbr = Number(section.classNbr);
 
           // Map to document data
-          const { data, warnings } = await mapParsedSectionToDocument(section, semesterId);
+          const { data, warnings } = await mapParsedSectionToDocument(section, semesterId, semesterTerm);
           result.warnings.push(...warnings);
 
           // Log warnings from mapping

@@ -83,6 +83,7 @@ scheduleRouter.post(
         return res.status(400).json({ success: false, message, data: null, statusCode: 400 });
       }
 
+      // SHOW0: Dummy semester creation
       // Check if semester exists in DB, create dummy record if not
       let found = await SemesterModel.findOne({ term: detected.term, year: detected.year }).lean();
       let warningMessage: string | undefined;

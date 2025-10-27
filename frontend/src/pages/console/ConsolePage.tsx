@@ -11,21 +11,20 @@ import SectionsManagement from "@/pages/console/SectionsManagement";
 
 const tabRoutes = [
   { path: "scraper", label: "Course Catalog Scraper" },
-  { path: "data-import", label: "Data Import" },
+  { path: "import", label: "Data Import" },
   { path: "enrollment", label: "Enrollment Periods" },
   { path: "roster", label: "Class Roster & Management" },
-  { path: "degree-req", label: "Degree Requirement Management" },
+  { path: "degrees", label: "Degree Requirement Management" },
 ];
 
 const ConsolePage = () => {
   const location = useLocation();
   const basePath = "/console";
-  const activeTab =
-    tabRoutes.find((tab) => location.pathname.startsWith(`${basePath}/${tab.path}`))?.path || "data-import";
+  const activeTab = tabRoutes.find((tab) => location.pathname.startsWith(`${basePath}/${tab.path}`))?.path || "import";
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-bold mb-4">Console &gt; Data management</h1>
+      <h1 className="text-2xl font-bold mb-4">Console</h1>
       <div className="flex gap-2 mb-4">
         {tabRoutes.map((tab) => (
           <NavLink
@@ -45,7 +44,7 @@ const ConsolePage = () => {
       <Routes>
         <Route path="scraper" element={<ScraperCatalogTab />} />
         <Route
-          path="data-import"
+          path="import"
           element={
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <UserDataImportCard />
