@@ -15,6 +15,8 @@ import {
 import { UserRole, Term, ProgramType } from "@app-types/enums";
 import { Types } from "mongoose";
 import { parsePrerequisiteWithNotes } from "@/parser/course-parser/requisite.service";
+import type { ApiResponse } from "@app-types";
+import { createRequisiteNode } from "@/parser/course-parser/requisite.repository";
 
 interface ImportResult {
   success: boolean;
@@ -601,18 +603,46 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Servi
  * Import graduation requirements from YAML content
  * Creates university-level requirements and SBC definitions
  */
-export async function importGraduationRequirements(yamlContent: string): Promise<ServiceResponse<ImportResult>> {
-  try {
-    const data = yaml.parse(yamlContent);
-    const requirements = data.graduation_requirements;
+export async function importGraduationRequirements(yamlContent: string): Promise<ApiResponse<ImportResult>> {
+  let importResult: ImportResult = {
+    success: false,
+    message: "",
+    imported: 0,
+    skipped: 0, // TODO: may need to skip some.
+  };
 
-    if (!requirements) {
-      return ServiceResponse.failure(
-        "Invalid YAML format: missing 'graduation_requirements' key",
-        { success: false, message: "Invalid format", imported: 0, skipped: 0 },
-        StatusCodes.BAD_REQUEST,
-      );
+  let errors = [];
+  let warnings = [];
+  try {
+    // TODO: drop some previous ones if they already exist
+    // Or skip
+    const data = yaml.parse(yamlContent);
+    for (let i = 0; i < data.length; i++) {
+      try {
+        const programData = data[i];
+        const admissionReq = programData.admissionRequisite
+          ? await createRequisiteNode(programData.admissionRequisite)
+          : null;
+        const degreeReq = await createRequisiteNode(programData.degreeRequisite);
+        const newProgram = new ProgramModel({
+          type: programData.type as ProgramType,
+          name: programData.name,
+          code: programData.programCode || "",
+          degree: programData.degree || "",
+          admissionRequisite: admissionReq,
+          degreeRequisite: degreeReq,
+          effectiveTerm: programData.effectiveTerm,
+          excludedMajors: programData.excludedMajors || [],
+          excludedMinors: programData.excludedMinors || [],
+        });
+        await newProgram.save();
+        importResult.imported += 1;
+      } catch (err: unknown) {
+        errors.push(`Failed to import program ${data[i].name}: ${err instanceof Error ? err.message : String(err)}`);
+      }
     }
+    importResult.success = true;
+    importResult.message = "Graduation requirements imported";
 
     // This would typically create UniversityRequirement documents
     // For now, we'll just acknowledge the data is parsed
@@ -622,39 +652,21 @@ export async function importGraduationRequirements(yamlContent: string): Promise
     // Will either use the same or create a brand new function for parsing the tree nodes, probably the same though
     // Save it to the database, and we will fetch using the degree shorthand codes like "CSE", "AMS", etc.
 
-    for (const degree of requirements) {
-      const progType: ProgramType = degree.type;
-      const admissionReq = degree.admission;
-      const degreeReq = degree.degree;
-
-      const admissionRequisite = parsePrerequisiteWithNotes(admissionReq);
-      // gonna have to modify parsePrerequisiteWithNotes to not return descriptions
-
-      const degreeRequisite = parsePrerequisiteWithNotes(degreeReq);
-
-      const createdDegreeReq = new ProgramModel({
-        name: degree.name,
-        type: degree.type,
-        admissionRequisite: admissionRequisite,
-        degreeRequisite,
-        effectiveTerm: degree.version.term,
-        excludedMajors: degree.excluded_majors || [],
-        excludedMinors: degree.excluded_minors || [],
-      });
-      await createdDegreeReq.save();
-    }
-
-    return ServiceResponse.success(
-      `Successfully parsed graduation requirements (${requirements.minimum_credits} credits, ${requirements.SBCs?.length || 0} SBCs)`,
-      { success: true, message: "Graduation requirements imported", imported: 1, skipped: 0 },
-      StatusCodes.OK,
-    );
+    return {
+      type: "simple",
+      success: true,
+      message: "Graduation requirements imported",
+      data: importResult,
+      statusCode: StatusCodes.OK,
+    };
   } catch (err: unknown) {
-    return ServiceResponse.failure(
-      `Failed to import graduation requirements: ${err instanceof Error ? err.message : String(err)}`,
-      { success: false, message: "Failed to import", imported: 0, skipped: 0 },
-      StatusCodes.BAD_REQUEST,
-    );
+    return {
+      type: "error",
+      success: false,
+      message: `Failed to import graduation requirements: ${err instanceof Error ? err.message : String(err)}`,
+      data: null,
+      statusCode: StatusCodes.BAD_REQUEST,
+    };
   }
 }
 

@@ -238,14 +238,7 @@ degreeRequirements:
 
 minorRequirements:
   prohibitedMajors:
-    [
-      "Biology",
-      "Biochemistry",
-      "Human Evolutionary Biology",
-      "Pharmacology",
-      "Marine Sciences",
-      "Marine Vertebrate Biology",
-    ]
+    ["BIO", "BCH", "EBH", "Pharmacology", "MAR", "Marine Vertebrate Biology"]
   degree:
     type: CONSTRAINT
     minGrade: "C"

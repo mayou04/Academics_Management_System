@@ -52,6 +52,8 @@ const ProgramSchema = new Schema(
   {
     type: { type: String, enum: Object.values(ProgramType), required: true },
     name: { type: String, required: true },
+    programCode: { type: String, required: false, unique: true }, //  Can't find the code for some
+    degree: { type: String, required: false }, // e.g. "Bachelor of Science"
     admissionRequisite: { type: RequisiteSchema },
     degreeRequisite: { type: RequisiteSchema, required: true },
     effectiveTerm: { type: Number, ref: "Semester", required: true },
