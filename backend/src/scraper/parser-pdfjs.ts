@@ -1,5 +1,5 @@
 /**
- * PDF.js-based parser for SBU Undergraduate Course Offerings PDFs
+ * PDF.js-based parser for Course Offerings PDFs
  * Extracts text with x/y coordinates to handle fixed-width column layout
  */
 
@@ -7,29 +7,28 @@ import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { TextItem } from "pdfjs-dist/types/src/display/api";
 import { Term } from "@app-types/enums";
 
-// Type definitions for parsed output
+// Type definitions for parsed output (SHOW1)
 //
-// Column Content Reference (what appears in each PDF column):
-// - Days column: ONLY weekday letters (M, T, W, R, F, S, U), RECX combinations, APPT, or FLEX
-//                NEVER contains "TBA" or "ONLINE"
-// - Time column: Time ranges (e.g., "12:30-01:50PM") OR "TBA"
-// - Building column: Building names, "ONLINE", OR "TBA"
-// - Room column: Room numbers, "ONLINE", OR "TBA"
-// - Instructor column: Instructor names OR "TBA"
+// Column Content Expectations:
+// - Days column: weekday letters (M, T, W, R, F, S, U), RECX combinations, APPT, FLEX
+// - Time column: Time ranges (e.g., "12:30-01:50PM"), "TBA"
+// - Building column: Building names, "ONLINE", "TBA"
+// - Room column: Room numbers, "ONLINE", "TBA"
+// - Instructor column: Instructor names, "TBA"
 export type ParsedSection = {
-  classNbr?: string; // 5 digits; if missing → use synthetic ID (1-10000)
+  classNbr?: string; // 5 digits; if missing → use synthetic ID (1000000 + index)
   subject: string; // e.g., "CSE"
-  courseNumber: string; // e.g., "305"
+  courseNumber: string; // e.g., "416"
   title: string;
   component: "LEC" | "REC" | "LAB" | "SEM" | "TUT" | string;
-  sectionCode: string; // "01","R04","L01"
-  associatedSections?: string[]; // Array of classNbr for associated REC/LAB sections
+  sectionCode: string; // "01","R04","L01","T03", etc.
+  associatedSections?: string[]; // Array of ObjectIDs for associated REC/LAB sections
   meetings: Array<{
-    days: Array<"M" | "T" | "W" | "R" | "F" | "S" | "U">; // NEVER "TBA" or "ONLINE" - only weekday letters, or empty for APPT/FLEX
-    timeStart?: string; // "12:30PM" or undefined if time is "TBA"
-    timeEnd?: string; // "01:50PM" or undefined if time is "TBA"
-    dateStart: string; // "2025-08-25"
-    dateEnd: string; // "2025-12-18"
+    days: Array<"M" | "T" | "W" | "R" | "F" | "S" | "U">;
+    timeStart?: string; // "12:30PM" or "TBA"
+    timeEnd?: string; // "01:50PM" or "TBA"
+    dateStart: string;
+    dateEnd: string;
     building?: string; // "FREY HALL" | "ONLINE" | undefined (when "TBA")
     room?: string; // "205" | "ONLINE" | undefined (when "TBA")
     instructors: string[]; // Excludes "TBA" entries; concatenates continuations
@@ -373,7 +372,8 @@ function inferColumnMapFromSamples(lines: Line[]): ColumnMap | null {
   const cmpX = avg(xs.cmp);
   const startX = avg(xs.date);
 
-  // Heuristic widths based on precise Photoshop measurements (divided by 2 for PDF coordinates)
+  // Heuristic widths based on precise measurements (divided by 2 for PDF coordinates)
+  // For reference and backup if banner detection fails.
   // Building: header 444, data 429.5 → start 15px earlier
   // Instructor: header 545, data 537 → start 8px earlier
   // Room: header 499, instructor data 537 → max width 30px to avoid overlap
@@ -544,18 +544,16 @@ function parseTime(timeStr: string): { timeStart?: string; timeEnd?: string } {
 }
 
 /**
- * Main parser function
+ * Main parser function (SHOW2)
  */
 export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection[]> {
   console.log("Starting PDF parsing...");
   const lines = await extractLinesWithXY(pdfBuffer);
 
-  // OPTIMIZATION: Detect column map ONCE from first page with header (x-positions are fixed across all pages)
-  // This eliminates redundant per-page detection since headers use consistent x-coordinates
+  // Detect the column map by searching the column-banner on the first 3 pages
   const pages = Array.from(new Set(lines.map((l) => l.page))).sort((a, b) => a - b);
   let columnMap: ColumnMap | null = null;
 
-  // Try to detect from first few pages (in case first page lacks header)
   for (const p of pages.slice(0, 3)) {
     const pageLines = lines.filter((l) => l.page === p);
     columnMap = detectColumnMapOnPage(pageLines);
@@ -576,7 +574,7 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
     }
   }
 
-  // Fallback: If no header found, infer from sample section lines across all pages
+  // Fallback: If no header found, infer from hardcoded sample section lines across all pages
   if (!columnMap) {
     console.log("No column header found, inferring from sample section lines...");
     columnMap = inferColumnMapFromSamples(lines);
@@ -608,6 +606,7 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
   let lastCourseKey = ""; // Track course across pages (e.g., "CSE220")
   let lastCourseTitle = ""; // Track course title across pages
 
+  // SHOW3
   // ASSOCIATED SECTIONS: Stack-based tracking for header sections (no CRN)
   // Header sections (no class number) are stored with synthetic IDs starting at 1000000
   let syntheticIdCounter = 1; // Will be prefixed with 1000000
@@ -618,6 +617,7 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
     const text = line.fullText.trim();
     if (!text) continue;
 
+    // TODO: are these redundant with earlier checks?
     // Skip page headers/footers
     if (
       text.includes("Undergraduate Courses") ||
@@ -636,13 +636,14 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       continue;
     }
 
-    // Course header: "CSE 305 G Principles of Database Systems Credit(s): 3 SBC: ..."
+    // Course header: "CSE 305 G Principles of Database Systems Credit(s): 3 SBC: ..."\
+    // When a new course header is found, reset currentCourse and headerStack
     const courseMatch = text.match(/^([A-Z]{2,4})\s*(\d{2,3})[A-Z]?\s+(.+?)Credit\(s\):\s*(\d+|[\d\s]to[\d\s])/i);
     if (courseMatch) {
       const [, subject, number, titlePart] = courseMatch;
       const title = titlePart.replace(/[A-Z]+\s*$/, "").trim(); // Remove trailing designation letters
 
-      // FEATURE 4: Track course across pages
+      // Track course across pages
       lastCourseKey = `${subject}${number}`;
       lastCourseTitle = title;
 
@@ -708,7 +709,7 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       sectionCode &&
       (component === "LEC" || component === "REC" || component === "LAB" || component === "SEM" || component === "TUT");
 
-    // FEATURE 4: Cross-page course recovery
+    // Cross-page course recovery
     // If we have a section line but no currentCourse, try to recover from lastCourseKey
     if ((isClassNbrLine || isSectionLine) && !currentCourse && lastCourseKey) {
       const subjectMatch = lastCourseKey.match(/^[A-Z]+/);
@@ -728,7 +729,7 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       }
     }
 
-    // ASSOCIATED SECTIONS: Handle section lines (with or without CRN)
+    // SHOW4: Handle section lines (with or without CRN)
     if (isSectionLine && currentCourse) {
       // Extract all columns
       const daysStr = extractColumn(line, columnMap.days);
@@ -795,9 +796,8 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
 
         sections.push(headerSection);
         lastSection = headerSection;
-        console.log(`  Created header section (no CRN): ${syntheticId} - ${actualComponent} ${sectionCode}`);
       }
-      // CASE 2: Section WITH CRN
+      // CASE 2: Section WITH CRN (actual sections)
       else {
         // FEATURE 1: Check if this class number already exists (multi-meeting/hybrid case)
         let section = sections.find((s) => s.classNbr === classNbrText);
@@ -831,7 +831,6 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
               parent.associatedSections = [];
             }
             parent.associatedSections.push(classNbrText);
-            console.log(`  Linked section ${classNbrText} to parent ${parent.classNbr}`);
           }
           // DON'T clear stack - next section also links to same parent
         }
@@ -853,18 +852,6 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       }
     }
   }
-
-  // Log summary of header sections vs regular sections
-  const headerSections = sections.filter((s) => s.classNbr && Number(s.classNbr) >= 1000000);
-  const regularSections = sections.filter((s) => s.classNbr && Number(s.classNbr) < 1000000);
-  console.log(
-    `Parsing complete: ${regularSections.length} regular sections, ${headerSections.length} header sections (with synthetic IDs)`,
-  );
-
-  if (headerSections.length > 0) {
-    console.log(`Header sections will be stored in DB with synthetic IDs and linked via associatedSections`);
-  }
-
   // Return ALL sections (including header sections with synthetic IDs)
   return sections.filter((s) => s.classNbr); // Only return sections with valid class numbers (including synthetic)
 }
