@@ -31,7 +31,7 @@ export type ParsedSection = {
     dateEnd: string;
     building?: string; // "FREY HALL" | "ONLINE" | undefined (when "TBA")
     room?: string; // "205" | "ONLINE" | undefined (when "TBA")
-    instructors: string[]; // Excludes "TBA" entries; concatenates continuations
+    instructors: string[]; // Excludes "TBA" entries; concatenates multiple instructors
   }>;
   notes?: string[];
   prereqRaw?: string[];
@@ -825,28 +825,45 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
           associatedSections: [],
         } as ParsedSection;
 
-        // console.log(
-        //   `\n[HEADER SECTION] ${currentCourse.subject} ${currentCourse.courseNumber} - ${actualComponent} ${sectionCode} (syntheticId: ${syntheticId})`,
-        // );
-        // console.log(`  Stack BEFORE: [${headerStack.map((s) => `${s.component} ${s.sectionCode}`).join(", ")}]`);
-
-        // Link to parent (top of stack) if exists
-        if (headerStack.length > 0) {
-          const parent = headerStack[headerStack.length - 1];
-          if (!parent.associatedSections) {
-            parent.associatedSections = [];
-          }
-          parent.associatedSections.push(syntheticId);
-          // console.log(`  → Linked to parent: ${parent.component} ${parent.sectionCode} (${parent.classNbr})`);
-        } else {
-          // console.log(`  → No parent (stack empty)`);
-        }
-
         // RULE: Stack replacement based on component matching
-        // - If component matches top of stack → replace top (e.g., REC 02 replaces REC 01)
         // - If component is LEC → replace entire stack (new lecture section)
+        // - If component matches top of stack → replace top (e.g., REC 02 replaces REC 01)
         // - Otherwise → push to stack (e.g., REC pushed onto LEC stack)
         // This creates hierarchy like [LEC, REC] where LABs→REC, REC→LEC
+
+        // Determine parent BEFORE updating stack
+        let parentToLinkTo: ParsedSection | null = null;
+
+        if (actualComponent === "LEC") {
+          // LEC always replaces entire stack (new top-level section) - no parent
+          parentToLinkTo = null;
+        } else if (headerStack.length > 0 && headerStack[headerStack.length - 1].component === actualComponent) {
+          // Same component type → replace top of stack
+          // Link to the parent BELOW the top (if exists), not the top being replaced
+          if (headerStack.length > 1) {
+            parentToLinkTo = headerStack[headerStack.length - 2];
+          } else {
+            parentToLinkTo = null;
+          }
+        } else {
+          // Different component → push to stack
+          // Link to current top (will remain as parent after push)
+          if (headerStack.length > 0) {
+            parentToLinkTo = headerStack[headerStack.length - 1];
+          } else {
+            parentToLinkTo = null;
+          }
+        }
+
+        // Link to parent
+        if (parentToLinkTo) {
+          if (!parentToLinkTo.associatedSections) {
+            parentToLinkTo.associatedSections = [];
+          }
+          parentToLinkTo.associatedSections.push(syntheticId);
+        }
+
+        // Update stack
         if (actualComponent === "LEC") {
           // LEC always replaces entire stack (new top-level section)
           // console.log(`  ✓ LEC detected → REPLACE entire stack`);
