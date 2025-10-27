@@ -648,6 +648,10 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       lastCourseTitle = title;
 
       // ASSOCIATED SECTIONS: Reset header stack for new course
+      // console.log(`\n[COURSE HEADER] ${subject} ${number} - ${title}`);
+      // console.log(
+      //   `  → Clearing headerStack (was: [${headerStack.map((s) => `${s.component} ${s.sectionCode}`).join(", ")}])`,
+      // );
       headerStack = [];
 
       currentCourse = {
@@ -661,42 +665,7 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       continue;
     }
 
-    // Full-line metadata (Note, Prerequisite, etc.) and their continuations
-    const isMetadataStart = text.match(
-      /^(Note|Prerequisite|Advisory Prerequisite|Pre- or corequisite|Corequisite|Offered as):/i,
-    );
-    const isMetadataContinuation =
-      currentCourse &&
-      text.length > 0 &&
-      !text.match(/^\d{5}/) && // Not a section line
-      !text.match(/^([A-Z]{2,4})\s*(\d{2,3})[A-Z]?\s+(.+?)Credit\(s\):/i) && // Not a course header
-      !text.includes("Cls Nbr") && // Not a column header
-      !text.match(/^[_-]{5,}$/) && // Not a separator
-      !text.includes("Undergraduate Courses") && // Not page header
-      currentCourse.prereqRaw &&
-      currentCourse.prereqRaw.length > 0; // We have started collecting prerequisites
-
-    if (isMetadataStart || isMetadataContinuation) {
-      if (currentCourse) {
-        if (isMetadataStart) {
-          if (text.match(/^Note:/i)) {
-            if (!currentCourse.notes) currentCourse.notes = [];
-            currentCourse.notes.push(text.substring(text.indexOf(":") + 1).trim());
-          } else if (text.match(/Prerequisite/i)) {
-            if (!currentCourse.prereqRaw) currentCourse.prereqRaw = [];
-            currentCourse.prereqRaw.push(text);
-          }
-        } else if (isMetadataContinuation) {
-          // Continuation of prerequisite text
-          if (currentCourse.prereqRaw && currentCourse.prereqRaw.length > 0) {
-            const lastIndex = currentCourse.prereqRaw.length - 1;
-            currentCourse.prereqRaw[lastIndex] += " " + text.trim();
-          }
-        }
-      }
-      continue;
-    }
-
+    // Check for section components FIRST (before metadata)
     // Section row: starts with 5-digit class number OR is a section line without CRN
     const classNbrText = extractColumn(line, columnMap.classNbr);
     const isClassNbrLine = /^\d{5}$/.test(classNbrText);
@@ -708,6 +677,84 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       component &&
       sectionCode &&
       (component === "LEC" || component === "REC" || component === "LAB" || component === "SEM" || component === "TUT");
+
+    // DEBUG: Log potential section lines that might be missed
+    if (component && (component === "LEC" || component === "REC" || component === "LAB")) {
+      if (!isSectionLine) {
+        console.log(`\n[DEBUG] Potential section line but REJECTED:`, {
+          text: text.substring(0, 100),
+          component,
+          sectionCode,
+          classNbrText,
+          hasCurrentCourse: !!currentCourse,
+          reason: !sectionCode ? "No section code" : "Unknown",
+        });
+      }
+    }
+
+    // Full-line metadata (Note, Prerequisite, etc.) and their continuations
+    // ONLY process as metadata if NOT a section line
+    if (!isSectionLine && !isClassNbrLine) {
+      const isMetadataStart = text.match(
+        /^(Note|Prerequisite|Advisory Prerequisite|Pre- or corequisite|Corequisite|Offered as):/i,
+      );
+
+      // Check if this line has meeting/instructor data (potential continuation line for a section)
+      const daysStr = extractColumn(line, columnMap.days);
+      const instructorText = extractColumn(line, columnMap.instructor);
+      const hasMeetingData = daysStr || instructorText;
+
+      const isMetadataContinuation =
+        currentCourse &&
+        text.length > 0 &&
+        !hasMeetingData && // NOT a meeting/instructor continuation line
+        !text.match(/^([A-Z]{2,4})\s*(\d{2,3})[A-Z]?\s+(.+?)Credit\(s\):/i) && // Not a course header
+        !text.includes("Cls Nbr") && // Not a column header
+        !text.match(/^[_-]{5,}$/) && // Not a separator
+        !text.includes("Undergraduate Courses") && // Not page header
+        ((currentCourse.prereqRaw && currentCourse.prereqRaw.length > 0) || // Continuing prereq
+          (currentCourse.notes && currentCourse.notes.length > 0)); // Continuing note
+
+      if (isMetadataStart || isMetadataContinuation) {
+        if (currentCourse) {
+          if (isMetadataStart) {
+            if (text.match(/^Note:/i)) {
+              if (!currentCourse.notes) currentCourse.notes = [];
+              currentCourse.notes.push(text.substring(text.indexOf(":") + 1).trim());
+            } else if (text.match(/Prerequisite/i)) {
+              if (!currentCourse.prereqRaw) currentCourse.prereqRaw = [];
+              currentCourse.prereqRaw.push(text);
+            }
+          } else if (isMetadataContinuation) {
+            // Continuation of prerequisite text
+            if (currentCourse.prereqRaw && currentCourse.prereqRaw.length > 0) {
+              const lastIndex = currentCourse.prereqRaw.length - 1;
+              currentCourse.prereqRaw[lastIndex] += " " + text.trim();
+            }
+            // Continuation of note text
+            else if (currentCourse.notes && currentCourse.notes.length > 0) {
+              const lastIndex = currentCourse.notes.length - 1;
+              currentCourse.notes[lastIndex] += " " + text.trim();
+            }
+          }
+        }
+        continue;
+      }
+    }
+
+    // DEBUG: Log potential section lines that might be missed
+    // if (component && (component === "LEC" || component === "REC" || component === "LAB")) {
+    //   if (!isSectionLine) {
+    //     console.log(`\n[DEBUG] Potential section line but REJECTED:`, {
+    //       text: text.substring(0, 100),
+    //       component,
+    //       sectionCode,
+    //       classNbrText,
+    //       hasCurrentCourse: !!currentCourse,
+    //       reason: !sectionCode ? "No section code" : "Unknown",
+    //     });
+    //   }
+    // }
 
     // Cross-page course recovery
     // If we have a section line but no currentCourse, try to recover from lastCourseKey
@@ -778,6 +825,11 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
           associatedSections: [],
         } as ParsedSection;
 
+        // console.log(
+        //   `\n[HEADER SECTION] ${currentCourse.subject} ${currentCourse.courseNumber} - ${actualComponent} ${sectionCode} (syntheticId: ${syntheticId})`,
+        // );
+        // console.log(`  Stack BEFORE: [${headerStack.map((s) => `${s.component} ${s.sectionCode}`).join(", ")}]`);
+
         // Link to parent (top of stack) if exists
         if (headerStack.length > 0) {
           const parent = headerStack[headerStack.length - 1];
@@ -785,14 +837,31 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
             parent.associatedSections = [];
           }
           parent.associatedSections.push(syntheticId);
+          // console.log(`  → Linked to parent: ${parent.component} ${parent.sectionCode} (${parent.classNbr})`);
+        } else {
+          // console.log(`  → No parent (stack empty)`);
         }
 
-        // RULE: LEC replaces stack, REC/LAB/SEM/TUT pushes to stack
+        // RULE: Stack replacement based on component matching
+        // - If component matches top of stack → replace top (e.g., REC 02 replaces REC 01)
+        // - If component is LEC → replace entire stack (new lecture section)
+        // - Otherwise → push to stack (e.g., REC pushed onto LEC stack)
+        // This creates hierarchy like [LEC, REC] where LABs→REC, REC→LEC
         if (actualComponent === "LEC") {
+          // LEC always replaces entire stack (new top-level section)
+          // console.log(`  ✓ LEC detected → REPLACE entire stack`);
           headerStack = [headerSection];
+        } else if (headerStack.length > 0 && headerStack[headerStack.length - 1].component === actualComponent) {
+          // Same component type → replace top of stack (e.g., REC 02 replaces REC 01)
+          // console.log(`  ✓ Same component (${actualComponent}) → REPLACE top of stack`);
+          headerStack[headerStack.length - 1] = headerSection;
         } else {
+          // Different component → push to stack (e.g., REC pushes onto LEC)
+          // console.log(`  ✓ Different component → PUSH to stack`);
           headerStack.push(headerSection);
         }
+
+        // console.log(`  Stack AFTER:  [${headerStack.map((s) => `${s.component} ${s.sectionCode}`).join(", ")}]`);
 
         sections.push(headerSection);
         lastSection = headerSection;
@@ -813,12 +882,19 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
             associatedSections: [],
           } as ParsedSection;
           sections.push(section);
+          //   console.log(
+          //     `\n[CRN SECTION] ${currentCourse.subject} ${currentCourse.courseNumber} - ${actualComponent} ${sectionCode} (CRN: ${classNbrText})`,
+          //   );
+          // } else {
+          //   console.log(`\n[MULTI-MEETING] Adding meeting to existing CRN: ${classNbrText}`);
         }
 
         // Add meeting to the section
         section.meetings.push(meetingData);
 
         // ASSOCIATED SECTIONS: Link to parent (top of stack) if exists
+        // Only REC/LAB/SEM/TUT sections link to parents
+        // LEC sections with CRN are standalone and don't interact with the stack at all
         if (
           actualComponent === "REC" ||
           actualComponent === "LAB" ||
@@ -831,12 +907,15 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
               parent.associatedSections = [];
             }
             parent.associatedSections.push(classNbrText);
+            //   console.log(`  → Linked to parent: ${parent.component} ${parent.sectionCode} (${parent.classNbr})`);
+            //   console.log(`  → Current stack: [${headerStack.map((s) => `${s.component} ${s.sectionCode}`).join(", ")}]`);
+            // } else {
+            //   console.log(`  ⚠ No parent in stack (orphaned ${actualComponent})`);
           }
           // DON'T clear stack - next section also links to same parent
-        }
-        // If LEC with CRN, clear the stack (standalone LEC)
-        else if (actualComponent === "LEC") {
-          headerStack = [];
+        } else if (actualComponent === "LEC") {
+          // LEC with CRN is a standalone section - it doesn't modify the stack
+          // console.log(`  ✓ LEC with CRN (standalone section, stack unchanged)`);
         }
 
         lastSection = section;
@@ -849,6 +928,9 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       if (instructorText && instructorText !== "TBA" && lastSection.meetings.length > 0) {
         const lastMeeting = lastSection.meetings[lastSection.meetings.length - 1];
         lastMeeting.instructors.push(cleanInstructorName(instructorText));
+        // console.log(
+        //   `  [CONTINUATION] Added instructor "${cleanInstructorName(instructorText)}" to ${lastSection.component} ${lastSection.sectionCode} (${lastSection.classNbr})`,
+        // );
       }
     }
   }
