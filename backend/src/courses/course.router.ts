@@ -2,7 +2,7 @@ import express, { type Router, type Request, type Response } from "express";
 import { getCourses } from "@/courses/course.repository";
 import { ApiResponse, type SortItem } from "@app-types";
 
-export const courseRouter: Router = express.Router();
+const courseRouter: Router = express.Router();
 
 courseRouter.get("/", async (req: Request, res: Response) => {
   try {
@@ -53,3 +53,5 @@ courseRouter.get("/", async (req: Request, res: Response) => {
     res.status(500).json(ApiResponse.fail("Internal server error", 500));
   }
 });
+
+export default courseRouter;

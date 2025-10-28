@@ -325,7 +325,7 @@ export async function deleteUser(id: string): Promise<User | null> {
 }
 
 // TODO: temporary helper to create users for testing
-async function generateUniqueSBU_ID(min = 10000000, max = 99999999): Promise<number> {
+export async function generateUniqueSBU_ID(min = 10000000, max = 99999999): Promise<number> {
   let sbu_id: number;
   let exists = true;
   for (let i = 0; i < 1000; i++) {

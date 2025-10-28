@@ -1,7 +1,18 @@
-import { type Course, type PaginatedResult, type QueryOptions } from "@app-types";
+import type { Course, PaginatedResult, QueryOptions } from "@app-types";
 import { Term } from "@app-types/enums";
 import { CourseModel } from "@/db/course.schema";
 import { applyFilters } from "@/utils/queryBuilder";
+
+/**
+ * Converts a raw MongoDB document (from .lean()) to a Course type.
+ */
+export function toCourse(doc: Record<string, unknown> | null): Course | null {
+  if (!doc) return null;
+  return {
+    ...doc,
+    _id: doc._id?.toString() ?? "",
+  } as Course;
+}
 
 export async function getCourses(options: QueryOptions<Partial<Course>>): Promise<PaginatedResult<Course>> {
   const { pagination, filter, search } = options;
@@ -95,14 +106,8 @@ export async function getCourses(options: QueryOptions<Partial<Course>>): Promis
       .limit(pagination.pageSize)
       .lean(),
   ]);
-  // Convert _id to string and cast to Course
-  const data: Course[] = results.map(
-    (doc) =>
-      ({
-        ...doc,
-        _id: doc._id.toString(),
-      }) as Course,
-  );
+
+  const data: Course[] = results.map(toCourse).filter((c): c is Course => c !== null);
 
   return {
     data,
@@ -124,4 +129,43 @@ export async function findCourseOfferings(term: Term, year: number): Promise<Cou
   // Logic to query the database for historical course section data.
   console.log(term, year);
   return [];
+}
+
+/**
+ * Finds a course by code, and optionally by term and year.
+ */
+export async function findCourseByCode(code: string, term?: string, year?: number): Promise<Course | null> {
+  const query: Record<string, unknown> = { courseCode: code };
+  if (term) query.term = term;
+  if (year) query.year = year;
+  const result = await CourseModel.findOne(query).lean();
+  return toCourse(result);
+}
+
+/**
+ * Finds a course by code, or creates it if it does not exist.
+ */
+export async function findOrCreateCourse(
+  code: string,
+  department: string,
+  number: number,
+  term: string,
+  year: number,
+): Promise<Course> {
+  const course = await findCourseByCode(code, term, year);
+  if (course) return course;
+
+  const created = await CourseModel.create({
+    courseCode: code,
+    department,
+    number,
+    term,
+    year,
+    credits: 0,
+    requisite: {},
+    sbcs: [],
+    name: `${code} [IMPORTED]`,
+    description: "Imported from course section schedule",
+  });
+  return toCourse(created.toObject()) as Course;
 }
