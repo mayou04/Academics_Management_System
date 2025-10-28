@@ -52,11 +52,11 @@ const ProgramSchema = new Schema(
   {
     type: { type: String, enum: Object.values(ProgramType), required: true },
     name: { type: String, required: true },
-    // programCode: { type: String, required: false }, //  Can't find the code for some
+    programCode: { type: String, required: false }, //  Can't find the code for some
     degree: { type: String, required: false }, // e.g. "Bachelor of Science"
     admissionRequisite: { type: RequisiteSchema },
     degreeRequisite: { type: RequisiteSchema, required: true },
-    effectiveTerm: { type: Number, ref: "Semester", required: true },
+    effectiveTerm: { type: Schema.Types.ObjectId, ref: "Semester", required: true },
     waivers: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
     createdAt: { type: Date, required: false }, // for type safety
     updatedAt: { type: Date, required: false }, // for type safety

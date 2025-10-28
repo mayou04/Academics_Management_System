@@ -14,7 +14,6 @@ import {
 } from "@/db/academic.schema";
 import { UserRole, Term, ProgramType } from "@app-types/enums";
 import { Types } from "mongoose";
-import { parsePrerequisiteWithNotes } from "@/parser/course-parser/requisite.service";
 import type { ApiResponse } from "@app-types";
 import { createRequisiteNode } from "@/parser/course-parser/requisite.repository";
 
@@ -611,8 +610,7 @@ export async function importGraduationRequirements(yamlContent: string): Promise
     skipped: 0, // TODO: may need to skip some.
   };
 
-  let errors = [];
-  let warnings = [];
+  let errors: string[] = [];
   try {
     // TODO: drop some previous ones if they already exist
     // Or skip
@@ -627,7 +625,7 @@ export async function importGraduationRequirements(yamlContent: string): Promise
         const newProgram = new ProgramModel({
           type: programData.type as ProgramType,
           name: programData.name,
-          // programCode: programData.programCode || "",
+          programCode: programData.programCode || undefined,
           degree: programData.degree || "",
           admissionRequisite: admissionReq || null,
           degreeRequisite: degreeReq,
