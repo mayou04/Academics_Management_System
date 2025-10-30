@@ -319,7 +319,7 @@ export async function mapParsedSectionToDocument(
 
   // Process meetings
   const meetingTimes = [];
-  let maxCapacity = 20;
+  let maxCapacity = 0;
   let instructionMode = InstructionMode.IN_PERSON;
 
   for (const meeting of parsed.meetings) {
@@ -359,7 +359,12 @@ export async function mapParsedSectionToDocument(
       const capacityInfo = await calculateCapacity(meeting.building, meeting.room);
       capacity = capacityInfo.capacity;
       debugLog(`      Capacity: ${capacity}`);
+
+      // Ignore placeholder/temporary locations which use negative capacity (created during import)
+      // and only consider positive capacities when computing the section capacity.
+      if (typeof capacity === "number" && capacity > 0) {
       maxCapacity = Math.max(maxCapacity, capacity);
+      }
     } else {
       debugLog(`    Skipping location lookup (building: "${meeting.building}", room: "${meeting.room}")`);
     }
@@ -392,6 +397,9 @@ export async function mapParsedSectionToDocument(
   const { ids: instructorIds, warnings: instructorWarnings } = await findInstructorIds(Array.from(allInstructorNames));
 
   warnings.push(...instructorWarnings.map((w) => `Class ${classNbr}: ${w}`));
+
+  // If never discovered any positive capacity across meetings, fall back to default 20
+  if (maxCapacity <= 0) maxCapacity = 20;
 
   // Calculate waitlist capacity
   const waitlistCapacity = Math.ceil(maxCapacity * 0.2);
