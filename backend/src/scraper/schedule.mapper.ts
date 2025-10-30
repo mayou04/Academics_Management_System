@@ -468,11 +468,3 @@ export function groupSectionsByClassNbr(sections: ParsedSection[]): Map<string, 
  *    - Logs are added for creating temporary locations and instructors.
  *    - Meeting time objects are logged for debugging purposes.
  */
-
-// [ ] Implement logic to add and assign associatedSections (reference by 5-digit id)
-// [ ] Handle different section types: LEC, LAB, REC, TUT, SEM as standalone or associated sections
-// [ ] Parse APPT scheduling properly with DayOfWeek.APPT enum
-// [ ] Currently creating a course document if the course does not exist when importing data.
-//    If the course already exists, the import process should reference the existing course via its _id
-// [ ] Consider parsing and storing individual course start/end dates from PDF (e.g., "25-AUG-2025" to "18-DEC-2025")
-//    Currently assumes all courses follow semester schedule

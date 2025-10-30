@@ -7,7 +7,7 @@ import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { TextItem } from "pdfjs-dist/types/src/display/api";
 import { Term } from "@app-types/enums";
 
-// Type definitions for parsed output (SHOW1)
+// Type definitions for parsed output
 //
 // Column Content Expectations:
 // - Days column: weekday letters (M, T, W, R, F, S, U), RECX combinations, APPT, FLEX
@@ -306,6 +306,7 @@ function detectColumnMapOnPage(lines: Line[]): ColumnMap | null {
 
   if (points.length < labels.length) return null;
 
+  // sort column by x and define ranges
   points.sort((a, b) => a.x - b.x);
   const gap = 6; // px
   const map: Partial<ColumnMap> = {};
@@ -544,7 +545,7 @@ function parseTime(timeStr: string): { timeStart?: string; timeEnd?: string } {
 }
 
 /**
- * Main parser function (SHOW2)
+ * Main parser function
  */
 export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection[]> {
   console.log("Starting PDF parsing...");
@@ -606,7 +607,6 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
   let lastCourseKey = ""; // Track course across pages (e.g., "CSE220")
   let lastCourseTitle = ""; // Track course title across pages
 
-  // SHOW3
   // ASSOCIATED SECTIONS: Stack-based tracking for header sections (no CRN)
   // Header sections (no class number) are stored with synthetic IDs starting at 1000000
   let syntheticIdCounter = 1; // Will be prefixed with 1000000
@@ -678,20 +678,6 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       sectionCode &&
       (component === "LEC" || component === "REC" || component === "LAB" || component === "SEM" || component === "TUT");
 
-    // DEBUG: Log potential section lines that might be missed
-    if (component && (component === "LEC" || component === "REC" || component === "LAB")) {
-      if (!isSectionLine) {
-        console.log(`\n[DEBUG] Potential section line but REJECTED:`, {
-          text: text.substring(0, 100),
-          component,
-          sectionCode,
-          classNbrText,
-          hasCurrentCourse: !!currentCourse,
-          reason: !sectionCode ? "No section code" : "Unknown",
-        });
-      }
-    }
-
     // Full-line metadata (Note, Prerequisite, etc.) and their continuations
     // ONLY process as metadata if NOT a section line
     if (!isSectionLine && !isClassNbrLine) {
@@ -742,20 +728,6 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       }
     }
 
-    // DEBUG: Log potential section lines that might be missed
-    // if (component && (component === "LEC" || component === "REC" || component === "LAB")) {
-    //   if (!isSectionLine) {
-    //     console.log(`\n[DEBUG] Potential section line but REJECTED:`, {
-    //       text: text.substring(0, 100),
-    //       component,
-    //       sectionCode,
-    //       classNbrText,
-    //       hasCurrentCourse: !!currentCourse,
-    //       reason: !sectionCode ? "No section code" : "Unknown",
-    //     });
-    //   }
-    // }
-
     // Cross-page course recovery
     // If we have a section line but no currentCourse, try to recover from lastCourseKey
     if ((isClassNbrLine || isSectionLine) && !currentCourse && lastCourseKey) {
@@ -776,7 +748,7 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
       }
     }
 
-    // SHOW4: Handle section lines (with or without CRN)
+    // Handle section lines (with or without CRN)
     if (isSectionLine && currentCourse) {
       // Extract all columns
       const daysStr = extractColumn(line, columnMap.days);
@@ -833,7 +805,6 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
 
         // Determine parent BEFORE updating stack
         let parentToLinkTo: ParsedSection | null = null;
-
         if (actualComponent === "LEC") {
           // LEC always replaces entire stack (new top-level section) - no parent
           parentToLinkTo = null;
@@ -938,7 +909,8 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
         lastSection = section;
       }
     }
-    // Continuation line (empty class number) - append to last section's instructor
+    // Continuation line without ClassNbr, not a section line, but has a section before it/meeting/instructor data
+    // Multiple instructors
     else if (lastSection && !isClassNbrLine && !isSectionLine && classNbrText === "") {
       const instructorText = extractColumn(line, columnMap.instructor);
       // Skip TBA instructors on continuation lines
