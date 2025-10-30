@@ -3,27 +3,26 @@ import fs from "fs";
 import yaml from "js-yaml";
 import express, { type Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { spawn, type SpawnOptions } from "child_process";
+import { spawn } from "child_process";
 import { fileURLToPath } from "url";
-
 import { CourseModel } from "@/db/course.schema";
 import { validateRequest } from "@/utils/httpHandlers";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const scraperRouter: Router = express.Router();
 
+// Schema for validating scrape requests
 const scrapeSchema = z.object({
   body: z.object({
     term: z.string(),
     subject: z.string().optional(),
   }),
-  query: z.object({}),
-  params: z.object({}),
 });
 
 let lastScrapeLog = "";
 let isScraping = false;
 
+// Start a scraping job
 scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request, res: Response) => {
   console.log("[API] POST /scrape called", { body: req.body });
   if (isScraping) {
@@ -32,7 +31,6 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
   }
 
   const { term, subject } = req.body;
-  // Prefer explicit request term (from UI POST body). Do not fall back to process.env.TERM.
   const termToUse = term;
   if (!termToUse) {
     console.error("[API] Missing term for scrape request");
@@ -59,11 +57,10 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
       return res.status(500).json({ success: false, message: `Error checking existing catalog for ${subj}` });
     }
   }
-
-  // mark scraping in progress after checks
   isScraping = true;
 
   const subjects = subjectsToCheck;
+
   const scriptPath = path.resolve(__dirname, "../scraper/scrape-courses.ts");
   let log = "";
 
@@ -71,43 +68,16 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
   const runScrape = (subj: string) =>
     new Promise<void>((resolve) => {
       console.log(`[API] Spawning ts-node.cmd for subject: ${subj}`);
-      console.log(`[API] Script path: ${scriptPath}`);
 
-      // Primary: run Node with the same import flag used by the dev script so ts files are handled
-      const backendDir = path.resolve(__dirname, "../..");
-      const nodeCmd = process.execPath; // path to node
+      const nodeCmd = process.execPath;
       let runnerCmd = nodeCmd;
-      // Pass subject and term as CLI flags to the script so the scraper reads only flags.
+
       let runnerArgs: string[] = ["--import=tsx", scriptPath, "--subject", subj, "--term", termToUse];
-      let spawnOptions: SpawnOptions = {
-        // Do not inject TERM in child env; router/flags are the source of truth.
-        env: { ...process.env, SUBJECT: subj },
-        stdio: ["ignore", "pipe", "pipe"],
-        cwd: backendDir,
-      };
-
-      try {
-        // attempt to spawn node with import; if it fails synchronously we'll catch below
-      } catch (e) {
-        // Fallback: prefer local tsx or ts-node if available and include CLI args
-        const localBin = path.resolve(__dirname, "../../../node_modules/.bin");
-        const isWin = process.platform === "win32";
-        const tsxName = isWin ? "tsx.cmd" : "tsx";
-        const tsNodeName = isWin ? "ts-node.cmd" : "ts-node";
-
-        let candidate = path.join(localBin, tsxName);
-        if (fs.existsSync(candidate)) {
-          runnerCmd = candidate;
-          runnerArgs = [scriptPath, "--subject", subj, "--term", termToUse];
-        } else if (fs.existsSync(path.join(localBin, tsNodeName))) {
-          runnerCmd = path.join(localBin, tsNodeName);
-          runnerArgs = [scriptPath, "--subject", subj, "--term", termToUse];
-        }
-      }
 
       console.log(`[API] Spawning process: ${runnerCmd} ${runnerArgs.join(" ")}`);
-      const proc = spawn(runnerCmd, runnerArgs, spawnOptions);
+      const proc = spawn(runnerCmd, runnerArgs);
 
+      // Capture stdout and stderr
       if (proc.stdout) {
         proc.stdout.on("data", (data) => {
           log += data.toString();
@@ -129,12 +99,12 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
         resolve();
       });
       proc.on("close", (code) => {
-        log += `\n[${subj}] Process exited with code ${code}\n`;
+        log += `[${subj}] Process exited with code ${code}\n`;
         lastScrapeLog = log;
         console.log(`[API] [${subj}] Process exited with code ${code}`);
 
-        // After the scraper process exits, read the YAML output and persist to DB
         (async () => {
+          // After process exit, read the output YAML and persist to DB
           try {
             const backendDir = path.resolve(__dirname, "../..");
             const outputPath = path.join(backendDir, "data", "courses-scraped.yaml");
@@ -143,12 +113,11 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
               const parsed: unknown = yaml.load(file);
               const courses: unknown[] = Array.isArray(parsed) ? parsed : parsed ? [parsed] : [];
               if (courses.length > 0) {
-                log += `\n[${subj}] Writing ${courses.length} courses to DB...\n`;
+                log += `\n[${subj}] Writing ${courses.length} courses to DB\n`;
                 lastScrapeLog = log;
 
                 for (const c of courses as Record<string, unknown>[]) {
                   try {
-                    // Normalize code (remove spaces) and split
                     const rawCode = String(c.code || "");
                     const norm = rawCode.replace(/\s+/g, "");
                     const m = norm.match(/^([A-Z]+)(\d+)$/i);
@@ -199,19 +168,19 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
                     console.error(`[API] [${subj}] Error persisting course:`, err);
                   }
                 }
-                log += `\n[${subj}] Writing complete.\n`;
+                log += `[${subj}] Writing complete.\n`;
                 lastScrapeLog = log;
               } else {
-                log += `\n[${subj}] No courses found in YAML to write.\n`;
+                log += `\n[${subj}] No courses found in YAML to write.`;
                 lastScrapeLog = log;
               }
             } else {
-              log += `\n[${subj}] Output YAML not found at ${outputPath}\n`;
+              log += `\n[${subj}] Output YAML not found at ${outputPath}`;
               lastScrapeLog = log;
             }
           } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
-            log += `\n[${subj}] Error reading/writing scraped data: ${msg}\n`;
+            log += `\n[${subj}] Error reading/writing scraped data: ${msg}`;
             lastScrapeLog = log;
             console.error(`[API] [${subj}] Error writing scraped data:`, err);
           } finally {
@@ -221,7 +190,6 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
       });
     });
 
-  // Run all subjects sequentially
   (async () => {
     log += `Starting scrape for subjects: ${subjects} term: ${term}\n`;
 
@@ -233,11 +201,12 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
     }
 
     isScraping = false;
-    lastScrapeLog = log + "\nAll subjects done.\n";
+    lastScrapeLog = log + "\nAll subjects done.";
     console.log("[API] All subjects done.");
   })();
   res.json({ success: true, message: "Scraper started for subjects." });
 });
+
 scraperRouter.get("/scrape/log", (_req: Request, res: Response) => {
   res.json({ log: lastScrapeLog, running: isScraping });
 });

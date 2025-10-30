@@ -5,15 +5,18 @@ import { Label } from "@/components/ui/label";
 import { apiFetch } from "@/lib/utils";
 
 const ScraperCatalogTab = () => {
+  // Set the variables for the scraper
   const [term, setTerm] = useState("Fall 2025");
   const [subjects, setSubjects] = useState("CSE");
   const [running, setRunning] = useState(false);
   const [log, setLog] = useState("");
   const pollRef = useRef<number | null>(null);
 
+  // Start scraping job on the backend
+  // - Posts { term, subject } to the router (/scraper/scrape)
+  // - If the request succeeds we begin polling logs
   const startScrape = async () => {
     setRunning(true);
-    // setLog((l) => l + `Starting scrape for subjects=${subjects} term=${term}...\n`);
     try {
       await apiFetch("/scraper/scrape", {
         method: "POST",
@@ -27,14 +30,30 @@ const ScraperCatalogTab = () => {
     }
   };
 
+  // Poll logs from the backend scraper
   const pollLogs = async () => {
     try {
       const res = await apiFetch<{ log: string; running: boolean }>("/scraper/scrape/log");
-      // apiFetch returns the parsed .data for endpoints that use ServiceResponse; our scraper route returns raw JSON
-      const logStr = (res && (res as any).log) || (res as any).data?.log || "";
-      const runningFlag = (res && (res as any).running) || (res as any).data?.running || false;
-      setLog(String(logStr));
-      setRunning(Boolean(runningFlag));
+      const raw = res as unknown;
+
+      let logStr = "";
+      let runningFlag = false;
+
+      if (typeof raw === "object" && raw !== null) {
+        const obj = raw as Record<string, unknown>;
+        const data = obj.data && typeof obj.data === "object" ? (obj.data as Record<string, unknown>) : undefined;
+
+        const maybeLog = obj.log ?? data?.log;
+        const maybeRunning = obj.running ?? data?.running;
+
+        logStr = maybeLog === undefined ? "" : String(maybeLog);
+        runningFlag = Boolean(maybeRunning);
+      }
+
+      setLog(logStr);
+      setRunning(runningFlag);
+
+      // continue polling while the backend indicates the job is running
       if (runningFlag) {
         pollRef.current = window.setTimeout(pollLogs, 1500);
       } else {
@@ -47,6 +66,7 @@ const ScraperCatalogTab = () => {
     }
   };
 
+  // Cleanup on unmount: ensure we clear any outstanding polling timer
   useEffect(() => {
     return () => {
       if (pollRef.current) clearTimeout(pollRef.current);

@@ -4,7 +4,8 @@ import path from "path";
 import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @types/js-yaml
 
 (async () => {
-  const browser = await chromium.launch({ headless: true }); // headless for lower resource usage
+  // Launches chromium browser
+  const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
 
   const dataDir = path.join(process.cwd(), "data");
@@ -14,6 +15,7 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
 
   let allCourses: unknown[] = [];
 
+  // Obtains the arguments & error checking
   const argv = process.argv.slice(2);
   const getFlag = (name: string) => {
     const idx = argv.indexOf(name);
@@ -39,10 +41,10 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
     process.exit(1);
   }
   const scrapeTerm = String(cliFlagTerm);
-  console.log(`Using subject: ${prefix} and term: ${scrapeTerm} (flags)`);
 
-  // Template URL with {page} placeholder. Insert URL-encoded prefix value into the
-  // filter%5B27%5D parameter (this controls department/prefix filtering).
+  console.log(`Using subject: ${prefix} and term: ${scrapeTerm}`);
+
+  // Sets the URL and begins scraping, replacing the page # and course
   const baseTemplate = `https://catalog.stonybrook.edu/content.php?filter%5B27%5D=${encodeURIComponent(
     prefix,
   )}&filter%5B29%5D=&filter%5Bcourse_type%5D=-1&filter%5Bkeyword%5D=&filter%5B32%5D=1&filter%5Bcpage%5D={page}&cur_cat_oid=7&expand=&navoid=225&search_database=Filter&filter%5Bexact_match%5D=1#acalog_template_course_filter`;
@@ -51,14 +53,12 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
   const firstUrl = baseTemplate.replace("{page}", "1");
   await page.goto(firstUrl, { waitUntil: "domcontentloaded" });
 
-  // Determine maximum page number from the pagination anchors (if present)
+  // Determine maximum page number
   const maxPage = await page.evaluate(() => {
-    // Look for the table row that contains the Page: links (example in the HTML)
     const container = Array.from(document.querySelectorAll("tr td[colspan]")).find(
       (td) => td.textContent && td.textContent.includes("Page:"),
     );
     if (!container) {
-      // fallback: find any links that include "filter%5Bcpage%5D=" in href
       const anchors = Array.from(document.querySelectorAll('a[href*="filter%5Bcpage%5D="]'));
       const nums = anchors.map((a) => parseInt((a.textContent || "").trim())).filter((n) => !Number.isNaN(n));
       return nums.length ? Math.max(...nums) : 1;
@@ -68,30 +68,27 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
     const nums = pageAnchors.map((a) => parseInt((a.textContent || "").trim())).filter((n) => !Number.isNaN(n));
     if (nums.length) return Math.max(...nums);
 
-    // If no numeric anchors found, try any numeric text inside the container
     const allNumbers = Array.from(container.textContent!.matchAll(/\b(\d+)\b/g)).map((m) => parseInt(m[1]));
     return allNumbers.length ? Math.max(...allNumbers) : 1;
   });
-
   console.log(`Detected ${maxPage} page(s) to scrape`);
 
+  // Scrape each page sequentially
   for (let pageNum = 1; pageNum <= maxPage; pageNum++) {
     const url = baseTemplate.replace("{page}", String(pageNum));
     console.log(`Scraping page ${pageNum}`);
-    // console.log(`Navigating to: ${url}`);
     await page.goto(url, { waitUntil: "domcontentloaded" });
-
-    const courseLinks = await page.$$(`a[href^="preview_course_nopop.php"]`);
     const allPageCourses: unknown[] = [];
 
     // Click all links to expand
+    const courseLinks = await page.$$(`a[href^="preview_course_nopop.php"]`);
     for (let i = 0; i < courseLinks.length; i++) {
       await courseLinks[i].click();
     }
 
     await page.waitForTimeout(8000); // wait for all to load
 
-    // Extract all courses once
+    // Extract all courses from page
     const courseData = await page.evaluate(() => {
       const tdSections = Array.from(document.querySelectorAll("td.coursepadding"));
       const results: unknown[] = [];
@@ -108,7 +105,6 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
         const title = titleMatch ? titleMatch[2].trim() : null;
         const credits = text.match(/(\d+(?:-\d+)?)\s*credits?/i)?.[1] ?? null;
         const prerequisites = text.match(/Prerequisite\(s\):\s*([^\n]+)/i)?.[1]?.trim() ?? null;
-        // Pre- or Corequisite (explicit line)
         const preOrCore = text.match(/Pre[- ]?or[- ]?Corequisite(?:s)?[:：]?\s*([^\n]+)/i)?.[1]?.trim() ?? null;
         const advisoryPrerequisites = text.match(/Advisory\s*(?:Prereq|Preq)[:：]\s*([^\n]+)/i)?.[1]?.trim() ?? null;
         const corequisites = text.match(/Corequisite\(s\):\s*([^\n]+)/i)?.[1]?.trim() ?? null;
@@ -147,17 +143,17 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
       return results;
     });
 
+    // Push courses into allPageCourses
     if (courseData.length > 0) {
       allPageCourses.push(...courseData);
       console.log(`Page ${pageNum}: added ${courseData.length} courses`);
 
-      // Append this page's courses into the running accumulator
       allCourses.push(...allPageCourses);
     } else {
       console.log(`Page ${pageNum}: no courses found`);
     }
 
-    // Write the accumulated courses to disk atomically (overwrite each page)
+    // write intermediate results to disk (overwrite each time with additional pages)
     try {
       const tempPath = `${outputPath}.tmp`;
       fs.writeFileSync(tempPath, yaml.dump(allCourses, { noRefs: true, indent: 2 }), "utf-8");
