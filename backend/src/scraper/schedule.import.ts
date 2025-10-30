@@ -230,7 +230,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
           const classNbr = Number(section.classNbr);
 
           // Map to document data
-          const { data, warnings } = await mapParsedSectionToDocument(section, semesterId, semesterTerm);
+          const { data, warnings } = await mapParsedSectionToDocument(section, semesterId);
           result.warnings.push(...warnings);
 
           // Log warnings from mapping

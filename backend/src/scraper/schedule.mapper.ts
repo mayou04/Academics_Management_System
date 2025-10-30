@@ -3,7 +3,7 @@
  * Handles enum mapping, capacity calculation, and location lookup
  */
 
-import { CourseModel, LocationModel } from "@/db/course.schema";
+import { LocationModel } from "@/db/course.schema";
 import { UserModel, InstructorModel } from "@/db/user.schema";
 import { debugLog, debugWarn } from "@/utils/scheduleImportDebug";
 import type { ParsedSection } from "@/scraper/parser-pdfjs";
@@ -212,7 +212,7 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
       debugLog(`Creating temporary instructor: ${trimmedName}`);
 
       // Generate a temporary SBU_ID (using negative numbers to avoid conflicts with real IDs)
-      const SBU_ID = generateUniqueSBU_ID();
+      const SBU_ID = await generateUniqueSBU_ID();
 
       // Generate a temporary email from name with IMPORTED prefix to indicate it's from schedule import
       const emailSafeName = trimmedName.toLowerCase().replace(/[^a-z0-9]/g, ".");
@@ -269,7 +269,6 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
 export async function mapParsedSectionToDocument(
   parsed: ParsedSection,
   semesterId: number,
-  semesterTerm: string, // e.g., "Fall 2025" - passed from import orchestrator (one PDF = one semester)
 ): Promise<{
   data: Record<string, unknown>;
   warnings: string[];
@@ -289,26 +288,8 @@ export async function mapParsedSectionToDocument(
   const classNbr = Number(parsed.classNbr);
   const courseCode = `${parsed.subject}${parsed.courseNumber}`;
 
-  // Search for existing course by courseCode & term (case-insensitive)
-  const existingCourse = await CourseModel.findOne({
-    courseCode,
-    term: { $regex: new RegExp(`^${semesterTerm}$`, "i") },
-  }).exec();
-
-  if (!existingCourse) {
-    // Create minimal placeholder course
-    await CourseModel.create({
-      courseCode,
-      department: parsed.subject,
-      term: semesterTerm, // e.g., "Fall 2025"
-      number: Number(parsed.courseNumber),
-      credits: 0,
-      requisite: {},
-      sbcs: [],
-      name: `${courseCode} (imported from schedule)`, // Placeholder - parsed.title includes section letter
-      description: "Imported from schedule",
-    });
-  }
+  // NOTE: Course creation is handled by schedule.import.ts via findOrCreateCourse()
+  // This mapper should NOT create courses directly (violates repository pattern)
 
   // Extract section number from section code (e.g., "R04" -> 4, "01" -> 1)
   const sectionMatch = parsed.sectionCode.match(/(\d+)/);
@@ -363,7 +344,7 @@ export async function mapParsedSectionToDocument(
       // Ignore placeholder/temporary locations which use negative capacity (created during import)
       // and only consider positive capacities when computing the section capacity.
       if (typeof capacity === "number" && capacity > 0) {
-      maxCapacity = Math.max(maxCapacity, capacity);
+        maxCapacity = Math.max(maxCapacity, capacity);
       }
     } else {
       debugLog(`    Skipping location lookup (building: "${meeting.building}", room: "${meeting.room}")`);
