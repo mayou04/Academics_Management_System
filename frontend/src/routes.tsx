@@ -4,7 +4,7 @@ import Layout from "@/components/Layout";
 import LoginPage from "@/pages/login/LoginPage";
 import CourseCatalogPage from "@/pages/course-catalog/CourseCatalogPage";
 import AdvisorDashboardPage from "@/pages/advisory/AdvisorDashboardPage";
-import StudentSearchPage from "@/pages/student-search/StudentSearchPage";
+import UserSearchPage from "@/pages/user-search/UserSearchPage";
 import MyClassPage from "@/pages/MyClassPage";
 import ConsolePage from "@/pages/console/ConsolePage";
 import ProfilePage from "@/pages/profile/ProfilePage";
@@ -67,8 +67,8 @@ const routes: RouteObject[] = [
           },
 
           {
-            path: "student-search",
-            element: <StudentSearchPage />,
+            path: "user-search",
+            element: <UserSearchPage />,
           },
           {
             path: "advisor/review",
