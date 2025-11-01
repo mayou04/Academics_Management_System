@@ -183,13 +183,14 @@ export function parsePrerequisiteWithNotes(parseResult: unknown): {
         case "MINIMUM_OF":
           // Minimum of requirement - already properly formed
           // Need to remove all or and nodes from children in minimum_of
+          // TODO: It may be the case where the minimum_of is for a wrapper of a combination of nodes like AND
           let newChildren: Requisite[] = parsedResult.children || [];
           let hasChanged = true;
           while (hasChanged) {
             hasChanged = false;
             let tempChildren: Requisite[] = [];
             for (const child of newChildren) {
-              if (child.type == "OR" || child.type == "AND") {
+              if (child.type === "OR") {
                 if (child.children) {
                   tempChildren.push(...child.children);
                   hasChanged = true;

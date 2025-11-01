@@ -43,7 +43,13 @@
 # ========== POST-PROCESSING IMPORTS ==========
 # Import functions that clean up Nearley's raw output into nice AST nodes
 @{%
-  const { createLogicalNode, createCourseNode, createConstraintNode, createAttributeNode, deepFlatten } = require('./prereq-postprocess.cjs');
+  import {
+    createLogicalNode,
+    createCourseNode,
+    createConstraintNode,
+    createAttributeNode,
+    deepFlatten,
+  } from "./requisite.service";
 
   // ========== CHAIN BUILDER HELPER ==========
   // Nearley's repetition syntax produces: [first, [[op1, item1], [op2, item2], ...]]
@@ -457,7 +463,7 @@ _ -> %WS:* {%
 # Token order matters! More specific patterns must come before general ones.
 
 @{%
-const moo = require("moo");
+import moo from "moo";
 
 const lexer = moo.compile({
   // ========== WHITESPACE ==========

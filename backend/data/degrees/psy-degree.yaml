@@ -1,0 +1,382 @@
+# Stony Brook University - Psychology Requirements
+# Version: Fall 2025
+# This file specifies the degree completion requirements for the
+# Bachelor of Arts in Psychology.
+
+major: "PSY"
+degree: "Bachelor of Arts"
+version:
+  term: "Fall"
+  year: 2025
+
+degreeRequirements:
+  # Global rule: All courses for the major must be passed with a C or higher.
+  type: CONSTRAINT
+  minGrade: "C"
+  child:
+    type: AND
+    description: "All requirements for the B.A. in Psychology."
+    children:
+      # ==========================================================
+      # Section 1: Study within Psychology (34-35 credits)
+      # ==========================================================
+      - type: AND
+        description: "Core, survey, and advanced courses within Psychology."
+        children:
+          # --- Core Program ---
+          - { type: COURSE, courseId: "PSY 103" }
+          - type: OR
+            description: "One approved statistics course."
+            children:
+              - { type: COURSE, courseId: "PSY 201" }
+              - { type: COURSE, courseId: "AMS 102" }
+              - { type: COURSE, courseId: "AMS 110" }
+              - { type: COURSE, courseId: "AMS 310" }
+              - { type: COURSE, courseId: "BUS 215" }
+              - { type: COURSE, courseId: "ECO 320" }
+              - { type: COURSE, courseId: "POL 201" }
+              - { type: COURSE, courseId: "SOC 202" }
+          - {
+              type: COURSE,
+              courseId: "PSY 310",
+              description: "This course also satisfies the WRTD requirement.",
+            }
+
+          # --- Survey Courses ---
+          - type: OR
+            description: "One course from Group A, one from Group B, and a third from either group."
+            children:
+              - type: AND
+                description: "Two courses from Group A and one from Group B."
+                children:
+                  - type: MINIMUM_OF
+                    count: 2
+                    children:
+                      - { type: COURSE, courseId: "PSY 220" }
+                      - { type: COURSE, courseId: "PSY 230" }
+                      - { type: COURSE, courseId: "PSY 240" }
+                  - {
+                      type: MINIMUM_OF,
+                      count: 1,
+                      children:
+                        [{ courseId: "PSY 250" }, { courseId: "PSY 260" }],
+                    }
+              - type: AND
+                description: "One course from Group A and two from Group B."
+                children:
+                  - type: MINIMUM_OF
+                    count: 1
+                    children:
+                      - { type: COURSE, courseId: "PSY 220" }
+                      - { type: COURSE, courseId: "PSY 230" }
+                      - { type: COURSE, courseId: "PSY 240" }
+                  - {
+                      type: MINIMUM_OF,
+                      count: 2,
+                      children:
+                        [{ courseId: "PSY 250" }, { courseId: "PSY 260" }],
+                    }
+
+          # --- Five PSY Courses (B.A. specific) ---
+          - type: AND
+            description: "Five additional PSY courses as specified for the B.A."
+            children:
+              - type: QUERY
+                description: "One PSY course numbered 200 or higher with exclusions."
+                minCount: 1
+                department: "PSY"
+                minNumber: 200
+                exclusions:
+                  [
+                    "PSY 201",
+                    "PSY 273",
+                    "PSY 283",
+                    "PSY 310",
+                    "PSY 399",
+                    "PSY 447",
+                    "PSY 475",
+                    "PSY 476",
+                    "PSY 487",
+                    "PSY 488",
+                    "PSY 495",
+                    "PSY 496",
+                    "PSY 300",
+                    "PSY 220",
+                    "PSY 230",
+                    "PSY 240",
+                    "PSY 250",
+                    "PSY 260",
+                  ]
+              - type: QUERY
+                description: "Four PSY courses from the 301-383 range."
+                minCount: 4
+                department: "PSY"
+                minNumber: 301
+                maxNumber: 383
+                exclusions: ["PSY 310"]
+
+      # ==========================================================
+      # Section 2: Courses Outside the Psychology Department
+      # ==========================================================
+      - type: AND
+        description: "Courses required from outside the Psychology department."
+        children:
+          # --- Mathematics ---
+          - type: OR
+            description: "One approved mathematics course. A placement exam can also fulfill this."
+            children:
+              - { type: COURSE, courseId: "MAT 118" }
+              - { type: COURSE, courseId: "MAT 122" }
+              - { type: COURSE, courseId: "MAT 123" }
+              - { type: COURSE, courseId: "MAT 125" }
+              - { type: COURSE, courseId: "MAT 126" }
+              - { type: COURSE, courseId: "MAT 131" }
+              - { type: COURSE, courseId: "MAT 132" }
+
+          # --- Biology ---
+          - type: OR
+            description: "One approved biology-related course."
+            children:
+              - { type: QUERY, department: "BIO", minCount: 1 }
+              - { type: COURSE, courseId: "ANT 101" }
+              - { type: COURSE, courseId: "HAN 200" }
+              - { type: COURSE, courseId: "HAN 202" }
+
+          # --- Philosophy ---
+          - {
+              type: QUERY,
+              department: "PHI",
+              minCount: 1,
+              description: "One PHI course.",
+            }
+
+          # --- Social Sciences ---
+          - type: MINIMUM_OF
+            count: 1
+            description: "One approved social science course."
+            children:
+              - { type: QUERY, department: "ANT" }
+              - { type: QUERY, department: "HIS" }
+              - { type: QUERY, department: "POL", exclusions: ["POL 201"] }
+              - {
+                  type: QUERY,
+                  department: "SOC",
+                  exclusions: ["SOC 201", "SOC 202"],
+                }
+
+          # --- Concentration ---
+          - type: OR
+            description: "A concentration of 4+ courses (2 upper-division), a minor, or a second major. Minors/second majors cannot be represented."
+            children:
+              - {
+                  type: AND,
+                  description: "AFS concentration",
+                  children:
+                    [
+                      { type: QUERY, department: "AFS", minCount: 4 },
+                      {
+                        type: QUERY,
+                        department: "AFS",
+                        minNumber: 300,
+                        minCount: 2,
+                      },
+                    ],
+                }
+              - {
+                  type: AND,
+                  description: "ANT concentration",
+                  children:
+                    [
+                      { type: QUERY, department: "ANT", minCount: 4 },
+                      {
+                        type: QUERY,
+                        department: "ANT",
+                        minNumber: 300,
+                        minCount: 2,
+                      },
+                    ],
+                }
+              - {
+                  type: AND,
+                  description: "AMS concentration",
+                  children:
+                    [
+                      { type: QUERY, department: "AMS", minCount: 4 },
+                      {
+                        type: QUERY,
+                        department: "AMS",
+                        minNumber: 300,
+                        minCount: 2,
+                      },
+                    ],
+                }
+              - {
+                  type: AND,
+                  description: "BIO concentration",
+                  children:
+                    [
+                      { type: QUERY, department: "BIO", minCount: 4 },
+                      {
+                        type: QUERY,
+                        department: "BIO",
+                        minNumber: 300,
+                        minCount: 2,
+                      },
+                    ],
+                }
+              - {
+                  type: AND,
+                  description: "CSE concentration",
+                  children:
+                    [
+                      { type: QUERY, department: "CSE", minCount: 4 },
+                      {
+                        type: QUERY,
+                        department: "CSE",
+                        minNumber: 300,
+                        minCount: 2,
+                      },
+                    ],
+                }
+              - {
+                  type: AND,
+                  description: "ECO concentration",
+                  children:
+                    [
+                      { type: QUERY, department: "ECO", minCount: 4 },
+                      {
+                        type: QUERY,
+                        department: "ECO",
+                        minNumber: 300,
+                        minCount: 2,
+                      },
+                    ],
+                }
+              - {
+                  type: AND,
+                  description: "HIS concentration",
+                  children:
+                    [
+                      { type: QUERY, department: "HIS", minCount: 4 },
+                      {
+                        type: QUERY,
+                        department: "HIS",
+                        minNumber: 300,
+                        minCount: 2,
+                      },
+                    ],
+                }
+              - {
+                  type: AND,
+                  description: "LIN concentration",
+                  children:
+                    [
+                      { type: QUERY, department: "LIN", minCount: 4 },
+                      {
+                        type: QUERY,
+                        department: "LIN",
+                        minNumber: 300,
+                        minCount: 2,
+                      },
+                    ],
+                }
+              - {
+                  type: AND,
+                  description: "MAT concentration",
+                  children:
+                    [
+                      { type: QUERY, department: "MAT", minCount: 4 },
+                      {
+                        type: QUERY,
+                        department: "MAT",
+                        minNumber: 300,
+                        minCount: 2,
+                      },
+                    ],
+                }
+              - {
+                  type: AND,
+                  description: "PHI concentration",
+                  children:
+                    [
+                      { type: QUERY, department: "PHI", minCount: 4 },
+                      {
+                        type: QUERY,
+                        department: "PHI",
+                        minNumber: 300,
+                        minCount: 2,
+                      },
+                    ],
+                }
+              - {
+                  type: AND,
+                  description: "POL concentration",
+                  children:
+                    [
+                      { type: QUERY, department: "POL", minCount: 4 },
+                      {
+                        type: QUERY,
+                        department: "POL",
+                        minNumber: 300,
+                        minCount: 2,
+                      },
+                    ],
+                }
+              - {
+                  type: AND,
+                  description: "SOC concentration",
+                  children:
+                    [
+                      { type: QUERY, department: "SOC", minCount: 4 },
+                      {
+                        type: QUERY,
+                        department: "SOC",
+                        minNumber: 300,
+                        minCount: 2,
+                      },
+                    ],
+                }
+              - {
+                  type: AND,
+                  description: "WST concentration",
+                  children:
+                    [
+                      { type: QUERY, department: "WST", minCount: 4 },
+                      {
+                        type: QUERY,
+                        department: "WST",
+                        minNumber: 300,
+                        minCount: 2,
+                      },
+                    ],
+                }
+              - type: AND
+                description: "Marketing (MKT) concentration."
+                children:
+                  - { type: COURSE, courseId: "BUS 348" }
+                  - { type: COURSE, courseId: "BUS 448" }
+                  - type: MINIMUM_OF
+                    count: 1
+                    children:
+                      - { type: COURSE, courseId: "BUS 334" }
+                      - { type: COURSE, courseId: "BUS 302" }
+                      - { type: COURSE, courseId: "BUS 378" }
+                  - type: MINIMUM_OF
+                    count: 1
+                    children:
+                      - { type: COURSE, courseId: "BUS 359" }
+                      - { type: COURSE, courseId: "BUS 358" }
+                      - { type: COURSE, courseId: "BUS 487" }
+              - type: AND
+                description: "Writing (WRT) concentration."
+                children:
+                  - type: OR
+                    children:
+                      - { type: COURSE, courseId: "WRT 305" }
+                      - { type: COURSE, courseId: "WRT 380" }
+                  - {
+                      type: QUERY,
+                      department: "WRT",
+                      minNumber: 300,
+                      minCount: 3,
+                    }

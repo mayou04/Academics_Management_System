@@ -81,8 +81,8 @@ importRouter.post("/graduation-requirements", async (req: Request, res: Response
       });
     }
 
-    const serviceResponse = await importGraduationRequirements(yamlContent);
-    res.status(serviceResponse.statusCode).send(serviceResponse);
+    const apiResponse = await importGraduationRequirements(yamlContent);
+    res.status(apiResponse.statusCode).send(apiResponse);
   } catch (error) {
     res.status(500).send({
       success: false,

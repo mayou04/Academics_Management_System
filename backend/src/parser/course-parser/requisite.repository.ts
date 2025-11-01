@@ -38,8 +38,4 @@ async function getRequisiteTree(rootId: string): Promise<SavedRequisiteNode | nu
   }
 }
 
-export { 
-  createRequisiteNode, 
-  getRequisiteTree, 
-  type SavedRequisiteNode 
-};
+export { createRequisiteNode, getRequisiteTree, type SavedRequisiteNode };
