@@ -3,6 +3,7 @@ export enum ComparisonOps {
   gte = ">=",
   lte = "<=",
   eq = "==",
+  in_college = "IN_COLLEGE",
 }
 
 /** Defines the different types of users in the system */
@@ -19,6 +20,12 @@ export enum ProgramType {
   Minor = "Minor",
   Specialization = "Specialization", // TODO: we do not need to support specializations
   Honors = "Honors", // TODO: don't need honors
+}
+
+/** The school that major is in */
+export enum CollegeType {
+  CAS = "CAS",
+  CEAS = "CEAS",
 }
 
 /** Represents the academic standing of a student based on earned credits */

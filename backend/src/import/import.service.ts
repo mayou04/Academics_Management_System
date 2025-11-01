@@ -11,11 +11,11 @@ import {
   AccountHoldModel,
   WaiverModel,
   ProgramModel,
+  UniversityRequirementModel,
 } from "@/db/academic.schema";
-import { UserRole, Term, ProgramType } from "@app-types/enums";
+import { UserRole, Term, ProgramType, ComparisonOps } from "@app-types/enums";
 import { Types } from "mongoose";
-import type { ApiResponse } from "@app-types";
-import { createRequisiteNode } from "@/parser/course-parser/requisite.repository";
+import type { ApiResponse, Requisite } from "@app-types";
 
 interface ImportResult {
   success: boolean;
@@ -338,7 +338,10 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
           // Helper to find program by code or name
           async function findProgramByCodeOrName(codeOrName: string, type: string) {
             return await ProgramModel.findOne({
-              $or: [{ name: { $regex: codeOrName, $options: "i" } }, { code: { $regex: codeOrName, $options: "i" } }],
+              $or: [
+                { name: { $regex: codeOrName, $options: "i" } },
+                { programCode: { $regex: codeOrName, $options: "i" } },
+              ],
               type,
             });
           }
@@ -611,45 +614,121 @@ export async function importGraduationRequirements(yamlContent: string): Promise
   };
 
   let errors: string[] = [];
+  let warnings: string[] = [];
+
   try {
     // TODO: drop some previous ones if they already exist
     // Or skip
     const data = yaml.parse(yamlContent);
-    for (let i = 0; i < data.length; i++) {
-      try {
-        const programData = data[i];
-        const admissionReq = programData.admissionRequisite
-          ? await createRequisiteNode(programData.admissionRequisite)
-          : null;
-        const degreeReq = await createRequisiteNode(programData.degreeRequisite);
-        const newProgram = new ProgramModel({
-          type: programData.type as ProgramType,
-          name: programData.name,
-          programCode: programData.programCode || undefined,
-          degree: programData.degree || "",
-          admissionRequisite: admissionReq || null,
-          degreeRequisite: degreeReq,
-          effectiveTerm: programData.effectiveTerm,
-          excludedMajors: programData.excludedMajors || [],
-          excludedMinors: programData.excludedMinors || [],
-        });
-        await newProgram.save();
-        importResult.imported += 1;
-      } catch (err: unknown) {
-        errors.push(`Failed to import program ${data[i].name}: ${err instanceof Error ? err.message : String(err)}`);
+
+    // the file format for general requirements is different from the normal requirements
+    // it immediately has a field called graduation_requirements
+    if (data.graduation_requirements) {
+      // this is a general grad file
+      const gradReqs = data.graduation_requirements;
+      // create a university schema node for the minimum credits
+      const minCreditsRequisite = {
+        type: "ATTRIBUTE",
+        attribute: "CREDITS",
+        value: gradReqs.minimum_credits || 120,
+        comparisonOps: ComparisonOps.gte,
+      };
+
+      await UniversityRequirementModel.updateOne(
+        { type: "CREDITS_TOTAL" },
+        { $set: { type: "CREDITS_TOTAL", requisite: minCreditsRequisite } },
+        { upsert: true },
+      );
+      importResult.imported += 1;
+      // create a university schema node for the SBCs
+      let SBCsRequisite = {
+        type: "AND",
+        children: [] as Requisite[],
+      };
+
+      for (const sbc of gradReqs.SBCs || []) {
+        if (sbc === "LANG") {
+          continue;
+        }
+        const sbcNode = {
+          type: "QUERY",
+          minCount: 1,
+          sbc: sbc as string,
+        } as const;
+        SBCsRequisite.children.push(sbcNode);
+      }
+
+      const langExemptions = gradReqs.LANG_exemptions;
+      const langNode = {
+        type: "OR",
+        children: [
+          {
+            type: "QUERY",
+            minCount: 1,
+            sbc: "LANG",
+          },
+          {
+            type: "ATTRIBUTE",
+            attribute: "MAJOR",
+            value: langExemptions || [],
+            comparison: ComparisonOps.in_college,
+          },
+        ] as Requisite[],
+      } as const;
+
+      SBCsRequisite.children.push(langNode);
+      await UniversityRequirementModel.updateOne(
+        { type: "SBC" },
+        { $set: { type: "SBC", requisite: SBCsRequisite } },
+        { upsert: true },
+      );
+      importResult.imported += 1;
+    } else {
+      for (let i = 0; i < data.length; i++) {
+        try {
+          const programData = data[i];
+
+          // try to find if such a programData with this version already exists
+          const query = {
+            type: programData.type,
+            name: programData.name,
+            effectiveTerm: programData.effectiveTerm,
+          };
+
+          const existingProgram = await ProgramModel.findOne(query);
+
+          if (existingProgram) {
+            importResult.skipped += 1;
+            warnings.push(`Program ${programData.name} for term ${programData.effectiveTerm} already exists - skipped`);
+            continue;
+          }
+
+          // There is no duplicate
+          const admissionReq = programData.admissionRequisite;
+          const degreeReq = programData.degreeRequisite;
+          const newProgram = new ProgramModel({
+            type: programData.type as ProgramType,
+            name: programData.name,
+            programCode: programData.programCode || undefined,
+            degree: programData.degree || "",
+            admissionRequisite: admissionReq || null,
+            degreeRequisite: degreeReq,
+            effectiveTerm: programData.effectiveTerm,
+            excludedMajors: programData.excludedMajors || [],
+            excludedMinors: programData.excludedMinors || [],
+            college: programData.college,
+          });
+          await newProgram.save();
+          importResult.imported += 1;
+        } catch (err: unknown) {
+          errors.push(`Failed to import program ${data[i].name}: ${err instanceof Error ? err.message : String(err)}`);
+        }
       }
     }
     importResult.success = true;
     importResult.message = "Graduation requirements imported";
     importResult.errors = errors;
-    // This would typically create UniversityRequirement documents
-    // For now, we'll just acknowledge the data is parsed
-    // In a full implementation, you'd create requisite AST nodes here
-
-    // TODO: Actually implement the degree requirement storage logic
-    // Will either use the same or create a brand new function for parsing the tree nodes, probably the same though
-    // Save it to the database, and we will fetch using the degree shorthand codes like "CSE", "AMS", etc.
-
+    importResult.warnings = warnings;
     return {
       type: "simple",
       success: true,
