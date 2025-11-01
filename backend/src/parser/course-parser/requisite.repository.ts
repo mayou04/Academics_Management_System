@@ -1,6 +1,6 @@
 import { RequisiteModel } from "@/db/requisite.schema";
 import type { Requisite } from "@app-types";
-import type { Document } from "mongoose";
+import type { Document, Schema } from "mongoose";
 
 // Define the return type for saved requisite nodes
 type SavedRequisiteNode = Document & Requisite & { _id: string };
@@ -15,9 +15,10 @@ type SavedRequisiteNode = Document & Requisite & { _id: string };
  * @param node - The requisite node tree (could be AND, OR, COURSE, MINIMUM_OF, etc.)
  * @returns Promise<SavedRequisiteNode> - The saved root node with all children embedded
  */
-async function createRequisiteNode(node: Requisite): Promise<SavedRequisiteNode> {
-  const savedNode = (await RequisiteModel.create(node)) as SavedRequisiteNode;
-  return savedNode;
+async function createRequisiteNode(node: Requisite): Promise<Schema.Types.ObjectId> {
+  const savedNode = new RequisiteModel(node);
+  await savedNode.save();
+  return savedNode.id;
 }
 
 /**
