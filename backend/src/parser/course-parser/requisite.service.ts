@@ -190,7 +190,7 @@ export function parsePrerequisiteWithNotes(parseResult: unknown): {
             hasChanged = false;
             let tempChildren: Requisite[] = [];
             for (const child of newChildren) {
-              if (child.type == "OR") {
+              if (child.type === "OR") {
                 if (child.children) {
                   tempChildren.push(...child.children);
                   hasChanged = true;
