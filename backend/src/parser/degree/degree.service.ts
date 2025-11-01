@@ -1,9 +1,9 @@
-import { ProgramModel } from "@/db/academic.schema";
-import { parsePrerequisiteWithNotes } from "@/parser/course-parser/requisite.service";
 import { ApiResponse } from "@app-types";
 import { ProgramType } from "@app-types/enums";
 import { StatusCodes } from "http-status-codes";
 import yaml from "yaml";
+
+// THIS FILE IS ONLY FOR TESTING DON'T USE IT
 
 /**
  * Import graduation requirements from YAML content
