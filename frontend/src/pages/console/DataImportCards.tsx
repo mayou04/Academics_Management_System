@@ -292,7 +292,10 @@ export const DegreeRequirementsImportCard = () => {
     try {
       const result = await importYamlFile("graduation-requirements", file);
       if (result.data.success) {
-        toast.success(result.data.message);
+        // TODO: change this back to result.data.message when commit to prod
+        toast.success(
+          `${result.data.message} - Imported: ${result.data.imported}, Skipped: ${result.data.skipped}, Errors: ${result.data.errors}, Warnings: ${result.data.warnings}`,
+        );
         setFile(null);
       } else {
         toast.error(result.data.message);

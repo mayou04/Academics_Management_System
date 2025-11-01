@@ -6,6 +6,7 @@ import type { Document } from "mongoose";
 type SavedRequisiteNode = Document & Requisite & { _id: string };
 
 /**
+ * @deprecated Should never use this function because we never actually save to that collection
  * Creates and saves a requisite node tree to the database as a single document.
  * The entire tree structure (including all nested children) is stored as embedded
  * subdocuments in one MongoDB document. This is efficient since prerequisite trees

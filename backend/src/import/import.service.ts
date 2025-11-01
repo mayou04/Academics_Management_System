@@ -610,15 +610,14 @@ export async function importGraduationRequirements(yamlContent: string): Promise
     success: false,
     message: "",
     imported: 0,
-    skipped: 0, // TODO: may need to skip some.
+    skipped: 0,
   };
 
   let errors: string[] = [];
   let warnings: string[] = [];
 
   try {
-    // TODO: drop some previous ones if they already exist
-    // Or skip
+    // TODO: may need to have some way of selecting which ones don't allow dupes
     const data = yaml.parse(yamlContent);
 
     // the file format for general requirements is different from the normal requirements
