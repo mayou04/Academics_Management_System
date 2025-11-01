@@ -1,12 +1,5 @@
 import { EventEmitter } from "events";
-
-export type DateMode = "real" | "manual";
-
-type DateChangeEvent = {
-  previous: Date;
-  current: Date;
-  mode: DateMode;
-};
+import type { DateMode, DateChangePayload } from "@app-types";
 
 let emitter = new EventEmitter();
 let mode: DateMode = "real";
@@ -38,11 +31,11 @@ function setReal() {
   mode = "real";
 }
 
-function onDateChange(listener: (event: DateChangeEvent) => void) {
+function onDateChange(listener: (event: DateChangePayload) => void) {
   emitter.on("dateChange", listener);
 }
 
-function offDateChange(listener: (event: DateChangeEvent) => void) {
+function offDateChange(listener: (event: DateChangePayload) => void) {
   emitter.off("dateChange", listener);
 }
 

@@ -12,6 +12,7 @@ import Test from "@/pages/sample/Test";
 import Users from "@/pages/sample/Users";
 import ClassSearchPage from "@/pages/class-search/ClassSearchPage";
 import InstructorRosterPage from "@/pages/instructor-roster/InstructorRosterPage";
+import DateSettingsPage from "@/pages/DateSettingsPage";
 import NotFound from "@/pages/NotFound";
 
 const routes: RouteObject[] = [
@@ -73,6 +74,10 @@ const routes: RouteObject[] = [
           {
             path: "advisor/review",
             element: <AdvisorDashboardPage />,
+          },
+          {
+            path: "settings/date",
+            element: <DateSettingsPage />,
           },
           {
             path: "sample",

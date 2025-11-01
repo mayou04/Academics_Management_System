@@ -25,6 +25,7 @@ import authRouter from "@/auth/auth.router";
 import { scraperRouter } from "@/scraper/scraper.router";
 import courseSectionRouter from "@/course-sections/sections.router";
 import courseRouter from "@/courses/course.router";
+import dateRouter from "@/date/date.routes";
 
 const app: Express = express();
 const router = Router(); // root router - routed under the BASE env var
@@ -50,6 +51,7 @@ api.use("/auth", authRouter);
 api.use("/scraper", scraperRouter);
 api.use("/course-sections", courseSectionRouter);
 api.use("/courses", courseRouter);
+api.use("/date", dateRouter);
 router.use("/api", api);
 app.use(env.BASE_PATH, router);
 
