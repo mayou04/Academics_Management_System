@@ -110,35 +110,35 @@
         children:
           - {
               type: AND,
-              children: [{ courseId: "BIO 201" }, { courseId: "BIO 204" }],
+              children: [{ type: COURSE, courseId: "BIO 201" }, { type: COURSE, courseId: "BIO 204" }],
             }
           - {
               type: AND,
-              children: [{ courseId: "BIO 202" }, { courseId: "BIO 204" }],
+              children: [{ type: COURSE, courseId: "BIO 202" }, { type: COURSE, courseId: "BIO 204" }],
             }
           - {
               type: AND,
-              children: [{ courseId: "BIO 203" }, { courseId: "BIO 204" }],
+              children: [{ type: COURSE, courseId: "BIO 203" }, { type: COURSE, courseId: "BIO 204" }],
             }
           - {
               type: AND,
-              children: [{ courseId: "CHE 131" }, { courseId: "CHE 133" }],
+              children: [{ type: COURSE, courseId: "CHE 131" }, { type: COURSE, courseId: "CHE 133" }],
             }
           - {
               type: AND,
-              children: [{ courseId: "CHE 152" }, { courseId: "CHE 154" }],
+              children: [{ type: COURSE, courseId: "CHE 152" }, { type: COURSE, courseId: "CHE 154" }],
             }
           - {
               type: AND,
-              children: [{ courseId: "PHY 126" }, { courseId: "PHY 133" }],
+              children: [{ type: COURSE, courseId: "PHY 126" }, { type: COURSE, courseId: "PHY 133" }],
             }
           - {
               type: AND,
-              children: [{ courseId: "PHY 131" }, { courseId: "PHY 133" }],
+              children: [{ type: COURSE, courseId: "PHY 131" }, { type: COURSE, courseId: "PHY 133" }],
             }
           - {
               type: AND,
-              children: [{ courseId: "PHY 141" }, { courseId: "PHY 133" }],
+              children: [{ type: COURSE, courseId: "PHY 141" }, { type: COURSE, courseId: "PHY 133" }],
             }
       - type: MINIMUM_OF
         description: "Approximation for the 9-credit natural science requirement."
