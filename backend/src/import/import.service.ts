@@ -1,5 +1,5 @@
 import yaml from "yaml";
-import { ServiceResponse } from "@/utils/serviceResponse";
+import { ApiResponse } from "@app-types";
 import { StatusCodes } from "http-status-codes";
 import { StudentModel, InstructorModel, AcademicAdvisorModel, RegistrarModel } from "@/db/user.schema";
 import { SemesterModel } from "@/db/semester.schema";
@@ -29,7 +29,7 @@ interface ImportResult {
  * Handles students, instructors, academic advisors, and registrars
  * Checks for existing users by SBU_ID and warns/skips duplicates
  */
-export async function importUsers(yamlContent: string): Promise<ServiceResponse<ImportResult>> {
+export async function importUsers(yamlContent: string): Promise<ReturnType<typeof ApiResponse.success>> {
   try {
     const data = yaml.parse(yamlContent);
     let imported = 0;
@@ -440,16 +440,16 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
         ? `Imported ${imported} users with ${warnings.length} warnings and ${errors.length} errors`
         : `Successfully imported ${imported} users`;
 
-    return ServiceResponse.success(
+    return ApiResponse.success(
       message,
       { success: true, message, imported, skipped, warnings, errors },
       StatusCodes.OK,
     );
   } catch (err: unknown) {
-    return ServiceResponse.failure(
+    return ApiResponse.fail(
       `Failed to parse YAML: ${err instanceof Error ? err.message : String(err)}`,
-      { success: false, message: "Failed to parse YAML", imported: 0, skipped: 0 },
       StatusCodes.BAD_REQUEST,
+      { general: ["Failed to parse YAML"] },
     );
   }
 }
@@ -458,17 +458,15 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
  * Import academic calendar from YAML content
  * Creates or updates Semester documents with important dates
  */
-export async function importAcademicCalendar(yamlContent: string): Promise<ServiceResponse<ImportResult>> {
+export async function importAcademicCalendar(yamlContent: string): Promise<ReturnType<typeof ApiResponse.success>> {
   try {
     const data = yaml.parse(yamlContent);
     const calendar = data.academic_calendar;
 
     if (!calendar) {
-      return ServiceResponse.failure(
-        "Invalid YAML format: missing 'academic_calendar' key",
-        { success: false, message: "Invalid format", imported: 0, skipped: 0 },
-        StatusCodes.BAD_REQUEST,
-      );
+      return ApiResponse.fail("Invalid YAML format: missing 'academic_calendar' key", StatusCodes.BAD_REQUEST, {
+        general: ["Invalid format"],
+      });
     }
     // Allow flexible YAML shapes: try to infer term/year when missing and accept alternate key names
     const asDate = (val: unknown) => {
@@ -582,16 +580,16 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Servi
 
     await SemesterModel.findOneAndUpdate({ sem_id: semId }, updateObj, { upsert: true, new: true });
 
-    return ServiceResponse.success(
+    return ApiResponse.success(
       "Successfully imported academic calendar",
       { success: true, message: "Academic calendar imported", imported: 1, skipped: 0 },
       StatusCodes.OK,
     );
   } catch (err: unknown) {
-    return ServiceResponse.failure(
+    return ApiResponse.fail(
       `Failed to import academic calendar: ${err instanceof Error ? err.message : String(err)}`,
-      { success: false, message: "Failed to import", imported: 0, skipped: 0 },
       StatusCodes.BAD_REQUEST,
+      { general: ["Failed to import"] },
     );
   }
 }
@@ -600,33 +598,33 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Servi
  * Import graduation requirements from YAML content
  * Creates university-level requirements and SBC definitions
  */
-export async function importGraduationRequirements(yamlContent: string): Promise<ServiceResponse<ImportResult>> {
+export async function importGraduationRequirements(
+  yamlContent: string,
+): Promise<ReturnType<typeof ApiResponse.success>> {
   try {
     const data = yaml.parse(yamlContent);
     const requirements = data.graduation_requirements;
 
     if (!requirements) {
-      return ServiceResponse.failure(
-        "Invalid YAML format: missing 'graduation_requirements' key",
-        { success: false, message: "Invalid format", imported: 0, skipped: 0 },
-        StatusCodes.BAD_REQUEST,
-      );
+      return ApiResponse.fail("Invalid YAML format: missing 'graduation_requirements' key", StatusCodes.BAD_REQUEST, {
+        general: ["Invalid format"],
+      });
     }
 
     // This would typically create UniversityRequirement documents
     // For now, we'll just acknowledge the data is parsed
     // In a full implementation, you'd create requisite AST nodes here
 
-    return ServiceResponse.success(
+    return ApiResponse.success(
       `Successfully parsed graduation requirements (${requirements.minimum_credits} credits, ${requirements.SBCs?.length || 0} SBCs)`,
       { success: true, message: "Graduation requirements imported", imported: 1, skipped: 0 },
       StatusCodes.OK,
     );
   } catch (err: unknown) {
-    return ServiceResponse.failure(
+    return ApiResponse.fail(
       `Failed to import graduation requirements: ${err instanceof Error ? err.message : String(err)}`,
-      { success: false, message: "Failed to import", imported: 0, skipped: 0 },
       StatusCodes.BAD_REQUEST,
+      { general: ["Failed to import"] },
     );
   }
 }
@@ -635,18 +633,16 @@ export async function importGraduationRequirements(yamlContent: string): Promise
  * Import room capacities from YAML content
  * Creates Location documents for each room
  */
-export async function importRooms(yamlContent: string): Promise<ServiceResponse<ImportResult>> {
+export async function importRooms(yamlContent: string): Promise<ReturnType<typeof ApiResponse.success>> {
   try {
     const data = yaml.parse(yamlContent);
     let imported = 0;
     const errors: string[] = [];
 
     if (!data.rooms || !Array.isArray(data.rooms)) {
-      return ServiceResponse.failure(
-        "Invalid YAML format: missing 'rooms' array",
-        { success: false, message: "Invalid format", imported: 0, skipped: 0 },
-        StatusCodes.BAD_REQUEST,
-      );
+      return ApiResponse.fail("Invalid YAML format: missing 'rooms' array", StatusCodes.BAD_REQUEST, {
+        general: ["Invalid format"],
+      });
     }
 
     for (const room of data.rooms) {
@@ -673,12 +669,12 @@ export async function importRooms(yamlContent: string): Promise<ServiceResponse<
         ? `Imported ${imported} rooms with ${errors.length} errors`
         : `Successfully imported ${imported} rooms`;
 
-    return ServiceResponse.success(message, { success: true, message, imported, skipped: 0, errors }, StatusCodes.OK);
+    return ApiResponse.success(message, { success: true, message, imported, skipped: 0, errors }, StatusCodes.OK);
   } catch (err: unknown) {
-    return ServiceResponse.failure(
+    return ApiResponse.fail(
       `Failed to import rooms: ${err instanceof Error ? err.message : String(err)}`,
-      { success: false, message: "Failed to import", imported: 0, skipped: 0 },
       StatusCodes.BAD_REQUEST,
+      { general: ["Failed to import"] },
     );
   }
 }
