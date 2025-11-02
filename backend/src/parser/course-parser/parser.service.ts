@@ -11,6 +11,7 @@ import type {
   QueryNode,
   Requisite,
 } from "@app-types";
+import { ComparisonOps } from "@app-types/enums";
 
 /**
  * ========== DEEP FLATTEN UTILITY ==========
@@ -78,15 +79,15 @@ export function createConstraintNode(grade: string, child: Requisite): Constrain
  * Creates attribute nodes for major/standing requirements (like "CSE major", "U2 standing").
  */
 export function createAttributeNode(
-  attributeType: string,
-  value: string | string[],
-  comparison?: string,
+  attributeType: "MAJOR" | "STANDING" | "GPA" | "CREDITS",
+  value: string | number,
+  comparison?: ComparisonOps,
 ): AttributeNode {
   return {
     type: "ATTRIBUTE",
     attribute: attributeType,
     value: value,
-    comparison: comparison || "==", // ComparisonOps.eq from schema
+    comparison: comparison || ComparisonOps.eq, // ComparisonOps.eq from schema
   };
 }
 
