@@ -69,7 +69,20 @@ const DateController = () => {
 
     setLoading(true);
     try {
-      await axios.post("/api/date/manual", { date: manualDateInput });
+      const now = new Date();
+      // Parse the date in local timezone to avoid UTC conversion issues
+      const [year, month, day] = manualDateInput.split("-");
+      const localDate = new Date(
+        parseInt(year),
+        parseInt(month) - 1,
+        parseInt(day),
+        now.getHours(),
+        now.getMinutes(),
+        now.getSeconds(),
+        now.getMilliseconds(),
+      );
+
+      await axios.post("/api/date/manual", { date: localDate.toISOString() });
       toast.success(`Manual date set to ${manualDateInput}`);
       await fetchDateSettings();
     } catch (error) {
@@ -113,7 +126,13 @@ const DateController = () => {
           </div>
           <div className="flex items-center gap-2">
             <span className="text-lg font-semibold">
-              {settings.currentDate ? new Date(settings.currentDate).toLocaleDateString() : "Loading..."}
+              {settings.currentDate
+                ? new Date(settings.currentDate).toLocaleDateString("en-US", {
+                    year: "numeric",
+                    month: "2-digit",
+                    day: "2-digit",
+                  })
+                : "Loading..."}
             </span>
             <Badge variant={settings.mode === "real" ? "default" : "secondary"}>
               {settings.mode === "real" ? "Real Time" : "Manual Override"}

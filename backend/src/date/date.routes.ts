@@ -41,6 +41,9 @@ router.post("/mode", (req, res) => {
       dateService.setManual();
     }
 
+    // update the date after changing mode
+    dateService.updateDate();
+
     res.json({
       success: true,
       mode: dateService.getMode(),
