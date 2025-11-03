@@ -1,5 +1,6 @@
 import { z } from "./zod-setup";
 import { RequisiteZodSchema } from "./requisite.types";
+import { CourseSectionZodSchema } from "./course.types";
 import { Standing, ProgramType, HoldType, LogAction, WaiverType, EnrollmentStatus } from "./enums";
 
 /** University-wide requirements (SBC, total credits, etc.) */
@@ -77,7 +78,7 @@ export const LogEntryZodSchema = z.object({
 /** Represents a student's enrollment in a single course for a given semester */
 export const StudentSemesterEntryZodSchema = z.object({
   _id: z.string(), // ObjectId
-  courseSection: z.string().optional(), // ObjectId reference to CourseSection
+  courseSection: z.union([z.lazy(() => CourseSectionZodSchema), z.string()]).optional(), // Can be populated or just ObjectId
   status: z.nativeEnum(EnrollmentStatus),
   gradeSymbol: z.string().optional(), // Reference to Grade
   workload: z.number().optional(),

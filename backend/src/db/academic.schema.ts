@@ -1,6 +1,14 @@
 import { Schema, model } from "mongoose";
 import { RequisiteSchema } from "@/db/requisite.schema";
-import { Standing, ProgramType, HoldType, LogAction, WaiverType, CollegeType } from "@app-types/enums";
+import {
+  Standing,
+  ProgramType,
+  HoldType,
+  LogAction,
+  WaiverType,
+  CollegeType,
+  EnrollmentStatus,
+} from "@app-types/enums";
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
 // SECONDARY INDICES: programs, standing (recommended for queries)
@@ -89,7 +97,7 @@ const StudentSemesterEntrySchema = new Schema(
     // courseSection may not be available for historical/imported records.
     // Make this optional so imports that can't map to a CourseSection still succeed.
     courseSection: { type: Schema.Types.ObjectId, ref: "CourseSection", required: false },
-    status: { type: String, required: true },
+    status: { type: String, enum: Object.values(EnrollmentStatus), required: true },
     gradeSymbol: { type: String, ref: "Grade" },
     workload: Number,
     waitlistPosition: Number,

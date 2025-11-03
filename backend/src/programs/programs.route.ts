@@ -1,3 +1,13 @@
+import express, { type Router, type Request, type Response } from "express";
+import { getCourses } from "@/courses/course.repository";
+import { ApiResponse, type SortItem } from "@app-types";
+import { authenticate, requireRole } from "@/middleware/auth.middleware";
+
+const programRouter = express.Router();
+
+// Protect all program routes with authentication
+programRouter.use(authenticate);
+
 // should be much more specific meaning:
 // declare major
 // declare minor
@@ -31,3 +41,22 @@ GET /programs/my-programs - Get current student's declared programs
 
 Returns all majors, minors, AOIs for authenticated student
  */
+
+// TODO: need to call the auth middleware for all these paths
+// need to also know the role of the user a
+
+// Declares a major but it should send who the student is
+programRouter.post("/major/declare", async (req: Request, res: Response) => {
+  try {
+    const user = req.user!; // User is guaranteed to exist due to authenticate middleware
+
+    // TODO: Implement major declaration logic
+    // Access user._id, user.role, etc.
+
+    return res.status(200).json(ApiResponse.success("Major declared successfully", { userId: user._id }));
+  } catch (error) {
+    return res.status(500).json(ApiResponse.fail("Failed to declare major", 500));
+  }
+});
+
+export default programRouter;

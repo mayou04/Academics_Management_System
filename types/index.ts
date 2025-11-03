@@ -9,3 +9,4 @@ export * from "./user.types";
 
 export * from "./apiResponse";
 export * from "./repository.types";
+export * from "./validate.types";

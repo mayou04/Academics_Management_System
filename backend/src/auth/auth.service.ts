@@ -2,7 +2,7 @@ import { OAuth2Client } from "google-auth-library";
 import env from "@/utils/env";
 import { createUser, getUsers } from "@/users/user.repository";
 import type { BaseUser } from "@app-types";
-
+import jwt from "jsonwebtoken";
 const client = new OAuth2Client({ clientId: env.GOOGLE_CLIENT_ID });
 
 interface GoogleTokenPayload {
@@ -13,6 +13,10 @@ interface GoogleTokenPayload {
   sub: string;
 }
 
+type LoginPayload = {
+  user: BaseUser;
+  token: string;
+};
 export class AuthService {
   async verifyGoogleToken(token: string): Promise<GoogleTokenPayload> {
     try {
@@ -43,7 +47,11 @@ export class AuthService {
     return email.endsWith("@stonybrook.edu");
   }
 
-  async loginWithGoogle(credential: string): Promise<BaseUser> {
+  generateToken(user: BaseUser): string {
+    return jwt.sign({ userId: user._id, email: user.email, role: user.role }, env.JWT_SECRET, { expiresIn: "7d" });
+  }
+
+  async loginWithGoogle(credential: string): Promise<LoginPayload> {
     const googleUser = await this.verifyGoogleToken(credential);
 
     if (!this.validateSBUEmail(googleUser.email)) {
@@ -60,18 +68,22 @@ export class AuthService {
       });
     }
 
-    return user;
+    const token = this.generateToken(user);
+
+    return { user, token };
   }
 
   // Bypass method for development
-  async bypassLogin(email: string): Promise<BaseUser> {
+  async bypassLogin(email: string): Promise<LoginPayload> {
     const [user] = await getUsers({ email });
 
     if (!user) {
       throw new Error("User not found");
     }
 
-    return user;
+    const token = this.generateToken(user);
+
+    return { user, token };
   }
 }
 
