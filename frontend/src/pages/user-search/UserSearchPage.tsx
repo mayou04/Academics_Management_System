@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useManualApiResource } from "@/hooks/api";
 import type { User as IUser } from "@app-types";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 
@@ -23,7 +24,9 @@ const UserSearchPage = () => {
   const [hasSearched, setHasSearched] = useState(false);
   const navigate = useNavigate();
 
-  const { data: users, loading, error, fetchNow } = useManualApiResource<IUser[]>();
+  const { data: users, loading, error, fetchNow } = useManualApiResource<any>();
+  // Extract user list from ApiResponse envelope
+  const userList: IUser[] = users && Array.isArray(users.data) ? users.data : [];
 
   const handleSearch = (event: React.FormEvent) => {
     event.preventDefault();
@@ -35,14 +38,33 @@ const UserSearchPage = () => {
       type: searchType,
       value: searchValue,
     }).toString();
-    const searchUrl = `/users/search?${query}`;
-    console.log("Searching with URL:", searchUrl);
-    fetchNow(searchUrl);
+    fetchNow(`/users/search?${query}`);
     setHasSearched(true);
   };
 
   const handleUserClick = (sbuId: number) => {
     navigate(`/profile/${sbuId}`);
+  };
+
+  // Export user YAML by SBU ID
+  const handleExport = async (sbuId: number) => {
+    try {
+      const res = await fetch(`/api/users/export/${encodeURIComponent(String(sbuId))}`);
+      if (!res.ok) throw new Error(`Export failed: ${res.statusText}`);
+      const yaml = await res.text();
+      const blob = new Blob([yaml], { type: "text/yaml" });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `user-${sbuId}.yaml`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success("User data exported");
+    } catch (err) {
+      toast.error(`Export failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
   };
 
   return (
@@ -63,40 +85,39 @@ const UserSearchPage = () => {
         </Select>
         <Input
           className="flex-1"
-          placeholder="Search Value"
           value={searchValue}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchValue(e.target.value)}
+          onChange={(e) => setSearchValue(e.target.value)}
+          placeholder="Enter search value"
         />
-        <Button type="submit" disabled={loading} className="w-32">
-          {loading ? "Searching..." : "Search"}
+        <Button type="submit" className="w-32">
+          Search
         </Button>
       </form>
-      {error && <div className="text-destructive mb-4">Failed to fetch users: {error}</div>}
-      <div className="rounded-lg shadow divide-y">
-        {!hasSearched ? (
-          <div className="p-4 text-muted-foreground">Please select a search category and enter a value to begin.</div>
-        ) : loading ? (
-          <div className="p-4">Loading...</div>
-        ) : users && users.length > 0 ? (
-          users.map((user) => (
-            <button
-              key={user.SBU_ID}
-              className="w-full text-left p-4 hover:bg-accent transition-colors flex items-center gap-3"
-              onClick={() => handleUserClick(user.SBU_ID)}
-            >
-              {/* TODO: Add Avatar if available */}
-              <div className="flex-1">
-                <div className="font-semibold">{user.name}</div>
-                <div className="text-xs text-muted-foreground">
-                  SBU ID: {user.SBU_ID} | Email: {user.email} | Role: {String(user.role)}
-                </div>
-              </div>
-            </button>
-          ))
-        ) : (
-          <div className="p-4 text-muted-foreground">No users found.</div>
-        )}
-      </div>
+      {loading && <div>Loading...</div>}
+      {error && <div className="text-red-500">{error}</div>}
+      {hasSearched && !loading && !error && (
+        <div>
+          {userList.length > 0 ? (
+            <ul className="divide-y divide-gray-200">
+              {userList.map((user) => (
+                <li key={user.SBU_ID} className="py-4 flex items-center justify-between hover:bg-gray-50 px-2 rounded">
+                  <div className="flex-1 cursor-pointer" onClick={() => handleUserClick(user.SBU_ID)}>
+                    <div className="font-semibold">{user.name}</div>
+                    <div className="text-sm text-gray-500">
+                      {user.email} &middot; {user.role}
+                    </div>
+                  </div>
+                  <Button variant="outline" size="sm" className="ml-4" onClick={() => handleExport(user.SBU_ID)}>
+                    Export
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div>No users found.</div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

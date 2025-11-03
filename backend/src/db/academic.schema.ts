@@ -18,18 +18,20 @@ const AcademicRecordSchema = new Schema(
     degreeRequirementWaivers: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
     programDeclarationRequests: [{ type: Schema.Types.ObjectId, ref: "ProgramDeclarationRequest" }],
     waivedTimeConflicts: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
-    // New fields for full import support:
-    declaredMajors: [{ type: String }], // e.g. ["CSE", "AMS"]
+    universityEntry: { type: Object, required: false }, // { semester, year }
+    declaredMajors: [{ type: String }],
     declaredMinors: [{ type: String }],
     plannedMajors: [{ type: String }],
     plannedMinors: [{ type: String }],
-    degrees: [{ type: String }], // e.g. ["BS", "BA"]
+    degrees: [{ type: String }],
     majorRequirementVersions: [{ type: Object }],
     minorRequirementVersions: [{ type: Object }],
     plannedMajorRequirementVersions: [{ type: Object }],
     plannedMinorRequirementVersions: [{ type: Object }],
-    createdAt: { type: Date, required: false }, // for type safety
-    updatedAt: { type: Date, required: false }, // for type safety
+    transferCourses: [{ type: Object }],
+    coursePlan: [{ type: Object }],
+    createdAt: { type: Date, required: false },
+    updatedAt: { type: Date, required: false },
   },
   { timestamps: true },
 );
@@ -90,6 +92,15 @@ const StudentSemesterEntrySchema = new Schema(
     waitlistPosition: Number,
     waivers: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
     timeConflictRequest: { type: Schema.Types.ObjectId, ref: "CoursePermission" },
+    class_id: { type: Number, required: false },
+    department: { type: String, required: false },
+    course_num: { type: Number, required: false },
+    section: { type: String, required: false },
+    semester: { type: String, required: false },
+    year: { type: Number, required: false },
+    credits: { type: Number, required: false },
+    GPNC: { type: String, required: false },
+    grade: { type: String, required: false },
     createdAt: { type: Date, required: false }, // for type safety
     updatedAt: { type: Date, required: false }, // for type safety
   },

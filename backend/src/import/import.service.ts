@@ -15,15 +15,6 @@ import {
 import { UserRole, Term } from "@app-types/enums";
 import { Types } from "mongoose";
 
-interface ImportResult {
-  success: boolean;
-  message: string;
-  imported: number;
-  skipped: number;
-  errors?: string[];
-  warnings?: string[];
-}
-
 /**
  * Import users from YAML content
  * Handles students, instructors, academic advisors, and registrars
@@ -179,32 +170,50 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
           const semesterMap = new Map<
             number,
             Array<{
-              department: string;
-              course_number: number;
+              class_id: number | null;
+              department: string | null;
+              course_num: number | null;
+              section: string | null;
+              semester: string | null;
+              year: number | null;
+              credits: number | null;
               grade: string | null;
-              credits: number;
               GPNC?: boolean;
             }>
           >();
 
-          // Helper function to convert semester name + year to semester ID
+          // Helper function to convert semester name + year to semester ID (new mapping)
           const getSemesterId = (semester: string, year: number): number => {
-            let semesterCode = "09"; // Default to Fall
-            if (semester === "Spring") semesterCode = "01";
-            else if (semester === "Summer" || semester === "SummerI") semesterCode = "05";
-            else if (semester === "SummerII") semesterCode = "06";
-            // else Fall = 09
-            return parseInt(`${year}${semesterCode}`);
+            let semesterCode = 8; // Default to Fall
+            if (/^spring$/i.test(semester)) semesterCode = 5;
+            else if (/^summer ?i$/i.test(semester)) semesterCode = 6;
+            else if (/^summer ?ii$/i.test(semester)) semesterCode = 7;
+            else if (/^winter$/i.test(semester)) semesterCode = 1;
+            else if (/^fall$/i.test(semester)) semesterCode = 8;
+            return year * 10 + semesterCode;
           };
 
           // Group classes by semester
           if (student.classes && Array.isArray(student.classes)) {
             for (const cls of student.classes) {
+              // Store all original fields for export and DB
+              const fullClass = {
+                ...cls,
+                class_id: cls.class_id ?? null,
+                department: cls.department ?? null,
+                course_num: cls.course_num ?? null,
+                section: cls.section,
+                semester: cls.semester ?? null,
+                year: cls.year ?? null,
+                credits: cls.credits ?? null,
+                GPNC: cls.GPNC ?? null,
+                grade: cls.grade ?? null,
+              };
               const semesterId = getSemesterId(cls.semester, cls.year);
               if (!semesterMap.has(semesterId)) {
                 semesterMap.set(semesterId, []);
               }
-              semesterMap.get(semesterId)!.push(cls);
+              semesterMap.get(semesterId)!.push(fullClass);
             }
           }
 
@@ -229,6 +238,15 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
                 status: cls.grade ? "COMPLETED" : "ENROLLED",
                 gradeSymbol: cls.grade || undefined,
                 workload: cls.credits,
+                class_id: cls.class_id ?? null,
+                department: cls.department ?? null,
+                course_num: cls.course_num ?? null,
+                section: cls.section,
+                semester: cls.semester ?? null,
+                year: cls.year ?? null,
+                credits: cls.credits ?? null,
+                GPNC: cls.GPNC ?? null,
+                grade: cls.grade ?? null,
               });
               await entry.save();
               courseEntryIds.push(entry._id);
@@ -393,25 +411,36 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             else standing = "U4";
           }
 
-          // Create academic record with all mapped fields
+          // Ensure all planned fields and requirement_versions are arrays
           const academicRecord = new AcademicRecordModel({
             cumulativeGpa: parseFloat(cumulativeGpa.toFixed(2)),
             cumulativeCredits: totalCredits,
             completedSemesters: studentSemesterIds,
             programs: programIds,
             standing,
-            graduationTerm: student.graduation || undefined,
+            graduationTerm: student.graduation ?? null,
             accountHolds: accountHoldIds,
             waivedTimeConflicts: waiverIds,
-            declaredMajors: student.majors || [],
-            declaredMinors: student.minors || [],
-            plannedMajors: student.planned_majors || [],
-            plannedMinors: student.planned_minors || [],
-            degrees: student.degrees || [],
-            majorRequirementVersions: student.major_requirement_versions || [],
-            minorRequirementVersions: student.minor_requirement_versions || [],
-            plannedMajorRequirementVersions: student.planned_major_requirement_versions || [],
-            plannedMinorRequirementVersions: student.planned_minor_requirement_versions || [],
+            declaredMajors: Array.isArray(student.majors) ? student.majors : [],
+            declaredMinors: Array.isArray(student.minors) ? student.minors : [],
+            plannedMajors: Array.isArray(student.planned_majors) ? student.planned_majors : [],
+            plannedMinors: Array.isArray(student.planned_minors) ? student.planned_minors : [],
+            degrees: Array.isArray(student.degrees) ? student.degrees : [],
+            majorRequirementVersions: Array.isArray(student.major_requirement_versions)
+              ? student.major_requirement_versions
+              : [],
+            minorRequirementVersions: Array.isArray(student.minor_requirement_versions)
+              ? student.minor_requirement_versions
+              : [],
+            plannedMajorRequirementVersions: Array.isArray(student.planned_major_requirement_versions)
+              ? student.planned_major_requirement_versions
+              : [],
+            plannedMinorRequirementVersions: Array.isArray(student.planned_minor_requirement_versions)
+              ? student.planned_minor_requirement_versions
+              : [],
+            transferCourses: Array.isArray(student.transfer_courses) ? student.transfer_courses : [],
+            universityEntry: student.university_entry ?? null,
+            coursePlan: Array.isArray(student.course_plan) ? student.course_plan : [],
           });
           await academicRecord.save();
 
