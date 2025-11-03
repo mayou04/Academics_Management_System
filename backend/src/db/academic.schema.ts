@@ -130,7 +130,7 @@ const StudentSemesterSchema = new Schema(
 const AccountHoldSchema = new Schema(
   {
     description: { type: String, required: true },
-    placedByUser: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    placedByUser: { type: Number, required: false }, // SBU_ID of user
     placedAt: { type: Date, default: Date.now },
     department: { type: String, required: true },
     note: String,
@@ -147,7 +147,7 @@ const WaiverSchema = new Schema(
   {
     type: { type: String, enum: Object.values(WaiverType), required: true },
     description: { type: String, required: true },
-    grantedByUser: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    grantedByUser: { type: Number, required: false }, // SBU_ID of user
     grantedAt: { type: Date, default: Date.now },
     note: String,
     target: { type: Schema.Types.Mixed },

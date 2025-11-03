@@ -289,29 +289,24 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
           const accountHoldIds: Types.ObjectId[] = [];
           if (student.account_holds && Array.isArray(student.account_holds)) {
             for (const hold of student.account_holds) {
-              // For imported holds, we'll use a system user or the first registrar
-              const systemUser = await RegistrarModel.findOne();
-              if (systemUser) {
-                // Map YAML hold types to enum values (use the enum VALUE strings, not keys)
-                let holdType = "Academic Advising Hold"; // Default
-                if (hold.type) {
-                  const typeStr = hold.type.toLowerCase();
-                  if (typeStr.includes("financial") || typeStr === "financial") {
-                    holdType = "Financial Hold";
-                  } else if (typeStr.includes("advis") || typeStr === "academic_advising") {
-                    holdType = "Academic Advising Hold";
-                  }
-                }
-
-                const accountHold = new AccountHoldModel({
-                  description: hold.description,
-                  placedByUser: systemUser._id,
-                  placedAt: hold.placed_at ? new Date(hold.placed_at) : new Date(),
-                  department: hold.department,
-                  type: holdType,
-                });
-                await accountHold.save();
-                accountHoldIds.push(accountHold._id);
+              // Map YAML fields to schema camelCase only
+              const mappedHold: any = {
+                type: hold.type,
+                description: hold.description,
+                department: hold.department,
+                note: hold.note || "",
+                placedAt: hold.placedAt ? new Date(hold.placedAt) : undefined,
+                placedByUser: hold.placedByUser || undefined,
+              };
+              // Remove undefined fields
+              Object.keys(mappedHold).forEach((k) => mappedHold[k] === undefined && delete mappedHold[k]);
+              try {
+                const created = await AccountHoldModel.create(mappedHold);
+                accountHoldIds.push(created._id);
+              } catch (err) {
+                errors.push(
+                  `Failed to import account hold for student ${student.SBU_ID}: ${err instanceof Error ? err.message : String(err)}`,
+                );
               }
             }
           }
@@ -320,29 +315,25 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
           const waiverIds: Types.ObjectId[] = [];
           if (student.waived_time_conflicts && Array.isArray(student.waived_time_conflicts)) {
             for (const waiver of student.waived_time_conflicts) {
-              const systemUser = await RegistrarModel.findOne();
-              if (systemUser) {
-                // Build description from reason or generate from courses
-                const description =
-                  waiver.reason ||
-                  waiver.description ||
-                  `Time conflict waiver for ${waiver.course1} and ${waiver.course2}`;
-
-                // Build courses array from course1/course2 or use courses field
-                const courses = waiver.courses || [waiver.course1, waiver.course2].filter(Boolean);
-
-                const waiverDoc = new WaiverModel({
-                  type: "TIMECONFLICT", // Use enum value without underscore
-                  description: description,
-                  grantedByUser: systemUser._id,
-                  grantedAt:
-                    waiver.approved_at || waiver.granted_at
-                      ? new Date(waiver.approved_at || waiver.granted_at)
-                      : new Date(),
-                  target: courses, // Store course list
-                });
-                await waiverDoc.save();
-                waiverIds.push(waiverDoc._id);
+              // Map YAML fields to schema
+              const mappedWaiver: any = {
+                type: waiver.type,
+                description: waiver.description || waiver.reason,
+                grantedAt: waiver.grantedAt ? new Date(waiver.grantedAt) : undefined,
+                grantedByUser: waiver.grantedByUser || undefined,
+                note: waiver.note || "",
+                target:
+                  waiver.course1 && waiver.course2 ? { course1: waiver.course1, course2: waiver.course2 } : undefined,
+              };
+              // Remove undefined fields
+              Object.keys(mappedWaiver).forEach((k) => mappedWaiver[k] === undefined && delete mappedWaiver[k]);
+              try {
+                const created = await WaiverModel.create(mappedWaiver);
+                waiverIds.push(created._id);
+              } catch (err) {
+                errors.push(
+                  `Failed to import waiver for student ${student.SBU_ID}: ${err instanceof Error ? err.message : String(err)}`,
+                );
               }
             }
           }

@@ -170,6 +170,38 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
           transfer_courses: transferCourses,
           classes,
           course_plan: coursePlan,
+          account_holds: Array.isArray(ar.accountHolds)
+            ? await Promise.all(
+                ar.accountHolds.map(async (holdId: any) => {
+                  const hold = await AccountHoldModel.findById(holdId).lean();
+                  if (!hold) return null;
+                  return {
+                    type: hold.type,
+                    description: hold.description,
+                    placedAt: hold.placedAt,
+                    placedByUser: hold.placedByUser,
+                    department: hold.department,
+                    note: hold.note || "",
+                  };
+                }),
+              ).then((arr) => arr.filter(Boolean))
+            : [],
+          waived_time_conflicts: Array.isArray(ar.waivedTimeConflicts)
+            ? await Promise.all(
+                ar.waivedTimeConflicts.map(async (waiverId: any) => {
+                  const waiver = await WaiverModel.findById(waiverId).lean();
+                  if (!waiver) return null;
+                  return {
+                    type: waiver.type,
+                    description: waiver.description,
+                    grantedAt: waiver.grantedAt,
+                    grantedByUser: waiver.grantedByUser,
+                    note: waiver.note || "",
+                    ...(waiver.target && typeof waiver.target === "object" ? waiver.target : {}),
+                  };
+                }),
+              ).then((arr) => arr.filter(Boolean))
+            : [],
         },
       ];
       break;
