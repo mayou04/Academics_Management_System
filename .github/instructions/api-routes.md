@@ -13,15 +13,24 @@ Documents all REST API endpoints, request/response formats, and related middlewa
 - Primary: `backend/src/`
 - Related: See above
 
+
 ## Key Concepts
 - Feature-based routers for users, auth, courses, sections, import, etc.
 - Request validation via middleware
 - JWT authentication for protected routes
+- Path aliases for all imports (see below)
+- Only use documented pnpm scripts for backend API testing
+
 
 ## How It Works
 - Each feature has its own router file
 - Endpoints use Express route handlers
 - Middleware for validation and authentication
+- All imports use path aliases (`@/`, `@app-types`)
+
+## Path Aliases
+- Use `@app-types` for shared types (e.g., `import type { Course } from "@app-types/course.types"`)
+- See `backend/tsconfig.json` for alias configuration.
 
 ## Example Endpoints
 ### POST /api/auth/login
