@@ -1,5 +1,5 @@
 import yaml from "yaml";
-import { ServiceResponse } from "@/utils/serviceResponse";
+import { ApiResponse } from "@app-types";
 import { StatusCodes } from "http-status-codes";
 import { StudentModel, InstructorModel, AcademicAdvisorModel, RegistrarModel } from "@/db/user.schema";
 import { SemesterModel } from "@/db/semester.schema";
@@ -14,7 +14,6 @@ import {
 } from "@/db/academic.schema";
 import { UserRole, Term, ProgramType } from "@app-types/enums";
 import { Types } from "mongoose";
-import type { ApiResponse } from "@app-types";
 import { createRequisiteNode } from "@/parser/course-parser/requisite.repository";
 
 interface ImportResult {
@@ -31,7 +30,7 @@ interface ImportResult {
  * Handles students, instructors, academic advisors, and registrars
  * Checks for existing users by SBU_ID and warns/skips duplicates
  */
-export async function importUsers(yamlContent: string): Promise<ServiceResponse<ImportResult>> {
+export async function importUsers(yamlContent: string): Promise<ReturnType<typeof ApiResponse.success>> {
   try {
     const data = yaml.parse(yamlContent);
     let imported = 0;
@@ -181,32 +180,50 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
           const semesterMap = new Map<
             number,
             Array<{
-              department: string;
-              course_number: number;
+              class_id: number | null;
+              department: string | null;
+              course_num: number | null;
+              section: string | null;
+              semester: string | null;
+              year: number | null;
+              credits: number | null;
               grade: string | null;
-              credits: number;
               GPNC?: boolean;
             }>
           >();
 
-          // Helper function to convert semester name + year to semester ID
+          // Helper function to convert semester name + year to semester ID (new mapping)
           const getSemesterId = (semester: string, year: number): number => {
-            let semesterCode = "09"; // Default to Fall
-            if (semester === "Spring") semesterCode = "01";
-            else if (semester === "Summer" || semester === "SummerI") semesterCode = "05";
-            else if (semester === "SummerII") semesterCode = "06";
-            // else Fall = 09
-            return parseInt(`${year}${semesterCode}`);
+            let semesterCode = 8; // Default to Fall
+            if (/^spring$/i.test(semester)) semesterCode = 5;
+            else if (/^summer ?i$/i.test(semester)) semesterCode = 6;
+            else if (/^summer ?ii$/i.test(semester)) semesterCode = 7;
+            else if (/^winter$/i.test(semester)) semesterCode = 1;
+            else if (/^fall$/i.test(semester)) semesterCode = 8;
+            return year * 10 + semesterCode;
           };
 
           // Group classes by semester
           if (student.classes && Array.isArray(student.classes)) {
             for (const cls of student.classes) {
+              // Store all original fields for export and DB
+              const fullClass = {
+                ...cls,
+                class_id: cls.class_id ?? null,
+                department: cls.department ?? null,
+                course_num: cls.course_num ?? null,
+                section: cls.section,
+                semester: cls.semester ?? null,
+                year: cls.year ?? null,
+                credits: cls.credits ?? null,
+                GPNC: cls.GPNC ?? null,
+                grade: cls.grade ?? null,
+              };
               const semesterId = getSemesterId(cls.semester, cls.year);
               if (!semesterMap.has(semesterId)) {
                 semesterMap.set(semesterId, []);
               }
-              semesterMap.get(semesterId)!.push(cls);
+              semesterMap.get(semesterId)!.push(fullClass);
             }
           }
 
@@ -231,6 +248,15 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
                 status: cls.grade ? "COMPLETED" : "ENROLLED",
                 gradeSymbol: cls.grade || undefined,
                 workload: cls.credits,
+                class_id: cls.class_id ?? null,
+                department: cls.department ?? null,
+                course_num: cls.course_num ?? null,
+                section: cls.section,
+                semester: cls.semester ?? null,
+                year: cls.year ?? null,
+                credits: cls.credits ?? null,
+                GPNC: cls.GPNC ?? null,
+                grade: cls.grade ?? null,
               });
               await entry.save();
               courseEntryIds.push(entry._id);
@@ -273,29 +299,24 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
           const accountHoldIds: Types.ObjectId[] = [];
           if (student.account_holds && Array.isArray(student.account_holds)) {
             for (const hold of student.account_holds) {
-              // For imported holds, we'll use a system user or the first registrar
-              const systemUser = await RegistrarModel.findOne();
-              if (systemUser) {
-                // Map YAML hold types to enum values (use the enum VALUE strings, not keys)
-                let holdType = "Academic Advising Hold"; // Default
-                if (hold.type) {
-                  const typeStr = hold.type.toLowerCase();
-                  if (typeStr.includes("financial") || typeStr === "financial") {
-                    holdType = "Financial Hold";
-                  } else if (typeStr.includes("advis") || typeStr === "academic_advising") {
-                    holdType = "Academic Advising Hold";
-                  }
-                }
-
-                const accountHold = new AccountHoldModel({
-                  description: hold.description,
-                  placedByUser: systemUser._id,
-                  placedAt: hold.placed_at ? new Date(hold.placed_at) : new Date(),
-                  department: hold.department,
-                  type: holdType,
-                });
-                await accountHold.save();
-                accountHoldIds.push(accountHold._id);
+              // Map YAML fields to schema camelCase only
+              const mappedHold: any = {
+                type: hold.type,
+                description: hold.description,
+                department: hold.department,
+                note: hold.note || "",
+                placedAt: hold.placedAt ? new Date(hold.placedAt) : undefined,
+                placedByUser: hold.placedByUser || undefined,
+              };
+              // Remove undefined fields
+              Object.keys(mappedHold).forEach((k) => mappedHold[k] === undefined && delete mappedHold[k]);
+              try {
+                const created = await AccountHoldModel.create(mappedHold);
+                accountHoldIds.push(created._id);
+              } catch (err) {
+                errors.push(
+                  `Failed to import account hold for student ${student.SBU_ID}: ${err instanceof Error ? err.message : String(err)}`,
+                );
               }
             }
           }
@@ -304,29 +325,25 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
           const waiverIds: Types.ObjectId[] = [];
           if (student.waived_time_conflicts && Array.isArray(student.waived_time_conflicts)) {
             for (const waiver of student.waived_time_conflicts) {
-              const systemUser = await RegistrarModel.findOne();
-              if (systemUser) {
-                // Build description from reason or generate from courses
-                const description =
-                  waiver.reason ||
-                  waiver.description ||
-                  `Time conflict waiver for ${waiver.course1} and ${waiver.course2}`;
-
-                // Build courses array from course1/course2 or use courses field
-                const courses = waiver.courses || [waiver.course1, waiver.course2].filter(Boolean);
-
-                const waiverDoc = new WaiverModel({
-                  type: "TIMECONFLICT", // Use enum value without underscore
-                  description: description,
-                  grantedByUser: systemUser._id,
-                  grantedAt:
-                    waiver.approved_at || waiver.granted_at
-                      ? new Date(waiver.approved_at || waiver.granted_at)
-                      : new Date(),
-                  target: courses, // Store course list
-                });
-                await waiverDoc.save();
-                waiverIds.push(waiverDoc._id);
+              // Map YAML fields to schema
+              const mappedWaiver: any = {
+                type: waiver.type,
+                description: waiver.description || waiver.reason,
+                grantedAt: waiver.grantedAt ? new Date(waiver.grantedAt) : undefined,
+                grantedByUser: waiver.grantedByUser || undefined,
+                note: waiver.note || "",
+                target:
+                  waiver.course1 && waiver.course2 ? { course1: waiver.course1, course2: waiver.course2 } : undefined,
+              };
+              // Remove undefined fields
+              Object.keys(mappedWaiver).forEach((k) => mappedWaiver[k] === undefined && delete mappedWaiver[k]);
+              try {
+                const created = await WaiverModel.create(mappedWaiver);
+                waiverIds.push(created._id);
+              } catch (err) {
+                errors.push(
+                  `Failed to import waiver for student ${student.SBU_ID}: ${err instanceof Error ? err.message : String(err)}`,
+                );
               }
             }
           }
@@ -395,25 +412,36 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
             else standing = "U4";
           }
 
-          // Create academic record with all mapped fields
+          // Ensure all planned fields and requirement_versions are arrays
           const academicRecord = new AcademicRecordModel({
             cumulativeGpa: parseFloat(cumulativeGpa.toFixed(2)),
             cumulativeCredits: totalCredits,
             completedSemesters: studentSemesterIds,
             programs: programIds,
             standing,
-            graduationTerm: student.graduation || undefined,
+            graduationTerm: student.graduation ?? null,
             accountHolds: accountHoldIds,
             waivedTimeConflicts: waiverIds,
-            declaredMajors: student.majors || [],
-            declaredMinors: student.minors || [],
-            plannedMajors: student.planned_majors || [],
-            plannedMinors: student.planned_minors || [],
-            degrees: student.degrees || [],
-            majorRequirementVersions: student.major_requirement_versions || [],
-            minorRequirementVersions: student.minor_requirement_versions || [],
-            plannedMajorRequirementVersions: student.planned_major_requirement_versions || [],
-            plannedMinorRequirementVersions: student.planned_minor_requirement_versions || [],
+            declaredMajors: Array.isArray(student.majors) ? student.majors : [],
+            declaredMinors: Array.isArray(student.minors) ? student.minors : [],
+            plannedMajors: Array.isArray(student.planned_majors) ? student.planned_majors : [],
+            plannedMinors: Array.isArray(student.planned_minors) ? student.planned_minors : [],
+            degrees: Array.isArray(student.degrees) ? student.degrees : [],
+            majorRequirementVersions: Array.isArray(student.major_requirement_versions)
+              ? student.major_requirement_versions
+              : [],
+            minorRequirementVersions: Array.isArray(student.minor_requirement_versions)
+              ? student.minor_requirement_versions
+              : [],
+            plannedMajorRequirementVersions: Array.isArray(student.planned_major_requirement_versions)
+              ? student.planned_major_requirement_versions
+              : [],
+            plannedMinorRequirementVersions: Array.isArray(student.planned_minor_requirement_versions)
+              ? student.planned_minor_requirement_versions
+              : [],
+            transferCourses: Array.isArray(student.transfer_courses) ? student.transfer_courses : [],
+            universityEntry: student.university_entry ?? null,
+            coursePlan: Array.isArray(student.course_plan) ? student.course_plan : [],
           });
           await academicRecord.save();
 
@@ -442,16 +470,16 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
         ? `Imported ${imported} users with ${warnings.length} warnings and ${errors.length} errors`
         : `Successfully imported ${imported} users`;
 
-    return ServiceResponse.success(
+    return ApiResponse.success(
       message,
       { success: true, message, imported, skipped, warnings, errors },
       StatusCodes.OK,
     );
   } catch (err: unknown) {
-    return ServiceResponse.failure(
+    return ApiResponse.fail(
       `Failed to parse YAML: ${err instanceof Error ? err.message : String(err)}`,
-      { success: false, message: "Failed to parse YAML", imported: 0, skipped: 0 },
       StatusCodes.BAD_REQUEST,
+      { general: ["Failed to parse YAML"] },
     );
   }
 }
@@ -460,17 +488,15 @@ export async function importUsers(yamlContent: string): Promise<ServiceResponse<
  * Import academic calendar from YAML content
  * Creates or updates Semester documents with important dates
  */
-export async function importAcademicCalendar(yamlContent: string): Promise<ServiceResponse<ImportResult>> {
+export async function importAcademicCalendar(yamlContent: string): Promise<ReturnType<typeof ApiResponse.success>> {
   try {
     const data = yaml.parse(yamlContent);
     const calendar = data.academic_calendar;
 
     if (!calendar) {
-      return ServiceResponse.failure(
-        "Invalid YAML format: missing 'academic_calendar' key",
-        { success: false, message: "Invalid format", imported: 0, skipped: 0 },
-        StatusCodes.BAD_REQUEST,
-      );
+      return ApiResponse.fail("Invalid YAML format: missing 'academic_calendar' key", StatusCodes.BAD_REQUEST, {
+        general: ["Invalid format"],
+      });
     }
     // Allow flexible YAML shapes: try to infer term/year when missing and accept alternate key names
     const asDate = (val: unknown) => {
@@ -584,16 +610,16 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Servi
 
     await SemesterModel.findOneAndUpdate({ sem_id: semId }, updateObj, { upsert: true, new: true });
 
-    return ServiceResponse.success(
+    return ApiResponse.success(
       "Successfully imported academic calendar",
       { success: true, message: "Academic calendar imported", imported: 1, skipped: 0 },
       StatusCodes.OK,
     );
   } catch (err: unknown) {
-    return ServiceResponse.failure(
+    return ApiResponse.fail(
       `Failed to import academic calendar: ${err instanceof Error ? err.message : String(err)}`,
-      { success: false, message: "Failed to import", imported: 0, skipped: 0 },
       StatusCodes.BAD_REQUEST,
+      { general: ["Failed to import"] },
     );
   }
 }
@@ -672,18 +698,16 @@ export async function importGraduationRequirements(yamlContent: string): Promise
  * Import room capacities from YAML content
  * Creates Location documents for each room
  */
-export async function importRooms(yamlContent: string): Promise<ServiceResponse<ImportResult>> {
+export async function importRooms(yamlContent: string): Promise<ReturnType<typeof ApiResponse.success>> {
   try {
     const data = yaml.parse(yamlContent);
     let imported = 0;
     const errors: string[] = [];
 
     if (!data.rooms || !Array.isArray(data.rooms)) {
-      return ServiceResponse.failure(
-        "Invalid YAML format: missing 'rooms' array",
-        { success: false, message: "Invalid format", imported: 0, skipped: 0 },
-        StatusCodes.BAD_REQUEST,
-      );
+      return ApiResponse.fail("Invalid YAML format: missing 'rooms' array", StatusCodes.BAD_REQUEST, {
+        general: ["Invalid format"],
+      });
     }
 
     for (const room of data.rooms) {
@@ -710,12 +734,12 @@ export async function importRooms(yamlContent: string): Promise<ServiceResponse<
         ? `Imported ${imported} rooms with ${errors.length} errors`
         : `Successfully imported ${imported} rooms`;
 
-    return ServiceResponse.success(message, { success: true, message, imported, skipped: 0, errors }, StatusCodes.OK);
+    return ApiResponse.success(message, { success: true, message, imported, skipped: 0, errors }, StatusCodes.OK);
   } catch (err: unknown) {
-    return ServiceResponse.failure(
+    return ApiResponse.fail(
       `Failed to import rooms: ${err instanceof Error ? err.message : String(err)}`,
-      { success: false, message: "Failed to import", imported: 0, skipped: 0 },
       StatusCodes.BAD_REQUEST,
+      { general: ["Failed to import"] },
     );
   }
 }

@@ -1,11 +1,11 @@
 import express, { type Request, type Response, type Router } from "express";
-import { ServiceResponse } from "@/utils/serviceResponse";
+import { ApiResponse } from "@app-types";
 
 const healthRouter: Router = express.Router();
 
 healthRouter.get("/", (_req: Request, res: Response) => {
-  const serviceResponse = ServiceResponse.success("Service is healthy", { status: "ok" });
-  res.status(serviceResponse.statusCode).json(serviceResponse);
+  const apiResponse = ApiResponse.success("Service is healthy", { status: "ok" });
+  res.status(apiResponse.statusCode).json(apiResponse);
 });
 
 export default healthRouter;

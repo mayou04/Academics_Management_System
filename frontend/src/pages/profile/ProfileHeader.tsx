@@ -25,11 +25,17 @@ const ProfileHeader = ({ user }: ProfileHeaderProps) => {
 
   return (
     <div className="rounded-lg bg-primary-light p-6 flex items-center gap-6">
-      <Avatar className="w-16 h-16 text-xl bg-primary text-primary-onPrimary flex items-center justify-center">
-        <div className="text-text-light mb-1">
-          {programs.length ? programs.map((p) => (typeof p === "string" ? p : p.name)).join(", ") : "Undeclared"}
-        </div>
-        <span>{user?.name ? user.name[0] : "?"}</span>
+      <Avatar className="w-16 h-16 text-xl bg-primary text-primary-onPrimary flex items-center justify-center overflow-hidden">
+        {user.picture ? (
+          <img
+            src={user.picture}
+            alt={"Profile"}
+            className="w-full h-full object-cover"
+            style={{ borderRadius: "50%" }}
+          />
+        ) : (
+          <span>{user?.name ? user.name[0] : "?"}</span>
+        )}
       </Avatar>
       <div className="flex-1">
         <h2 className="text-2xl font-bold mb-1 text-text">{user?.name || "Student"}</h2>
