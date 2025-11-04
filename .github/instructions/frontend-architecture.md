@@ -13,16 +13,58 @@ Documents the React component hierarchy, routing, and state management.
 - Primary: `frontend/src/pages/`, `frontend/src/components/`
 - Related: `frontend/src/hooks/`, `frontend/src/context/`
 
+
 ## Key Concepts
 - Route components in `pages/`
 - Reusable UI components in `components/`
 - Custom hooks and context for state
 - Vite for build and dev server
+- Path aliases for all imports (see below)
+- API calls via React hooks/utilities (see below)
+
 
 ## How It Works
-- React Router defines app routes
+- React Router defines app routes (see `src/routes.tsx`)
 - Context and hooks manage global state
-- Components render data from API
+- Components render data from API using hooks/utilities
+- All imports use path aliases (`@/`, `@app-types`)
+
+
+## Path Aliases
+- Use `@/` for frontend imports (e.g., `import { apiFetch } from "@/lib/utils"`)
+- Use `@app-types` for shared types (e.g., `import type { Course } from "@app-types/course.types"`)
+- See `frontend/tsconfig.app.json` for alias configuration.
+
+
+## API Integration Patterns
+- Use provided hooks for API calls:
+	- `useApiResourceState(resource: string)`
+	- `useManualApiResource(resource: string)`
+- Use `apiFetch` for custom requests:
+	```typescript
+	// src/lib/utils.ts
+	import { apiFetch } from "@/lib/utils";
+	const result = await apiFetch("/api/plan", { method: "POST", body: {...} });
+	```
+- Do NOT use raw fetch; always use hooks/utilities.
+
+## Workspace Conventions
+- Always use path aliases for imports (`@/`, `@app-types`)
+- Use provided hooks/utilities for API calls
+- Register new pages in `routes.tsx`
+- Only run documented pnpm scripts
+
+## Routing
+- Register new pages in `frontend/src/routes.tsx` using path aliases.
+- Example:
+	```tsx
+	import AutoPlannerPage from "@/pages/AutoPlannerPage";
+	// ...
+	{
+		path: "autoplanner",
+		element: <AutoPlannerPage />,
+	}
+	```
 
 ## Code Example
 ```typescript

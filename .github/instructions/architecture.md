@@ -15,12 +15,16 @@ Describes the overall design and data flow of the Binary Trees course management
 - Frontend: `frontend/src/`
 - Infra: `infra/compose.yml`
 
+
 ## Key Concepts
 - Monorepo with Express.js backend and React.js frontend
 - Shared TypeScript types in `types/`
 - MongoDB database via Docker
 - API routes for user, course, auth, schedule, etc.
 - Frontend pages for console, import, scraper, roster, enrollment, degrees
+- Path aliases for all imports (see below)
+- Monorepo pnpm scripts (see below)
+- API calls via React hooks/utilities (see below)
 
 
 ## Documentation Update Workflow
@@ -29,13 +33,45 @@ Describes the overall design and data flow of the Binary Trees course management
 - Documentation is validated for accuracy and completeness after each update
 - All documentation must align with `.github/instructions/requirements.md` (source of truth)
 
+
 ## How It Works
 - Backend serves REST API via Express, connects to MongoDB
-- Frontend communicates with backend via API calls
+- Frontend communicates with backend via API calls using hooks/utilities
 - Docker Compose manages app and database containers
 - Shared types ensure type safety across backend and frontend
+- All imports use path aliases (`@/`, `@app-types`)
 
-## Code Examples
+## Path Aliases
+- Use `@/` for frontend imports (e.g., `import { apiFetch } from "@/lib/utils"`)
+- Use `@app-types` for shared types (e.g., `import type { Course } from "@app-types/course.types"`)
+- See `frontend/tsconfig.app.json` and `backend/tsconfig.json` for alias configuration.
+
+## Monorepo Scripts
+### Root (`package.json`)
+- `pnpm dev` - Start all dev servers
+- `pnpm build` - Build all packages
+- `pnpm lint` - Lint all packages
+- `pnpm format` - Format all packages
+
+### Backend (`backend/package.json`)
+- `pnpm dev` - Start backend server
+- `pnpm build` - Build backend
+- `pnpm test` - Run backend tests
+- `pnpm scrape:courses` - Scrape courses
+- `pnpm mongo` - Start MongoDB
+
+### Frontend (`frontend/package.json`)
+- `pnpm dev` - Start frontend Vite dev server
+- `pnpm build` - Build frontend
+- `pnpm test` - Run frontend tests
+
+> **Note:** There are no scripts named `test:e2e` or `test:integration` unless explicitly added.
+
+## Workspace Conventions
+- Always use path aliases for imports (`@/`, `@app-types`)
+- Use provided hooks/utilities for API calls
+- Register new pages in `routes.tsx`
+- Only run documented pnpm scripts
 ```typescript
 // Express server entrypoint
 // backend/src/index.ts

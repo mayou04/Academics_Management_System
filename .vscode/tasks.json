@@ -1,62 +1,89 @@
 {
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "Start All Dev Servers",
-      "type": "shell",
-      "command": "pnpm dev",
-      "isBackground": true,
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true,
-        "group": "development"
-      }
-    },
-    {
-      "label": "Start MongoDB",
-      "type": "shell",
-      "command": "mongod",
-      "options": {
-        "cwd": "${workspaceRoot}/backend"
-      },
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true,
-        "group": "development"
-      }
-    },
-    {
-      "label": "Start All Dev Servers + MongoDB",
-      "dependsOn": ["Start All Dev Servers", "Start MongoDB"],
-      "dependsOrder": "parallel",
-      "group": {
-        "kind": "build",
-        "isDefault": true
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated"
-      }
-    },
-    {
-      "label": "Scrape Courses",
-      "type": "shell",
-      "command": "pnpm scrape:courses",
-      "options": {
-        "cwd": "${workspaceRoot}/backend"
-      },
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated"
-      },
-      "group": {
-        "kind": "build"
-      }
-    }
-  ]
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Start All Dev Servers",
+			"type": "shell",
+			"command": "pnpm dev",
+			"isBackground": true,
+			"problemMatcher": [],
+			"presentation": {
+				"reveal": "always",
+				"panel": "dedicated",
+				"clear": true,
+				"group": "development"
+			}
+		},
+		{
+			"label": "Start MongoDB",
+			"type": "shell",
+			"command": "mongod",
+			"options": {
+				"cwd": "${workspaceRoot}/backend"
+			},
+			"problemMatcher": [],
+			"presentation": {
+				"reveal": "always",
+				"panel": "dedicated",
+				"clear": true,
+				"group": "development"
+			}
+		},
+		{
+			"label": "Start All Dev Servers + MongoDB",
+			"dependsOn": [
+				"Start All Dev Servers",
+				"Start MongoDB"
+			],
+			"dependsOrder": "parallel",
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"presentation": {
+				"reveal": "always",
+				"panel": "dedicated"
+			}
+		},
+		{
+			"label": "Scrape Courses",
+			"type": "shell",
+			"command": "pnpm scrape:courses",
+			"options": {
+				"cwd": "${workspaceRoot}/backend"
+			},
+			"problemMatcher": [],
+			"presentation": {
+				"reveal": "always",
+				"panel": "dedicated"
+			},
+			"group": {
+				"kind": "build"
+			}
+		},
+		{
+			"label": "Run Backend Unit Tests",
+			"type": "shell",
+			"command": "pnpm test",
+			"group": "test"
+		},
+		{
+			"label": "Run Backend Integration Tests",
+			"type": "shell",
+			"command": "pnpm test:integration",
+			"group": "test"
+		},
+		{
+			"label": "Run Frontend E2E Tests",
+			"type": "shell",
+			"command": "pnpm test:e2e",
+			"group": "test"
+		},
+		{
+			"label": "Run All Tests",
+			"type": "shell",
+			"command": "pnpm test && pnpm test:integration && pnpm test:e2e",
+			"group": "test"
+		}
+	]
 }
