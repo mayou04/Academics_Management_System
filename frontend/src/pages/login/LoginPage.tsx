@@ -13,7 +13,7 @@ interface LoginResponse {
   type: "simple";
   success: boolean;
   message: string;
-  data: { user: User; token: string };
+  data: { user: User };
   statusCode: number;
 }
 
@@ -33,8 +33,8 @@ const LoginPage = () => {
   }, [isAuthenticated, navigate, from]);
 
   useEffect(() => {
-    if (loginData?.data?.user && loginData?.data?.token) {
-      login(loginData.data.user, loginData.data.token);
+    if (loginData?.data?.user) {
+      login(loginData.data.user);
       navigate(from, { replace: true });
     }
   }, [loginData, login, navigate, from]);
