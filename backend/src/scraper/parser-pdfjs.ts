@@ -909,16 +909,74 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
         lastSection = section;
       }
     }
-    // Continuation line without ClassNbr, not a section line, but has a section before it/meeting/instructor data
-    // Multiple instructors
+    // Continuation line without ClassNbr and without component/section
+    // This can be either:
+    // 1. Additional meeting for the same section (has days/time/location)
+    // 2. Additional instructor for the last meeting (only has instructor)
+    // 3. Same meeting as last one but with different instructor (duplicate meeting data)
     else if (lastSection && !isClassNbrLine && !isSectionLine && classNbrText === "") {
+      const daysStr = extractColumn(line, columnMap.days);
+      const timeStr = extractColumn(line, columnMap.time);
+      const startDtStr = extractColumn(line, columnMap.startDt);
+      const endDtStr = extractColumn(line, columnMap.endDt);
+      const building = extractColumn(line, columnMap.bldg);
+      const room = extractColumn(line, columnMap.room);
       const instructorText = extractColumn(line, columnMap.instructor);
-      // Skip TBA instructors on continuation lines
-      if (instructorText && instructorText !== "TBA" && lastSection.meetings.length > 0) {
+
+      // Check if this line has meeting data (not just instructor)
+      const hasMeetingData = daysStr || timeStr || startDtStr || building;
+
+      if (hasMeetingData) {
+        // Parse the meeting data from this line
+        const days = parseDays(daysStr);
+        const { timeStart, timeEnd } = parseTime(timeStr);
+        const dateStart = parseDate(startDtStr);
+        const dateEnd = parseDate(endDtStr);
+        const bldg = building === "TBA" ? undefined : building;
+        const rm = room === "TBA" ? undefined : room;
+
+        // Check if this matches the last meeting (same time/location, just different instructor)
+        const lastMeeting = lastSection.meetings[lastSection.meetings.length - 1];
+        const isSameMeeting =
+          lastMeeting &&
+          JSON.stringify(lastMeeting.days) === JSON.stringify(days) &&
+          lastMeeting.timeStart === timeStart &&
+          lastMeeting.timeEnd === timeEnd &&
+          lastMeeting.building === bldg &&
+          lastMeeting.room === rm;
+
+        if (isSameMeeting) {
+          // This is the same meeting with a different instructor - add instructor to existing meeting
+          if (instructorText && instructorText !== "TBA") {
+            lastMeeting.instructors.push(cleanInstructorName(instructorText));
+            // console.log(
+            //   `  [CONTINUATION-SAME-MEETING] Added instructor "${cleanInstructorName(instructorText)}" to existing meeting`,
+            // );
+          }
+        } else {
+          // This is a new meeting for the same section
+          const meetingData = {
+            days,
+            timeStart,
+            timeEnd,
+            dateStart,
+            dateEnd,
+            building: bldg,
+            room: rm,
+            instructors: instructorText && instructorText !== "TBA" ? [cleanInstructorName(instructorText)] : [],
+          };
+
+          lastSection.meetings.push(meetingData);
+          // console.log(
+          //   `  [CONTINUATION-NEW-MEETING] Added new meeting to ${lastSection.component} ${lastSection.sectionCode} (${lastSection.classNbr})`,
+          // );
+        }
+      } else if (instructorText && instructorText !== "TBA" && lastSection.meetings.length > 0) {
+        // This line only has an instructor - add to the last meeting
         const lastMeeting = lastSection.meetings[lastSection.meetings.length - 1];
         lastMeeting.instructors.push(cleanInstructorName(instructorText));
         // console.log(
-        //   `  [CONTINUATION] Added instructor "${cleanInstructorName(instructorText)}" to ${lastSection.component} ${lastSection.sectionCode} (${lastSection.classNbr})`,
+        //   `  [CONTINUATION-INSTRUCTOR] Added instructor "${cleanInstructorName(instructorText)}" to ${lastSection.component} ${lastSection.sectionCode} (${lastSection.classNbr})`,
         // );
       }
     }
