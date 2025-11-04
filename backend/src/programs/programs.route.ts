@@ -1,7 +1,8 @@
-import express, { type Router, type Request, type Response } from "express";
-import { getCourses } from "@/courses/course.repository";
-import { ApiResponse, type SortItem } from "@app-types";
 import { authenticate, requireRole } from "@/middleware/auth.middleware";
+import { ApiResponse, type Student } from "@app-types";
+import express, { type Request, type Response } from "express";
+import { ProgramType, UserRole } from "../../../types/enums";
+import * as programService from "./programs.service";
 
 const programRouter = express.Router();
 
@@ -45,18 +46,85 @@ Returns all majors, minors, AOIs for authenticated student
 // TODO: need to call the auth middleware for all these paths
 // need to also know the role of the user a
 
-// Declares a major but it should send who the student is
-programRouter.post("/major/declare", async (req: Request, res: Response) => {
-  try {
-    const user = req.user!; // User is guaranteed to exist due to authenticate middleware
+export interface DeclareProgramBody {
+  programName: string;
+  programCode?: string;
+}
 
-    // TODO: Implement major declaration logic
-    // Access user._id, user.role, etc.
+/**
+ * Declare a major
+ * Requires authentication and student role
+ * Creates a pending program declaration request that requires advisor approval
+ */
+programRouter.post(
+  "/major/declare",
+  authenticate,
+  requireRole(UserRole.Student),
+  async (req: Request<object, object, DeclareProgramBody>, res: Response) => {
+    try {
+      const student = req.user as Student;
+      const { programName, programCode } = req.body;
 
-    return res.status(200).json(ApiResponse.success("Major declared successfully", { userId: user._id }));
-  } catch (error) {
-    return res.status(500).json(ApiResponse.fail("Failed to declare major", 500));
-  }
-});
+      // Validate input
+      if (!programName || programName.trim().length === 0) {
+        return res.status(400).json(ApiResponse.fail("Program name is required", 400));
+      }
+
+      // Call service to handle business logic
+      const result = await programService.declareProgram(student, {
+        programName,
+        programCode,
+        type: ProgramType.Major,
+      });
+
+      if (!result.success) {
+        return res.status(400).json(ApiResponse.fail(result.message, 400));
+      }
+
+      return res.status(201).json(ApiResponse.success(result.message, result.declaration, 201));
+    } catch (error) {
+      console.error("Error declaring major:", error);
+      return res.status(500).json(ApiResponse.fail("Failed to declare major", 500));
+    }
+  },
+);
+
+/**
+ * Declare a major
+ * Requires authentication and student role
+ * Creates a pending program declaration request that requires advisor approval
+ */
+programRouter.post(
+  "/minor/declare",
+  authenticate,
+  requireRole(UserRole.Student),
+  async (req: Request<object, object, DeclareProgramBody>, res: Response) => {
+    try {
+      const student = req.user as Student;
+      const { programName, programCode } = req.body;
+
+      // Validate input
+      if (!programName || programName.trim().length === 0) {
+        return res.status(400).json(ApiResponse.fail("Program name is required", 400));
+      }
+
+      // Call service to handle business logic
+      const result = await programService.declareProgram(student, {
+        programName,
+        programCode,
+        type: ProgramType.Minor,
+      });
+
+      if (!result.success) {
+        return res.status(400).json(ApiResponse.fail(result.message, 400));
+      }
+
+      return res.status(201).json(ApiResponse.success(result.message, result.declaration, 201));
+    } catch (error) {
+      console.error("Error declaring major:", error);
+      return res.status(500).json(ApiResponse.fail("Failed to declare major", 500));
+    }
+  },
+);
 
 export default programRouter;

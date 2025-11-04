@@ -1,7 +1,7 @@
-import { StudentModel, UserModel } from "@/db/user.schema";
-import type { BaseUser, User, Student, AcademicRecord } from "@app-types";
-import { UserRole } from "@app-types/enums";
-
+import { AcademicAdvisorModel, StudentModel, UserModel } from "@/db/user.schema";
+import type { BaseUser, User, Student, AcademicRecord, AcademicAdvisor } from "@app-types";
+import { AdvisorLevel, CollegeType, UserRole } from "@app-types/enums";
+import { Types } from "mongoose";
 // MongoDB-based operations
 
 /**
@@ -334,4 +334,55 @@ export async function generateUniqueSBU_ID(min = 10000000, max = 99999999): Prom
     if (!exists) return sbu_id;
   }
   throw new Error(`Failed to generate unique SBU_ID in range ${min}-${max}`);
+}
+
+export function toUser<T extends BaseUser>(doc: Record<string, unknown> | null): T | null {
+  if (!doc) return null;
+  return {
+    ...doc,
+    _id: doc._id?.toString() ?? "",
+  } as T;
+}
+
+/**
+ * Find department-level advisors for a program
+ */
+export async function findDepartmentAdvisors(programCode: string) {
+  const advisors = await AcademicAdvisorModel.find({
+    level: AdvisorLevel.Department,
+    academicUnit: programCode,
+  })
+    .lean()
+    .exec();
+
+  return advisors.map((advisor) => toUser<AcademicAdvisor>(advisor)!);
+}
+
+/**
+ * Find college-level advisors (for CEAS transfers)
+ */
+export async function findCollegeAdvisors(college: CollegeType) {
+  const advisors = await AcademicAdvisorModel.find({
+    level: AdvisorLevel.College,
+    academicUnit: college,
+  })
+    .lean()
+    .exec();
+
+  return advisors.map((advisor) => toUser<AcademicAdvisor>(advisor)!);
+}
+
+/**
+ * Add declaration to advisors' programDeclarationRequests arrays
+ */
+export async function assignDeclarationToAdvisors(
+  declarationId: string | Types.ObjectId,
+  advisorIds: string[],
+): Promise<void> {
+  if (advisorIds.length === 0) return;
+
+  await AcademicAdvisorModel.updateMany(
+    { _id: { $in: advisorIds } },
+    { $addToSet: { programDeclarationRequests: declarationId } },
+  );
 }

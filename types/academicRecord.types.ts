@@ -1,7 +1,7 @@
 import { z } from "./zod-setup";
 import { RequisiteZodSchema } from "./requisite.types";
 import { CourseSectionZodSchema } from "./course.types";
-import { Standing, ProgramType, HoldType, LogAction, WaiverType, EnrollmentStatus } from "./enums";
+import { Standing, ProgramType, HoldType, LogAction, WaiverType, EnrollmentStatus, CollegeType } from "./enums";
 
 /** University-wide requirements (SBC, total credits, etc.) */
 export const UniversityRequirementZodSchema = z.object({
@@ -30,12 +30,14 @@ export const ProgramZodSchema = z.object({
   _id: z.string(), // ObjectId
   type: z.nativeEnum(ProgramType),
   name: z.string(),
+  programCode: z.string().optional(),
   admissionRequisite: RequisiteZodSchema.optional(),
   degreeRequisite: RequisiteZodSchema,
   effectiveTerm: z.number(), // Reference to Semester
   waivers: z.array(z.union([z.lazy(() => WaiverZodSchema), z.string()])).optional(),
   createdAt: z.date().optional(),
   updatedAt: z.date().optional(),
+  college: z.nativeEnum(CollegeType),
 });
 
 /** Request for program declaration approval */

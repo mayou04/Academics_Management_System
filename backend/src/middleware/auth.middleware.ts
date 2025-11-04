@@ -53,6 +53,6 @@ export const requireRole = (...roles: UserRole[]) => {
       return res.status(403).json(ApiResponse.fail("Insufficient permissions", 403));
     }
 
-    next();
+    return next();
   };
 };

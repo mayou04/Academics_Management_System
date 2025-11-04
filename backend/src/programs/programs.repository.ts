@@ -1,7 +1,9 @@
-import type { Program } from "@app-types";
-import { UniversityRequirementModel } from "../db/academic.schema";
+import type { AcademicRecord, Program, ProgramDeclarationRequest } from "@app-types";
+import { UniversityRequirementModel, ProgramDeclarationRequestModel, AcademicRecordModel } from "../db/academic.schema";
 import { ProgramModel } from "../db/academic.schema";
 import { ProgramType } from "@app-types/enums";
+import { AcademicAdvisorModel } from "@/db/user.schema";
+import type { Types } from "mongoose";
 
 // 4.22 Declare majors and minors. Students can declare up to 2 majors and 3 minors, consistent with the
 // policies in the Undergraduate Bulletin, especially the Selecting an Academic Program section. Requests
@@ -80,4 +82,108 @@ export async function findSpecificProgramByName(
   }).lean();
 
   return toProgram(program);
+}
+
+/**
+ * Find the latest version of a program by name and optional code
+ * Useful for declarations where we want the newest requirements
+ */
+export async function findLatestProgram(
+  name: string,
+  type: ProgramType,
+  programCode?: string,
+): Promise<Program | null> {
+  const query = {
+    name: { $regex: new RegExp(`^${name}$`, "i") },
+    type: type,
+    programCode,
+  };
+
+  const program = await ProgramModel.findOne(query).sort({ effectiveTerm: -1 }).lean();
+  return toProgram(program);
+}
+
+/**
+ * Get all program declarations for a student
+ */
+export async function getProgramDeclarations(studentId: string | Types.ObjectId) {
+  const declarations = await ProgramDeclarationRequestModel.find({ student: studentId })
+    .populate<{ program: Program }>("program")
+    .lean()
+    .exec();
+
+  return declarations;
+}
+
+/**
+ * Get all approved programs for a student from their academic record
+ */
+export async function getApprovedPrograms(academicRecordId: string | AcademicRecord): Promise<Program[]> {
+  if (typeof academicRecordId !== "string") {
+    academicRecordId = academicRecordId._id;
+  }
+
+  const academicRecord = await AcademicRecordModel.findById(academicRecordId)
+    .populate<{ programs: Program[] }>("programs")
+    .lean()
+    .exec();
+
+  if (!academicRecord) {
+    return [];
+  }
+
+  return academicRecord.programs;
+}
+
+/**
+ * Check if student already has a declaration for this program
+ */
+export async function hasExistingDeclaration(
+  studentId: string | Types.ObjectId,
+  programId: string | Types.ObjectId,
+): Promise<boolean> {
+  const existing = await ProgramDeclarationRequestModel.findOne({
+    student: studentId,
+    program: programId,
+  })
+    .lean()
+    .exec();
+
+  return !!existing;
+}
+
+/**
+ * Create a new program declaration request
+ */
+export async function createProgramDeclaration(
+  studentId: string | Types.ObjectId,
+  programId: string | Types.ObjectId,
+  effectiveTerm: number,
+  approvals: Map<string, boolean>,
+) {
+  const declaration = await ProgramDeclarationRequestModel.create({
+    student: studentId,
+    program: programId,
+    effectiveTerm,
+    isApproved: false,
+    approvals,
+  });
+
+  return declaration.toObject();
+}
+
+/**
+ * Add declaration to academic record's programDeclarationRequests
+ */
+export async function addDeclarationToAcademicRecord(
+  academicRecordId: string | AcademicRecord,
+  declarationId: string | Types.ObjectId,
+): Promise<void> {
+  if (typeof academicRecordId !== "string") {
+    academicRecordId = academicRecordId._id;
+  }
+
+  await AcademicRecordModel.findByIdAndUpdate(academicRecordId, {
+    $addToSet: { programDeclarationRequests: declarationId },
+  });
 }

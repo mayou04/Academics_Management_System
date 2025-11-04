@@ -18,6 +18,7 @@ export enum UserRole {
 export enum ProgramType {
   Major = "Major",
   Minor = "Minor",
+  AOI = "AOI",
   Specialization = "Specialization", // TODO: we do not need to support specializations
   Honors = "Honors", // TODO: don't need honors
 }
@@ -127,4 +128,10 @@ export enum WaiverType {
   DEGREEREQUIREMENT = "DEGREEREQUIREMENT",
   TIMECONFLICT = "TIMECONFLICT",
   ADMISSION = "ADMISSION",
+}
+
+export enum AdvisorLevel {
+  Department = "department",
+  College = "college",
+  University = "university",
 }
