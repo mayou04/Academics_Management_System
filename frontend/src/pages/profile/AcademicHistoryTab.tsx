@@ -26,17 +26,19 @@ interface CourseRecord {
 }
 
 const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
+  console.log(user);
   // Convert semester ID to readable format
   const parseSemesterId = (semId: number): { semester: string; year: number } => {
     const semesterStr = semId.toString();
     const year = parseInt(semesterStr.substring(0, 4));
-    const semesterCode = semesterStr.substring(4, 6);
+    const semesterCode = semesterStr.substring(4, 5);
 
     let semester = "Unknown";
-    if (semesterCode === "01") semester = "Spring";
-    else if (semesterCode === "05") semester = "Summer I";
-    else if (semesterCode === "06") semester = "Summer II";
-    else if (semesterCode === "09") semester = "Fall";
+    if (semesterCode === "1") semester = "Winter";
+    else if (semesterCode === "5") semester = "Spring";
+    else if (semesterCode === "6") semester = "Summer I";
+    else if (semesterCode === "7") semester = "Summer II";
+    else if (semesterCode === "8") semester = "Fall";
 
     return { semester, year };
   };
@@ -71,8 +73,7 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
       semId = isNaN(parsed) ? null : parsed;
     } else if (sem && typeof sem === "object") {
       semObj = sem as SemObject;
-      // Try several candidate fields for a semester id
-      // Prefer semObj.semester, otherwise try semObj.term or semObj._id if they exist
+
       let candidate: unknown = semObj.semester;
       if ((candidate === undefined || candidate === null) && typeof semObj === "object") {
         const s = semObj as Record<string, unknown>;
@@ -95,38 +96,42 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
     }
 
     const { semester, year } = semId ? parseSemesterId(semId) : { semester: "Unknown", year: 0 };
-    const courses: CourseRecord[] = [];
+    let courses: CourseRecord[] = [];
     let termGradePoints = 0;
     let termCredits = 0;
 
     // Extract course data
-    const entries = (semObj && Array.isArray(semObj.courses) ? (semObj.courses as unknown[]) : []) as unknown[];
+    let entries: unknown[] = [];
+    if (semObj && Array.isArray(semObj.courses)) {
+      entries = semObj.courses as unknown[];
+    } else if (semObj && Array.isArray((semObj as any).courses)) {
+      entries = (semObj as any).courses as unknown[];
+    } else if (Array.isArray((sem as any).courses)) {
+      entries = (sem as any).courses as unknown[];
+    }
+
     for (const entry of entries) {
       const e = entry as Record<string, unknown>;
-      const courseSection = e.courseSection as unknown;
-      const grade = typeof e.gradeSymbol === "string" ? (e.gradeSymbol as string) : undefined;
-      const credits = typeof e.workload === "number" ? (e.workload as number) : Number(e.workload) || 3;
+      // Try to extract fields directly from StudentSemesterEntry
+      const department = (e.department as string) || (e.course_dept as string) || "Unknown";
+      const courseNum = (e.course_num as number) || (typeof e.courseNum === "number" ? e.courseNum : undefined) || 0;
+      const credits =
+        typeof e.credits === "number"
+          ? (e.credits as number)
+          : typeof e.workload === "number"
+            ? (e.workload as number)
+            : Number(e.credits) || Number(e.workload) || 3;
+      const grade = (e.grade as string) || (e.gradeSymbol as string) || "IP";
+      const gpnc = Boolean(e.GPNC) || false;
 
-      if (typeof courseSection === "object" && courseSection !== null) {
-        const section = courseSection as ICourseSection;
-        // Prefer section.sectionNumber as the course number if available
-        let courseNum = section.sectionNumber;
-        let department = section.course?.split(" ")[0] || "Unknown";
-        // If section.course is like 'CSE 320', try to extract courseNum from there if sectionNumber is not valid
-        if ((!courseNum || isNaN(courseNum)) && section.course) {
-          const courseParts = section.course.split(" ");
-          if (courseParts.length > 1) {
-            courseNum = parseInt(courseParts[1]);
-          }
-        }
-        courses.push({
-          department,
-          courseNum: courseNum || 0,
-          credits,
-          grade: (grade as string) || "IP",
-          gpnc: false, // TODO: Determine from data
-        });
-      }
+      courses.push({
+        department,
+        courseNum,
+        credits,
+        grade,
+        gpnc,
+      });
+
       // Always count credits for any completed course (including P)
       if (grade && grade !== "IP" && grade !== "W" && grade !== "I") {
         termCredits += credits;
@@ -167,8 +172,14 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
           ? runningGradePoints / runningCredits
           : 0;
 
+    // console.log(termCredits);
+
     // Use the original number of course entries for the count when available
-    const courseCount = Array.isArray(semObj?.courses) ? (semObj!.courses as unknown[]).length : courses.length;
+    const courseCount = Array.isArray(semObj?.courses)
+      ? (semObj!.courses as unknown[]).length
+      : Array.isArray((sem as any).courses)
+        ? (sem as any).courses.length
+        : courses.length;
 
     semesters.push({
       semester,

@@ -127,7 +127,7 @@ export const CoursePermissionZodSchema = z.object({
 export type CoursePermission = z.infer<typeof CoursePermissionZodSchema>;
 
 // ApiResponse for Course Section Catalog
-// Only for the student search catalog
+// Only for the user search catalog
 // Another type is needed for registrar, to give more details
 export type ApiCourseSectionCatalog = {
   classNumber: number;

@@ -38,7 +38,7 @@ const navLinks = {
     { text: "Course Catalog", icon: Book, path: "/course-catalog" },
   ],
   [UserRole.AcademicAdvisor]: [
-    { text: "Student Search", icon: Search, path: "/student-search" },
+    { text: "User Search", icon: Search, path: "/user-search" },
     { text: "Plan Review", icon: Layers, path: "/advisor/review" },
     { text: "Requests", icon: FileText, path: "/advisor/requests" },
   ],
@@ -47,6 +47,7 @@ const navLinks = {
     { text: "Course Catalog", icon: Book, path: "/course-catalog" },
     { text: "Student Search", icon: Search, path: "/student-search" },
     { text: "Date Settings", icon: Clock, path: "/settings/date" },
+    { text: "User Search", icon: Search, path: "/user-search" },
   ],
 };
 

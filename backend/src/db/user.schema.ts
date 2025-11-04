@@ -51,7 +51,7 @@ const InstructorSchema = new Schema({
 // SECONDARY INDICES: (level, academicUnit), permissionRequests, programDeclarationRequests
 const AcademicAdvisorSchema = new Schema({
   level: { type: String, enum: ["university", "college", "department"], required: true },
-  academicUnit: { type: String, required: true },
+  academicUnit: { type: [String], required: true },
   permissionRequests: [{ type: Schema.Types.ObjectId, ref: "CoursePermission" }],
 
   programDeclarationRequests: [{ type: Schema.Types.ObjectId, ref: "ProgramDeclarationRequest" }],

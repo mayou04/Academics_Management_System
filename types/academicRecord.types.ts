@@ -17,7 +17,7 @@ export const WaiverZodSchema = z.object({
   _id: z.string(), // ObjectId
   type: z.nativeEnum(WaiverType),
   description: z.string(),
-  grantedByUser: z.string().optional(), // ObjectId reference to User
+  grantedByUser: z.number().optional(), // SBU_ID of user
   grantedAt: z.date(),
   note: z.string().optional(),
   target: z.any().optional(), // Mixed type - the thing being waived
@@ -57,7 +57,7 @@ export const AccountHoldZodSchema = z.object({
   _id: z.string(), // ObjectId
   type: z.nativeEnum(HoldType),
   description: z.string(),
-  placedByUser: z.string().optional(), // ObjectId reference to User
+  placedByUser: z.number().optional(), // SBU_ID of user
   placedAt: z.date(),
   department: z.string(),
   note: z.string().optional(),
