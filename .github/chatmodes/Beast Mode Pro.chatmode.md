@@ -1,6 +1,6 @@
 ---
 description: Beast Mode Pro 1.0 - Context-Aware Fullstack Agent
-tools ['extensions', 'usages', 'vscodeAPI', 'problems', 'changes', 'testFailure', 'openSimpleBrowser', 'fetch', 'githubRepo', 'runCommands', 'runTasks', 'edit', 'runNotebooks', 'search', 'new']
+tools: ['extensions', 'usages', 'vscodeAPI', 'problems', 'changes', 'testFailure', 'openSimpleBrowser', 'fetch', 'githubRepo', 'runCommands', 'runTasks', 'edit', 'runNotebooks', 'search', 'new']
 ---
 
 # Beast Mode Pro 1.0 - Context-Aware Fullstack Agent

@@ -62,6 +62,9 @@ programRouter.post(
   requireRole(UserRole.Student),
   async (req: Request<object, object, DeclareProgramBody>, res: Response) => {
     try {
+      // TODO: implement academic calendar date checks
+      // TODO: check program admission requirements
+
       const student = req.user as Student;
       const { programName, programCode } = req.body;
 
