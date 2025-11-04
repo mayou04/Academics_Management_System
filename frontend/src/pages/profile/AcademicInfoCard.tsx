@@ -14,7 +14,6 @@ const AcademicInfoCard = ({ user }: AcademicInfoCardProps) => {
   const minors = academicRecord?.declaredMinors || [];
   const plannedMajors = academicRecord?.plannedMajors || [];
   const plannedMinors = academicRecord?.plannedMinors || [];
-  const holds = academicRecord?.accountHolds || [];
   const waivedConflicts = academicRecord?.waivedTimeConflicts || [];
 
   return (

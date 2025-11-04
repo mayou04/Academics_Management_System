@@ -283,6 +283,58 @@ export async function getUsers(
       },
     },
     { $unwind: { path: "$academicRecord", preserveNullAndEmptyArrays: true } },
+    // Deep populate referenced fields in academicRecord
+    {
+      $lookup: {
+        from: "accountholds",
+        localField: "academicRecord.accountHolds",
+        foreignField: "_id",
+        as: "academicRecord.accountHolds",
+      },
+    },
+    {
+      $lookup: {
+        from: "waivers",
+        localField: "academicRecord.waivedTimeConflicts",
+        foreignField: "_id",
+        as: "academicRecord.waivedTimeConflicts",
+      },
+    },
+    {
+      $lookup: {
+        from: "waivers",
+        localField: "academicRecord.degreeRequirementWaivers",
+        foreignField: "_id",
+        as: "academicRecord.degreeRequirementWaivers",
+      },
+    },
+    {
+      $lookup: {
+        from: "studentsemesters",
+        localField: "academicRecord.completedSemesters",
+        foreignField: "_id",
+        as: "academicRecord.completedSemesters",
+        pipeline: [
+          {
+            $lookup: {
+              from: "studentsemesterentries",
+              localField: "courses",
+              foreignField: "_id",
+              as: "courses",
+            },
+          },
+        ],
+      },
+    },
+    {
+      $lookup: {
+        from: "logentries",
+        localField: "academicRecord.auditLog",
+        foreignField: "_id",
+        as: "academicRecord.auditLog",
+      },
+    },
+    // Add more lookups as needed for other referenced fields
     { $match: match },
     ...(options?.skip ? [{ $skip: options.skip }] : []),
     ...(options?.limit ? [{ $limit: options.limit }] : []),
