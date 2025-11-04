@@ -12,8 +12,18 @@ import {
   WaiverModel,
   ProgramModel,
 } from "@/db/academic.schema";
-import { UserRole, Term } from "@app-types/enums";
+import { UserRole, Term, ProgramType } from "@app-types/enums";
 import { Types } from "mongoose";
+import { createRequisiteNode } from "@/parser/course-parser/requisite.repository";
+
+interface ImportResult {
+  success: boolean;
+  message: string;
+  imported: number;
+  skipped: number;
+  errors?: string[];
+  warnings?: string[];
+}
 
 /**
  * Import users from YAML content
@@ -618,34 +628,69 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Retur
  * Import graduation requirements from YAML content
  * Creates university-level requirements and SBC definitions
  */
-export async function importGraduationRequirements(
-  yamlContent: string,
-): Promise<ReturnType<typeof ApiResponse.success>> {
+export async function importGraduationRequirements(yamlContent: string): Promise<ApiResponse<ImportResult>> {
+  let importResult: ImportResult = {
+    success: false,
+    message: "",
+    imported: 0,
+    skipped: 0, // TODO: may need to skip some.
+  };
+
+  let errors: string[] = [];
   try {
+    // TODO: drop some previous ones if they already exist
+    // Or skip
     const data = yaml.parse(yamlContent);
-    const requirements = data.graduation_requirements;
-
-    if (!requirements) {
-      return ApiResponse.fail("Invalid YAML format: missing 'graduation_requirements' key", StatusCodes.BAD_REQUEST, {
-        general: ["Invalid format"],
-      });
+    for (let i = 0; i < data.length; i++) {
+      try {
+        const programData = data[i];
+        const admissionReq = programData.admissionRequisite
+          ? await createRequisiteNode(programData.admissionRequisite)
+          : null;
+        const degreeReq = await createRequisiteNode(programData.degreeRequisite);
+        const newProgram = new ProgramModel({
+          type: programData.type as ProgramType,
+          name: programData.name,
+          programCode: programData.programCode || undefined,
+          degree: programData.degree || "",
+          admissionRequisite: admissionReq || null,
+          degreeRequisite: degreeReq,
+          effectiveTerm: programData.effectiveTerm,
+          excludedMajors: programData.excludedMajors || [],
+          excludedMinors: programData.excludedMinors || [],
+        });
+        await newProgram.save();
+        importResult.imported += 1;
+      } catch (err: unknown) {
+        errors.push(`Failed to import program ${data[i].name}: ${err instanceof Error ? err.message : String(err)}`);
+      }
     }
-
+    importResult.success = true;
+    importResult.message = "Graduation requirements imported";
+    importResult.errors = errors;
     // This would typically create UniversityRequirement documents
     // For now, we'll just acknowledge the data is parsed
     // In a full implementation, you'd create requisite AST nodes here
 
-    return ApiResponse.success(
-      `Successfully parsed graduation requirements (${requirements.minimum_credits} credits, ${requirements.SBCs?.length || 0} SBCs)`,
-      { success: true, message: "Graduation requirements imported", imported: 1, skipped: 0 },
-      StatusCodes.OK,
-    );
+    // TODO: Actually implement the degree requirement storage logic
+    // Will either use the same or create a brand new function for parsing the tree nodes, probably the same though
+    // Save it to the database, and we will fetch using the degree shorthand codes like "CSE", "AMS", etc.
+
+    return {
+      type: "simple",
+      success: true,
+      message: "Graduation requirements imported",
+      data: importResult,
+      statusCode: StatusCodes.OK,
+    };
   } catch (err: unknown) {
-    return ApiResponse.fail(
-      `Failed to import graduation requirements: ${err instanceof Error ? err.message : String(err)}`,
-      StatusCodes.BAD_REQUEST,
-      { general: ["Failed to import"] },
-    );
+    return {
+      type: "error",
+      success: false,
+      message: `Failed to import graduation requirements: ${err instanceof Error ? err.message : String(err)}`,
+      data: null,
+      statusCode: StatusCodes.BAD_REQUEST,
+    };
   }
 }
 

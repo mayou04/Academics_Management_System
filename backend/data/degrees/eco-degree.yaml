@@ -1,0 +1,115 @@
+# Stony Brook University - Economics Requirements
+# Version: Fall 2025
+# This file specifies the degree completion requirements for the
+# Bachelor of Arts in Economics.
+
+major: "ECO"
+degree: "Bachelor of Arts"
+version:
+  term: "Fall"
+  year: 2025
+
+degreeRequirements:
+  # Global rule: All courses for the major must be passed with a C or higher.
+  type: CONSTRAINT
+  minGrade: "C"
+  child:
+    type: AND
+    description: "All requirements for the B.A. in Economics."
+    # Note: The requirement that "No more than two 400-level courses will count
+    # toward fulfillment of the major" is a post-processing rule that cannot be
+    # directly expressed by this AST structure.
+    children:
+      # ==========================================================
+      # Section A: Minimum of 12 Courses (11 ECO + 1)
+      # ==========================================================
+      - type: AND
+        description: "Core and elective courses in Economics."
+        children:
+          # --- 1 & 2. Introductory Economics ---
+          - type: OR
+            description: "Introductory microeconomics and macroeconomics."
+            children:
+              - type: AND
+                children:
+                  - { type: COURSE, courseId: "ECO 110" }
+                  - { type: COURSE, courseId: "ECO 111" }
+              - { type: COURSE, courseId: "ECO 108" }
+
+          # --- 3. Intermediate Economics ---
+          - type: AND
+            description: "Intermediate theory and statistics sequence."
+            children:
+              - { type: COURSE, courseId: "ECO 303" }
+              - { type: COURSE, courseId: "ECO 305" }
+              - { type: COURSE, courseId: "ECO 320" }
+              - { type: COURSE, courseId: "ECO 321" }
+
+          # --- 4. Five Additional 300-level ECO Courses ---
+          - type: AND
+            description: "Five 300+ level ECO electives with specific constraints."
+            children:
+              - type: MINIMUM_OF
+                count: 1
+                description: "At least one course must be from the specified list."
+                children:
+                  - { type: COURSE, courseId: "ECO 310" }
+                  - { type: COURSE, courseId: "ECO 322" }
+                  - { type: COURSE, courseId: "ECO 323" }
+                  - { type: COURSE, courseId: "ECO 324" }
+                  - { type: COURSE, courseId: "ECO 326" }
+                  - { type: COURSE, courseId: "ECO 329" }
+                  - { type: COURSE, courseId: "ECO 348" }
+                  - { type: COURSE, courseId: "ECO 351" }
+                  - { type: COURSE, courseId: "ECO 352" }
+                  - { type: COURSE, courseId: "ECO 354" }
+                  - { type: COURSE, courseId: "ECO 355" }
+                  - { type: COURSE, courseId: "ECO 357" }
+                  - { type: COURSE, courseId: "ECO 360" }
+                  - { type: COURSE, courseId: "ECO 362" }
+                  - { type: COURSE, courseId: "ECO 383" }
+                  - { type: COURSE, courseId: "ECO 386" }
+                  - { type: COURSE, courseId: "ECO 389" }
+              - type: QUERY
+                description: "A total of five 300+ level ECO electives are needed."
+                minCount: 5
+                department: "ECO"
+                minNumber: 300
+                exclusions: ["ECO 359", "ECO 459"]
+
+          # --- 5. One Additional Course ---
+          - type: QUERY
+            description: "One additional ECO course or pre-approved non-ECO elective."
+            # Note: The list of pre-approved non-ECO electives is not provided,
+            # so this query only checks for an additional ECO course.
+            minCount: 1
+            department: "ECO"
+            minNumber: 100 # Can be any level
+            exclusions: ["ECO 359", "ECO 459"]
+
+      # ==========================================================
+      # Section B: Mathematics
+      # ==========================================================
+      - type: OR
+        description: "Calculus requirement."
+        children:
+          - { type: COURSE, courseId: "MAT 125" }
+          - type: AND
+            children:
+              - { type: COURSE, courseId: "MAT 130" }
+              - { type: COURSE, courseId: "MAT 125" }
+          - { type: COURSE, courseId: "AMS 151" }
+          # Note: Placement exam fulfillment is a non-course requirement and cannot be represented in this AST.
+
+      # ==========================================================
+      # Section C: Upper-Division Writing Requirement
+      # ==========================================================
+      - type: OR
+        description: "Upper-division writing requirement (WRTD)."
+        children:
+          - { type: COURSE, courseId: "ECO 359" }
+          - type: AND
+            description: "Independent research option for WRTD."
+            children:
+              - { type: COURSE, courseId: "ECO 487" }
+              - { type: COURSE, courseId: "ECO 459" }

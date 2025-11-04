@@ -1,0 +1,1337 @@
+# Your breakdown is correct:
+# 2025: Represents the year.
+# 3: Represents the Fall semester.
+
+# The standard mapping for this format is typically:
+# 1 = Spring
+# 2 = Summer
+# 3 = Fall
+# 4 = Winter
+---
+- type: Major
+  name: "Computer Science"
+  programCode: "CSE"
+  degree: "Bachelor of Science"
+  admissionRequisite:
+    type: AND
+    description: "Criteria for an Area of Interest (AOI) or other CEAS student to be admitted into the CS major."
+    children:
+      - type: CONSTRAINT
+        minGrade: "B-"
+        child:
+          type: OR
+          children:
+            - type: AND
+              description: "Standard course sequence for major admission."
+              children:
+                - { type: COURSE, courseId: "CSE 114" }
+                - { type: COURSE, courseId: "CSE 214" }
+                - { type: COURSE, courseId: "CSE 215" }
+            - type: AND
+              description: "Honors course sequence for major admission."
+              children:
+                - { type: COURSE, courseId: "CSE 160" }
+                - { type: COURSE, courseId: "CSE 260" }
+                - { type: COURSE, courseId: "CSE 150" }
+      - type: ATTRIBUTE
+        attribute: "GPA"
+        comparison: "GTE"
+        value: 3.0
+  degreeRequisite:
+    type: AND
+    description: "Core course and attribute requirements for the BS in Computer Science, post-admission."
+    children:
+      - type: AND
+        description: "CSE 114, 214, 215, 216, 220 or approved substitutions."
+        children:
+          - type: OR
+            children:
+              - type: AND
+                children:
+                  - { type: COURSE, courseId: "CSE 114" }
+                  - { type: COURSE, courseId: "CSE 214" }
+                  - { type: COURSE, courseId: "CSE 216" }
+              - type: AND
+                children:
+                  - { type: COURSE, courseId: "CSE 160" }
+                  - { type: COURSE, courseId: "CSE 161" }
+                  - { type: COURSE, courseId: "CSE 260" }
+                  - { type: COURSE, courseId: "CSE 261" }
+          - type: OR
+            children:
+              - { type: COURSE, courseId: "CSE 215" }
+              - { type: COURSE, courseId: "CSE 150" }
+          - { type: COURSE, courseId: "CSE 220" }
+      - type: AND
+        description: "Core advanced CSE courses."
+        children:
+          - type: OR
+            children:
+              - { type: COURSE, courseId: "CSE 303" }
+              - { type: COURSE, courseId: "CSE 350" }
+          - { type: COURSE, courseId: "CSE 310" }
+          - { type: COURSE, courseId: "CSE 316" }
+          - { type: COURSE, courseId: "CSE 320" }
+          - type: OR
+            children:
+              - { type: COURSE, courseId: "CSE 373" }
+              - { type: COURSE, courseId: "CSE 385" }
+          - { type: COURSE, courseId: "CSE 416" }
+      - type: QUERY
+        description: "Four upper-division technical CSE electives."
+        minCount: 4
+        department: "CSE"
+        minNumber: 300
+        maxNumber: 499
+        exclusions: ["CSE 301", "CSE 475", "CSE 495", "CSE 496"]
+      - type: OR
+        description: "One complete calculus sequence."
+        children:
+          - type: AND
+            children:
+              - { type: COURSE, courseId: "AMS 151" }
+              - { type: COURSE, courseId: "AMS 161" }
+          - type: AND
+            children:
+              - { type: COURSE, courseId: "MAT 125" }
+              - { type: COURSE, courseId: "MAT 126" }
+              - { type: COURSE, courseId: "MAT 127" }
+          - type: AND
+            children:
+              - { type: COURSE, courseId: "MAT 131" }
+              - { type: COURSE, courseId: "MAT 132" }
+      - type: OR
+        description: "One linear algebra course."
+        children:
+          - { type: COURSE, courseId: "MAT 211" }
+          - { type: COURSE, courseId: "AMS 210" }
+      - type: AND
+        description: "Finite Math and Probability/Statistics."
+        children:
+          - { type: COURSE, courseId: "AMS 301" }
+          - type: OR
+            children:
+              - { type: COURSE, courseId: "AMS 310" }
+              - { type: COURSE, courseId: "AMS 311" }
+      - type: MINIMUM_OF
+        description: "At least one natural science lecture/lab combination."
+        count: 1
+        children:
+          - {
+              type: AND,
+              children:
+                [
+                  { type: COURSE, courseId: "BIO 201" },
+                  { type: COURSE, courseId: "BIO 204" },
+                ],
+            }
+          - {
+              type: AND,
+              children:
+                [
+                  { type: COURSE, courseId: "BIO 202" },
+                  { type: COURSE, courseId: "BIO 204" },
+                ],
+            }
+          - {
+              type: AND,
+              children:
+                [
+                  { type: COURSE, courseId: "BIO 203" },
+                  { type: COURSE, courseId: "BIO 204" },
+                ],
+            }
+          - {
+              type: AND,
+              children:
+                [
+                  { type: COURSE, courseId: "CHE 131" },
+                  { type: COURSE, courseId: "CHE 133" },
+                ],
+            }
+          - {
+              type: AND,
+              children:
+                [
+                  { type: COURSE, courseId: "CHE 152" },
+                  { type: COURSE, courseId: "CHE 154" },
+                ],
+            }
+          - {
+              type: AND,
+              children:
+                [
+                  { type: COURSE, courseId: "PHY 126" },
+                  { type: COURSE, courseId: "PHY 133" },
+                ],
+            }
+          - {
+              type: AND,
+              children:
+                [
+                  { type: COURSE, courseId: "PHY 131" },
+                  { type: COURSE, courseId: "PHY 133" },
+                ],
+            }
+          - {
+              type: AND,
+              children:
+                [
+                  { type: COURSE, courseId: "PHY 141" },
+                  { type: COURSE, courseId: "PHY 133" },
+                ],
+            }
+      - type: MINIMUM_OF
+        description: "Approximation for the 9-credit natural science requirement."
+        count: 3
+        children:
+          - { type: COURSE, courseId: "AST 203" }
+          - { type: COURSE, courseId: "AST 205" }
+          - { type: COURSE, courseId: "BIO 201" }
+          - { type: COURSE, courseId: "BIO 202" }
+          - { type: COURSE, courseId: "BIO 203" }
+          - { type: COURSE, courseId: "BIO 204" }
+          - { type: COURSE, courseId: "CHE 131" }
+          - { type: COURSE, courseId: "CHE 132" }
+          - { type: COURSE, courseId: "CHE 133" }
+          - { type: COURSE, courseId: "CHE 152" }
+          - { type: COURSE, courseId: "CHE 154" }
+          - { type: COURSE, courseId: "CHE 321" }
+          - { type: COURSE, courseId: "CHE 322" }
+          - { type: COURSE, courseId: "CHE 331" }
+          - { type: COURSE, courseId: "CHE 332" }
+          - { type: COURSE, courseId: "GEO 102" }
+          - { type: COURSE, courseId: "GEO 103" }
+          - { type: COURSE, courseId: "GEO 112" }
+          - { type: COURSE, courseId: "GEO 113" }
+          - { type: COURSE, courseId: "GEO 122" }
+          - { type: COURSE, courseId: "PHY 125" }
+          - { type: COURSE, courseId: "PHY 126" }
+          - { type: COURSE, courseId: "PHY 127" }
+          - { type: COURSE, courseId: "PHY 131" }
+          - { type: COURSE, courseId: "PHY 132" }
+          - { type: COURSE, courseId: "PHY 133" }
+          - { type: COURSE, courseId: "PHY 134" }
+          - { type: COURSE, courseId: "PHY 141" }
+          - { type: COURSE, courseId: "PHY 142" }
+          - { type: COURSE, courseId: "PHY 251" }
+          - { type: COURSE, courseId: "PHY 252" }
+      - { type: COURSE, courseId: "CSE 312" }
+      - { type: COURSE, courseId: "CSE 300" }
+  effectiveTerm: 20243
+- type: Minor
+  name: "Computer Science"
+  programCode: "CSE"
+  admissionRequisite:
+    type: AND
+    description: "Requirements to declare the CSE minor."
+    children:
+      - type: CONSTRAINT
+        minGrade: "B-"
+        child:
+          type: AND
+          children:
+            - {
+                type: OR,
+                children: [{ courseId: "CSE 114" }, { courseId: "CSE 160" }],
+              }
+            - {
+                type: OR,
+                children:
+                  [
+                    { courseId: "CSE 214" },
+                    { courseId: "CSE 260" },
+                    { courseId: "CSE 215" },
+                    { courseId: "CSE 150" },
+                  ],
+              }
+      - type: ATTRIBUTE
+        attribute: "GPA"
+        comparison: "GTE"
+        value: 3.0
+  degreeRequisite:
+    type: CONSTRAINT
+    minGrade: "C"
+    child:
+      type: AND
+      description: "Seven CSE courses required for the minor."
+      children:
+        - { type: COURSE, courseId: "CSE 114" }
+        - { type: COURSE, courseId: "CSE 214" }
+        - {
+            type: OR,
+            children: [{ courseId: "CSE 216" }, { courseId: "CSE 220" }],
+          }
+        - type: QUERY
+          description: "Four additional CSE courses, with three being upper division."
+          minCount: 4
+          department: "CSE"
+          exclusions:
+            ["CSE 300", "CSE 301", "CSE 312", "CSE 475", "CSE 487", "CSE 488"]
+        - type: QUERY
+          description: "At least three of the electives must be upper division."
+          minCount: 3
+          department: "CSE"
+          minNumber: 300
+          exclusions:
+            ["CSE 300", "CSE 301", "CSE 312", "CSE 475", "CSE 487", "CSE 488"]
+  effectiveTerm: 20243
+  excludedMajors: ["CSE", "ISE"]
+  excludedMinors: ["ISE"]
+- type: Major
+  name: "Psychology"
+  programCode: "PSY"
+  degree: "Bachelor of Arts"
+  admissionRequisite: null
+  degreeRequisite:
+    type: CONSTRAINT
+    minGrade: "C"
+    child:
+      type: AND
+      description: "All requirements for the B.A. in Psychology."
+      children:
+        - type: AND
+          description: "Core, survey, and advanced courses within Psychology."
+          children:
+            - { type: COURSE, courseId: "PSY 103" }
+            - type: OR
+              description: "One approved statistics course."
+              children:
+                - { type: COURSE, courseId: "PSY 201" }
+                - { type: COURSE, courseId: "AMS 102" }
+                - { type: COURSE, courseId: "AMS 110" }
+                - { type: COURSE, courseId: "AMS 310" }
+                - { type: COURSE, courseId: "BUS 215" }
+                - { type: COURSE, courseId: "ECO 320" }
+                - { type: COURSE, courseId: "POL 201" }
+                - { type: COURSE, courseId: "SOC 202" }
+            - {
+                type: COURSE,
+                courseId: "PSY 310",
+                description: "This course also satisfies the WRTD requirement.",
+              }
+            - type: OR
+              description: "One course from Group A, one from Group B, and a third from either group."
+              children:
+                - type: AND
+                  description: "Two courses from Group A and one from Group B."
+                  children:
+                    - type: MINIMUM_OF
+                      count: 2
+                      children:
+                        - { type: COURSE, courseId: "PSY 220" }
+                        - { type: COURSE, courseId: "PSY 230" }
+                        - { type: COURSE, courseId: "PSY 240" }
+                    - {
+                        type: MINIMUM_OF,
+                        count: 1,
+                        children:
+                          [{ courseId: "PSY 250" }, { courseId: "PSY 260" }],
+                      }
+                - type: AND
+                  description: "One course from Group A and two from Group B."
+                  children:
+                    - type: MINIMUM_OF
+                      count: 1
+                      children:
+                        - { type: COURSE, courseId: "PSY 220" }
+                        - { type: COURSE, courseId: "PSY 230" }
+                        - { type: COURSE, courseId: "PSY 240" }
+                    - {
+                        type: MINIMUM_OF,
+                        count: 2,
+                        children:
+                          [{ courseId: "PSY 250" }, { courseId: "PSY 260" }],
+                      }
+            - type: AND
+              description: "Five additional PSY courses as specified for the B.A."
+              children:
+                - type: QUERY
+                  description: "One PSY course numbered 200 or higher with exclusions."
+                  minCount: 1
+                  department: "PSY"
+                  minNumber: 200
+                  exclusions:
+                    [
+                      "PSY 201",
+                      "PSY 273",
+                      "PSY 283",
+                      "PSY 310",
+                      "PSY 399",
+                      "PSY 447",
+                      "PSY 475",
+                      "PSY 476",
+                      "PSY 487",
+                      "PSY 488",
+                      "PSY 495",
+                      "PSY 496",
+                      "PSY 300",
+                      "PSY 220",
+                      "PSY 230",
+                      "PSY 240",
+                      "PSY 250",
+                      "PSY 260",
+                    ]
+                - type: QUERY
+                  description: "Four PSY courses from the 301-383 range."
+                  minCount: 4
+                  department: "PSY"
+                  minNumber: 301
+                  maxNumber: 383
+                  exclusions: ["PSY 310"]
+        - type: AND
+          description: "Courses required from outside the Psychology department."
+          children:
+            - type: OR
+              description: "One approved mathematics course. A placement exam can also fulfill this."
+              children:
+                - { type: COURSE, courseId: "MAT 118" }
+                - { type: COURSE, courseId: "MAT 122" }
+                - { type: COURSE, courseId: "MAT 123" }
+                - { type: COURSE, courseId: "MAT 125" }
+                - { type: COURSE, courseId: "MAT 126" }
+                - { type: COURSE, courseId: "MAT 131" }
+                - { type: COURSE, courseId: "MAT 132" }
+            - type: OR
+              description: "One approved biology-related course."
+              children:
+                - { type: QUERY, department: "BIO", minCount: 1 }
+                - { type: COURSE, courseId: "ANT 101" }
+                - { type: COURSE, courseId: "HAN 200" }
+                - { type: COURSE, courseId: "HAN 202" }
+            - {
+                type: QUERY,
+                department: "PHI",
+                minCount: 1,
+                description: "One PHI course.",
+              }
+            - type: MINIMUM_OF
+              count: 1
+              description: "One approved social science course."
+              children:
+                - { type: QUERY, department: "ANT" }
+                - { type: QUERY, department: "HIS" }
+                - { type: QUERY, department: "POL", exclusions: ["POL 201"] }
+                - {
+                    type: QUERY,
+                    department: "SOC",
+                    exclusions: ["SOC 201", "SOC 202"],
+                  }
+            - type: OR
+              description: "A concentration of 4+ courses (2 upper-division), a minor, or a second major. Minors/second majors cannot be represented."
+              children:
+                - {
+                    type: AND,
+                    description: "AFS concentration",
+                    children:
+                      [
+                        { type: QUERY, department: "AFS", minCount: 4 },
+                        {
+                          type: QUERY,
+                          department: "AFS",
+                          minNumber: 300,
+                          minCount: 2,
+                        },
+                      ],
+                  }
+                - {
+                    type: AND,
+                    description: "ANT concentration",
+                    children:
+                      [
+                        { type: QUERY, department: "ANT", minCount: 4 },
+                        {
+                          type: QUERY,
+                          department: "ANT",
+                          minNumber: 300,
+                          minCount: 2,
+                        },
+                      ],
+                  }
+                - {
+                    type: AND,
+                    description: "AMS concentration",
+                    children:
+                      [
+                        { type: QUERY, department: "AMS", minCount: 4 },
+                        {
+                          type: QUERY,
+                          department: "AMS",
+                          minNumber: 300,
+                          minCount: 2,
+                        },
+                      ],
+                  }
+                - {
+                    type: AND,
+                    description: "BIO concentration",
+                    children:
+                      [
+                        { type: QUERY, department: "BIO", minCount: 4 },
+                        {
+                          type: QUERY,
+                          department: "BIO",
+                          minNumber: 300,
+                          minCount: 2,
+                        },
+                      ],
+                  }
+                - {
+                    type: AND,
+                    description: "CSE concentration",
+                    children:
+                      [
+                        { type: QUERY, department: "CSE", minCount: 4 },
+                        {
+                          type: QUERY,
+                          department: "CSE",
+                          minNumber: 300,
+                          minCount: 2,
+                        },
+                      ],
+                  }
+                - {
+                    type: AND,
+                    description: "ECO concentration",
+                    children:
+                      [
+                        { type: QUERY, department: "ECO", minCount: 4 },
+                        {
+                          type: QUERY,
+                          department: "ECO",
+                          minNumber: 300,
+                          minCount: 2,
+                        },
+                      ],
+                  }
+                - {
+                    type: AND,
+                    description: "HIS concentration",
+                    children:
+                      [
+                        { type: QUERY, department: "HIS", minCount: 4 },
+                        {
+                          type: QUERY,
+                          department: "HIS",
+                          minNumber: 300,
+                          minCount: 2,
+                        },
+                      ],
+                  }
+                - {
+                    type: AND,
+                    description: "LIN concentration",
+                    children:
+                      [
+                        { type: QUERY, department: "LIN", minCount: 4 },
+                        {
+                          type: QUERY,
+                          department: "LIN",
+                          minNumber: 300,
+                          minCount: 2,
+                        },
+                      ],
+                  }
+                - {
+                    type: AND,
+                    description: "MAT concentration",
+                    children:
+                      [
+                        { type: QUERY, department: "MAT", minCount: 4 },
+                        {
+                          type: QUERY,
+                          department: "MAT",
+                          minNumber: 300,
+                          minCount: 2,
+                        },
+                      ],
+                  }
+                - {
+                    type: AND,
+                    description: "PHI concentration",
+                    children:
+                      [
+                        { type: QUERY, department: "PHI", minCount: 4 },
+                        {
+                          type: QUERY,
+                          department: "PHI",
+                          minNumber: 300,
+                          minCount: 2,
+                        },
+                      ],
+                  }
+                - {
+                    type: AND,
+                    description: "POL concentration",
+                    children:
+                      [
+                        { type: QUERY, department: "POL", minCount: 4 },
+                        {
+                          type: QUERY,
+                          department: "POL",
+                          minNumber: 300,
+                          minCount: 2,
+                        },
+                      ],
+                  }
+                - {
+                    type: AND,
+                    description: "SOC concentration",
+                    children:
+                      [
+                        { type: QUERY, department: "SOC", minCount: 4 },
+                        {
+                          type: QUERY,
+                          department: "SOC",
+                          minNumber: 300,
+                          minCount: 2,
+                        },
+                      ],
+                  }
+                - {
+                    type: AND,
+                    description: "WST concentration",
+                    children:
+                      [
+                        { type: QUERY, department: "WST", minCount: 4 },
+                        {
+                          type: QUERY,
+                          department: "WST",
+                          minNumber: 300,
+                          minCount: 2,
+                        },
+                      ],
+                  }
+                - type: AND
+                  description: "Marketing (MKT) concentration."
+                  children:
+                    - { type: COURSE, courseId: "BUS 348" }
+                    - { type: COURSE, courseId: "BUS 448" }
+                    - type: MINIMUM_OF
+                      count: 1
+                      children:
+                        - { type: COURSE, courseId: "BUS 334" }
+                        - { type: COURSE, courseId: "BUS 302" }
+                        - { type: COURSE, courseId: "BUS 378" }
+                    - type: MINIMUM_OF
+                      count: 1
+                      children:
+                        - { type: COURSE, courseId: "BUS 359" }
+                        - { type: COURSE, courseId: "BUS 358" }
+                        - { type: COURSE, courseId: "BUS 487" }
+                - type: AND
+                  description: "Writing (WRT) concentration."
+                  children:
+                    - type: OR
+                      children:
+                        - { type: COURSE, courseId: "WRT 305" }
+                        - { type: COURSE, courseId: "WRT 380" }
+                    - {
+                        type: QUERY,
+                        department: "WRT",
+                        minNumber: 300,
+                        minCount: 3,
+                      }
+  effectiveTerm: 20253
+- type: Major
+  name: "Applied Mathematics and Statistics"
+  programCode: "AMS"
+  degree: "Bachelor of Science"
+  admissionRequisite:
+    type: AND
+    description: "Criteria for admission into the AMS major."
+    children:
+      - type: CONSTRAINT
+        minGrade: "B-"
+        child:
+          type: AND
+          children:
+            - type: OR
+              children:
+                - { type: COURSE, courseId: "AMS 210" }
+                - { type: COURSE, courseId: "MAT 211" }
+            - type: OR
+              children:
+                - { type: COURSE, courseId: "AMS 261" }
+                - { type: COURSE, courseId: "MAT 203" }
+      - type: ATTRIBUTE
+        attribute: "GPA"
+        comparison: "GTE"
+        value: 2.8
+  degreeRequisite:
+    type: CONSTRAINT
+    minGrade: "C"
+    child:
+      type: AND
+      description: "All requirements for the B.S. in Applied Mathematics and Statistics."
+      children:
+        - type: AND
+          description: "Core calculus and linear algebra courses."
+          children:
+            - type: OR
+              description: "Calculus I & II sequence."
+              children:
+                - type: AND
+                  children:
+                    - { type: COURSE, courseId: "AMS 151" }
+                    - { type: COURSE, courseId: "AMS 161" }
+                - type: AND
+                  children:
+                    - { type: COURSE, courseId: "MAT 125" }
+                    - { type: COURSE, courseId: "MAT 126" }
+                    - { type: COURSE, courseId: "MAT 127" }
+                - type: AND
+                  children:
+                    - { type: COURSE, courseId: "MAT 131" }
+                    - { type: COURSE, courseId: "MAT 132" }
+            - type: OR
+              description: "Linear Algebra."
+              children:
+                - { type: COURSE, courseId: "AMS 210" }
+                - { type: COURSE, courseId: "MAT 211" }
+            - type: OR
+              description: "Calculus III."
+              children:
+                - { type: COURSE, courseId: "AMS 261" }
+                - { type: COURSE, courseId: "MAT 203" }
+        - type: MINIMUM_OF
+          count: 1
+          description: "One approved computing course."
+          children:
+            - { type: COURSE, courseId: "AMS 325" }
+            - { type: COURSE, courseId: "CSE 101" }
+            - { type: COURSE, courseId: "CSE 114" }
+            - { type: COURSE, courseId: "ESG 111" }
+        - type: AND
+          description: "27 credits of upper-division AMS or approved courses."
+          children:
+            - { type: COURSE, courseId: "AMS 301" }
+            - type: OR
+              children:
+                - { type: COURSE, courseId: "AMS 310" }
+                - { type: COURSE, courseId: "AMS 311" }
+            - type: OR
+              children:
+                - { type: COURSE, courseId: "AMS 315" }
+                - { type: COURSE, courseId: "AMS 361" }
+                - { type: COURSE, courseId: "MAT 303" }
+            - type: QUERY
+              description: "Remaining 18 credits (approx. 6 courses) of upper-division electives."
+              minCount: 6
+              department: "AMS"
+              minNumber: 301
+        - type: COURSE
+          courseId: "AMS 300"
+          description: "Fulfills the WRTD requirement. Other WRTD courses are also acceptable."
+  effectiveTerm: 20253
+- type: Minor
+  name: "Applied Mathematics and Statistics"
+  programCode: "AMS"
+  admissionRequisite: null
+  degreeRequisite:
+    type: CONSTRAINT
+    minGrade: "C"
+    child:
+      type: AND
+      description: "Requirements for the AMS Minor."
+      children:
+        - {
+            type: OR,
+            description: "Calculus Sequence",
+            children:
+              [
+                {
+                  type: AND,
+                  children: [{ courseId: "AMS 151" }, { courseId: "AMS 161" }],
+                },
+                {
+                  type: AND,
+                  children:
+                    [
+                      { courseId: "MAT 125" },
+                      { courseId: "MAT 126" },
+                      { courseId: "MAT 127" },
+                    ],
+                },
+                {
+                  type: AND,
+                  children: [{ courseId: "MAT 131" }, { courseId: "MAT 132" }],
+                },
+              ],
+          }
+        - {
+            type: OR,
+            description: "Linear Algebra",
+            children: [{ courseId: "AMS 210" }, { courseId: "MAT 211" }],
+          }
+        - {
+            type: AND,
+            description: "Core AMS Courses",
+            children:
+              [
+                { courseId: "AMS 301" },
+                {
+                  type: OR,
+                  children: [{ courseId: "AMS 310" }, { courseId: "AMS 311" }],
+                },
+              ],
+          }
+        - {
+            type: QUERY,
+            description: "Three additional 300+ level AMS electives.",
+            minCount: 3,
+            department: "AMS",
+            minNumber: 300,
+            exclusions: ["AMS 300", "AMS 301", "AMS 310", "AMS 311"],
+          }
+  effectiveTerm: 20253
+  excludedMajors: []
+  excludedMinors: []
+- type: Major
+  name: "Biology"
+  programCode: "BIO"
+  degree: "Bachelor of Arts"
+  admissionRequisite: null
+  degreeRequisite:
+    type: AND
+    description: "All requirements for the B.A. in Biology."
+    children:
+      - type: AND
+        description: "Foundational courses in Chemistry, Physics, Calculus, and Statistics."
+        children:
+          - type: OR
+            description: "One complete general chemistry lecture sequence."
+            children:
+              - type: AND
+                children:
+                  - { type: COURSE, courseId: "CHE 129" }
+                  - { type: COURSE, courseId: "CHE 130" }
+                  - { type: COURSE, courseId: "CHE 132" }
+              - type: AND
+                children:
+                  - { type: COURSE, courseId: "CHE 131" }
+                  - { type: COURSE, courseId: "CHE 132" }
+              - { type: COURSE, courseId: "CHE 152" }
+          - type: OR
+            description: "One complete general chemistry lab sequence."
+            children:
+              - type: AND
+                children:
+                  - { type: COURSE, courseId: "CHE 133" }
+                  - { type: COURSE, courseId: "CHE 134" }
+              - { type: COURSE, courseId: "CHE 154" }
+          - type: CONSTRAINT
+            minGrade: "C"
+            child:
+              type: OR
+              description: "One complete organic chemistry lecture sequence."
+              children:
+                - type: AND
+                  children:
+                    - { type: COURSE, courseId: "CHE 321" }
+                    - { type: COURSE, courseId: "CHE 322" }
+                - type: AND
+                  children:
+                    - { type: COURSE, courseId: "CHE 321" }
+                    - { type: COURSE, courseId: "CHE 326" }
+                - type: AND
+                  children:
+                    - { type: COURSE, courseId: "CHE 331" }
+                    - { type: COURSE, courseId: "CHE 332" }
+          - type: CONSTRAINT
+            minGrade: "C"
+            child:
+              type: OR
+              description: "One organic chemistry lab."
+              children:
+                - { type: COURSE, courseId: "CHE 327" }
+                - { type: COURSE, courseId: "CHE 383" }
+          - type: OR
+            description: "One approved calculus course or sequence."
+            children:
+              - { type: COURSE, courseId: "MAT 125" }
+              - type: AND
+                children:
+                  - { type: COURSE, courseId: "MAT 130" }
+                  - { type: COURSE, courseId: "MAT 125" }
+              - { type: COURSE, courseId: "MAT 131" }
+              - { type: COURSE, courseId: "MAT 141" }
+              - { type: COURSE, courseId: "MAT 171" }
+              - { type: COURSE, courseId: "AMS 151" }
+          - type: OR
+            description: "One complete physics sequence. Classical options require higher math."
+            children:
+              - type: AND
+                children:
+                  - { type: COURSE, courseId: "PHY 121" }
+                  - { type: COURSE, courseId: "PHY 122" }
+              - type: AND
+                description: "Classical Physics option with required Calculus B."
+                children:
+                  - { type: COURSE, courseId: "PHY 125" }
+                  - { type: COURSE, courseId: "PHY 126" }
+                  - { type: COURSE, courseId: "PHY 127" }
+                  - { type: COURSE, courseId: "PHY 133" }
+                  - { type: COURSE, courseId: "PHY 134" }
+                  - type: OR
+                    children:
+                      - { type: COURSE, courseId: "AMS 161" }
+                      - { type: COURSE, courseId: "MAT 126" }
+                      - { type: COURSE, courseId: "MAT 132" }
+                      - { type: COURSE, courseId: "MAT 142" }
+                      - { type: COURSE, courseId: "MAT 171" }
+              - type: AND
+                description: "Classical Physics option with required Calculus B."
+                children:
+                  - { type: COURSE, courseId: "PHY 131" }
+                  - { type: COURSE, courseId: "PHY 133" }
+                  - { type: COURSE, courseId: "PHY 132" }
+                  - { type: COURSE, courseId: "PHY 134" }
+                  - type: OR
+                    children:
+                      - { type: COURSE, courseId: "AMS 161" }
+                      - { type: COURSE, courseId: "MAT 126" }
+                      - { type: COURSE, courseId: "MAT 132" }
+                      - { type: COURSE, courseId: "MAT 142" }
+                      - { type: COURSE, courseId: "MAT 171" }
+              - type: AND
+                description: "Honors Physics option with required Calculus B."
+                children:
+                  - { type: COURSE, courseId: "PHY 141" }
+                  - { type: COURSE, courseId: "PHY 142" }
+                  - type: OR
+                    children:
+                      - { type: COURSE, courseId: "PHY 133" }
+                      - { type: COURSE, courseId: "PHY 134" }
+                  - type: OR
+                    children:
+                      - { type: COURSE, courseId: "AMS 161" }
+                      - { type: COURSE, courseId: "MAT 126" }
+                      - { type: COURSE, courseId: "MAT 132" }
+                      - { type: COURSE, courseId: "MAT 142" }
+                      - { type: COURSE, courseId: "MAT 171" }
+          - type: CONSTRAINT
+            minGrade: "D"
+            child:
+              type: OR
+              description: "One approved statistics course."
+              children:
+                - { type: COURSE, courseId: "BIO 211" }
+                - { type: COURSE, courseId: "AMS 110" }
+                - { type: COURSE, courseId: "AMS 310" }
+                - { type: COURSE, courseId: "EBH 230" }
+      - type: CONSTRAINT
+        minGrade: "C"
+        child:
+          type: AND
+          description: "All core and advanced biology courses."
+          children:
+            - { type: COURSE, courseId: "BIO 201" }
+            - { type: COURSE, courseId: "BIO 202" }
+            - { type: COURSE, courseId: "BIO 203" }
+            - type: AND
+              children:
+                - { type: COURSE, courseId: "BIO 204" }
+                - type: OR
+                  children:
+                    - { type: COURSE, courseId: "BIO 205" }
+                    - { type: COURSE, courseId: "BIO 207" }
+            - type: MINIMUM_OF
+              count: 1
+              description: "At least one course from the genetics/evolution group."
+              children:
+                - { type: COURSE, courseId: "BIO 320" }
+                - { type: COURSE, courseId: "BIO 321" }
+                - { type: COURSE, courseId: "BIO 354" }
+                - { type: COURSE, courseId: "EBH 302" }
+            - type: QUERY
+              description: "Two additional upper division BIO electives."
+              minCount: 2
+              department: "BIO"
+              minNumber: 300
+            - type: NOT
+              child:
+                type: AND
+                children:
+                  - { type: COURSE, courseId: "BIO 320" }
+                  - { type: COURSE, courseId: "BIO 321" }
+      - type: AND
+        description: "Completion of the Upper Division Writing Requirement (WRTD)."
+        children:
+          - { type: COURSE, courseId: "BIO 459" }
+          - type: MINIMUM_OF
+            count: 1
+            description: "Must be co-registered with one of the approved advanced courses."
+            children:
+              - { type: COURSE, courseId: "BIO 312" }
+              - { type: COURSE, courseId: "BIO 320" }
+              - { type: COURSE, courseId: "BIO 321" }
+              - { type: COURSE, courseId: "BIO 327" }
+              - { type: COURSE, courseId: "BIO 335" }
+              - { type: COURSE, courseId: "BIO 336" }
+              - { type: COURSE, courseId: "BIO 344" }
+              - { type: COURSE, courseId: "BIO 352" }
+              - { type: COURSE, courseId: "BIO 353" }
+              - { type: COURSE, courseId: "BIO 354" }
+              - { type: COURSE, courseId: "BIO 364" }
+              - { type: COURSE, courseId: "BIO 365" }
+              - { type: COURSE, courseId: "BIO 366" }
+              - { type: COURSE, courseId: "BIO 367" }
+              - { type: COURSE, courseId: "BIO 385" }
+              - { type: COURSE, courseId: "BIO 386" }
+              - { type: COURSE, courseId: "EBH 302" }
+  effectiveTerm: 20253
+- type: Minor
+  name: "Biology"
+  programCode: "BIO"
+  admissionRequisite: null
+  degreeRequisite:
+    type: CONSTRAINT
+    minGrade: "C"
+    child:
+      type: AND
+      description: "Requirements for the BIO Minor."
+      children:
+        - {
+            type: MINIMUM_OF,
+            count: 2,
+            description: "At least two core lecture courses.",
+            children:
+              [
+                { courseId: "BIO 201" },
+                { courseId: "BIO 202" },
+                { courseId: "BIO 203" },
+              ],
+          }
+        - {
+            type: AND,
+            description: "Core lab sequence.",
+            children:
+              [
+                { courseId: "BIO 204" },
+                {
+                  type: OR,
+                  children: [{ courseId: "BIO 205" }, { courseId: "BIO 207" }],
+                },
+              ],
+          }
+        - {
+            type: QUERY,
+            description: "Advanced BIO/EBH electives.",
+            minCount: 1,
+            children:
+              [
+                { department: "BIO", minNumber: 300 },
+                {
+                  department: "EBH",
+                  courseId:
+                    ["EBH 302", "EBH 370", "EBH 359", "EBH 380", "EBH 381"],
+                },
+              ],
+          }
+        - {
+            type: QUERY,
+            description: "At least 9 credits of 300+ level BIO/EBH courses (approx. 3 courses).",
+            minCount: 3,
+            children:
+              [
+                { department: "BIO", minNumber: 300 },
+                {
+                  department: "EBH",
+                  courseId:
+                    ["EBH 302", "EBH 370", "EBH 359", "EBH 380", "EBH 381"],
+                },
+              ],
+          }
+  effectiveTerm: 20253
+  excludedMajors:
+    ["BIO", "BCH", "EBH", "Pharmacology", "MAR", "Marine Vertebrate Biology"]
+  excludedMinors: []
+- type: Major
+  name: "Political Science"
+  programCode: "POL"
+  degree: "Bachelor of Arts"
+  admissionRequisite: null
+  degreeRequisite:
+    type: CONSTRAINT
+    minGrade: "C"
+    child:
+      type: AND
+      description: "All requirements for the B.A. in Political Science."
+      children:
+        - type: AND
+          description: "Core requirements, concentration, and electives."
+          children:
+            - type: AND
+              description: "Three required introductory courses."
+              children:
+                - { type: COURSE, courseId: "POL 101" }
+                - { type: COURSE, courseId: "POL 102" }
+                - { type: COURSE, courseId: "POL 103" }
+            - type: OR
+              description: "Complete one of the three concentrations (4 courses / 12 credits)."
+              children:
+                - type: MINIMUM_OF
+                  count: 4
+                  description: "Comparative Politics and International Relations Concentration"
+                  children:
+                    - { type: COURSE, courseId: "POL 214" }
+                    - { type: COURSE, courseId: "POL 216" }
+                    - { type: COURSE, courseId: "POL 302" }
+                    - { type: COURSE, courseId: "POL 303" }
+                    - { type: COURSE, courseId: "POL 304" }
+                    - { type: COURSE, courseId: "POL 305" }
+                    - { type: COURSE, courseId: "POL 308" }
+                    - { type: COURSE, courseId: "POL 309" }
+                    - { type: COURSE, courseId: "POL 310" }
+                    - { type: COURSE, courseId: "POL 311" }
+                    - { type: COURSE, courseId: "POL 313" }
+                    - { type: COURSE, courseId: "POL 334" }
+                    - { type: COURSE, courseId: "POL 336" }
+                    - { type: COURSE, courseId: "POL 337" }
+                    - { type: COURSE, courseId: "POL 338" }
+                    - { type: COURSE, courseId: "POL 339" }
+                    - { type: COURSE, courseId: "POL 350" }
+                    - { type: COURSE, courseId: "POL 365" }
+                    - { type: COURSE, courseId: "POL 371" }
+                    - { type: COURSE, courseId: "POL 374" }
+                    - { type: COURSE, courseId: "POL 380" }
+                    - { type: COURSE, courseId: "PHI 367" }
+                - type: MINIMUM_OF
+                  count: 4
+                  description: "American Government, Law, and Public Policy Concentration"
+                  children:
+                    - { type: COURSE, courseId: "POL 317" }
+                    - { type: COURSE, courseId: "POL 318" }
+                    - { type: COURSE, courseId: "POL 319" }
+                    - { type: COURSE, courseId: "POL 320" }
+                    - { type: COURSE, courseId: "POL 322" }
+                    - { type: COURSE, courseId: "POL 323" }
+                    - { type: COURSE, courseId: "POL 324" }
+                    - { type: COURSE, courseId: "POL 325" }
+                    - { type: COURSE, courseId: "POL 327" }
+                    - { type: COURSE, courseId: "POL 328" }
+                    - { type: COURSE, courseId: "POL 330" }
+                    - { type: COURSE, courseId: "POL 332" }
+                    - { type: COURSE, courseId: "POL 333" }
+                    - { type: COURSE, courseId: "POL 336" }
+                    - { type: COURSE, courseId: "POL 344" }
+                    - { type: COURSE, courseId: "POL 347" }
+                    - { type: COURSE, courseId: "POL 349" }
+                    - { type: COURSE, courseId: "POL 350" }
+                    - { type: COURSE, courseId: "POL 351" }
+                    - { type: COURSE, courseId: "POL 352" }
+                    - { type: COURSE, courseId: "POL 353" }
+                    - { type: COURSE, courseId: "POL 359" }
+                    - { type: COURSE, courseId: "POL 365" }
+                    - { type: COURSE, courseId: "POL 366" }
+                    - { type: COURSE, courseId: "POL 367" }
+                    - { type: COURSE, courseId: "POL 368" }
+                    - { type: COURSE, courseId: "POL 369" }
+                    - { type: COURSE, courseId: "POL 371" }
+                    - { type: COURSE, courseId: "PHI 277" }
+                    - { type: COURSE, courseId: "PHI 375" }
+                    - { type: COURSE, courseId: "PHI 377" }
+                - type: MINIMUM_OF
+                  count: 4
+                  description: "Political Behavior and Political Psychology Concentration"
+                  children:
+                    - { type: COURSE, courseId: "POL 270" }
+                    - { type: COURSE, courseId: "POL 303" }
+                    - { type: COURSE, courseId: "POL 317" }
+                    - { type: COURSE, courseId: "POL 318" }
+                    - { type: COURSE, courseId: "POL 323" }
+                    - { type: COURSE, courseId: "POL 344" }
+                    - { type: COURSE, courseId: "POL 346" }
+                    - { type: COURSE, courseId: "POL 347" }
+                    - { type: COURSE, courseId: "POL 348" }
+                    - { type: COURSE, courseId: "POL 349" }
+                    - { type: COURSE, courseId: "POL 350" }
+                    - { type: COURSE, courseId: "POL 351" }
+                    - { type: COURSE, courseId: "POL 352" }
+                    - { type: COURSE, courseId: "POL 353" }
+                    - { type: COURSE, courseId: "POL 367" }
+                    - { type: COURSE, courseId: "POL 368" }
+                    - { type: COURSE, courseId: "POL 369" }
+                    - { type: COURSE, courseId: "POL 371" }
+                    - { type: COURSE, courseId: "POL 373" }
+                    - { type: COURSE, courseId: "POL 375" }
+                    - { type: COURSE, courseId: "PHI 379" }
+            - type: QUERY
+              description: "Four POL electives (12 credits) at 200-level or above."
+              minCount: 4
+              department: "POL"
+              minNumber: 200
+              exclusions: ["POL 201", "POL 475", "POL 476"]
+            - type: QUERY
+              description: "At least four courses (12 credits) from concentration/electives must be 300-level or above."
+              minCount: 4
+              department: "POL"
+              minNumber: 300
+              exclusions: ["POL 475", "POL 476"]
+        - type: MINIMUM_OF
+          count: 2
+          description: "Two 300-level courses from a single related area. Approximation: two courses from the combined list."
+          children:
+            - { type: QUERY, department: "AAS", minNumber: 300 }
+            - { type: QUERY, department: "AFS", minNumber: 300 }
+            - { type: QUERY, department: "ANT", minNumber: 300 }
+            - { type: QUERY, department: "BUS", minNumber: 300 }
+            - { type: QUERY, department: "ECO", minNumber: 300 }
+            - { type: QUERY, department: "GLI", minNumber: 300 }
+            - { type: QUERY, department: "HIS", minNumber: 300 }
+            - { type: QUERY, department: "JRN", minNumber: 300 }
+            - { type: QUERY, department: "PHI", minNumber: 300 }
+            - { type: QUERY, department: "PSY", minNumber: 300 }
+            - { type: QUERY, department: "SOC", minNumber: 300 }
+            - { type: QUERY, department: "WST", minNumber: 300 }
+        - type: OR
+          description: "One approved methodology course. Cannot also count for other major requirements."
+          children:
+            - { type: COURSE, courseId: "POL 201" }
+            - { type: COURSE, courseId: "AMS 102" }
+            - { type: COURSE, courseId: "AMS 110" }
+            - { type: COURSE, courseId: "BIO 211" }
+            - { type: COURSE, courseId: "BUS 215" }
+            - { type: COURSE, courseId: "ECO 320" }
+            - { type: COURSE, courseId: "PSY 201" }
+            - { type: COURSE, courseId: "SOC 202" }
+        - type: OR
+          description: "One course satisfying the Upper-Division Writing Requirement (WRTD)."
+          children:
+            - { type: COURSE, courseId: "POL 368" }
+            - { type: COURSE, courseId: "POL 459" }
+            - { type: COURSE, courseId: "POL 496" }
+  effectiveTerm: 20253
+- type: Minor
+  name: "Political Science"
+  programCode: "POL"
+  admissionRequisite: null
+  degreeRequisite:
+    type: CONSTRAINT
+    minGrade: "C"
+    child:
+      type: AND
+      description: "Requirements for the POL Minor (21 credits)."
+      children:
+        - {
+            type: MINIMUM_OF,
+            count: 2,
+            description: "Two introductory courses.",
+            children:
+              [
+                { courseId: "POL 101" },
+                { courseId: "POL 102" },
+                { courseId: "POL 103" },
+                { courseId: "POL 201" },
+              ],
+          }
+        - {
+            type: MINIMUM_OF,
+            count: 3,
+            description: "Three courses from one concentration.",
+          }
+        - {
+            type: QUERY,
+            description: "Two POL electives 200-level or higher.",
+            minCount: 2,
+            department: "POL",
+            minNumber: 200,
+            exclusions: ["POL 201", "POL 475", "POL 476"],
+          }
+        - {
+            type: QUERY,
+            description: "At least three courses (9 credits) must be 300-level or higher.",
+            minCount: 3,
+            department: "POL",
+            minNumber: 300,
+            exclusions: ["POL 475", "POL 476"],
+          }
+  effectiveTerm: 20253
+  excludedMajors: []
+  excludedMinors: []
+- type: Major
+  name: "Economics"
+  programCode: "ECO"
+  degree: "Bachelor of Arts"
+  admissionRequisite: null
+  degreeRequisite:
+    type: CONSTRAINT
+    minGrade: "C"
+    child:
+      type: AND
+      description: "All requirements for the B.A. in Economics."
+      children:
+        - type: AND
+          description: "Core and elective courses in Economics."
+          children:
+            - type: OR
+              description: "Introductory microeconomics and macroeconomics."
+              children:
+                - type: AND
+                  children:
+                    - { type: COURSE, courseId: "ECO 110" }
+                    - { type: COURSE, courseId: "ECO 111" }
+                - { type: COURSE, courseId: "ECO 108" }
+            - type: AND
+              description: "Intermediate theory and statistics sequence."
+              children:
+                - { type: COURSE, courseId: "ECO 303" }
+                - { type: COURSE, courseId: "ECO 305" }
+                - { type: COURSE, courseId: "ECO 320" }
+                - { type: COURSE, courseId: "ECO 321" }
+            - type: AND
+              description: "Five 300+ level ECO electives with specific constraints."
+              children:
+                - type: MINIMUM_OF
+                  count: 1
+                  description: "At least one course must be from the specified list."
+                  children:
+                    - { type: COURSE, courseId: "ECO 310" }
+                    - { type: COURSE, courseId: "ECO 322" }
+                    - { type: COURSE, courseId: "ECO 323" }
+                    - { type: COURSE, courseId: "ECO 324" }
+                    - { type: COURSE, courseId: "ECO 326" }
+                    - { type: COURSE, courseId: "ECO 329" }
+                    - { type: COURSE, courseId: "ECO 348" }
+                    - { type: COURSE, courseId: "ECO 351" }
+                    - { type: COURSE, courseId: "ECO 352" }
+                    - { type: COURSE, courseId: "ECO 354" }
+                    - { type: COURSE, courseId: "ECO 355" }
+                    - { type: COURSE, courseId: "ECO 357" }
+                    - { type: COURSE, courseId: "ECO 360" }
+                    - { type: COURSE, courseId: "ECO 362" }
+                    - { type: COURSE, courseId: "ECO 383" }
+                    - { type: COURSE, courseId: "ECO 386" }
+                    - { type: COURSE, courseId: "ECO 389" }
+                - type: QUERY
+                  description: "A total of five 300+ level ECO electives are needed."
+                  minCount: 5
+                  department: "ECO"
+                  minNumber: 300
+                  exclusions: ["ECO 359", "ECO 459"]
+            - type: QUERY
+              description: "One additional ECO course or pre-approved non-ECO elective."
+              minCount: 1
+              department: "ECO"
+              minNumber: 100
+              exclusions: ["ECO 359", "ECO 459"]
+        - type: OR
+          description: "Calculus requirement."
+          children:
+            - { type: COURSE, courseId: "MAT 125" }
+            - type: AND
+              children:
+                - { type: COURSE, courseId: "MAT 130" }
+                - { type: COURSE, courseId: "MAT 125" }
+            - { type: COURSE, courseId: "AMS 151" }
+        - type: OR
+          description: "Upper-division writing requirement (WRTD)."
+          children:
+            - { type: COURSE, courseId: "ECO 359" }
+            - type: AND
+              description: "Independent research option for WRTD."
+              children:
+                - { type: COURSE, courseId: "ECO 487" }
+                - { type: COURSE, courseId: "ECO 459" }
+  effectiveTerm: 20253
