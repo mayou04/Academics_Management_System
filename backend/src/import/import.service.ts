@@ -12,7 +12,7 @@ import { SemesterModel } from "@/db/semester.schema";
 import { AcademicAdvisorModel, InstructorModel, RegistrarModel, StudentModel } from "@/db/user.schema";
 import type { Requisite } from "@app-types";
 import { ApiResponse } from "@app-types";
-import { ComparisonOps, ProgramType, Term, UserRole } from "@app-types/enums";
+import { ComparisonOps, EnrollmentStatus, ProgramType, Term, UserRole } from "@app-types/enums";
 import { StatusCodes } from "http-status-codes";
 import { Types } from "mongoose";
 import yaml from "yaml";
@@ -193,7 +193,9 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             }>
           >();
 
-          // Helper function to convert semester name + year to semester ID (new mapping)
+          // Helper function to convert semester name + year to semester ID (new format: 1XXY)
+          // Format: 1000 + (year % 100) * 10 + termCode
+          // Example: Fall 2025 → 1000 + 25*10 + 8 = 1258
           const getSemesterId = (semester: string, year: number): number => {
             let semesterCode = 8; // Default to Fall
             if (/^spring$/i.test(semester)) semesterCode = 5;
@@ -201,7 +203,8 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             else if (/^summer ?ii$/i.test(semester)) semesterCode = 7;
             else if (/^winter$/i.test(semester)) semesterCode = 1;
             else if (/^fall$/i.test(semester)) semesterCode = 8;
-            return year * 10 + semesterCode;
+            const yearLastTwo = year % 100;
+            return 1000 + yearLastTwo * 10 + semesterCode;
           };
 
           // Group classes by semester
@@ -246,7 +249,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
               const entry = new StudentSemesterEntryModel({
                 // don't set courseSection when we don't have a matching CourseSection object.
                 // Previously this used the number 0 which caused Mongoose to try casting to ObjectId and fail.
-                status: cls.grade ? "COMPLETED" : "ENROLLED",
+                status: cls.grade ? EnrollmentStatus.COMPLETED : EnrollmentStatus.ENROLLED,
                 gradeSymbol: cls.grade || undefined,
                 workload: cls.credits,
                 class_id: cls.class_id ?? null,
@@ -461,6 +464,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             directAdmit: student.direct_admit,
             college: student.college,
             degrees: student.degrees || [],
+            auditLog: Array.isArray(student.auditLog) ? student.auditLog : [],
           });
           imported++;
         } catch (err: unknown) {
@@ -496,118 +500,64 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Retur
   try {
     const data = yaml.parse(yamlContent);
     const calendar = data.academic_calendar;
-
     if (!calendar) {
       return ApiResponse.fail("Invalid YAML format: missing 'academic_calendar' key", StatusCodes.BAD_REQUEST, {
         general: ["Invalid format"],
       });
     }
-    // Allow flexible YAML shapes: try to infer term/year when missing and accept alternate key names
+    let term: string | undefined;
+    let year: number | undefined;
+    if (typeof calendar.term === "object" && calendar.term.semester && calendar.term.year) {
+      term = String(calendar.term.semester).toLowerCase();
+      year = Number(calendar.term.year);
+    } else {
+      return ApiResponse.fail("Invalid or missing 'term' or 'year' in academic_calendar", StatusCodes.BAD_REQUEST, {
+        general: ["Missing or invalid term/year"],
+      });
+    }
+
+    // Map term string to code (winter=1, spring=5, summer i=6, summer ii=7, fall=8)
+    const termCodeMap: Record<string, number> = {
+      winter: 1,
+      spring: 5,
+      summerI: 6,
+      summerII: 7,
+      fall: 8,
+    };
+    // Normalize term string for summer i/ii
+    const semCode = termCodeMap[term] || 8;
+
+    // Generate semester ID: 1XXY where XX is last 2 digits of year, Y is term code
+    // Example: Fall 2025 = 1258 (1 + 25 + 8)
+    const yearLastTwo = year % 100;
+    const semId = 1000 + yearLastTwo * 10 + semCode;
+
+    // Helper to parse dates
     const asDate = (val: unknown) => {
       if (val === undefined || val === null) return null;
       const d = new Date(String(val));
       return isNaN(d.getTime()) ? null : d;
     };
 
-    // Infer year from semester_end or other dates if not provided
-    const firstDateValue =
-      calendar.semester_end ||
-      calendar.semester_start ||
-      calendar.major_and_minor_changes_end ||
-      calendar.major_and_minor_changes_begin ||
-      null;
-
-    const inferredYear = firstDateValue ? new Date(String(firstDateValue)).getFullYear() : null;
-
-    // Infer term from provided value or from month of semester_end/semester_start
-    const inferTerm = (obj: unknown): Term | null => {
-      const o = obj as Record<string, unknown>;
-      if (o.term && typeof o.term === "string") {
-        const t = o.term as string;
-        if (Object.values(Term).includes(t as Term)) return t as Term;
-      }
-      const dateStr =
-        o.semester_end || o.semester_start || o.major_and_minor_changes_begin || o.major_and_minor_changes_end;
-      if (dateStr) {
-        const m = new Date(String(dateStr)).getMonth() + 1; // 1..12
-        if (m >= 8 && m <= 12) return Term.FALL;
-        if (m >= 1 && m <= 5) return Term.SPRING;
-        return Term.SUMMER_I; // fallback to Summer I
-      }
-      return null;
-    };
-
-    const termStr = inferTerm(calendar);
-    const yearNum = calendar.year ? Number(calendar.year) : inferredYear;
-
-    if (!termStr || !yearNum || Number.isNaN(yearNum)) {
-      // Fallback: if we couldn't infer term/year, default to current year Fall
-      const now = new Date();
-      const fallbackTerm = Term.FALL;
-      const fallbackYear = now.getFullYear();
-      // Warn but continue
-      console.warn(
-        `importAcademicCalendar: could not infer term/year from YAML; defaulting to ${fallbackTerm} ${fallbackYear}`,
-      );
-      // use fallback
-      // assign fallback values
-      // @ts-expect-error mutate for fallback
-      termStr = termStr || fallbackTerm;
-      // @ts-expect-error mutate for fallback
-      yearNum = yearNum || fallbackYear;
-    }
-
-    // Helper to compute sem_id like other code (YYYYMM where MM is term code)
-    function computeSemId(term: Term, year: number): number {
-      const termCodes: Record<Term, string> = {
-        [Term.SPRING]: "01",
-        [Term.SUMMER_I]: "05",
-        [Term.SUMMER_II]: "07",
-        [Term.FALL]: "09",
-        [Term.WINTER]: "12",
-      };
-      const code = termCodes[term] || "09";
-      return Number(`${year}${code}`);
-    }
-
-    const semId = computeSemId(termStr as Term, Number(yearNum));
-
     // Map possible YAML keys to schema fields, accept alternate names
     const mappedDates: Record<string, Date | null> = {
       majorMinorChangeStart: asDate(calendar.major_and_minor_changes_start || calendar.major_and_minor_changes_begin),
       majorMinorChangeEnd: asDate(calendar.major_and_minor_changes_end || calendar.major_and_minor_changes_finish),
-      semesterStart: asDate(calendar.semester_start || calendar.term_start),
-      semesterEnd: asDate(calendar.semester_end || calendar.term_end),
+      semesterEnd: asDate(calendar.semester_end),
       courseWithdrawalEnd: asDate(calendar.course_withdrawal_ends || calendar.course_withdrawal_end),
       waitlistProcessEnd: asDate(calendar.waitlist_process_ends || calendar.waitlist_process_end),
       waitlistDate: asDate(calendar.waitlist || calendar.waitlist_date),
       GPNCSelectionEnd: asDate(calendar.GPNC_selection_ends || calendar.GPNC_selection_end),
-      lateRegistration: asDate(calendar.late_registration_ends || calendar.late_registration_end),
+      lateRegistrationEnd: asDate(calendar.late_registration_ends || calendar.late_registration_end),
       advancedRegistrationBegins: asDate(calendar.advanced_registration_begins || calendar.advanced_registration_begin),
     };
-
-    // If semesterStart missing, set a reasonable default based on term
-    if (!mappedDates.semesterStart) {
-      if (termStr === Term.FALL) mappedDates.semesterStart = new Date(`${yearNum}-08-25`);
-      else if (termStr === Term.SPRING) mappedDates.semesterStart = new Date(`${yearNum}-01-15`);
-      else mappedDates.semesterStart = new Date(`${yearNum}-05-15`);
-    }
-
-    // If majorMinorChangeStart missing but there's a begin key with different name, keep it null (already handled), else default to 2 weeks before majorMinorChangeEnd if available
-    if (!mappedDates.majorMinorChangeStart && mappedDates.majorMinorChangeEnd) {
-      const d = mappedDates.majorMinorChangeEnd!;
-      const guess = new Date(d);
-      guess.setDate(guess.getDate() - 14);
-      mappedDates.majorMinorChangeStart = guess;
-    }
 
     // Build update object only with provided/non-null dates
     const updateObj: Record<string, unknown> = {
       sem_id: semId,
-      term: termStr,
-      year: Number(yearNum),
+      term: term,
+      year: year,
     };
-
     for (const [k, v] of Object.entries(mappedDates)) {
       if (v) updateObj[k] = v;
     }

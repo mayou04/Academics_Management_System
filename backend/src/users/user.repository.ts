@@ -203,6 +203,14 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
                 }),
               ).then((arr) => arr.filter(Boolean))
             : [],
+          auditLog: Array.isArray(user.auditLog)
+            ? user.auditLog.map((entry: any) => {
+                if (!entry || typeof entry !== "object") return entry;
+                const copy: any = { ...entry };
+                delete copy._id;
+                return copy;
+              })
+            : [],
         },
       ];
       break;

@@ -115,7 +115,7 @@ function makeCompletedEntry(code: string, dept: string, num: number, grade = "A"
     course,
     sectionNumber: 1,
     classNbr: 12345,
-    semester: 1248, // Fall 2024 (year*10 + term)
+    semester: 1248, // Fall 2024 (1000 + 24*10 + 8)
     type: CourseSectionType.LEC,
     instructionMode: InstructionMode.IN_PERSON,
     courseStatus: CourseStatus.OPEN,
@@ -163,12 +163,12 @@ function makeRecord(completedCourses: StudentSemesterEntry[] = []): AcademicReco
     cumulativeGpa: 3.5,
     cumulativeCredits: 60,
     standing: Standing.Junior,
-    graduationTerm: 202509,
+    graduationTerm: 1258, // Fall 2025 in new format (1XXY)
     accountHolds: [],
     completedSemesters: [
       {
         _id: "sem-1",
-        semester: 202409,
+        semester: 1248, // Fall 2024 in new format
         courses: completedCourses,
         termGpa: 3.5,
         credits: 15,
@@ -182,7 +182,7 @@ function makeRecord(completedCourses: StudentSemesterEntry[] = []): AcademicReco
 function makeSchedule(courses: StudentSemesterEntry[] = []): StudentSemester {
   return {
     _id: "schedule-1",
-    semester: 202509,
+    semester: 1258, // Fall 2025 in new format (1XXY)
     courses,
     termGpa: 0,
     credits: 0,
@@ -337,8 +337,8 @@ describe("ATTRIBUTE Checks", () => {
         _id: "prog-1",
         name: "Computer Science",
         type: ProgramType.Major,
-        effectiveTerm: 202409,
         college: CollegeType.CEAS,
+        effectiveTerm: 1248, // Fall 2024 in new format (1000 + 24*10 + 8)
         degreeRequisite: { type: "AND", children: [] },
       },
     ];
