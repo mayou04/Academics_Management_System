@@ -23,8 +23,8 @@ interface ClassScheduleEntry {
 }
 
 const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
-  // Get the current semester (Fall 2025 = 202509)
-  const currentSemesterId = 202509;
+  // Get the current semester (Fall 2025 = 1258)
+  const currentSemesterId = 1258;
 
   // Narrow to Student before accessing academic record
   const isStudent = user.role === UserRole.Student;
