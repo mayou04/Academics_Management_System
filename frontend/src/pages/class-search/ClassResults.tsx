@@ -1,9 +1,18 @@
 // ClassResults.tsx
 import { useState } from "react";
 import type { ApiCourseSectionCatalogGroupedByCourse } from "@app-types";
+// TEMP: Extend type to allow description and sbcs for frontend display
+type CourseWithMeta = ApiCourseSectionCatalogGroupedByCourse & {
+  description?: string;
+  sbcs?: string[];
+};
 import { ChevronDown, ChevronUp } from "lucide-react";
 
-const ClassResults = ({ courseSections }: { courseSections: ApiCourseSectionCatalogGroupedByCourse[] }) => {
+const ClassResults = ({ courseSections }: { courseSections: CourseWithMeta[] }) => {
+  const formatDays = (days: string[]) => {
+    if (!days || days.length === 0) return "TBA";
+    return days.join(" ");
+  };
   const [openAccordions, setOpenAccordions] = useState<Set<string>>(new Set());
 
   const toggleAccordion = (courseCode: string) => {
@@ -26,19 +35,10 @@ const ClassResults = ({ courseSections }: { courseSections: ApiCourseSectionCata
     });
   };
 
-  const formatDays = (days: string[]) => {
-    return days.map((d) => d.slice(0, 3)).join(", ");
-  };
-
   return (
     <div>
-      <h2 className="text-lg font-semibold mb-4 text-text">
-        Search Results ({courseSections.length} Course{courseSections.length !== 1 ? "s" : ""} found)
-      </h2>
-
       {courseSections.map((course) => {
         const isOpen = openAccordions.has(course.courseCode);
-
         return (
           <div key={course.courseCode} className="rounded-lg bg-background-card shadow-sm mb-4">
             {/* Accordion Header */}
@@ -58,9 +58,26 @@ const ClassResults = ({ courseSections }: { courseSections: ApiCourseSectionCata
               {isOpen ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
             </button>
 
-            {/* Accordion Content */}
+            {/* Course Description and SBCs */}
             {isOpen && (
               <div className="border-t">
+                {course.description && (
+                  <div className="p-6 pt-3 pb-0 text-sm text-text">
+                    <span className="font-semibold">Description:</span> {course.description}
+                  </div>
+                )}
+                {course.sbcs && course.sbcs.length > 0 && (
+                  <div className="p-6 pt-0 pb-0 flex flex-wrap gap-2">
+                    {course.sbcs.map((sbc: string) => (
+                      <span
+                        key={sbc}
+                        className="px-2 py-1 rounded bg-blue-100 text-blue-800 text-xs font-semibold border border-blue-300"
+                      >
+                        {sbc}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {course.sections.map((section, idx) => (
                   <div
                     key={section.classNumber}

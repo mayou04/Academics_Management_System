@@ -168,5 +168,7 @@ export type ApiCourseSectionCatalogGroupedByCourse = {
   courseCode: string;
   department: string;
   number: number;
+  description: string;
+  sbcs: string[];
   sections: Omit<ApiCourseSectionCatalog, "course">[];
 };
