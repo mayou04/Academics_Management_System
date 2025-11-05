@@ -132,18 +132,26 @@ export async function findCourseOfferings(term: Term, year: number): Promise<Cou
 }
 
 /**
- * Finds a course by code, and optionally by term and year.
+ * Finds a course by code, and optionally by term.
  */
-export async function findCourseByCode(code: string, term?: string, year?: number): Promise<Course | null> {
+export async function findCourseByCode(code: string, term?: string): Promise<Course | null> {
   const query: Record<string, unknown> = { courseCode: code };
   if (term) query.term = term;
-  if (year) query.year = year;
+  // if (year) query.year = year;
   const result = await CourseModel.findOne(query).lean();
   return toCourse(result);
 }
 
 /**
  * Finds a course by code, or creates it if it does not exist.
+ * Only use for courses imported from schedule data. (I guess, if have question, ask Wilson.)
+ * Uses atomic upsert to prevent race condition duplicates.
+ * @param code - Course code (e.g., "CSE214")
+ * @param department - Department code (e.g., "CSE")
+ * @param number - Course number (e.g., 214)
+ * @param term - Term enum value (e.g., "Fall 2025")
+ * @param year - Year (e.g., 2025)
+ * TP: Claude Sonnet 4.5
  */
 export async function findOrCreateCourse(
   code: string,
@@ -152,20 +160,32 @@ export async function findOrCreateCourse(
   term: string,
   year: number,
 ): Promise<Course> {
-  const course = await findCourseByCode(code, term, year);
-  if (course) return course;
+  // Build combined term string to match schema format: "Fall 2025"
+  // Note: CourseSchema.term stores the combined string, not separate fields
+  const combinedTerm = `${term} ${year}`;
 
-  const created = await CourseModel.create({
-    courseCode: code,
-    department,
-    number,
-    term,
-    year,
-    credits: 0,
-    requisite: {},
-    sbcs: [],
-    name: `${code} [IMPORTED]`,
-    description: "Imported from course section schedule",
-  });
-  return toCourse(created.toObject()) as Course;
+  // Check if course exists with combined term
+  const existing = await findCourseByCode(code, combinedTerm);
+  if (existing) return existing;
+
+  // Use findOneAndUpdate with upsert to atomically create if not exists (prevents race condition)
+  const result = await CourseModel.findOneAndUpdate(
+    { courseCode: code, term: combinedTerm },
+    {
+      $setOnInsert: {
+        courseCode: code,
+        department,
+        number,
+        term: combinedTerm, // Store combined term: "Fall 2025"
+        credits: 0,
+        requisite: {},
+        sbcs: [],
+        name: `${code} [IMPORTED]`,
+        description: "Imported from course section schedule",
+      },
+    },
+    { upsert: true, new: true },
+  ).lean();
+
+  return toCourse(result) as Course;
 }
