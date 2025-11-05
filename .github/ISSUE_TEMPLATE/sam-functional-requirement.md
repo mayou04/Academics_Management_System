@@ -1,22 +1,22 @@
 ---
 name: SAM Functional Requirement
 about: For tracking a new feature, bug, or task based on the rubric
-title: placeholder_title
-labels: 'type: feature'
+title:
+labels: ['type: feature']
 assignees: []
 
 ---
 
 # Overview
 
-Quote the exact line(s) from the project requirement document this issue addresses
+> Quote the exact line(s) from the project requirement document this issue addresses
 
-Points: 
-Affected Roles: e.g. Student, Registrar, Instructor, Advisor, System
-Story:
+Points: `0`
+
+Affected Roles: `e.g. Student, Registrar, Instructor, Advisor, System`
+
+Story
 - i.e. As a [Role], I want to [Action] so that [Benefit].
-
----
 
 # Technical Details
 
