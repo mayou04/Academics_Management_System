@@ -1,9 +1,8 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { ApiResponse, type User } from "@app-types";
 import axios from "axios";
-import { set } from "zod";
 
 interface AuthSession {
   user: User;

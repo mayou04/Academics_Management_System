@@ -44,6 +44,7 @@ const importSchema = z.object({
 
 // POST /api/schedule/import?subjects=CSE,MAT,AMS
 // Semester is auto-detected from the PDF header (e.g., "Schedule of Classes for Fall 2025 ...")
+// TODO: No Authentication/Authorization Check here
 scheduleRouter.post(
   "/import",
   (req, res, next) => validateRequest(importSchema)(req, res, next),
@@ -83,7 +84,6 @@ scheduleRouter.post(
         return res.status(400).json({ success: false, message, data: null, statusCode: 400 });
       }
 
-      // SHOW0: Dummy semester creation
       // Check if semester exists in DB, create dummy record if not
       let found = await SemesterModel.findOne({ term: detected.term, year: detected.year }).lean();
       let warningMessage: string | undefined;

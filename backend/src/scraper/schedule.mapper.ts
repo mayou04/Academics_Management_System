@@ -3,9 +3,8 @@
  * Handles enum mapping, capacity calculation, and location lookup
  */
 
-import { CourseModel, LocationModel } from "@/db/course.schema";
+import { LocationModel } from "@/db/course.schema";
 import { UserModel, InstructorModel } from "@/db/user.schema";
-import { debugLog, debugWarn } from "@/utils/scheduleImportDebug";
 import type { ParsedSection } from "@/scraper/parser-pdfjs";
 import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus, UserRole } from "@app-types/enums";
 import { generateUniqueSBU_ID } from "@/users/user.repository";
@@ -31,10 +30,8 @@ async function loadRoomCapacities(): Promise<Map<string, { building: string; roo
       });
     }
 
-    debugLog(`Loaded ${roomCapacityCache.size} room capacities from database`);
     return roomCapacityCache;
   } catch (error) {
-    debugWarn("Could not load room capacities from database:", error);
     return new Map();
   }
 }
@@ -58,18 +55,15 @@ async function findOrCreateLocationId(building?: string, room?: string): Promise
 
     if (!location) {
       // Create temporary location with -1 capacity to indicate it's from import
-      debugLog(`Creating temporary location: ${building} ${room}`);
       location = await LocationModel.create({
         building,
         room,
         capacity: -1, // Negative capacity indicates temp location from import
       });
-      debugLog(`  Created location ID: ${location._id}`);
     }
 
     return location._id.toString();
   } catch (error) {
-    debugWarn(`Failed to find or create location ${building} ${room}:`, error);
     return undefined;
   }
 }
@@ -123,23 +117,58 @@ function mapDayToEnum(day: "M" | "T" | "W" | "R" | "F" | "S" | "U"): DayOfWeek {
 
 /**
  * Determine instruction mode based on meeting data
+ *
+ * TP: Claude Sonnet 4.5. Summarize rules base on prompt.
+ * CLASSIFICATION RULES:
+ *
+ * IN-PERSON (for a single meeting):
+ *   - Real days + Real time + Real location (building & room)
+ *   - APPT (empty days) + TBA time + Real location → IN_PERSON
+ *
+ * REMOTE (for a single meeting):
+ *   - FLEX (empty days) + TBA time + ONLINE location → REMOTE
+ *   - Real/APPT days + TBA time + ONLINE location → REMOTE
+ *   - Real days + Real time + ONLINE location → REMOTE (scheduled online = still remote)
+ *   - APPT (empty days) + TBA time + TBA location → REMOTE (default for now)
+ *
+ * HYBRID (ONLY at section level, not single meeting):
+ *   This only appears when there are multiple lines for one section, where:
+ *   - Has both ONLINE and real location entries → HYBRID
+ *   - FLEX + ONLINE + (other meeting with real location) → HYBRID
+ *   - Mix of REMOTE and IN_PERSON meetings → HYBRID
+ *
+ * Note: This function evaluates a SINGLE meeting and returns ONLY IN_PERSON or REMOTE.
+ * Section-level HYBRID mode is determined in the caller by combining individual meeting modes.
  */
 function determineInstructionMode(meeting: ParsedSection["meetings"][0]): InstructionMode {
-  if (meeting.building === "ONLINE" || meeting.room === "ONLINE") {
+  const hasOnlineLocation = meeting.building === "ONLINE" || meeting.room === "ONLINE";
+  const hasRealLocation = meeting.building && meeting.building !== "ONLINE" && meeting.building !== "TBA";
+  const hasRealTime = !!meeting.timeStart;
+  const hasRealDays = meeting.days.length > 0;
+
+  // CASE 1: ONLINE location (with or without real time) → REMOTE
+  // This includes both async online (TBA time) and scheduled online sessions (real time)
+  if (hasOnlineLocation) {
     return InstructionMode.REMOTE;
   }
 
-  if (meeting.days.length === 0 && !meeting.timeStart) {
-    // Days: APPT or FLEX (empty days array - Days column never contains "ONLINE")
-    // Time: TBA or missing (undefined timeStart)
-    return InstructionMode.HYBRID;
+  // CASE 2: Real location (regardless of days/time) → IN_PERSON
+  // This covers: APPT + TBA time + Real location
+  if (hasRealLocation) {
+    return InstructionMode.IN_PERSON;
   }
 
-  if (!meeting.timeStart && !meeting.building && !meeting.room) {
-    // All TBA: time is TBA, building is TBA (undefined), room is TBA (undefined)
-    return InstructionMode.HYBRID;
+  // CASE 3: APPT/FLEX + TBA time + TBA location → REMOTE (default)
+  if (!hasRealDays && !hasRealTime && !hasRealLocation) {
+    return InstructionMode.REMOTE;
   }
 
+  // CASE 4: Real days + Real time + No location (edge case, treat as remote)
+  if (hasRealDays && hasRealTime) {
+    return InstructionMode.REMOTE;
+  }
+
+  // DEFAULT: IN_PERSON
   return InstructionMode.IN_PERSON;
 }
 
@@ -159,7 +188,6 @@ function mapComponentToType(component: string): CourseSectionType {
     case "TUT":
       return CourseSectionType.TUT;
     default:
-      debugWarn(`Unknown component type: ${component}, defaulting to LEC`);
       return CourseSectionType.LEC;
   }
 }
@@ -209,10 +237,9 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
 
     if (instructors.length === 0) {
       // Create temporary instructor user
-      debugLog(`Creating temporary instructor: ${trimmedName}`);
 
       // Generate a temporary SBU_ID (using negative numbers to avoid conflicts with real IDs)
-      const SBU_ID = generateUniqueSBU_ID();
+      const SBU_ID = await generateUniqueSBU_ID();
 
       // Generate a temporary email from name with IMPORTED prefix to indicate it's from schedule import
       const emailSafeName = trimmedName.toLowerCase().replace(/[^a-z0-9]/g, ".");
@@ -233,7 +260,6 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
       } catch (error) {
         // Log detailed error for debugging
         const errorMsg = error instanceof Error ? error.message : String(error);
-        debugWarn(`Failed to create temporary instructor "${trimmedName}":`, errorMsg);
 
         // If instructor already exists (duplicate email/SBU_ID), try to find and use it
         if (errorMsg.includes("duplicate") || errorMsg.includes("E11000")) {
@@ -244,7 +270,6 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
 
           if (existing) {
             ids.push(existing._id.toString());
-            debugLog(`  Found existing instructor after duplicate error: ${trimmedName}`);
           } else {
             warnings.push(`Failed to create temporary instructor "${trimmedName}": ${errorMsg}`);
           }
@@ -269,18 +294,12 @@ async function findInstructorIds(instructorNames: string[]): Promise<{
 export async function mapParsedSectionToDocument(
   parsed: ParsedSection,
   semesterId: number,
-  semesterTerm: string, // e.g., "Fall 2025" - passed from import orchestrator (one PDF = one semester)
 ): Promise<{
   data: Record<string, unknown>;
   warnings: string[];
   capacity: number;
 }> {
   const warnings: string[] = [];
-
-  debugLog(`\n=== Mapping Section ${parsed.classNbr} ===`);
-  debugLog(`Course: ${parsed.subject} ${parsed.courseNumber} - ${parsed.title}`);
-  debugLog(`Component: ${parsed.component}, Section: ${parsed.sectionCode}`);
-  debugLog(`Meetings: ${parsed.meetings.length}`);
 
   if (!parsed.classNbr) {
     throw new Error("Cannot map section without class number");
@@ -289,26 +308,8 @@ export async function mapParsedSectionToDocument(
   const classNbr = Number(parsed.classNbr);
   const courseCode = `${parsed.subject}${parsed.courseNumber}`;
 
-  // Search for existing course by courseCode & term (case-insensitive)
-  const existingCourse = await CourseModel.findOne({
-    courseCode,
-    term: { $regex: new RegExp(`^${semesterTerm}$`, "i") },
-  }).exec();
-
-  if (!existingCourse) {
-    // Create minimal placeholder course
-    await CourseModel.create({
-      courseCode,
-      department: parsed.subject,
-      term: semesterTerm, // e.g., "Fall 2025"
-      number: Number(parsed.courseNumber),
-      credits: 0,
-      requisite: {},
-      sbcs: [],
-      name: `${courseCode} (imported from schedule)`, // Placeholder - parsed.title includes section letter
-      description: "Imported from schedule",
-    });
-  }
+  // NOTE: Course creation is handled by schedule.import.ts via findOrCreateCourse()
+  // This mapper should NOT create courses directly (violates repository pattern)
 
   // Extract section number from section code (e.g., "R04" -> 4, "01" -> 1)
   const sectionMatch = parsed.sectionCode.match(/(\d+)/);
@@ -318,23 +319,17 @@ export async function mapParsedSectionToDocument(
   const type = mapComponentToType(parsed.component);
 
   // Process meetings
-  const meetingTimes = [];
-  let maxCapacity = 20;
-  let instructionMode = InstructionMode.IN_PERSON;
+  const meetingTimes: Array<Record<string, unknown>> = [];
+  let maxCapacity = 0;
+  let instructionMode: InstructionMode | null = null; // Start as null, set by first meeting
 
   for (const meeting of parsed.meetings) {
     // Map days to enum values, then convert to strings for schema
     const weekdays = meeting.days.map(mapDayToEnum).map(String);
 
-    // Handle special cases (APPT, ONLINE)
-    if (meeting.days.length === 0) {
-      if (meeting.building === "ONLINE" || meeting.room === "ONLINE") {
-        // Online course - no weekdays
-      } else {
-        // APPT scheduling
-        weekdays.push(String(DayOfWeek.APPT));
-      }
-    }
+    // Note: When meeting.days is empty (APPT or FLEX from PDF), weekdays will be []
+    // We leave it empty rather than guessing whether it's APPT or FLEX, since the
+    // parser doesn't preserve that distinction (both return empty array)
 
     // Parse times
     const timeStart = parseTimeToDate(meeting.timeStart);
@@ -342,26 +337,33 @@ export async function mapParsedSectionToDocument(
 
     // Determine instruction mode for this meeting
     const meetingMode = determineInstructionMode(meeting);
-    if (meetingMode === InstructionMode.REMOTE) {
-      instructionMode = InstructionMode.REMOTE;
-    } else if (instructionMode === InstructionMode.IN_PERSON && meetingMode === InstructionMode.HYBRID) {
+
+    // Section-level mode logic (combining multiple meetings):
+    // Individual meetings are ONLY IN_PERSON or REMOTE.
+    // Section becomes HYBRID when it has BOTH types of meetings.
+    if (instructionMode === null) {
+      // First meeting: initialize section mode
+      instructionMode = meetingMode;
+    } else if (instructionMode !== meetingMode && instructionMode !== InstructionMode.HYBRID) {
+      // Different mode from previous meeting(s) → section is HYBRID
       instructionMode = InstructionMode.HYBRID;
     }
+    // If already HYBRID or same mode, keep current instructionMode
 
     // Find or create location and get capacity
     let locationId: string | undefined;
     let capacity = 20;
 
     if (meeting.building && meeting.room && meeting.building !== "ONLINE" && meeting.building !== "TBA") {
-      debugLog(`    Looking up/creating location: ${meeting.building} ${meeting.room}`);
       locationId = await findOrCreateLocationId(meeting.building, meeting.room);
-      debugLog(`      Location ID: ${locationId || "NOT FOUND"}`);
       const capacityInfo = await calculateCapacity(meeting.building, meeting.room);
       capacity = capacityInfo.capacity;
-      debugLog(`      Capacity: ${capacity}`);
-      maxCapacity = Math.max(maxCapacity, capacity);
-    } else {
-      debugLog(`    Skipping location lookup (building: "${meeting.building}", room: "${meeting.room}")`);
+
+      // Ignore placeholder/temporary locations which use negative capacity (created during import)
+      // and only consider positive capacities when computing the section capacity.
+      if (typeof capacity === "number" && capacity > 0) {
+        maxCapacity = Math.max(maxCapacity, capacity);
+      }
     }
 
     // Build meeting time object with location
@@ -375,8 +377,29 @@ export async function mapParsedSectionToDocument(
       meetingTime.location = locationId;
     }
 
-    meetingTimes.push(meetingTime);
-    debugLog(`    Meeting time object: ${JSON.stringify(meetingTime, null, 2)}`);
+    // Check for duplicates: compare timeStart, timeEnd (by timestamp), weekdays, and location
+    const isDuplicate = meetingTimes.some((existing) => {
+      const e = existing as {
+        timeStart?: Date;
+        timeEnd?: Date;
+        weekdays?: string[];
+        location?: string;
+      };
+
+      const eStart = e.timeStart instanceof Date ? e.timeStart.getTime() : undefined;
+      const eEnd = e.timeEnd instanceof Date ? e.timeEnd.getTime() : undefined;
+      const nStart = timeStart instanceof Date ? timeStart.getTime() : undefined;
+      const nEnd = timeEnd instanceof Date ? timeEnd.getTime() : undefined;
+
+      const sameTime = eStart === nStart && eEnd === nEnd;
+      const sameWeekdays = JSON.stringify(e.weekdays || []) === JSON.stringify(weekdays || []);
+      const sameLocation = (e.location as string | undefined) === locationId;
+      return sameTime && sameWeekdays && sameLocation;
+    });
+
+    if (!isDuplicate) {
+      meetingTimes.push(meetingTime);
+    }
   }
 
   // Find all unique instructors across all meetings
@@ -393,8 +416,16 @@ export async function mapParsedSectionToDocument(
 
   warnings.push(...instructorWarnings.map((w) => `Class ${classNbr}: ${w}`));
 
+  // If never discovered any positive capacity across meetings, fall back to default 20
+  if (maxCapacity <= 0) maxCapacity = 20;
+
   // Calculate waitlist capacity
   const waitlistCapacity = Math.ceil(maxCapacity * 0.2);
+
+  // If no meetings were processed, default to IN_PERSON (edge case)
+  if (instructionMode === null) {
+    instructionMode = InstructionMode.IN_PERSON;
+  }
 
   // Build document update
   const data: Record<string, unknown> = {
@@ -419,7 +450,6 @@ export async function mapParsedSectionToDocument(
   // Example: LEC 01 (synthetic ID 1000001) -> ["12345", "12346"] (classNbrs of REC sections)
   if (parsed.associatedSections && parsed.associatedSections.length > 0) {
     data.associatedSections = parsed.associatedSections; // Keep as strings for now
-    debugLog(`  Associated sections (will be resolved to ObjectIds): ${parsed.associatedSections.join(", ")}`);
   }
 
   return {
@@ -454,25 +484,16 @@ export function groupSectionsByClassNbr(sections: ParsedSection[]): Map<string, 
  * Implementation Details:
  * 1. Location Handling:
  *    - If a location is not found, it creates a temporary location with `capacity: -1` to indicate it is imported.
- *    - Special cases like "ONLINE" and "TBA" are skipped during location creation.
+ *    - Special cases like "ONLINE" and "TBA" are skipped during location creation. And MeetingTime will have empty location field
  *
- * 2. MeetingTime Schema Population:
- *    - Each meeting time includes the `location` field (ObjectId reference).
- *    - The `location` is either fetched from the database or created temporarily.
+ * 2. Temporary User Identification:
+ *    - Temporary instructors don't have any special prefix or field to indicate they are created during import schedule.
  *
- * 3. Temporary User Identification:
- *    - Temporary instructors have emails prefixed with `IMPORTED.` (e.g., `IMPORTED.name@stonybrook.edu`).
- *    - Temporary instructors use negative SBU_IDs to avoid conflicts with real IDs.
- *
- * 4. Logging:
- *    - Logs are added for creating temporary locations and instructors.
- *    - Meeting time objects are logged for debugging purposes.
+ * 3. Instruction Mode Determination:
+ *    - The function `determineInstructionMode` evaluates each meeting individually to classify it as IN_PERSON or REMOTE.
+ *    - The overall section instruction mode is determined by combining the modes of all meetings, resulting in HYBRID if both types are present.
+ *    - In data document, different meeting time are store sperately in the meetingTimes array.
+ *    - for online asynchronous sections, the meetingTimes will only have an element with empty weekdays array (no timeStart/timeEnd)
+ *    - for online synchronous sections, meetingTimes will have timeStart/timeEnd/weekdays but no location
+ *    - Days as APPT are treated as REMOTE.
  */
-
-// [ ] Implement logic to add and assign associatedSections (reference by 5-digit id)
-// [ ] Handle different section types: LEC, LAB, REC, TUT, SEM as standalone or associated sections
-// [ ] Parse APPT scheduling properly with DayOfWeek.APPT enum
-// [ ] Currently creating a course document if the course does not exist when importing data.
-//    If the course already exists, the import process should reference the existing course via its _id
-// [ ] Consider parsing and storing individual course start/end dates from PDF (e.g., "25-AUG-2025" to "18-DEC-2025")
-//    Currently assumes all courses follow semester schedule
