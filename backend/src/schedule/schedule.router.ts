@@ -44,6 +44,7 @@ const importSchema = z.object({
 
 // POST /api/schedule/import?subjects=CSE,MAT,AMS
 // Semester is auto-detected from the PDF header (e.g., "Schedule of Classes for Fall 2025 ...")
+// TODO: No Authentication/Authorization Check here
 scheduleRouter.post(
   "/import",
   (req, res, next) => validateRequest(importSchema)(req, res, next),

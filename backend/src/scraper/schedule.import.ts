@@ -2,9 +2,10 @@
  * Schedule import orchestrator
  * Handles: purge → parse → group/merge → upsert
  */
-
+// TODO: Clean up log in this file
 import { CourseSectionModel } from "@/db/course.schema";
 import { SemesterModel } from "@/db/semester.schema";
+import { InstructorModel } from "@/db/user.schema";
 import { debugLog, isScheduleImportLoggerDebug } from "@/utils/scheduleImportDebug";
 import { mapParsedSectionToDocument, groupSectionsByClassNbr } from "@/scraper/schedule.mapper";
 import { type ParsedSection, parseSchedulePdf } from "@/scraper/parser-pdfjs";
@@ -120,7 +121,6 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
     } catch (error) {
       const errorMsg = `PDF parsing failed: ${error instanceof Error ? error.message : String(error)}`;
       result.errors.push(errorMsg);
-      logger.error(errorMsg); // [IMPORT_LOGGER_REMOVE]
 
       // Finalize log before returning
       await logger.finalize({
@@ -347,14 +347,84 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
     }
 
     debugLog(`Associations resolved: ${associationsResolved} sections, ${associationErrors} errors`);
-    logger.info(`Associations resolved: ${associationsResolved} sections, ${associationErrors} errors`); // [IMPORT_LOGGER_REMOVE]
+
+    // Step 7: INSTRUCTOR SCHEDULES - Third pass to link sections to instructor schedules
+    // This creates bidirectional relationship: Section → Instructors (done in Step 5), Instructors → Sections (this step)
+    debugLog("\n=== Updating instructor schedules (third pass) ===");
+
+    let instructorsUpdated = 0;
+    let instructorScheduleErrors = 0;
+
+    try {
+      // Fetch all imported sections with their instructor references
+      const allImportedSections = await CourseSectionModel.find({
+        semester: semester._id,
+      })
+        .select("classNbr instructors")
+        .lean()
+        .exec();
+
+      // Build map of instructorId → Set of classNbrs
+      const instructorScheduleMap = new Map<string, Set<number>>();
+
+      for (const section of allImportedSections) {
+        if (!section.instructors || section.instructors.length === 0) {
+            continue;
+        }
+
+        for (const instructorId of section.instructors) {
+          const instructorIdStr = instructorId.toString();
+          if (!instructorScheduleMap.has(instructorIdStr)) {
+            instructorScheduleMap.set(instructorIdStr, new Set());
+          }
+          instructorScheduleMap.get(instructorIdStr)!.add(section.classNbr);
+        }
+      }
+
+      debugLog(`Built schedule map for ${instructorScheduleMap.size} instructors`);
+
+      // Update each instructor's schedules Map
+      const semesterIdStr = String(semesterId);
+
+      for (const [instructorId, classNbrSet] of instructorScheduleMap.entries()) {
+        try {
+          const classNbrs = Array.from(classNbrSet).sort((a, b) => a - b);
+
+          // Update instructor's schedules map for this semester
+          // Using dot notation to update specific Map key
+          const updateResult = await InstructorModel.updateOne(
+            { _id: instructorId },
+            { $set: { [`schedules.${semesterIdStr}`]: classNbrs } },
+          ).exec();
+
+          if (updateResult.modifiedCount > 0 || updateResult.matchedCount > 0) {
+            instructorsUpdated++;
+            debugLog(`  Updated instructor ${instructorId}: ${classNbrs.length} sections`);
+          } else {
+            // const warnMsg = `Instructor ${instructorId} not found in database (temporary instructor?)`;
+            // result.warnings.push(warnMsg);
+          }
+        } catch (error) {
+          const msg = error instanceof Error ? error.message : String(error);
+          const errorMsg = `Failed to update schedules for instructor ${instructorId}: ${msg}`;
+          result.errors.push(errorMsg);
+          instructorScheduleErrors++;
+        }
+      }
+
+      debugLog(`Instructor schedules updated: ${instructorsUpdated} instructors, ${instructorScheduleErrors} errors`);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      const errorMsg = `Failed to update instructor schedules: ${msg}`;
+      result.errors.push(errorMsg);
+    }
 
     // Finalize logger and save to file
     await logger.finalize({
       // [IMPORT_LOGGER_REMOVE]
       success: result.errors.length === 0 || result.upserted + result.updated > 0,
-      summary: `Imported ${result.total} sections: ${result.upserted} upserted, ${result.updated} updated, ${result.skipped} skipped, ${associationsResolved} associations resolved`,
-      stats: { ...finalStats, associationsResolved, associationErrors },
+      summary: `Imported ${result.total} sections: ${result.upserted} upserted, ${result.updated} updated, ${result.skipped} skipped, ${associationsResolved} associations resolved, ${instructorsUpdated} instructor schedules updated`,
+      stats: { ...finalStats, associationsResolved, associationErrors, instructorsUpdated, instructorScheduleErrors },
     });
 
     return result;
@@ -362,10 +432,6 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
     // Catch any unexpected errors and ensure log is still written
     const errorMsg = `Unexpected error during import: ${error instanceof Error ? error.message : String(error)}`;
     result.errors.push(errorMsg);
-    logger.error(errorMsg, { stack: error instanceof Error ? error.stack : undefined }); // [IMPORT_LOGGER_REMOVE]
-
-    // Stop capturing and finalize logger even on error
-    logger.stopCapture(); // [IMPORT_LOGGER_REMOVE]
 
     // Finalize logger even on error
     await logger.finalize({
