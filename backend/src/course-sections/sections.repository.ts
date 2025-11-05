@@ -16,6 +16,8 @@ type CourseSectionFilter = {
   "course.code"?: string;
   "course.department"?: string;
   "course.number"?: NumericFilter;
+  "course.description"?: string;
+  "course.sbcs"?: string;
   "section.type"?: string;
   "section.instructors"?: string;
   "meeting.mode"?: string;
@@ -139,6 +141,21 @@ export async function getCourseSections(
           if (numCondition.$lte !== undefined && courseNum > numCondition.$lte) return false;
         }
       }
+      // Add description filter
+      if (
+        filter["course.description"] &&
+        !String(section.course?.description ?? "")
+          .toLowerCase()
+          .includes(filter["course.description"].toLowerCase())
+      ) {
+        return false;
+      }
+      // Add sbcs filter (matches any SBC)
+      if (filter["course.sbcs"] && Array.isArray(section.course?.sbcs)) {
+        const sbcQuery = filter["course.sbcs"].toLowerCase();
+        const sbcMatch = section.course.sbcs.some((sbc) => String(sbc).toLowerCase().includes(sbcQuery));
+        if (!sbcMatch) return false;
+      }
       if (filter["section.instructors"]) {
         const instructorMatch = section.instructors?.some((i) =>
           String(i.name).toLowerCase().includes(filter["section.instructors"]!.toLowerCase()),
@@ -152,9 +169,12 @@ export async function getCourseSections(
         if (!buildingMatch) return false;
       }
       if (filter["meeting.location.room"]) {
-        const roomMatch = section.meetingTimes?.some((mt) =>
-          String(mt.location?.room).toLowerCase().includes(filter["meeting.location.room"]!.toLowerCase()),
-        );
+        const filterRoom = filter["meeting.location.room"];
+        const roomMatch = section.meetingTimes?.some((mt) => {
+          const roomVal = mt.location?.room;
+          if (typeof roomVal !== "string" && typeof roomVal !== "number") return false;
+          return String(roomVal).toLowerCase().includes(String(filterRoom).toLowerCase());
+        });
         if (!roomMatch) return false;
       }
       return true;

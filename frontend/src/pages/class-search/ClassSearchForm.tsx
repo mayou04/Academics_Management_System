@@ -9,7 +9,6 @@ import { CourseSectionType, InstructionMode, CourseStatus, DayOfWeek, Term } fro
 const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, string>) => void }) => {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [filters, setFilters] = useState({
-    "course.code": "",
     "course.department": "",
     "course.number": "",
     courseNumberOp: "eq",
@@ -29,11 +28,15 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
   const handleSearch = () => {
     const params: Record<string, string> = {};
 
-    if (filters["course.code"].trim()) params["course.code"] = filters["course.code"].trim();
+    // Course-related filters
     if (filters["course.department"].trim()) params["course.department"] = filters["course.department"].trim();
     if (filters["course.number"].trim()) {
       params[`course.number[${filters.courseNumberOp}]`] = filters["course.number"].trim();
     }
+    if (filters["course.description"].trim()) params["course.description"] = filters["course.description"].trim();
+    if (filters["course.sbcs"] !== "any") params["course.sbcs"] = filters["course.sbcs"];
+
+    // Section-related filters
     if (filters["semester.term"] !== "any") params["semester.term"] = filters["semester.term"];
     if (filters["semester.year"].trim()) params["semester.year"] = filters["semester.year"].trim();
     if (filters["section.type"] !== "any") params["section.type"] = filters["section.type"];
@@ -45,15 +48,12 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
       params["meeting.location.building"] = filters["meeting.location.building"].trim();
     if (filters["meeting.location.room"].trim())
       params["meeting.location.room"] = filters["meeting.location.room"].trim();
-    if (filters["course.description"].trim()) params["course.description"] = filters["course.description"].trim();
-    if (filters["course.sbcs"] !== "any") params["course.sbcs"] = filters["course.sbcs"];
 
     onSearch(params);
   };
 
   const handleClear = () => {
     setFilters({
-      "course.code": "",
       "course.department": "",
       "course.number": "",
       courseNumberOp: "eq",
@@ -79,13 +79,37 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
       {/* Basic Filters */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
         <div>
-          <label className="text-sm font-medium mb-1 block">Course Code</label>
+          <label className="text-sm font-medium mb-1 block">Department</label>
           <Input
-            placeholder="e.g., CSE214"
-            value={filters["course.code"]}
-            onChange={(e) => setFilters({ ...filters, "course.code": e.target.value })}
+            placeholder="e.g., CSE"
+            value={filters["course.department"]}
+            onChange={(e) => setFilters({ ...filters, "course.department": e.target.value })}
             className="bg-background"
           />
+        </div>
+        <div>
+          <label className="text-sm font-medium mb-1 block">Course Number</label>
+          <div className="flex gap-2">
+            <Select value={filters.courseNumberOp} onValueChange={(v) => setFilters({ ...filters, courseNumberOp: v })}>
+              <SelectTrigger className="w-24 bg-background">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="eq">=</SelectItem>
+                <SelectItem value="gt">&gt;</SelectItem>
+                <SelectItem value="gte">≥</SelectItem>
+                <SelectItem value="lt">&lt;</SelectItem>
+                <SelectItem value="lte">≤</SelectItem>
+              </SelectContent>
+            </Select>
+            <Input
+              type="number"
+              placeholder="e.g., 214"
+              value={filters["course.number"]}
+              onChange={(e) => setFilters({ ...filters, "course.number": e.target.value })}
+              className="bg-background"
+            />
+          </div>
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">Description</label>
@@ -122,39 +146,6 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
             <option value="USA">USA</option>
             <option value="WRTD">WRTD</option>
           </select>
-        </div>
-        <div>
-          <label className="text-sm font-medium mb-1 block">Department</label>
-          <Input
-            placeholder="e.g., CSE"
-            value={filters["course.department"]}
-            onChange={(e) => setFilters({ ...filters, "course.department": e.target.value })}
-            className="bg-background"
-          />
-        </div>
-        <div>
-          <label className="text-sm font-medium mb-1 block">Course Number</label>
-          <div className="flex gap-2">
-            <Select value={filters.courseNumberOp} onValueChange={(v) => setFilters({ ...filters, courseNumberOp: v })}>
-              <SelectTrigger className="w-24 bg-background">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="eq">=</SelectItem>
-                <SelectItem value="gt">&gt;</SelectItem>
-                <SelectItem value="gte">≥</SelectItem>
-                <SelectItem value="lt">&lt;</SelectItem>
-                <SelectItem value="lte">≤</SelectItem>
-              </SelectContent>
-            </Select>
-            <Input
-              type="number"
-              placeholder="e.g., 214"
-              value={filters["course.number"]}
-              onChange={(e) => setFilters({ ...filters, "course.number": e.target.value })}
-              className="bg-background"
-            />
-          </div>
         </div>
       </div>
 
