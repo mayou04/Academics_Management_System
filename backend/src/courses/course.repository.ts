@@ -133,11 +133,14 @@ export async function findCourseOfferings(term: Term, year: number): Promise<Cou
 
 /**
  * Finds a course by code, and optionally by term.
+ * Supports case-insensitive term search to handle both "Fall 2025" and "fall 2025" formats.
  */
 export async function findCourseByCode(code: string, term?: string): Promise<Course | null> {
   const query: Record<string, unknown> = { courseCode: code };
-  if (term) query.term = term;
-  // if (year) query.year = year;
+  if (term) {
+    // Case-insensitive search to handle both "Fall 2025" and "fall 2025"
+    query.term = { $regex: new RegExp(`^${term}$`, "i") };
+  }
   const result = await CourseModel.findOne(query).lean();
   return toCourse(result);
 }
@@ -149,8 +152,8 @@ export async function findCourseByCode(code: string, term?: string): Promise<Cou
  * @param code - Course code (e.g., "CSE214")
  * @param department - Department code (e.g., "CSE")
  * @param number - Course number (e.g., 214)
- * @param term - Term enum value (e.g., "Fall 2025")
- * @param year - Year (e.g., 2025)
+ * @param term - Term from semester.term (capitalized from DB: "Fall", "Spring", "Summer I", etc.)
+ * @param year - Year from semester.year (e.g., 2025)
  * TP: Claude Sonnet 4.5
  */
 export async function findOrCreateCourse(
@@ -160,11 +163,11 @@ export async function findOrCreateCourse(
   term: string,
   year: number,
 ): Promise<Course> {
-  // Build combined term string to match schema format: "Fall 2025"
-  // Note: CourseSchema.term stores the combined string, not separate fields
+  // Term is already capitalized from DB (e.g., "Fall", "Spring", "Summer I")
+  // Build combined term string to match scraped course format: "Fall 2025", "Spring 2026"
   const combinedTerm = `${term} ${year}`;
 
-  // Check if course exists with combined term
+  // Use the existing findCourseByCode function (which supports case-insensitive search)
   const existing = await findCourseByCode(code, combinedTerm);
   if (existing) return existing;
 
@@ -176,7 +179,7 @@ export async function findOrCreateCourse(
         courseCode: code,
         department,
         number,
-        term: combinedTerm, // Store combined term: "Fall 2025"
+        term: combinedTerm, // Store capitalized term: "Fall 2025"
         credits: 0,
         requisite: {},
         sbcs: [],
