@@ -12,6 +12,7 @@
   name: "Computer Science"
   programCode: "CSE"
   degree: "Bachelor of Science"
+  college: "CEAS"
   admissionRequisite:
     type: AND
     description: "Criteria for an Area of Interest (AOI) or other CEAS student to be admitted into the CS major."
@@ -222,6 +223,7 @@
 - type: Minor
   name: "Computer Science"
   programCode: "CSE"
+  college: "CEAS"
   admissionRequisite:
     type: AND
     description: "Requirements to declare the CSE minor."
@@ -282,6 +284,7 @@
   name: "Psychology"
   programCode: "PSY"
   degree: "Bachelor of Arts"
+  college: "CAS"
   admissionRequisite: null
   degreeRequisite:
     type: CONSTRAINT
@@ -637,6 +640,7 @@
   name: "Applied Mathematics and Statistics"
   programCode: "AMS"
   degree: "Bachelor of Science"
+  college: "CEAS"
   admissionRequisite:
     type: AND
     description: "Criteria for admission into the AMS major."
@@ -727,6 +731,7 @@
 - type: Minor
   name: "Applied Mathematics and Statistics"
   programCode: "AMS"
+  college: "CEAS"
   admissionRequisite: null
   degreeRequisite:
     type: CONSTRAINT
@@ -791,6 +796,7 @@
   name: "Biology"
   programCode: "BIO"
   degree: "Bachelor of Arts"
+  college: "CAS"
   admissionRequisite: null
   degreeRequisite:
     type: AND
@@ -984,6 +990,7 @@
 - type: Minor
   name: "Biology"
   programCode: "BIO"
+  college: "CAS"
   admissionRequisite: null
   degreeRequisite:
     type: CONSTRAINT
@@ -1045,12 +1052,20 @@
           }
   effectiveTerm: 20253
   excludedMajors:
-    ["BIO", "BCH", "EBH", "Pharmacology", "MAR", "Marine Vertebrate Biology"]
+    [
+      "Biology",
+      "Biochemistry",
+      "Human Evolutionary Biology",
+      "Pharmacology",
+      "Marine Sciences",
+      "Marine Vertebrate Biology",
+    ]
   excludedMinors: []
 - type: Major
   name: "Political Science"
   programCode: "POL"
   degree: "Bachelor of Arts"
+  college: "CAS"
   admissionRequisite: null
   degreeRequisite:
     type: CONSTRAINT
@@ -1206,6 +1221,7 @@
 - type: Minor
   name: "Political Science"
   programCode: "POL"
+  college: "CAS"
   admissionRequisite: null
   degreeRequisite:
     type: CONSTRAINT
@@ -1254,6 +1270,7 @@
   name: "Economics"
   programCode: "ECO"
   degree: "Bachelor of Arts"
+  college: "CAS"
   admissionRequisite: null
   degreeRequisite:
     type: CONSTRAINT

@@ -55,7 +55,7 @@ import {
   createConstraintNode,
   createAttributeNode,
   deepFlatten,
-} from "./requisite.service";
+} from "./parser.service";
 
 const lexer = moo.compile({
   // ========== WHITESPACE ==========

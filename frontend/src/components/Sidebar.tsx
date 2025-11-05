@@ -19,6 +19,7 @@ import {
   FileText,
   Layers,
   Settings2,
+  Clock,
 } from "lucide-react";
 
 // Define navigation links for each role
@@ -44,6 +45,8 @@ const navLinks = {
   [UserRole.Registrar]: [
     { text: "Console", icon: Settings2, path: "/console" },
     { text: "Course Catalog", icon: Book, path: "/course-catalog" },
+    { text: "Student Search", icon: Search, path: "/student-search" },
+    { text: "Date Settings", icon: Clock, path: "/settings/date" },
     { text: "User Search", icon: Search, path: "/user-search" },
   ],
 };

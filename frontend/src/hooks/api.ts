@@ -1,6 +1,18 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { apiFetch } from "@/lib/utils";
 
+// Helper to get token from localStorage
+function getAuthToken(): string | null {
+  const session = localStorage.getItem("sam_session");
+  if (!session) return null;
+  try {
+    const parsed = JSON.parse(session);
+    return parsed.token || null;
+  } catch {
+    return null;
+  }
+}
+
 interface ApiResourceState<T> {
   data: T | null;
   loading: boolean;
@@ -18,7 +30,16 @@ function useApiResourceState<T = unknown>(): ApiResourceState<T> {
     setLoading(true);
     setError(null);
     try {
-      const result = (await apiFetch<T>(path, options)) as T;
+      // Add Authorization header if token exists
+      const token = getAuthToken();
+      const headers = {
+        ...options?.headers,
+        ...(token && { Authorization: `Bearer ${token}` }),
+      };
+
+      const fetchOptions: RequestInit = { ...options, headers, credentials: "include" };
+
+      const result = (await apiFetch<T>(path, fetchOptions)) as T;
       setData(result);
     } catch (e) {
       const errorMessage = e instanceof Error ? e.message : "An unknown error occurred";

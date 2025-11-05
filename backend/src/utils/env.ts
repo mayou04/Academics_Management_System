@@ -32,6 +32,7 @@ const schema = z.object({
   DB_PORT: z.coerce.number().int().positive().default(27017),
 
   GOOGLE_CLIENT_ID: z.string(),
+  JWT_SECRET: z.string(),
 });
 
 // NOTE: Do NOT use override=true to keep proper hierarchy
