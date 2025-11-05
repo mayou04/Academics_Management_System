@@ -1,7 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import type { User as IUser } from "@app-types";
-import { FileText, UserCheck, BookOpen, AlertTriangle, Clock } from "lucide-react";
+import { FileText, UserCheck, Clock } from "lucide-react";
 
 interface AuditLogTabProps {
   user: IUser;
@@ -52,35 +51,6 @@ const AuditLogTab = ({ user }: AuditLogTabProps) => {
       </Card>
     );
   }
-
-  const getCategoryIcon = (category: string) => {
-    switch (category) {
-      case "academic":
-        return <BookOpen className="h-5 w-5" />;
-      case "enrollment":
-        return <UserCheck className="h-5 w-5" />;
-      case "administrative":
-        return <AlertTriangle className="h-5 w-5" />;
-      case "grade":
-        return <FileText className="h-5 w-5" />;
-      default:
-        return <Clock className="h-5 w-5" />;
-    }
-  };
-
-  const getCategoryBadge = (category: string) => {
-    const colors: Record<string, string> = {
-      academic: "bg-blue-100 text-blue-800 border-blue-300",
-      enrollment: "bg-green-100 text-green-800 border-green-300",
-      administrative: "bg-orange-100 text-orange-800 border-orange-300",
-      grade: "bg-purple-100 text-purple-800 border-purple-300",
-    };
-    return (
-      <Badge variant="outline" className={colors[category] || "bg-gray-100 text-gray-800 border-gray-300"}>
-        {category.charAt(0).toUpperCase() + category.slice(1)}
-      </Badge>
-    );
-  };
 
   const formatTimestamp = (timestamp: string) => {
     const date = new Date(timestamp);
@@ -155,33 +125,6 @@ const AuditLogTab = ({ user }: AuditLogTabProps) => {
                 ))}
               </div>
             )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Legend */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Legend</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-blue-600" />
-              <span className="text-sm">Academic</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <UserCheck className="h-4 w-4 text-green-600" />
-              <span className="text-sm">Enrollment</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-orange-600" />
-              <span className="text-sm">Administrative</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <FileText className="h-4 w-4 text-purple-600" />
-              <span className="text-sm">Grade</span>
-            </div>
           </div>
         </CardContent>
       </Card>
