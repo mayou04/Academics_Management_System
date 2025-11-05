@@ -36,6 +36,18 @@ const StudentSchema = new Schema({
   directAdmit: { type: String },
   college: { type: String },
   degrees: [{ type: String }],
+  auditLog: [
+    {
+      action: { type: String, required: true },
+      field: { type: String, required: true },
+      previousValue: { type: Schema.Types.Mixed },
+      newValue: { type: Schema.Types.Mixed },
+      timestamp: { type: Date, required: true },
+      performedBy: { type: String, required: true },
+      role: { type: String, required: true },
+      note: { type: String },
+    },
+  ],
 });
 
 // PRIMARY INDEX: inherited from User (_id)
