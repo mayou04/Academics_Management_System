@@ -43,41 +43,18 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
     .map((s: string) => s.trim())
     .filter(Boolean);
 
-  let log = "";
   for (const subj of subjectsToCheck) {
     try {
-      // Find all courses for this subject+term
-      const existingCourses = await CourseModel.find({ department: subj, term: termToUse }).lean();
-      if (existingCourses.length > 0) {
-        // Check if any are marked as [IMPORTED]
-        const importedCourses = existingCourses.filter(
-          (c) => typeof c.name === "string" && c.name.includes("[IMPORTED]"),
-        );
-        if (importedCourses.length === 0) {
-          // No imported courses, abort scrape
-          const msg = `[API] Catalog for subject=${subj} term=${termToUse} exists and has no [IMPORTED] courses. Aborting scrape.`;
-          console.log(msg);
-          log += msg + "\n";
-          lastScrapeLog = log;
-          return res.status(409).json({
-            success: false,
-            message: `Catalog for subject ${subj} in ${termToUse} exists and has no [IMPORTED] courses. Scrape aborted.`,
-          });
-        }
-        // Delete only [IMPORTED] courses for this subject+term
-        const importedIds = importedCourses.map((c) => c._id);
-        await CourseModel.deleteMany({ _id: { $in: importedIds } });
-        const msg = `[API] Deleted ${importedIds.length} [IMPORTED] courses for subject=${subj} term=${termToUse}`;
-        console.log(msg);
-        log += msg + "\n";
-        lastScrapeLog = log;
+      const exists = await CourseModel.exists({ department: subj, term: termToUse });
+      if (exists) {
+        console.log(`[API] Catalog already exists for subject=${subj} term=${termToUse}`);
+        return res
+          .status(409)
+          .json({ success: false, message: `Catalog already exists for subject ${subj} in ${termToUse}` });
       }
     } catch (err) {
-      const msg = `[API] Error checking/deleting imported catalog for ${subj}: ${err}`;
-      console.error(msg);
-      log += msg + "\n";
-      lastScrapeLog = log;
-      return res.status(500).json({ success: false, message: `Error checking/deleting imported catalog for ${subj}` });
+      console.error(`[API] Error checking existing catalog for ${subj}:`, err);
+      return res.status(500).json({ success: false, message: `Error checking existing catalog for ${subj}` });
     }
   }
   isScraping = true;
@@ -85,6 +62,7 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
   const subjects = subjectsToCheck;
 
   const scriptPath = path.resolve(__dirname, "../scraper/scrape-courses.ts");
+  let log = "";
 
   // Helper to run one scrape
   const runScrape = (subj: string) =>
