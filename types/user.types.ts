@@ -23,6 +23,16 @@ const StudentZodSchema = BaseUserZodSchema.extend({
   directAdmit: z.string().optional(),
   college: z.string().optional(),
   degrees: z.array(z.string()).optional(),
+  auditLog: z.array(z.object({
+    action: z.string(),
+    field: z.string(),
+    previousValue: z.any().optional(),
+    newValue: z.any().optional(),
+    timestamp: z.string(),
+    performedBy: z.string(),
+    role: z.string(),
+    note: z.string().optional(),
+  })).optional(),
 });
 
 /** Instructor-specific fields */

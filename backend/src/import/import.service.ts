@@ -246,7 +246,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
               const entry = new StudentSemesterEntryModel({
                 // don't set courseSection when we don't have a matching CourseSection object.
                 // Previously this used the number 0 which caused Mongoose to try casting to ObjectId and fail.
-                status: cls.grade ? "COMPLETED" : "ENROLLED",
+                status: cls.grade ? "Completed" : "Enrolled",
                 gradeSymbol: cls.grade || undefined,
                 workload: cls.credits,
                 class_id: cls.class_id ?? null,
@@ -461,6 +461,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             directAdmit: student.direct_admit,
             college: student.college,
             degrees: student.degrees || [],
+            auditLog: Array.isArray(student.auditLog) ? student.auditLog : [],
           });
           imported++;
         } catch (err: unknown) {
