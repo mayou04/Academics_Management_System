@@ -94,50 +94,65 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
       const results: unknown[] = [];
 
       for (const td of tdSections) {
-        const divs = td.querySelectorAll("div");
-        const infoDiv = divs[2] || divs[1];
-        if (!infoDiv) continue;
+        const divs = Array.from(td.querySelectorAll("div"));
+        for (const div of divs) {
+          const h3 = div.querySelector("h3");
+          if (h3 && h3.textContent) {
+            // Example: "CSE 101 - Computer Science Principles"
+            const h3Text = h3.textContent.trim();
+            const codeTitleMatch = h3Text.match(/^([A-Z]{2,4}\s*\d+)\s*[-–]\s*(.+)$/);
+            if (!codeTitleMatch) continue;
+            const code = codeTitleMatch[1].trim();
+            const title = codeTitleMatch[2].trim();
+            // Skip dummy courses (e.g., CSE 0)
+            if (/\b0\b/.test(code)) continue;
 
-        const text = infoDiv.innerText.trim();
+            // Get description and other info from the div
+            const divText = div.innerText.trim();
+            const credits = divText.match(/(\d+(?:-\d+)?)\s*credits?/i)?.[1] ?? null;
+            const prerequisites = divText.match(/Prerequisite\(s\):\s*([^\n]+)/i)?.[1]?.trim() ?? null;
+            const preOrCore = divText.match(/Pre[- ]?or[- ]?Corequisite(?:s)?[:：]?\s*([^\n]+)/i)?.[1]?.trim() ?? null;
+            const advisoryPrerequisites =
+              divText.match(/Advisory\s*(?:Prereq|Preq)[:：]\s*([^\n]+)/i)?.[1]?.trim() ?? null;
+            const corequisites = divText.match(/Corequisite\(s\):\s*([^\n]+)/i)?.[1]?.trim() ?? null;
+            const antirequisites = divText.match(/Anti[-\s]?requisite[:：]\s*([^\n]+)/i)?.[1]?.trim() ?? null;
+            const sbcRaw = divText.match(/SBC:\s*([A-Z\+, \n]+)/i)?.[1]?.trim() ?? null;
+            const sbcs = sbcRaw
+              ? sbcRaw
+                  .split(/[,+]/)
+                  .map((s: string) => s.trim())
+                  .filter(Boolean)
+              : [];
+            const grading = divText.match(/Graded\s*([^\n]+)/i)?.[1]?.trim() ?? null;
+            const notes = divText.match(/Not for credit[^\n]+/i)?.[0]?.trim() ?? null;
 
-        const titleMatch = text.match(/^([A-Z]{2,4}\s*\d+)\s*[-–]\s*(.+?)\s*\n/);
-        const code = titleMatch ? titleMatch[1].trim() : null;
-        const title = titleMatch ? titleMatch[2].trim() : null;
-        const credits = text.match(/(\d+(?:-\d+)?)\s*credits?/i)?.[1] ?? null;
-        const prerequisites = text.match(/Prerequisite\(s\):\s*([^\n]+)/i)?.[1]?.trim() ?? null;
-        const preOrCore = text.match(/Pre[- ]?or[- ]?Corequisite(?:s)?[:：]?\s*([^\n]+)/i)?.[1]?.trim() ?? null;
-        const advisoryPrerequisites = text.match(/Advisory\s*(?:Prereq|Preq)[:：]\s*([^\n]+)/i)?.[1]?.trim() ?? null;
-        const corequisites = text.match(/Corequisite\(s\):\s*([^\n]+)/i)?.[1]?.trim() ?? null;
-        const antirequisites = text.match(/Anti[-\s]?requisite[:：]\s*([^\n]+)/i)?.[1]?.trim() ?? null;
-        const sbcRaw = text.match(/SBC:\s*([A-Z\+, \n]+)/i)?.[1]?.trim() ?? null;
-        const sbcs = sbcRaw
-          ? sbcRaw
-              .split(/[,+]/)
-              .map((s) => s.trim())
-              .filter(Boolean)
-          : [];
-        const grading = text.match(/Graded\s*([^\n]+)/i)?.[1]?.trim() ?? null;
-        const notes = text.match(/Not for credit[^\n]+/i)?.[0]?.trim() ?? null;
+            // Description: everything after <h3> and before credits/prereqs
+            let description = divText;
+            if (h3Text) {
+              description = description.replace(h3Text, "").trim();
+            }
+            description = description
+              .replace(/^\s*-+\s*/g, "")
+              .split(/(?:\d+\s*credits?|Prerequisite\(s\):)/i)[0]
+              .trim();
 
-        const description = text
-          .replace(/^.*?\n/, "")
-          .split(/(?:\d+\s*credits?|Prerequisite\(s\):)/i)[0]
-          .trim();
-
-        results.push({
-          code,
-          title,
-          description,
-          credits,
-          prerequisites,
-          preOrCorequisite: preOrCore,
-          advisoryPrerequisites,
-          corequisites,
-          antirequisites,
-          sbcs,
-          grading,
-          notes,
-        });
+            results.push({
+              code,
+              title,
+              description,
+              credits,
+              prerequisites,
+              preOrCorequisite: preOrCore,
+              advisoryPrerequisites,
+              corequisites,
+              antirequisites,
+              sbcs,
+              grading,
+              notes,
+            });
+            break; // Only one course per td
+          }
+        }
       }
 
       return results;
@@ -147,7 +162,6 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
     if (courseData.length > 0) {
       allPageCourses.push(...courseData);
       console.log(`Page ${pageNum}: added ${courseData.length} courses`);
-
       allCourses.push(...allPageCourses);
     } else {
       console.log(`Page ${pageNum}: no courses found`);
