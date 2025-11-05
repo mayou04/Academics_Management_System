@@ -193,7 +193,9 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             }>
           >();
 
-          // Helper function to convert semester name + year to semester ID (new mapping)
+          // Helper function to convert semester name + year to semester ID (new format: 1XXY)
+          // Format: 1000 + (year % 100) * 10 + termCode
+          // Example: Fall 2025 → 1000 + 25*10 + 8 = 1258
           const getSemesterId = (semester: string, year: number): number => {
             let semesterCode = 8; // Default to Fall
             if (/^spring$/i.test(semester)) semesterCode = 5;
@@ -201,7 +203,8 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             else if (/^summer ?ii$/i.test(semester)) semesterCode = 7;
             else if (/^winter$/i.test(semester)) semesterCode = 1;
             else if (/^fall$/i.test(semester)) semesterCode = 8;
-            return year * 10 + semesterCode;
+            const yearLastTwo = year % 100;
+            return 1000 + yearLastTwo * 10 + semesterCode;
           };
 
           // Group classes by semester
@@ -523,7 +526,11 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Retur
     };
     // Normalize term string for summer i/ii
     const semCode = termCodeMap[term] || 8;
-    const semId = year * 10 + semCode;
+    
+    // Generate semester ID: 1XXY where XX is last 2 digits of year, Y is term code
+    // Example: Fall 2025 = 1258 (1 + 25 + 8)
+    const yearLastTwo = year % 100;
+    const semId = 1000 + yearLastTwo * 10 + semCode;
 
     // Helper to parse dates
     const asDate = (val: unknown) => {

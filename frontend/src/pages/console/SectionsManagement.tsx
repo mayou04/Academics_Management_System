@@ -149,7 +149,7 @@ const SectionsManagement: React.FC = () => {
       <Card>
         <CardHeader>
           <CardTitle>Load sections by semester</CardTitle>
-          <CardDescription>Enter numeric semester ID (e.g., 202509 for Fall 2025)</CardDescription>
+          <CardDescription>Enter numeric semester ID (e.g., 1258 for Fall 2025)</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex gap-2 mb-4">
@@ -171,7 +171,7 @@ const SectionsManagement: React.FC = () => {
               onKeyDown={(e) => {
                 if (e.key === "Enter") applyFilters();
               }}
-              placeholder="202509"
+              placeholder="1258"
             />
           </div>
 
