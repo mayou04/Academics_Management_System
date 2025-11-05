@@ -165,9 +165,32 @@ export async function findOrCreateCourse(
   const combinedTerm = `${term} ${year}`;
 
   // Check if course exists with combined term
-  const existing = await findCourseByCode(code, combinedTerm);
-  if (existing) return existing;
-
+  const existing = await CourseModel.findOne({ courseCode: code, term: combinedTerm }).lean();
+  if (existing) {
+    // If course is marked as [IMPORTED], update with new import data
+    if (typeof existing.name === "string" && existing.name.includes("[IMPORTED]")) {
+      await CourseModel.updateOne(
+        { _id: existing._id },
+        {
+          $set: {
+            department,
+            number,
+            term: combinedTerm,
+            credits: 0,
+            requisite: {},
+            sbcs: [],
+            name: `${code} [IMPORTED]`,
+            description: "Imported from course section schedule",
+          },
+        },
+      );
+      // Re-fetch updated course
+      const updated = await CourseModel.findOne({ _id: existing._id }).lean();
+      return toCourse(updated) as Course;
+    }
+    // If not imported, keep existing
+    return toCourse(existing) as Course;
+  }
   // Use findOneAndUpdate with upsert to atomically create if not exists (prevents race condition)
   const result = await CourseModel.findOneAndUpdate(
     { courseCode: code, term: combinedTerm },
@@ -186,6 +209,5 @@ export async function findOrCreateCourse(
     },
     { upsert: true, new: true },
   ).lean();
-
   return toCourse(result) as Course;
 }
