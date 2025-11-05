@@ -265,7 +265,7 @@ export const ClassScheduleImportCard = () => {
           <div className="space-y-2">
             <label className="font-medium">Course Offerings PDF</label>
             <FileInput file={file} onFileChange={setFile} accept=".pdf" />
-            <p className="text-xs text-muted-foreground">Large PDFs may take 30-60 seconds to process.</p>
+            <p className="text-xs text-muted-foreground">Large PDFs may take 2-3 minutes to process.</p>
           </div>
         </div>
         <Button

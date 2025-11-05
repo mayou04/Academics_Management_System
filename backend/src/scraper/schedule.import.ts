@@ -2,14 +2,11 @@
  * Schedule import orchestrator
  * Handles: purge → parse → group/merge → upsert
  */
-// TODO: Clean up log in this file
 import { CourseSectionModel } from "@/db/course.schema";
 import { SemesterModel } from "@/db/semester.schema";
 import { InstructorModel } from "@/db/user.schema";
-import { debugLog, isScheduleImportLoggerDebug } from "@/utils/scheduleImportDebug";
 import { mapParsedSectionToDocument, groupSectionsByClassNbr } from "@/scraper/schedule.mapper";
 import { type ParsedSection, parseSchedulePdf } from "@/scraper/parser-pdfjs";
-import { ImportLogger } from "@/utils/importLogger"; // TODO: [IMPORT_LOGGER_REMOVE] ImportLogger integration - mark for removal when logging is no longer needed
 import { findOrCreateCourse } from "@/courses/course.repository";
 
 export interface ImportOptions {
@@ -45,34 +42,6 @@ export interface ImportResult {
 export async function importScheduleFromPdf(options: ImportOptions): Promise<ImportResult> {
   const { semesterId, pdfBuffer, subjects, replaceExisting = false } = options;
 
-  // Build logger depending on env flags: only enable ImportLogger if console debug AND logger flag are true
-  const loggerEnabled = isScheduleImportLoggerDebug();
-  const logger = loggerEnabled
-    ? (() => {
-        const l = new ImportLogger("schedule", `semester-${semesterId}`);
-        l.startCapture();
-        return l;
-      })()
-    : {
-        startCapture: () => {},
-        stopCapture: () => {},
-        info: (...args: unknown[]) => {
-          void args;
-        },
-        warning: (...args: unknown[]) => {
-          void args;
-        },
-        error: (...args: unknown[]) => {
-          void args;
-        },
-        success: (...args: unknown[]) => {
-          void args;
-        },
-        finalize: async (...args: unknown[]) => {
-          void args;
-        },
-      };
-
   const result: ImportResult = {
     total: 0,
     upserted: 0,
@@ -83,36 +52,16 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
   };
 
   try {
-    logger.info("Starting PDF schedule import", {
-      // [IMPORT_LOGGER_REMOVE]
-      semesterId,
-      bufferSize: pdfBuffer.length,
-      subjects: subjects?.join(", ") || "all",
-      replaceExisting,
-    });
-
-    debugLog("Starting PDF schedule import:", {
-      semesterId,
-      bufferSize: pdfBuffer.length,
-      subjects: subjects?.join(", ") || "all",
-      replaceExisting,
-    });
-
     // Step 0: Fetch semester once for this import (one PDF = one semester)
     const semester = await SemesterModel.findOne({ sem_id: semesterId }).exec();
     if (!semester) {
       throw new Error(`Semester ${semesterId} not found in database`);
     }
-    const semesterTerm = `${semester.term} ${semester.year}`; // e.g., "Fall 2025"
-    debugLog(`Semester term: ${semesterTerm}`);
 
     // Step 1: Parse PDF FIRST (before any destructive operations)
     let parsedSections: ParsedSection[];
     try {
-      logger.info("Parsing PDF..."); // [IMPORT_LOGGER_REMOVE]
       parsedSections = await parseSchedulePdf(pdfBuffer);
-      logger.success(`Parsed ${parsedSections.length} sections from PDF`); // [IMPORT_LOGGER_REMOVE]
-      debugLog(`Parsed ${parsedSections.length} sections from PDF`);
 
       // Validate we got meaningful data before allowing deletion
       if (parsedSections.length === 0) {
@@ -121,38 +70,19 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
     } catch (error) {
       const errorMsg = `PDF parsing failed: ${error instanceof Error ? error.message : String(error)}`;
       result.errors.push(errorMsg);
-
-      // Finalize log before returning
-      await logger.finalize({
-        // [IMPORT_LOGGER_REMOVE]
-        success: false,
-        summary: "Import failed during PDF parsing - old data preserved",
-        stats: result,
-      });
-
       return result;
     }
 
     // Step 2: Filter by subjects if specified (do this before deletion to know what we're importing)
     if (subjects && subjects.length > 0) {
       const subjectSet = new Set(subjects.map((s) => s.toUpperCase()));
-      const beforeCount = parsedSections.length;
       parsedSections = parsedSections.filter((s) => subjectSet.has(s.subject.toUpperCase()));
-      logger.info(
-        // [IMPORT_LOGGER_REMOVE]
-        `Filtered to ${parsedSections.length} sections (from ${beforeCount}) for subjects: ${subjects.join(", ")}`,
-      );
-      debugLog(
-        `Filtered to ${parsedSections.length} sections (from ${beforeCount}) for subjects: ${subjects.join(", ")}`,
-      );
 
       // Note: Empty filter result is VALID - it means "delete all sections for these subjects"
       // because they don't exist in the new PDF (e.g., all BIO courses canceled this semester)
       if (parsedSections.length === 0) {
-        const warnMsg = `No sections found for subjects [${subjects.join(", ")}] in PDF. All existing class schedules for these subjects will be deleted.`;
+        const warnMsg = `No sections found for subjects [${subjects.join(", ")}] in PDF. All existing schedules for these subjects will be deleted.`;
         result.warnings.push(warnMsg);
-        logger.warning(warnMsg); // [IMPORT_LOGGER_REMOVE]
-        console.warn(warnMsg); // Always show this warning to admin
       }
     }
 
@@ -160,9 +90,13 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
     if (replaceExisting) {
       const deleteQuery: Record<string, unknown> = { semester: semester._id };
 
+      // Track which instructors are affected by deletions for schedule cleanup
+      const affectedInstructorIds: Set<string> = new Set();
+      const deletedClassNbrs: Set<number> = new Set();
+
       if (subjects && subjects.length > 0) {
-        // Delete only sections for filtered subjects
-        // Need to find Course ObjectIds for these subjects
+        // PARTIAL IMPORT: Delete only sections for filtered subjects
+        // Find Course ObjectIds for these subjects
         const courseDocs = await Promise.all(
           subjects.map((subj) =>
             // Find all courses for this subject
@@ -171,59 +105,86 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
         );
         const courseIds = courseDocs.flat().map(({ _id }) => _id);
         deleteQuery.course = { $in: courseIds };
+      }
 
-        logger.info(`Deleting existing sections for subjects: ${subjects.join(", ")}`, { semesterId }); // [IMPORT_LOGGER_REMOVE]
-        debugLog(`Deleting existing sections for semester ${semesterId} and subjects: ${subjects.join(", ")}`);
-      } else {
-        logger.info("Deleting all existing sections for semester", { semesterId }); // [IMPORT_LOGGER_REMOVE]
-        debugLog(`Deleting all existing sections for semester ${semesterId}`);
+      // CRITICAL: Before deletion, fetch sections to track affected instructors
+      // This applies to BOTH partial and full imports
+      const sectionsToDelete = await CourseSectionModel.find(deleteQuery).select("classNbr instructors").lean().exec();
+
+      for (const section of sectionsToDelete) {
+        deletedClassNbrs.add(section.classNbr);
+        if (section.instructors) {
+          section.instructors.forEach((id) => affectedInstructorIds.add(id.toString()));
+        }
       }
 
       const deleteResult = await CourseSectionModel.deleteMany(deleteQuery);
-      logger.success(`Deleted ${deleteResult.deletedCount} existing sections`); // [IMPORT_LOGGER_REMOVE]
-      debugLog(`Deleted ${deleteResult.deletedCount} existing sections`);
+
+      // Step 3b: Clean up instructor schedules for deleted sections
+      if (affectedInstructorIds.size > 0) {
+        const semesterIdStr = String(semesterId);
+
+        for (const instructorId of affectedInstructorIds) {
+          try {
+            // Fetch current schedules
+            const instructor = await InstructorModel.findById(instructorId).select("schedules").lean().exec();
+
+            if (!instructor) continue;
+
+            // Get existing classNbrs for this semester as plain object
+            const schedulesObj = instructor.schedules as Record<string, number[]> | undefined;
+            const existingClassNbrs = schedulesObj?.[semesterIdStr] || [];
+
+            // Remove deleted classNbrs
+            const remainingClassNbrs = existingClassNbrs.filter((classNbr) => !deletedClassNbrs.has(classNbr));
+
+            // Update instructor schedules
+            if (remainingClassNbrs.length === 0) {
+              // Remove the semester key entirely if no sections remain
+              await InstructorModel.updateOne(
+                { _id: instructorId },
+                { $unset: { [`schedules.${semesterIdStr}`]: "" } },
+              ).exec();
+            } else {
+              // Update with remaining sections
+              await InstructorModel.updateOne(
+                { _id: instructorId },
+                { $set: { [`schedules.${semesterIdStr}`]: remainingClassNbrs } },
+              ).exec();
+            }
+          } catch (error) {
+            const msg = error instanceof Error ? error.message : String(error);
+            const warnMsg = `Failed to clean schedules for instructor ${instructorId}: ${msg}`;
+            result.warnings.push(warnMsg);
+          }
+        }
+      }
 
       // Warn if we're deleting significantly more than we're importing (but not if intentionally empty)
       const deletedCount = deleteResult.deletedCount;
       if (deletedCount > 0 && parsedSections.length > 0 && parsedSections.length < deletedCount * 0.7) {
         const warnMsg = `Warning: Deleted ${deletedCount} sections, importing ${parsedSections.length}. Possible data loss if the imported PDF is incomplete.`;
         result.warnings.push(warnMsg);
-        logger.warning(warnMsg); // [IMPORT_LOGGER_REMOVE]
-        console.warn(warnMsg); // Always show this warning
       }
     }
 
-    // Step 4: Group by class number to handle multi-meeting sections (moved filter logic above)
+    // Step 4: Group by class number to handle multi-meeting sections
     const groupedSections = groupSectionsByClassNbr(parsedSections);
-    logger.info(`Grouped into ${groupedSections.size} unique sections`); // [IMPORT_LOGGER_REMOVE]
-    debugLog(`Grouped into ${groupedSections.size} unique sections`);
-
     result.total = groupedSections.size;
 
     // Step 5: Process in batches
     const BATCH_SIZE = 100;
     const sectionArray = Array.from(groupedSections.values());
 
-    logger.info(`Processing ${sectionArray.length} sections in batches of ${BATCH_SIZE}`); // [IMPORT_LOGGER_REMOVE]
-
     for (let batchStart = 0; batchStart < sectionArray.length; batchStart += BATCH_SIZE) {
       const batchEnd = Math.min(batchStart + BATCH_SIZE, sectionArray.length);
       const batch = sectionArray.slice(batchStart, batchEnd);
-
-      const batchNum = Math.floor(batchStart / BATCH_SIZE) + 1;
-      const totalBatches = Math.ceil(sectionArray.length / BATCH_SIZE);
-      const batchMsg = `Processing batch ${batchNum}/${totalBatches} (${batchStart + 1}-${batchEnd} of ${sectionArray.length})`;
-
-      logger.info(batchMsg); // [IMPORT_LOGGER_REMOVE]
-      debugLog(batchMsg);
 
       for (const section of batch) {
         try {
           if (!section.classNbr) {
             result.skipped++;
-            const warnMsg = `Section skipped: missing class number`;
-            result.warnings.push(warnMsg);
-            logger.warning(warnMsg, { section: section.subject + section.courseNumber }); // [IMPORT_LOGGER_REMOVE]
+            result.warnings.push(`Section skipped: missing class number`);
             continue;
           }
 
@@ -232,9 +193,6 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
           // Map to document data
           const { data, warnings } = await mapParsedSectionToDocument(section, semesterId);
           result.warnings.push(...warnings);
-
-          // Log warnings from mapping
-          warnings.forEach((w) => logger.warning(w, { classNbr })); // [IMPORT_LOGGER_REMOVE]
 
           // IMPORTANT: Remove associatedSections from first pass - will be resolved in second pass
           // The schema expects ObjectId[], but we have string[] (classNbr) at this stage
@@ -273,9 +231,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
           }
         } catch (error) {
           const msg = error instanceof Error ? error.message : String(error);
-          const errorMsg = `Class ${section.classNbr}: ${msg}`;
-          result.errors.push(errorMsg);
-          logger.error(errorMsg); // [IMPORT_LOGGER_REMOVE]
+          result.errors.push(`Class ${section.classNbr}: ${msg}`);
         }
       }
 
@@ -285,25 +241,8 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
       }
     }
 
-    const finalStats = {
-      total: result.total,
-      upserted: result.upserted,
-      updated: result.updated,
-      skipped: result.skipped,
-      errorCount: result.errors.length,
-      warningCount: result.warnings.length,
-    };
-
-    logger.info("Import complete", finalStats); // [IMPORT_LOGGER_REMOVE]
-    debugLog("Import complete:", finalStats);
-
     // Step 6: ASSOCIATED SECTIONS - Second pass to resolve classNbr → ObjectId references
     // This updates header sections (synthetic IDs) with ObjectId references to their child sections
-    debugLog("\n=== Resolving associated sections (second pass) ===");
-    logger.info("Starting second pass to resolve associated sections"); // [IMPORT_LOGGER_REMOVE]
-
-    let associationsResolved = 0;
-    let associationErrors = 0;
 
     for (const section of sectionArray) {
       if (section.associatedSections && section.associatedSections.length > 0) {
@@ -321,9 +260,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
             if (assocSection) {
               associatedObjectIds.push(assocSection._id);
             } else {
-              const warnMsg = `Associated section ${assocClassNbr} not found for section ${classNbr}`;
-              result.warnings.push(warnMsg);
-              logger.warning(warnMsg); // [IMPORT_LOGGER_REMOVE]
+              result.warnings.push(`Associated section ${assocClassNbr} not found for section ${classNbr}`);
             }
           }
 
@@ -333,122 +270,186 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
               { semester: semester._id, classNbr },
               { $set: { associatedSections: associatedObjectIds } },
             ).exec();
-            associationsResolved++;
-            debugLog(`  Resolved ${associatedObjectIds.length} associations for section ${classNbr}`);
           }
         } catch (error) {
           const msg = error instanceof Error ? error.message : String(error);
-          const errorMsg = `Failed to resolve associations for class ${section.classNbr}: ${msg}`;
-          result.errors.push(errorMsg);
-          logger.error(errorMsg); // [IMPORT_LOGGER_REMOVE]
-          associationErrors++;
+          result.errors.push(`Failed to resolve associations for class ${section.classNbr}: ${msg}`);
         }
       }
     }
-
-    debugLog(`Associations resolved: ${associationsResolved} sections, ${associationErrors} errors`);
 
     // Step 7: INSTRUCTOR SCHEDULES - Third pass to link sections to instructor schedules
     // This creates bidirectional relationship: Section → Instructors (done in Step 5), Instructors → Sections (this step)
-    debugLog("\n=== Updating instructor schedules (third pass) ===");
-
-    let instructorsUpdated = 0;
-    let instructorScheduleErrors = 0;
 
     try {
-      // Fetch all imported sections with their instructor references
-      const allImportedSections = await CourseSectionModel.find({
-        semester: semester._id,
-      })
-        .select("classNbr instructors")
-        .lean()
-        .exec();
-
-      // Build map of instructorId → Set of classNbrs
-      const instructorScheduleMap = new Map<string, Set<number>>();
-
-      for (const section of allImportedSections) {
-        if (!section.instructors || section.instructors.length === 0) {
-            continue;
-        }
-
-        for (const instructorId of section.instructors) {
-          const instructorIdStr = instructorId.toString();
-          if (!instructorScheduleMap.has(instructorIdStr)) {
-            instructorScheduleMap.set(instructorIdStr, new Set());
-          }
-          instructorScheduleMap.get(instructorIdStr)!.add(section.classNbr);
-        }
+      // Validate semester ID before using as Map key
+      if (!semesterId || !Number.isFinite(semesterId) || semesterId <= 0) {
+        throw new Error(`Invalid semester ID for instructor schedule linking: ${semesterId}`);
       }
 
-      debugLog(`Built schedule map for ${instructorScheduleMap.size} instructors`);
-
-      // Update each instructor's schedules Map
       const semesterIdStr = String(semesterId);
 
-      for (const [instructorId, classNbrSet] of instructorScheduleMap.entries()) {
-        try {
-          const classNbrs = Array.from(classNbrSet).sort((a, b) => a - b);
+      // IMPORTANT: If importing with subject filter, we need to UPDATE schedules intelligently
+      // - Without filter: Replace entire semester schedules (all subjects imported)
+      // - With filter: Merge with existing schedules (only some subjects imported)
 
-          // Update instructor's schedules map for this semester
-          // Using dot notation to update specific Map key
-          const updateResult = await InstructorModel.updateOne(
-            { _id: instructorId },
-            { $set: { [`schedules.${semesterIdStr}`]: classNbrs } },
-          ).exec();
+      if (subjects && subjects.length > 0) {
+        // PARTIAL IMPORT: Only update schedules for imported subjects
+        // Strategy: For each instructor, remove old sections from filtered subjects, add new ones
 
-          if (updateResult.modifiedCount > 0 || updateResult.matchedCount > 0) {
-            instructorsUpdated++;
-            debugLog(`  Updated instructor ${instructorId}: ${classNbrs.length} sections`);
-          } else {
-            // const warnMsg = `Instructor ${instructorId} not found in database (temporary instructor?)`;
-            // result.warnings.push(warnMsg);
+        // Find all course IDs for the filtered subjects
+        const courseDocs = await Promise.all(
+          subjects.map((subj) => CourseSectionModel.db.model("Course").find({ department: subj }).select("_id").exec()),
+        );
+        const filteredCourseIds = courseDocs.flat().map(({ _id }) => _id);
+
+        // Fetch all sections for this semester with their instructors
+        const allSemesterSections = await CourseSectionModel.find({
+          semester: semester._id,
+        })
+          .select("classNbr instructors course")
+          .lean()
+          .exec();
+
+        // Build map of instructorId → Set of classNbrs (from filtered subjects only)
+        const instructorScheduleMap = new Map<string, Set<number>>();
+
+        for (const section of allSemesterSections) {
+          // Only include sections from the imported subjects
+          const isFilteredSubject = filteredCourseIds.some((id) => id.equals(section.course));
+          if (!isFilteredSubject) {
+            continue;
           }
-        } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          const errorMsg = `Failed to update schedules for instructor ${instructorId}: ${msg}`;
-          result.errors.push(errorMsg);
-          instructorScheduleErrors++;
+
+          if (!section.instructors || section.instructors.length === 0) {
+            continue;
+          }
+
+          for (const instructorId of section.instructors) {
+            const instructorIdStr = instructorId.toString();
+            if (!instructorScheduleMap.has(instructorIdStr)) {
+              instructorScheduleMap.set(instructorIdStr, new Set());
+            }
+            instructorScheduleMap.get(instructorIdStr)!.add(section.classNbr);
+          }
+        }
+
+        // For each affected instructor, merge schedules
+        // Use bulkWrite for better performance
+        const bulkOps = [];
+
+        for (const [instructorId, newClassNbrSet] of instructorScheduleMap.entries()) {
+          try {
+            // Fetch current schedules for this instructor
+            const instructor = await InstructorModel.findById(instructorId).select("schedules").lean().exec();
+
+            if (!instructor) {
+              result.warnings.push(`Instructor ${instructorId} not found during schedule merge`);
+              continue;
+            }
+
+            // .lean() returns plain object, not Map
+            const schedulesObj = instructor.schedules as Record<string, number[]> | undefined;
+            const existingClassNbrs = schedulesObj?.[semesterIdStr] || [];
+
+            // Remove classNbrs from filtered subjects (those being replaced)
+            const keptClassNbrs = [];
+            for (const classNbr of existingClassNbrs) {
+              // Check if this classNbr belongs to a filtered subject
+              const section = allSemesterSections.find((s) => s.classNbr === classNbr);
+              if (section) {
+                const isFilteredSubject = filteredCourseIds.some((id) => id.equals(section.course));
+                if (!isFilteredSubject) {
+                  // Keep sections from non-filtered subjects
+                  keptClassNbrs.push(classNbr);
+                }
+              }
+              // Section not found in current semester - skip it (don't keep it)
+            }
+
+            // Merge: kept sections + new sections from import
+            const mergedClassNbrs = [...new Set([...keptClassNbrs, ...Array.from(newClassNbrSet)])];
+            mergedClassNbrs.sort((a, b) => a - b);
+
+            bulkOps.push({
+              updateOne: {
+                filter: { _id: instructorId },
+                update: { $set: { [`schedules.${semesterIdStr}`]: mergedClassNbrs } },
+              },
+            });
+          } catch (error) {
+            const msg = error instanceof Error ? error.message : String(error);
+            result.errors.push(`Failed to merge schedules for instructor ${instructorId}: ${msg}`);
+          }
+        }
+
+        // Execute bulk update
+        if (bulkOps.length > 0) {
+          try {
+            await InstructorModel.bulkWrite(bulkOps, { ordered: false });
+          } catch (error) {
+            const msg = error instanceof Error ? error.message : String(error);
+            result.errors.push(`Bulk write failed for instructor schedules: ${msg}`);
+          }
+        }
+      } else {
+        // FULL IMPORT: Replace entire semester schedules
+        // Fetch all imported sections with their instructor references
+        const allImportedSections = await CourseSectionModel.find({
+          semester: semester._id,
+        })
+          .select("classNbr instructors")
+          .lean()
+          .exec();
+
+        // Build map of instructorId → Set of classNbrs
+        const instructorScheduleMap = new Map<string, Set<number>>();
+
+        for (const section of allImportedSections) {
+          if (!section.instructors || section.instructors.length === 0) {
+            continue;
+          }
+
+          for (const instructorId of section.instructors) {
+            const instructorIdStr = instructorId.toString();
+            if (!instructorScheduleMap.has(instructorIdStr)) {
+              instructorScheduleMap.set(instructorIdStr, new Set());
+            }
+            instructorScheduleMap.get(instructorIdStr)!.add(section.classNbr);
+          }
+        }
+
+        // Use bulkWrite for better performance
+        const bulkOps = Array.from(instructorScheduleMap.entries()).map(([instructorId, classNbrSet]) => {
+          const classNbrs = Array.from(classNbrSet).sort((a, b) => a - b);
+          return {
+            updateOne: {
+              filter: { _id: instructorId },
+              update: { $set: { [`schedules.${semesterIdStr}`]: classNbrs } },
+            },
+          };
+        });
+
+        if (bulkOps.length > 0) {
+          const bulkResult = await InstructorModel.bulkWrite(bulkOps, { ordered: false });
+
+          // Check for instructors that weren't found
+          if (bulkResult.matchedCount < bulkOps.length) {
+            const warnMsg = `${bulkOps.length - bulkResult.matchedCount} instructor(s) referenced in sections but not found in database`;
+            result.warnings.push(warnMsg);
+          }
         }
       }
-
-      debugLog(`Instructor schedules updated: ${instructorsUpdated} instructors, ${instructorScheduleErrors} errors`);
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
-      const errorMsg = `Failed to update instructor schedules: ${msg}`;
-      result.errors.push(errorMsg);
+      result.errors.push(`Failed to update instructor schedules: ${msg}`);
     }
-
-    // Finalize logger and save to file
-    await logger.finalize({
-      // [IMPORT_LOGGER_REMOVE]
-      success: result.errors.length === 0 || result.upserted + result.updated > 0,
-      summary: `Imported ${result.total} sections: ${result.upserted} upserted, ${result.updated} updated, ${result.skipped} skipped, ${associationsResolved} associations resolved, ${instructorsUpdated} instructor schedules updated`,
-      stats: { ...finalStats, associationsResolved, associationErrors, instructorsUpdated, instructorScheduleErrors },
-    });
 
     return result;
   } catch (error) {
-    // Catch any unexpected errors and ensure log is still written
+    // Catch any unexpected errors
     const errorMsg = `Unexpected error during import: ${error instanceof Error ? error.message : String(error)}`;
     result.errors.push(errorMsg);
-
-    // Finalize logger even on error
-    await logger.finalize({
-      // [IMPORT_LOGGER_REMOVE]
-      success: false,
-      summary: "Import failed with unexpected error",
-      stats: {
-        total: result.total,
-        upserted: result.upserted,
-        updated: result.updated,
-        skipped: result.skipped,
-        errorCount: result.errors.length,
-        warningCount: result.warnings.length,
-      },
-    });
-
-    // Re-throw to let caller handle it
     throw error;
   }
 }
