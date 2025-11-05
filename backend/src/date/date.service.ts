@@ -4,12 +4,22 @@ import type { DateMode, DateChangePayload } from "@app-types";
 let emitter = new EventEmitter();
 let mode: DateMode = "real";
 let currentDate: Date = new Date();
+let manualDate: Date | null = null;
+
+function now(): Date {
+  if (mode === "manual" && manualDate) {
+    return manualDate;
+  }
+  currentDate = new Date();
+  return currentDate;
+}
 
 function updateDate(date: Date | null = null): Date {
-  if (mode === "manual" && date) {
-    emitChange(currentDate, date);
-    currentDate = date;
-    return currentDate;
+  if (mode === "manual") {
+    if (!date) return manualDate || new Date();
+    emitChange(manualDate || new Date(), date);
+    manualDate = date;
+    return manualDate;
   }
   const newDate = new Date();
   emitChange(currentDate, newDate);
@@ -43,7 +53,7 @@ export default {
   updateDate,
   setManual,
   setReal,
-  now: () => currentDate,
+  now,
   getMode: () => mode,
   onDateChange: onDateChange,
   offDateChange: offDateChange,

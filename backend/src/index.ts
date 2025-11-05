@@ -27,6 +27,7 @@ import courseSectionRouter from "@/course-sections/sections.router";
 import courseRouter from "@/courses/course.router";
 import dateRouter from "@/date/date.routes";
 import cookieParser from "cookie-parser";
+import programRouter from "@/programs/programs.router";
 
 const app: Express = express();
 const router = Router(); // root router - routed under the BASE env var
@@ -54,6 +55,8 @@ api.use("/scraper", scraperRouter);
 api.use("/course-sections", courseSectionRouter);
 api.use("/courses", courseRouter);
 api.use("/date", dateRouter);
+api.use("/programs", programRouter);
+
 router.use("/api", api);
 app.use(env.BASE_PATH, router);
 

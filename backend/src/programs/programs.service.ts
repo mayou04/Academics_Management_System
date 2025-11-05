@@ -1,8 +1,12 @@
 import * as userRepo from "@/users/user.repository";
 import type { AcademicAdvisor, Program, ProgramDeclarationRequest, Student } from "@app-types";
-import { CollegeType, ProgramType } from "@app-types/enums";
+import { CollegeType, ProgramType, LogAction } from "@app-types/enums";
 import * as programRepo from "./programs.repository";
-import type { DeclareProgramBody } from "./programs.route";
+import type { DeclareProgramBody } from "./programs.router";
+import { evaluate } from "@/requisites/requisite.service";
+import { LogEntryModel, AcademicRecordModel } from "@/db/academic.schema";
+import { addLogEntry } from "@/audit-log/logentry.repository";
+
 interface DeclareProgramRequest extends DeclareProgramBody {
   type: ProgramType;
 }
@@ -12,6 +16,11 @@ interface DeclarationResult {
   message: string;
   declaration?: ProgramDeclarationRequest;
   requiresApprovals?: string[];
+}
+
+interface DropProgramResult {
+  success: boolean;
+  message: string;
 }
 
 /**
@@ -27,6 +36,69 @@ function requiresCEASApproval(newProgram: Program, existingPrograms: Program[]):
 
   // Requires CEAS advisor if declaring CEAS without existing CEAS program
   return isNewProgramCEAS && !hasExistingCEAS;
+}
+
+/**
+ * Check if student meets program admission requirements
+ *
+ * NOTE: If requirements are not met, the declaration is still created and sent to advisors
+ * Advisors can approve the declaration, which implicitly waives the unsatisfied requirements
+ * When advisor approves, they can re-check requirements and note in audit log if waived
+ */
+async function checkAdmissionRequirements(
+  program: Program,
+  student: Student,
+): Promise<{ meetsRequirements: boolean; message?: string }> {
+  // No admission requirements
+  if (!program.admissionRequisite) {
+    return { meetsRequirements: true };
+  }
+
+  // Get student's academic record
+  if (!student.academicRecord || typeof student.academicRecord === "string") {
+    return {
+      meetsRequirements: false,
+      message: "Cannot verify admission requirements: Academic record not found",
+    };
+  }
+
+  const academicRecord = student.academicRecord;
+
+  // Create a dummy semester for evaluation (admission requirements don't check co-requisites)
+  const dummySemester = {
+    _id: "dummy",
+    semester: 0,
+    termGpa: 0,
+    credits: 0,
+    courses: [],
+  };
+
+  try {
+    // Evaluate admission requisite WITHOUT waivers - check actual student status
+    // Waivers for admission requirements are granted implicitly when advisor approves declaration
+    const meetsRequirements = await evaluate(
+      program.admissionRequisite,
+      academicRecord,
+      dummySemester,
+      "PREREQUISITE",
+      {},
+    );
+
+    if (!meetsRequirements) {
+      return {
+        meetsRequirements: false,
+        message: `You do not meet the admission requirements for ${program.name}. Department advisors will review your application and may approve despite unsatisfied requirements.`,
+      };
+    }
+
+    return { meetsRequirements: true };
+  } catch (error) {
+    console.error("Error evaluating admission requirements:", error);
+    return {
+      meetsRequirements: false,
+      message: "Unable to verify admission requirements. Please contact an advisor.",
+    };
+  }
 }
 
 /**
@@ -73,6 +145,23 @@ export async function declareProgram(student: Student, request: DeclareProgramRe
   // 6. Check CEAS transfer rule
   const approvedPrograms = await programRepo.getApprovedPrograms(student.academicRecord!);
   const needsCEASApproval = requiresCEASApproval(program, approvedPrograms);
+
+  // 6.5. Check admission requirements
+  // NOTE: Declaration is created even if requirements not met
+  // Advisor will review and can approve - just re-check at approval time to see if waived
+  const admissionCheck = await checkAdmissionRequirements(program, student);
+
+  // Build message for student
+  let studentMessage = "";
+  if (!admissionCheck.meetsRequirements) {
+    studentMessage = ` ${admissionCheck.message}`;
+  }
+
+  // TODO: When advisor approval endpoints are implemented:
+  // - Re-run checkAdmissionRequirements() to see if student met requirements
+  // - Create audit log with action = DECLARE_PROGRAM
+  // - If requirements weren't met, note in audit log that advisor approved despite this
+  // - Add program to student's academic record upon full approval
 
   // 7. Find appropriate advisors
   const programCodeForAdvisor = program.programCode || program.name;
@@ -121,7 +210,7 @@ export async function declareProgram(student: Student, request: DeclareProgramRe
   const decApprovals: Record<string, boolean> = Object.fromEntries(declaration.approvals);
   return {
     success: true,
-    message: `Program declaration for ${program.name} submitted successfully. Awaiting approval from: ${requiredApprovals.join(", ")}`,
+    message: `Program declaration for ${program.name} submitted successfully. Awaiting approval from: ${requiredApprovals.join(", ")}.${studentMessage}`,
     declaration: {
       _id: declaration._id.toString(),
       program: {
@@ -141,6 +230,12 @@ export async function declareProgram(student: Student, request: DeclareProgramRe
   };
 }
 
+/**
+ * decides if student can declare program based on count
+ * @param type Minor/Major
+ * @param student the student to decide
+ * @returns whether the student can declare the program or not
+ */
 async function decideProgramDecl(type: ProgramType, student: Student): Promise<DeclarationResult> {
   if (type === ProgramType.Major) {
     if ((await countMajors(student)) >= 2) {
@@ -189,4 +284,49 @@ async function countMinors(student: Student) {
   const pendingMajors = pendingDeclarations.filter((p) => p.program.type === ProgramType.Minor);
 
   return approvedMajors.length + pendingMajors.length;
+}
+
+/**
+ * Drop (remove) a program from a student's academic record
+ * Creates an audit log entry documenting the removal
+ */
+export async function dropProgram(student: Student, programId: string, reason?: string): Promise<DropProgramResult> {
+  // 1. Verify student has an academic record
+  if (!student.academicRecord) {
+    return {
+      success: false,
+      message: "Student has no academic record",
+    };
+  }
+
+  // 2. Find the program in student's academic record
+  const program = await programRepo.findProgramInAcademicRecord(student.academicRecord, programId);
+
+  if (!program) {
+    return {
+      success: false,
+      message: "Program not found in your declared programs",
+    };
+  }
+
+  // 3. Remove the program from academic record
+  await programRepo.removeProgramFromAcademicRecord(student.academicRecord, programId);
+
+  // 4. Create audit log entry
+  await addLogEntry(student, {
+    action: LogAction.REMOVE_PROGRAM,
+    note: reason || `Student dropped ${program.type.toLowerCase()}: ${program.name}`,
+    performingUser: student._id,
+    student: student._id,
+    target: {
+      programId: program._id,
+      programName: program.name,
+      programType: program.type,
+    },
+  });
+
+  return {
+    success: true,
+    message: `Successfully dropped ${program.type.toLowerCase()}: ${program.name}`,
+  };
 }

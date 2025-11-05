@@ -30,6 +30,7 @@ const navLinks = {
     { text: "Class Search", icon: Search, path: "/class-search" },
     { text: "Schedule Planner", icon: Calendar, path: "/schedule-planner" },
     { text: "Course Registration", icon: FileText, path: "/course-registration" },
+    { text: "Declare Programs", icon: School, path: "/programs/declare" },
     { text: "TEST ROUTE", icon: AppWindow, path: "/sample/test" },
     { text: "TEST API", icon: Settings2, path: "/sample/users" },
   ],

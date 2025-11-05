@@ -335,6 +335,33 @@ export async function getUsers(
         as: "academicRecord.auditLog",
       },
     },
+    {
+      $lookup: {
+        from: "programdeclarationrequests",
+        localField: "academicRecord.programDeclarationRequests",
+        foreignField: "_id",
+        as: "academicRecord.programDeclarationRequests",
+        pipeline: [
+          {
+            $lookup: {
+              from: "programs",
+              localField: "program",
+              foreignField: "_id",
+              as: "program",
+            },
+          },
+          { $unwind: { path: "$program", preserveNullAndEmptyArrays: true } },
+        ],
+      },
+    },
+    {
+      $lookup: {
+        from: "programs",
+        localField: "academicRecord.programs",
+        foreignField: "_id",
+        as: "academicRecord.programs",
+      },
+    },
     // Add more lookups as needed for other referenced fields
     { $match: match },
     ...(options?.skip ? [{ $skip: options.skip }] : []),
@@ -611,10 +638,22 @@ export async function assignDeclarationToAdvisors(
   declarationId: string | Types.ObjectId,
   advisorIds: string[],
 ): Promise<void> {
-  if (advisorIds.length === 0) return;
-
-  await AcademicAdvisorModel.updateMany(
-    { _id: { $in: advisorIds } },
-    { $addToSet: { programDeclarationRequests: declarationId } },
+  await assignToAllUsers<"programDeclarationRequests", AcademicAdvisor>(
+    "programDeclarationRequests",
+    declarationId,
+    advisorIds,
   );
+}
+
+/**
+ * General function to assign to all valid users something to a specific field
+ */
+export async function assignToAllUsers<T extends keyof U, U extends BaseUser>(
+  field: T,
+  value: string | Types.ObjectId,
+  userIds: string[],
+): Promise<void> {
+  if (userIds.length === 0) return;
+
+  await UserModel.updateMany({ _id: { $in: userIds } }, { $addToSet: { [field]: value } });
 }

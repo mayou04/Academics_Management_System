@@ -1,10 +1,8 @@
-import type { AcademicRecord, Program, ProgramDeclarationRequest } from "@app-types";
-import { UniversityRequirementModel, ProgramDeclarationRequestModel, AcademicRecordModel } from "../db/academic.schema";
-import { ProgramModel } from "../db/academic.schema";
+import { currentSemester } from "@/semester/semester.repository";
+import type { AcademicRecord, Program } from "@app-types";
 import { ProgramType } from "@app-types/enums";
-import { AcademicAdvisorModel } from "@/db/user.schema";
 import type { Types } from "mongoose";
-
+import { AcademicRecordModel, ProgramDeclarationRequestModel, ProgramModel } from "../db/academic.schema";
 // 4.22 Declare majors and minors. Students can declare up to 2 majors and 3 minors, consistent with the
 // policies in the Undergraduate Bulletin, especially the Selecting an Academic Program section. Requests
 // to declare a major or minor effective in a particular term can be submitted between the dates specified
@@ -93,11 +91,25 @@ export async function findLatestProgram(
   type: ProgramType,
   programCode?: string,
 ): Promise<Program | null> {
-  const query = {
+  const query: {
+    name: { $regex: RegExp };
+    type: ProgramType;
+    programCode?: string;
+    effectiveTerm?: { $lte: string };
+  } = {
     name: { $regex: new RegExp(`^${name}$`, "i") },
     type: type,
-    programCode,
   };
+
+  // Only add programCode to query if it's provided
+  if (programCode) {
+    query.programCode = programCode;
+  }
+
+  const semester = await currentSemester();
+  if (semester) {
+    query.effectiveTerm = { $lte: semester._id };
+  }
 
   const program = await ProgramModel.findOne(query).sort({ effectiveTerm: -1 }).lean();
   return toProgram(program);
@@ -186,4 +198,74 @@ export async function addDeclarationToAcademicRecord(
   await AcademicRecordModel.findByIdAndUpdate(academicRecordId, {
     $addToSet: { programDeclarationRequests: declarationId },
   });
+}
+
+/**
+ * Remove a program from student's academic record
+ */
+export async function removeProgramFromAcademicRecord(
+  academicRecordId: string | AcademicRecord,
+  programId: string | Types.ObjectId,
+): Promise<void> {
+  if (typeof academicRecordId !== "string") {
+    academicRecordId = academicRecordId._id;
+  }
+
+  await AcademicRecordModel.findByIdAndUpdate(academicRecordId, {
+    $pull: { programs: programId },
+  });
+}
+
+/**
+ * Find a program in a student's academic record
+ */
+export async function findProgramInAcademicRecord(
+  academicRecordId: string | AcademicRecord,
+  programId: string | Types.ObjectId,
+): Promise<Program | null> {
+  if (typeof academicRecordId !== "string") {
+    academicRecordId = academicRecordId._id;
+  }
+
+  const academicRecord = await AcademicRecordModel.findById(academicRecordId)
+    .populate<{ programs: Program[] }>("programs")
+    .lean()
+    .exec();
+
+  if (!academicRecord || !academicRecord.programs) {
+    return null;
+  }
+
+  const program = academicRecord.programs.find((p) => p._id.toString() === programId.toString());
+
+  return program || null;
+}
+
+/**
+ * Get all available programs of a specific type (Major or Minor)
+ * Returns unique program names (latest version of each program)
+ */
+export async function getAvailablePrograms(type: ProgramType): Promise<Program[]> {
+  const semester = await currentSemester();
+  const query: { type: ProgramType; effectiveTerm?: { $lte: string } } = { type };
+
+  if (semester) {
+    query.effectiveTerm = { $lte: semester._id };
+  }
+
+  // Get all programs and group by name to get latest version of each
+  const programs = await ProgramModel.aggregate([
+    { $match: query },
+    { $sort: { effectiveTerm: -1 } },
+    {
+      $group: {
+        _id: "$name",
+        latestProgram: { $first: "$$ROOT" },
+      },
+    },
+    { $replaceRoot: { newRoot: "$latestProgram" } },
+    { $sort: { name: 1 } },
+  ]).exec();
+
+  return programs.map((p) => toProgram(p)).filter((p): p is Program => p !== null);
 }
