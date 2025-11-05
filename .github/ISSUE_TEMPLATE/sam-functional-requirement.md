@@ -3,27 +3,22 @@ name: SAM Functional Requirement
 about: For tracking a new feature, bug, or task based on the rubric
 title: placeholder_title
 labels: 'type: feature'
-assignees: ''
+assignees: []
 
 ---
 
 # Overview
 
-## Requirement Text
+Quote the exact line(s) from the project requirement document this issue addresses
 
-`Quote the exact line(s) from the project requirement document this issue addresses`
-
-## Affected Roles
-
-e.g. Student, Registrar, Instructor, Advisor, System
-
-## Story
-
-`As a [Role], I want to [Action] so that [Benefit].`
-
-# Technical Details
+Points: 
+Affected Roles: e.g. Student, Registrar, Instructor, Advisor, System
+Story:
+- i.e. As a [Role], I want to [Action] so that [Benefit].
 
 ---
+
+# Technical Details
 
 ## Acceptance Criteria
 
