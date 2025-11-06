@@ -1,31 +1,34 @@
 ---
 applyTo: 'backend/src/db/**'
-lastUpdated: '2025-11-04'
+lastUpdated: '2025-11-05'
 relatedFiles: ['backend/src/db/user.schema.ts', 'backend/src/db/course.schema.ts', 'backend/src/db/plan.schema.ts', 'backend/src/db/semester.schema.ts', 'backend/src/db/requisite.schema.ts', 'backend/src/db/academic.schema.ts']
 ---
 
-# Database Schemas
+
+# Database Schemas (Refactor Migration)
 
 ## Purpose
-Documents all Mongoose schemas, relationships, and seeding logic.
+Documents all Mongoose schemas, relationships, and seeding logic for the new modular architecture. All models must comply with migration checklists and atomic commit requirements.
 
 ## Location
-- Primary: `backend/src/db/`
+- Backend modules: `backend/src/{auth,users,scraper,schedule,import,grades,programs,course-sections,courses,plan}`
 
-## Key Concepts
-- User, Student, Instructor, AcademicAdvisor, Registrar schemas
-- Course, CourseSection, GradeEntry, SBC, Grade, Location, CourseGroup, CoursePermission
-- Plan, Semester, AcademicRecord, UniversityRequirement, Program, etc.
-- Requisite tree nodes for course requirements
+## Key Concepts (Refactor)
+- Modular model boundaries: Each domain has its own models file (e.g., `user.models.ts`, `course.models.ts`)
+- Shared DTOs/types only in `types/`; backend-only models/types in module folders
+- Zod schemas and validation middleware required for all API endpoints
+- Barrel files are abolished; all imports must be direct
+- All migration steps tracked by checklists in `.github/refactor/*.md`
 
-## How It Works
-- Each schema defined via Mongoose
+## How It Works (Post-Migration)
+- Each module defines its own Mongoose schemas and backend-only models
 - Relationships via references and discriminator keys
-- Seeding via import scripts
+- Seeding via import scripts and endpoints
 
-## Example: User Schema
-**Location:** `backend/src/db/user.schema.ts`
+## Example: User Model
+**Location:** `backend/src/users/user.models.ts`
 **Fields:**
+- `_id` (String, required, unique)
 - `email` (String, required, unique)
 - `passwordHash` (String, required)
 - `role` (String, enum)
@@ -33,8 +36,8 @@ Documents all Mongoose schemas, relationships, and seeding logic.
 **Relationships:**
 - Student, Instructor, Advisor, Registrar (discriminators)
 
-## Example: Course Schema
-**Location:** `backend/src/db/course.schema.ts`
+## Example: Course Model
+**Location:** `backend/src/courses/course.models.ts`
 **Fields:**
 - `courseId` (String, required, unique)
 - `title` (String, required)
@@ -43,16 +46,20 @@ Documents all Mongoose schemas, relationships, and seeding logic.
 - CourseSection, GradeEntry, etc.
 
 ## Dependencies
-- External: `mongoose@6.x`
-- Internal: Shared types
+- External: `mongoose@6.x`, `zod`
+- Internal: Shared DTOs/types in `types/`, backend-only models in module folders
 
 ## Edge Cases & Gotchas
+- Barrel files must be removed atomically with import refactoring
 - Discriminator keys for user types
 - Requisite tree structure for requirements
+- All migrations must be tested before merging
 
 ## Testing
 - Seeding via import endpoints
 - Manual DB inspection
+- All migration checklists require tests to pass before and after refactoring
 
 ## Related Documentation
-- See also: `api-routes.md`, `business-logic.md`, `authentication.md`
+- See also: `.github/refactor/*.md` (migration checklists)
+- See also: `api-routes.md`, `business-logic.md`, `authentication.md`, `architecture.md`, `requirements.md`

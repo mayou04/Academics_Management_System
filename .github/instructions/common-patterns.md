@@ -1,36 +1,30 @@
 ---
 
-# Common Patterns
+
+# Common Patterns (Refactor Migration)
 
 ## Purpose
-Documents code conventions, idioms, and best practices used across the monorepo. Documentation is updated by the agent when prompted by the user, not automatically.
+Documents code conventions, idioms, and best practices for the new modular architecture. All patterns must comply with the migration checklists and atomic commit requirements.
 
 ## Location
-- Backend: `backend/src/`
+- Backend: `backend/src/{auth,users,scraper,schedule,import,grades,programs,course-sections,courses,plan}`
 - Frontend: `frontend/src/`
-- Shared: `types/`
+- Shared DTOs/types: `types/`
 
-## Key Patterns
-- Feature-based folder structure (backend/src/features, frontend/src/pages/components)
-- Path aliases for imports (`@/`, `@app-types`) (see below)
-- API calls via React hooks/utilities (see below)
-- Use pnpm scripts from package.json only (see below)
+## Key Patterns (Refactor)
+- Modular folder structure: Each domain is a separate module with service/model/schema/router
+- Shared DTOs/types only in `types/`; backend-only models/types in module folders
+- Zod schemas and validation middleware required for all API endpoints
+- Barrel files are abolished; all imports must be direct
+- All migration steps tracked by checklists in `.github/refactor/*.md`
+- All changes must be atomic and tested
 
 ## TypeScript Path Aliases
 - Use `@/` for frontend imports (e.g., `import { apiFetch } from "@/lib/utils"`)
-- Use `@app-types` for shared types (e.g., `import type { Course } from "@app-types/course.types"`)
+- Use `@app-types` for shared DTOs/types (e.g., `import type { CourseDTO } from "@app-types/course.types"`)
+- Backend modules import their own models/types directly
 - See `frontend/tsconfig.app.json` and `backend/tsconfig.json` for alias configuration.
 
-## Path Aliases
-- Use `@/` for frontend imports (e.g., `import { apiFetch } from "@/lib/utils"`)
-- Use `@app-types` for shared types (e.g., `import type { Course } from "@app-types/course.types"`)
-- See `frontend/tsconfig.app.json` and `backend/tsconfig.json` for alias configuration.
-
-### Backend (`backend/package.json`)
-- `pnpm dev` - Start backend server
-- `pnpm build` - Build backend
-- `pnpm test` - Run backend tests
-- `pnpm scrape:courses` - Scrape courses
 ## API Integration
 - Use hooks: `useApiResourceState`, `useManualApiResource` from `frontend/src/hooks/api.ts`
 - Use `apiFetch` utility from `frontend/src/lib/utils.ts`
@@ -39,17 +33,6 @@ Documents code conventions, idioms, and best practices used across the monorepo.
 - Do not use raw `fetch` in React components.
 
 ## Routing and Page Registration
-## pnpm Scripts
-- Only run scripts defined in package.json
-- Common scripts:
-  - `pnpm dev` (root/backend/frontend): start dev servers
-  - `pnpm build` (root/backend/frontend): build packages
-  - `pnpm lint` (root): lint all packages
-  - `pnpm format` (root): format all packages
-  - `pnpm scrape:courses` (backend): scrape courses
-  - `pnpm mongo` (backend): start MongoDB
-  - `pnpm test` (backend/frontend): run tests
-> **Note:** There are no scripts named `test:e2e` or `test:integration` unless explicitly added.
 - Register new pages in `frontend/src/routes.tsx` using path aliases.
 - Example:
   ```tsx
@@ -61,44 +44,60 @@ Documents code conventions, idioms, and best practices used across the monorepo.
   }
   ```
 
+## pnpm Scripts
+- Only run scripts defined in package.json
+- Common scripts:
+  - `pnpm dev` (root/backend/frontend): start dev servers
+  - `pnpm build` (root/backend/frontend): build packages
+  - `pnpm lint` (root): lint all packages
+  - `pnpm format` (root): format all packages
+  - `pnpm scrape:courses` (backend): scrape courses
+  - `pnpm mongo` (backend): start MongoDB
+  - `pnpm test` (backend/frontend): run tests
+> **Note:** There are no scripts named `test:e2e` or `test:integration` unless explicitly added.
+
 ## Testing
-- Backend: `pnpm test` (unit tests), `pnpm test:parser` (parser tests)
+- Backend: `pnpm test` (unit tests)
 - Frontend: `pnpm test` (unit tests)
-- No default E2E or integration test scripts unless added.
+- All migration checklists require tests to pass before and after refactoring
 - Playwright config: see `backend/playwright.config.ts`
 
-## Workspace Conventions
-- Always use path aliases for imports (`@/`, `@app-types`)
-- Use provided hooks/utilities for API calls
+## Workspace Conventions (Refactor)
+- Always use direct imports, no barrels
+- Use Zod schemas and validation middleware for all API endpoints
 - Register new pages in `routes.tsx`
 - Only run documented pnpm scripts
 
 ## Code Example
 ```typescript
-// Shared type usage
+// Shared DTO usage
 // types/user.types.ts
-export interface User {
+export interface UserProfileDTO {
   id: string;
   email: string;
-  role: string;
+  name: string;
+}
+```
+```typescript
+// Backend-only model usage
+// backend/src/users/user.models.ts
+export interface UserModel {
+  _id: string;
+  email: string;
+  name: string;
+  passwordHash: string;
 }
 ```
 
 ## Dependencies
-- External: `typescript`, `eslint`, `prettier`
+- External: `typescript`, `eslint`, `prettier`, `zod`
 
 ## Edge Cases & Gotchas
-- Keep shared types up to date
+- Keep shared DTOs/types up to date
 - Consistent naming and folder structure
-
-## Testing
-- Lint and format checks
-
-## Related Documentation
-- See also: `architecture.md`, `frontend-architecture.md`, `business-logic.md`, `requirements.md`
-
-## Testing
-- Lint and format checks
+- Barrel files must be removed atomically with import refactoring
+- All migrations must be tested before merging
 
 ## Related Documentation
+- See also: `.github/refactor/*.md` (migration checklists)
 - See also: `architecture.md`, `frontend-architecture.md`, `business-logic.md`, `requirements.md`

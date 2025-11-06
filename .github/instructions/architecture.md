@@ -1,50 +1,59 @@
 ---
 applyTo: '**'
-lastUpdated: '2025-11-04'
+lastUpdated: '2025-11-05'
 relatedFiles: ['backend/src/index.ts', 'frontend/src/', 'infra/compose.yml']
 ---
 
 
-# System Architecture
+
+# System Architecture (Refactor Migration)
 
 ## Purpose
-Describes the overall design and data flow of the Binary Trees course management system, including backend, frontend, and infrastructure.
+Describes the new modular architecture and migration plan for the SBU Academics Management (SAM) system, including backend, frontend, and infrastructure. This document reflects the migration to the `.github/refactor` architecture.
 
 ## Location
-- Backend: `backend/src/index.ts`
+- Backend: `backend/src/`
 - Frontend: `frontend/src/`
 - Infra: `infra/compose.yml`
 
+## Key Concepts (Refactor)
+- Modular backend: Each domain (auth, user profile, scraper, registration, import, GPA, degree programs, course sections, course catalog, auto-planner) is a separate module with its own service, models, schemas, and router.
+- Shared DTOs/types in `types/` (only DTOs, not backend models)
+- Backend-only types/models live in their respective module folders (e.g., `backend/src/auth/auth.models.ts`)
+- Zod schemas for validation in each module (e.g., `auth.schemas.ts`, `user.schemas.ts`)
+- Validation middleware for all routes
+- Barrel files are being abolished; all imports should be direct
+- All migration steps tracked by checklists in `.github/refactor/*.md`
+- All changes must be atomic and tested (see migration checklists)
 
-## Key Concepts
-- Monorepo with Express.js backend and React.js frontend
-- Shared TypeScript types in `types/`
-- MongoDB database via Docker
-- API routes for user, course, auth, schedule, etc.
-- Frontend pages for console, import, scraper, roster, enrollment, degrees
-- Path aliases for all imports (see below)
-- Monorepo pnpm scripts (see below)
-- API calls via React hooks/utilities (see below)
+## Migration Workflow
+Each module migration follows a checklist:
+1. **Test Suite Setup:** Create/expand test files, ensure coverage before refactoring
+2. **Type Architecture:** Move backend-only types to module, keep DTOs in shared types, remove barrels
+3. **Zod Schemas:** Add/expand schemas and validation middleware
+4. **Import Refactoring:** Refactor all imports, remove barrels, fix build errors
+5. **Service Layer Refactoring:** Refactor for clarity, error handling, add JSDoc
+6. **Router/Controller Integration:** Use validation middleware, test endpoints
+7. **Verification:** Run full test suite, type checking, manual smoke tests
 
+See `.github/refactor/*.md` for detailed checklists per module.
 
-## Documentation Update Workflow
-- Documentation is updated by the agent when prompted by the user
-- Change detection and updates are performed only when requested
-- Documentation is validated for accuracy and completeness after each update
-- All documentation must align with `.github/instructions/requirements.md` (source of truth)
-
-
-## How It Works
-- Backend serves REST API via Express, connects to MongoDB
-- Frontend communicates with backend via API calls using hooks/utilities
-- Docker Compose manages app and database containers
-- Shared types ensure type safety across backend and frontend
-- All imports use path aliases (`@/`, `@app-types`)
+## How It Works (Post-Migration)
+- Backend modules: `auth`, `users`, `scraper`, `schedule`, `import`, `grades`, `programs`, `course-sections`, `courses`, `plan/autoplanner`
+- Each module has:
+	- `service.ts` (business logic)
+	- `models.ts` (backend-only types)
+	- `schemas.ts` (Zod validation)
+	- `router.ts` (Express router)
+- Shared DTOs/types only in `types/`
+- Validation middleware in `backend/src/middleware/validate.ts`
+- All API endpoints use validation
+- Frontend imports only DTOs from shared types
 
 ## Path Aliases
 - Use `@/` for frontend imports (e.g., `import { apiFetch } from "@/lib/utils"`)
-- Use `@app-types` for shared types (e.g., `import type { Course } from "@app-types/course.types"`)
-- See `frontend/tsconfig.app.json` and `backend/tsconfig.json` for alias configuration.
+- Use `@app-types` for shared DTOs/types (e.g., `import type { CourseDTO } from "@app-types/course.types"`)
+- Backend modules import their own models/types directly
 
 ## Monorepo Scripts
 ### Root (`package.json`)
@@ -65,33 +74,28 @@ Describes the overall design and data flow of the Binary Trees course management
 - `pnpm build` - Build frontend
 - `pnpm test` - Run frontend tests
 
-> **Note:** There are no scripts named `test:e2e` or `test:integration` unless explicitly added.
-
-## Workspace Conventions
-- Always use path aliases for imports (`@/`, `@app-types`)
-- Use provided hooks/utilities for API calls
+## Workspace Conventions (Refactor)
+- Always use direct imports, no barrels
+- Use Zod schemas and validation middleware for all API endpoints
 - Register new pages in `routes.tsx`
 - Only run documented pnpm scripts
-```typescript
-// Express server entrypoint
-// backend/src/index.ts
-import express from 'express';
-const app = express();
-app.listen(process.env.PORT || 8050);
-```
 
 ## Dependencies
-- External: `express@4.x`, `react@18.x`, `mongoose@6.x`, `vite@4.x`, `playwright@1.x`, `tailwindcss@3.x`, `docker`
-- Internal: Shared types in `types/`
+- External: `express@4.x`, `react@18.x`, `mongoose@6.x`, `vite@4.x`, `playwright@1.x`, `tailwindcss@3.x`, `docker`, `zod@3.x`
+- Internal: Shared DTOs/types in `types/`, backend-only models in module folders
 
 ## Edge Cases & Gotchas
 - Environment variables must be set for DB and auth
 - Docker Compose overrides some .env values
-- Shared types must be kept in sync
+- Shared DTOs/types must be kept in sync
+- Barrel files must be removed atomically with import refactoring
+- All migrations must be tested before merging
 
 ## Testing
 - Playwright for backend tests
 - Manual and automated frontend tests
+- All migration checklists require tests to pass before and after refactoring
 
 ## Related Documentation
+- See also: `.github/refactor/*.md` (migration checklists)
 - See also: `api-routes.md`, `database.md`, `frontend-architecture.md`, `deployment.md`, `requirements.md`
