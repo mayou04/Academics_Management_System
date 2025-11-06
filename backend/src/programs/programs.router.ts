@@ -95,9 +95,9 @@ programRouter.post(
       // - Option 1: Frontend polls GET /advisors/declarations every 30-60 seconds
       // - Option 2: Add WebSocket/SSE support for real-time push notifications
       // - Option 3: Include lastModified timestamp in responses for optimistic updates
-      // if (!(await isWithinDeclarationPeriod()).valid === false) {
-      //   return res.status(400).json(ApiResponse.fail("Program declarations are not allowed at this time", 400));
-      // }
+      if (!(await isWithinDeclarationPeriod()).valid === false) {
+        return res.status(400).json(ApiResponse.fail("Program declarations are not allowed at this time", 400));
+      }
 
       const student = req.user as Student;
       const { programName, programCode } = req.body;
@@ -130,7 +130,7 @@ programRouter.post(
 );
 
 /**
- * Declare a major
+ * Declare a minor
  * Requires authentication and student role
  * Creates a pending program declaration request that requires advisor approval
  */
@@ -146,9 +146,9 @@ programRouter.post(
       // - Option 1: Frontend polls GET /advisors/declarations every 30-60 seconds
       // - Option 2: Add WebSocket/SSE support for real-time push notifications
       // - Option 3: Include lastModified timestamp in responses for optimistic updates
-      // if (!(await isWithinDeclarationPeriod()).valid) {
-      //   return res.status(400).json(ApiResponse.fail("Program declarations are not allowed at this time", 400));
-      // }
+      if (!(await isWithinDeclarationPeriod()).valid) {
+        return res.status(400).json(ApiResponse.fail("Program declarations are not allowed at this time", 400));
+      }
 
       const student = req.user as Student;
       const { programName, programCode } = req.body;
@@ -188,9 +188,9 @@ programRouter.delete(
   requireRole(UserRole.Student),
   async (req: Request<{ programId: string }, object, { reason?: string }>, res: Response) => {
     try {
-      // if (!(await isWithinDeclarationPeriod()).valid) {
-      //   return res.status(400).json(ApiResponse.fail("Program drops are not allowed at this time", 400));
-      // }
+      if (!(await isWithinDeclarationPeriod()).valid) {
+        return res.status(400).json(ApiResponse.fail("Program drops are not allowed at this time", 400));
+      }
 
       const student = req.user as Student;
       const { programId } = req.params;
@@ -227,9 +227,9 @@ programRouter.delete(
   requireRole(UserRole.Student),
   async (req: Request<{ programId: string }, object, { reason?: string }>, res: Response) => {
     try {
-      // if (!(await isWithinDeclarationPeriod()).valid) {
-      //   return res.status(400).json(ApiResponse.fail("Program drops are not allowed at this time", 400));
-      // }
+      if (!(await isWithinDeclarationPeriod()).valid) {
+        return res.status(400).json(ApiResponse.fail("Program drops are not allowed at this time", 400));
+      }
 
       const student = req.user as Student;
       const { programId } = req.params;
@@ -266,9 +266,9 @@ programRouter.delete(
   requireRole(UserRole.Student),
   async (req: Request<{ declarationId: string }>, res: Response) => {
     try {
-      // if (!(await isWithinDeclarationPeriod()).valid) {
-      //   return res.status(400).json(ApiResponse.fail("Declaration cancellations are not allowed at this time", 400));
-      // }
+      if (!(await isWithinDeclarationPeriod()).valid) {
+        return res.status(400).json(ApiResponse.fail("Declaration cancellations are not allowed at this time", 400));
+      }
 
       const student = req.user as Student;
       const { declarationId } = req.params;

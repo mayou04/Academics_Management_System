@@ -178,7 +178,6 @@ export async function updateProgramDeclarationApproval(
 
   // If APPROVED: Update the approval field and remove from advisors who fulfill this field
   request.approvals.set(approvalKey, approved);
-  console.log("Updated approvals:", request.approvals);
 
   // Convert Map to plain object for database update
   const approvalsObject = request.approvals instanceof Map ? Object.fromEntries(request.approvals) : request.approvals;
@@ -211,7 +210,6 @@ export async function updateProgramDeclarationApproval(
     { _id: { $in: advisorsToUpdate } },
     { $pull: { programDeclarationRequests: requestId } },
   );
-  console.log("Removed request from advisors:", advisorsToUpdate);
 
   // Check if all required approvals are complete
   // Convert approvals Map to array of values for checking
@@ -219,7 +217,6 @@ export async function updateProgramDeclarationApproval(
     request.approvals instanceof Map ? Array.from(request.approvals.values()) : Object.values(request.approvals);
 
   const allApproved = approvalValues.every((val) => val === true);
-  console.log("Approval values:", approvalValues, "All approved:", allApproved);
 
   if (allApproved) {
     // Finalize the declaration - add program to student's record
@@ -235,7 +232,6 @@ export async function updateProgramDeclarationApproval(
       status: RequestStatus.Approved,
       approvals: approvalsObject,
     });
-    console.log("All approvals complete, declaration finalized.");
   } else {
     // Save partial approval
     const approvalsObject =
