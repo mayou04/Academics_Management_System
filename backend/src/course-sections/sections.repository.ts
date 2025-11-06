@@ -1,6 +1,7 @@
 import type {
   ApiCourseSectionCatalog,
   ApiCourseSectionCatalogGroupedByCourse,
+  ApiCourseSectionRoster,
   PaginatedResult,
   QueryOptions,
   NumericFilter,
@@ -31,7 +32,15 @@ type CourseSectionFilter = {
 type PopulatedCourseSection = {
   classNbr: number;
   semester?: { term: string; year: number };
-  course?: { courseCode: string; department: string; number: number; description?: string; sbcs?: string[] };
+  course?: {
+    courseCode: string;
+    department: string;
+    number: number;
+    description?: string;
+    sbcs?: string[];
+    name: string;
+    credits?: number;
+  };
   type: string;
   sectionNumber?: number;
   instructors?: { name: string }[];
@@ -43,6 +52,8 @@ type PopulatedCourseSection = {
   }[];
   instructionMode?: string;
   courseStatus?: string;
+  capacity?: number;
+  gradeEntries?: unknown[];
   waitlist?: unknown[];
   waitlistCapacity?: number;
 };
@@ -57,7 +68,13 @@ export async function getCourseSections(
   if (filter) {
     // String contains searches
     if (filter.classNumber) {
-      mongoFilter.classNbr = { $regex: filter.classNumber, $options: "i" };
+      // classNbr is a Number field in schema, so only do exact match
+      const classNumberValue = typeof filter.classNumber === "string" ? Number(filter.classNumber) : filter.classNumber;
+
+      // Only add filter if it's a valid number
+      if (!isNaN(classNumberValue)) {
+        mongoFilter.classNbr = classNumberValue;
+      }
     }
     if (filter["section.type"]) {
       mongoFilter.type = { $regex: filter["section.type"], $options: "i" };
@@ -99,7 +116,7 @@ export async function getCourseSections(
   const total = await CourseSectionModel.countDocuments(mongoFilter);
   const results = await CourseSectionModel.find(mongoFilter)
     .populate({ path: "semester", select: "term year" })
-    .populate({ path: "course", select: "courseCode department number description sbcs" })
+    .populate({ path: "course", select: "courseCode department number description sbcs name" })
     .populate({ path: "instructors", select: "name" })
     .populate({ path: "meetingTimes.location", select: "building room" })
     .sort(Object.keys(sortObj).length > 0 ? sortObj : { classNbr: 1 })
@@ -194,6 +211,7 @@ export async function getCourseSections(
       number: Number(section.course?.number),
       description: section.course?.description ?? "",
       sbcs: section.course?.sbcs ?? [],
+      name: String(section.course?.name),
     },
     section: {
       code: `${String(section.sectionNumber).padStart(2, "0")}`,
@@ -226,6 +244,70 @@ export async function getCourseSections(
     pageSize: pagination.pageSize,
     totalPages: Math.ceil(total / pagination.pageSize),
   };
+}
+
+/**
+ * Get multiple course sections by their class numbers in a single query
+ * Returns roster-specific format with enrollment details
+ * Used by instructors/registrars/advisors to load their class lists efficiently
+ */
+export async function getCourseSectionsByClassNumbers(classNumbers: number[]): Promise<ApiCourseSectionRoster[]> {
+  if (classNumbers.length === 0) {
+    return [];
+  }
+
+  // Query using MongoDB $in operator for efficient batch lookup
+  const sections = await CourseSectionModel.find({
+    classNbr: { $in: classNumbers },
+  })
+    .populate("semester")
+    .populate("course")
+    .populate("meetingTimes.location") // Populate location references
+    .lean<PopulatedCourseSection[]>();
+
+  // Map to roster API format with enhanced details
+  return sections.map(
+    (section): ApiCourseSectionRoster => ({
+      classNumber: section.classNbr,
+      semester: {
+        term: section.semester?.term as Term,
+        year: Number(section.semester?.year),
+      },
+      course: {
+        code: String(section.course?.courseCode),
+        department: String(section.course?.department),
+        number: Number(section.course?.number),
+        name: String(section.course?.name),
+        credits: Number(section.course?.credits) || 3,
+      },
+      section: {
+        code: `${String(section.sectionNumber).padStart(2, "0")}`,
+        type: section.type as CourseSectionType,
+        number: Number(section.sectionNumber),
+        instructors: section.instructors?.map((i) => String(i.name)) || [],
+      },
+      meeting: {
+        mode: section.instructionMode as InstructionMode,
+        times:
+          section.meetingTimes?.map((mt) => ({
+            days: (mt.weekdays ?? []) as DayOfWeek[],
+            startTime: mt.timeStart ?? new Date(0),
+            endTime: mt.timeEnd ?? new Date(0),
+          })) || [],
+        location: {
+          building: String(section.meetingTimes?.[0]?.location?.building ?? ""),
+          room: String(section.meetingTimes?.[0]?.location?.room ?? ""),
+        },
+      },
+      enrollment: {
+        capacity: Number(section.capacity) || 0,
+        enrolled: Array.isArray(section.gradeEntries) ? section.gradeEntries.length : 0,
+        waitlisted: Array.isArray(section.waitlist) ? section.waitlist.length : 0,
+        waitlistCapacity: Number(section.waitlistCapacity) || 0,
+        status: section.courseStatus as CourseStatus,
+      },
+    }),
+  );
 }
 
 export async function getCourseSectionsGroupedByCourse(

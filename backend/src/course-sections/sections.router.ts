@@ -1,5 +1,15 @@
 import express, { type Router, type Request, type Response } from "express";
-import { getCourseSections, getCourseSectionsGroupedByCourse } from "@/course-sections/sections.repository";
+import {
+  getCourseSections,
+  getCourseSectionsGroupedByCourse,
+  getCourseSectionsByClassNumbers,
+} from "@/course-sections/sections.repository";
+import {
+  getSectionRoster,
+  submitGrades,
+  replaceIncompleteGrade,
+  type GradeUpdate,
+} from "@/course-sections/sections.service";
 import { ApiResponse, type SortItem } from "@app-types";
 
 const courseSectionRouter: Router = express.Router();
@@ -70,5 +80,119 @@ const handleCourseSectionsRequest = async (req: Request, res: Response, grouped:
 
 courseSectionRouter.get("/", (req: Request, res: Response) => handleCourseSectionsRequest(req, res, false));
 courseSectionRouter.get("/grouped", (req: Request, res: Response) => handleCourseSectionsRequest(req, res, true));
+
+/**
+ * GET /api/course-sections/batch?classNumbers=123,456,789
+ * Get multiple course sections by class numbers in a single request
+ * Much faster than making individual requests for each section
+ */
+courseSectionRouter.get("/batch", async (req: Request, res: Response) => {
+  try {
+    const classNumbersParam = req.query.classNumbers;
+
+    if (!classNumbersParam || typeof classNumbersParam !== "string") {
+      res.status(400).json(ApiResponse.fail("classNumbers query parameter is required", 400));
+      return;
+    }
+
+    const classNumbers = classNumbersParam
+      .split(",")
+      .map((num) => Number(num.trim()))
+      .filter((num) => !isNaN(num));
+
+    if (classNumbers.length === 0) {
+      res.status(400).json(ApiResponse.fail("No valid class numbers provided", 400));
+      return;
+    }
+
+    // Query all sections at once using the dedicated batch function
+    const sections = await getCourseSectionsByClassNumbers(classNumbers);
+
+    res.status(200).json(ApiResponse.success(`Found ${sections.length} course sections`, sections));
+  } catch (error) {
+    console.error("Error fetching batch course sections:", error);
+    res.status(500).json(ApiResponse.fail("Internal server error", 500));
+  }
+});
+
+/**
+ * GET /api/course-sections/roster/:classNbr
+ * Get the roster of students enrolled in a course section
+ */
+courseSectionRouter.get("/roster/:classNbr", async (req: Request, res: Response) => {
+  try {
+    const classNbr = Number(req.params.classNbr);
+    const semesterId = req.query.semesterId ? Number(req.query.semesterId) : undefined;
+
+    if (isNaN(classNbr)) {
+      res.status(400).json(ApiResponse.fail("Invalid class number", 400));
+      return;
+    }
+
+    const result = await getSectionRoster(classNbr, semesterId);
+    res.status(result.statusCode).json(result);
+  } catch (error) {
+    console.error("Error in roster endpoint:", error);
+    res.status(500).json(ApiResponse.fail("Internal server error", 500));
+  }
+});
+
+/**
+ * POST /api/course-sections/:classNbr/grades
+ * Submit grades for students in a course section
+ * Body: { grades: [{ gradeEntryId: string, newGrade: string }] }
+ */
+courseSectionRouter.post("/:classNbr/grades", async (req: Request, res: Response) => {
+  try {
+    const classNbr = Number(req.params.classNbr);
+    const { grades } = req.body as { grades: GradeUpdate[] };
+
+    if (isNaN(classNbr)) {
+      res.status(400).json(ApiResponse.fail("Invalid class number", 400));
+      return;
+    }
+
+    if (!grades || !Array.isArray(grades)) {
+      res.status(400).json(ApiResponse.fail("Invalid request body: grades array required", 400));
+      return;
+    }
+
+    // TODO: Get instructor ID from authenticated user session
+    // For now, using placeholder
+    const instructorId = "placeholder-instructor-id";
+
+    const result = await submitGrades(classNbr, grades, instructorId);
+    res.status(result.statusCode).json(result);
+  } catch (error) {
+    console.error("Error submitting grades:", error);
+    res.status(500).json(ApiResponse.fail("Internal server error", 500));
+  }
+});
+
+/**
+ * PUT /api/grade-entries/:gradeEntryId/replace-incomplete
+ * Replace an incomplete (I) grade with a final grade
+ * Body: { newGrade: string }
+ */
+courseSectionRouter.put("/grade-entries/:gradeEntryId/replace-incomplete", async (req: Request, res: Response) => {
+  try {
+    const { gradeEntryId } = req.params;
+    const { newGrade } = req.body as { newGrade: string };
+
+    if (!newGrade || typeof newGrade !== "string") {
+      res.status(400).json(ApiResponse.fail("Invalid request body: newGrade required", 400));
+      return;
+    }
+
+    // TODO: Get instructor ID from authenticated user session
+    const instructorId = "placeholder-instructor-id";
+
+    const result = await replaceIncompleteGrade(gradeEntryId, newGrade, instructorId);
+    res.status(result.statusCode).json(result);
+  } catch (error) {
+    console.error("Error replacing incomplete grade:", error);
+    res.status(500).json(ApiResponse.fail("Internal server error", 500));
+  }
+});
 
 export default courseSectionRouter;

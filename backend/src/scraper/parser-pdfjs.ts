@@ -617,7 +617,6 @@ export async function parseSchedulePdf(pdfBuffer: Buffer): Promise<ParsedSection
     const text = line.fullText.trim();
     if (!text) continue;
 
-    // TODO: are these redundant with earlier checks?
     // Skip page headers/footers
     if (
       text.includes("Undergraduate Courses") ||

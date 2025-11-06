@@ -12,6 +12,8 @@ import Test from "@/pages/sample/Test";
 import Users from "@/pages/sample/Users";
 import ClassSearchPage from "@/pages/class-search/ClassSearchPage";
 import InstructorRosterPage from "@/pages/instructor-roster/InstructorRosterPage";
+import RegistrarRosterPage from "@/pages/roster/RegistrarRosterPage";
+import AdvisorRosterPage from "@/pages/roster/AdvisorRosterPage";
 import DateSettingsPage from "@/pages/DateSettingsPage";
 import NotFound from "@/pages/NotFound";
 
@@ -61,6 +63,14 @@ const routes: RouteObject[] = [
           {
             path: "instructor/roster",
             element: <InstructorRosterPage />,
+          },
+          {
+            path: "registrar/roster",
+            element: <RegistrarRosterPage />,
+          },
+          {
+            path: "advisor/roster",
+            element: <AdvisorRosterPage />,
           },
           {
             path: "console/*",

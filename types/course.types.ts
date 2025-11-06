@@ -172,3 +172,60 @@ export type ApiCourseSectionCatalogGroupedByCourse = {
   sbcs: string[];
   sections: Omit<ApiCourseSectionCatalog, "course">[];
 };
+
+/**
+ * Enhanced course section data for instructor page view and roster views
+ * Used by instructors, registrars, and advisors to view/manage class rosters
+ * Includes additional details not needed in course search catalog
+ */
+export type ApiCourseSectionRoster = {
+  classNumber: number;
+  semester: {
+    term: Term;
+    year: number;
+  };
+  course: {
+    code: string;
+    department: string;
+    number: number;
+    name: string;
+    credits: number;
+  };
+  section: {
+    code: string; // e.g. L01, 90
+    type: CourseSectionType;
+    number: number;
+    instructors: string[]; // instructor names
+  };
+  meeting: {
+    mode: InstructionMode;
+    times: {
+      days: DayOfWeek[];
+      startTime: Date;
+      endTime: Date;
+    }[];
+    location: {
+      building: string;
+      room: string;
+    };
+  };
+  enrollment: {
+    capacity: number;
+    enrolled: number;
+    waitlisted: number;
+    waitlistCapacity: number;
+    status: CourseStatus;
+  };
+};
+
+/**
+ * Student information as displayed in a roster
+ */
+export type ApiRosterStudent = {
+  _id: string;
+  SBU_ID: number;
+  name: string;
+  email: string;
+  gradeSymbol?: string;
+  gradeEntryId: string;
+};
