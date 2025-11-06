@@ -33,7 +33,7 @@ function generateSemesterId(term: Term, year: number): number {
 
   // Get last 2 digits of year
   const yearLastTwo = year % 100;
-  
+
   // Format: 1XXY (1 prefix + last 2 digits of year + term code)
   return 1000 + yearLastTwo * 10 + termCode;
 }
@@ -48,7 +48,7 @@ const importSchema = z.object({
 
 // POST /api/schedule/import?subjects=CSE,MAT,AMS
 // Semester is auto-detected from the PDF header (e.g., "Schedule of Classes for Fall 2025 ...")
-// TODO: No Authentication/Authorization Check here
+// TODO: Add Authentication/Authorization Check
 scheduleRouter.post(
   "/import",
   (req, res, next) => validateRequest(importSchema)(req, res, next),

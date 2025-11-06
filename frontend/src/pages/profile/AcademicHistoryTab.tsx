@@ -26,7 +26,7 @@ interface CourseRecord {
 }
 
 const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
-  console.log(user);
+  // console.log(user);
   // Convert semester ID to readable format
   const parseSemesterId = (semId: number): { semester: string; year: number } => {
     const semesterStr = semId.toString();

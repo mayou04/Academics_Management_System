@@ -72,6 +72,7 @@ userRouter.get("/", async (req: Request, res: Response) => {
     const response = ApiResponse.success("Users fetched successfully", users);
     res.status(response.statusCode).json(response);
   } catch (err) {
+    console.error("Error in GET /users:", err);
     const response = ApiResponse.fail("Failed to fetch users", 500, { error: [(err as Error).message] });
     res.status(response.statusCode).json(response);
   }
