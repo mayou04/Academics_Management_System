@@ -124,7 +124,6 @@ export async function declareProgram(student: Student, request: DeclareProgramRe
     };
   }
 
-  console.log("Student academic record is string:", student.academicRecord);
   // 2. Check if student already has a declaration for this program
   const hasDeclaration = await programRepo.hasExistingDeclaration(student._id, program._id, student.academicRecord._id);
 
