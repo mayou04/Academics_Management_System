@@ -151,14 +151,3 @@ export const GradeModel = model("Grade", GradeSchema);
 export const LocationModel = model("Location", LocationSchema);
 export const CourseGroupModel = model("CourseGroup", CourseGroupSchema);
 export const CoursePermissionModel = model("CoursePermission", CoursePermissionSchema);
-
-export const ensureCourseCollections = async () => {
-  await CourseModel.createCollection();
-  await CourseSectionModel.createCollection();
-  await GradeEntryModel.createCollection();
-  await SBCModel.createCollection();
-  await GradeModel.createCollection();
-  await LocationModel.createCollection();
-  await CourseGroupModel.createCollection();
-  await CoursePermissionModel.createCollection();
-};

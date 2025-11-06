@@ -203,14 +203,3 @@ export const StudentSemesterModel = model("StudentSemester", StudentSemesterSche
 export const AccountHoldModel = model("AccountHold", AccountHoldSchema);
 export const WaiverModel = model("Waiver", WaiverSchema);
 export const LogEntryModel = model("LogEntry", LogEntrySchema);
-
-export const ensureAcademicCollections = async () => {
-  await AcademicRecordModel.createCollection();
-  await AccountHoldModel.createCollection();
-  await LogEntryModel.createCollection();
-  await ProgramModel.createCollection();
-  await ProgramDeclarationRequestModel.createCollection();
-  await StudentSemesterModel.createCollection();
-  await StudentSemesterEntryModel.createCollection();
-  await UniversityRequirementModel.createCollection();
-};

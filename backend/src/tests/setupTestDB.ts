@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { setupDB, SetupDBOptions } from "@/db/_setupDB";
+import { setupDB, type SetupDBOptions } from "@/db/db";
 
 let mongoServer: MongoMemoryServer;
 

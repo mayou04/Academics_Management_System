@@ -4,7 +4,7 @@ import type { Student, AcademicRecord } from "../../../types";
 import { setupTestDB, teardownDB } from "../tests/setupTestDB";
 
 describe("importUsers integration (users1.yaml)", () => {
-  beforeAll(async () => await setupTestDB({ users: ["users1"] }));
+  beforeAll(async () => await setupTestDB({ users: ["default"] }));
 
   afterAll(async () => await teardownDB());
 
