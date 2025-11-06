@@ -16,4 +16,9 @@ module.exports = {
     "^@app-types$": "<rootDir>/../types/index.ts",
     "^@app-types/enums$": "<rootDir>/../types/enums.ts",
   },
+  // globals: {
+  //   "ts-jest": {
+  //     tsconfig: "tsconfig.test.json",
+  //   },
+  // },
 };
