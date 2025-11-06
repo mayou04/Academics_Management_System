@@ -245,7 +245,6 @@ export async function updateProgramDeclarationApproval(
       approvals: approvalsObject,
     });
   }
-  console.log("Just outside, not declaration finalized.");
 }
 
 /**
