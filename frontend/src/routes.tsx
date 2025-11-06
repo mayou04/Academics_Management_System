@@ -77,6 +77,10 @@ const routes: RouteObject[] = [
             element: <AdvisorDashboardPage />,
           },
           {
+            path: "advisor/requests",
+            element: <AdvisorDashboardPage />,
+          },
+          {
             path: "programs/declare",
             element: <DeclareProgramPage />,
           },

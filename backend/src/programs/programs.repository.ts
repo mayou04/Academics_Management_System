@@ -1,8 +1,9 @@
 import { currentSemester } from "@/semester/semester.repository";
 import type { AcademicRecord, Program } from "@app-types";
-import { ProgramType } from "@app-types/enums";
+import { ProgramType, RequestStatus } from "@app-types/enums";
 import type { Types } from "mongoose";
 import { AcademicRecordModel, ProgramDeclarationRequestModel, ProgramModel } from "../db/academic.schema";
+import { AcademicAdvisorModel } from "@/db/user.schema";
 // 4.22 Declare majors and minors. Students can declare up to 2 majors and 3 minors, consistent with the
 // policies in the Undergraduate Bulletin, especially the Selecting an Academic Program section. Requests
 // to declare a major or minor effective in a particular term can be submitted between the dates specified
@@ -148,20 +149,30 @@ export async function getApprovedPrograms(academicRecordId: string | AcademicRec
 }
 
 /**
- * Check if student already has a declaration for this program
+ * Check if student already has a pending declaration for this program
+ * Only checks for Pending status since Approved declarations are moved to the programs array
  */
 export async function hasExistingDeclaration(
   studentId: string | Types.ObjectId,
   programId: string | Types.ObjectId,
+  academicRecordId: string | Types.ObjectId,
 ): Promise<boolean> {
   const existing = await ProgramDeclarationRequestModel.findOne({
     student: studentId,
     program: programId,
+    status: RequestStatus.Pending,
   })
     .lean()
     .exec();
 
-  return !!existing;
+  const alreadyDeclared = await AcademicRecordModel.findOne({
+    _id: academicRecordId,
+    programs: programId,
+  })
+    .lean()
+    .exec();
+
+  return !!existing || !!alreadyDeclared;
 }
 
 /**
@@ -268,4 +279,40 @@ export async function getAvailablePrograms(type: ProgramType): Promise<Program[]
   ]).exec();
 
   return programs.map((p) => toProgram(p)).filter((p): p is Program => p !== null);
+}
+
+/**
+ * Cancel a pending program declaration
+ * Sets the status to "Cancelled" and removes it from:
+ * - Student's academic record programDeclarationRequests array
+ * - All assigned advisors' programDeclarationRequests arrays
+ * The declaration record is preserved for audit trail purposes
+ */
+export async function cancelPendingDeclaration(declarationId: string | Types.ObjectId): Promise<void> {
+  const declaration = await ProgramDeclarationRequestModel.findById(declarationId);
+
+  if (!declaration) {
+    throw new Error("Declaration not found");
+  }
+
+  // Only allow cancellation of pending requests
+  if (declaration.status !== RequestStatus.Pending) {
+    throw new Error(`Cannot cancel a ${declaration.status.toLowerCase()} declaration`);
+  }
+
+  // Set status to Cancelled
+  declaration.status = RequestStatus.Cancelled;
+  await declaration.save();
+
+  // Remove from student's academic record
+  await AcademicRecordModel.updateOne(
+    { programDeclarationRequests: declarationId },
+    { $pull: { programDeclarationRequests: declarationId } },
+  );
+
+  // Remove from all advisors' programDeclarationRequests arrays
+  await AcademicAdvisorModel.updateMany(
+    { programDeclarationRequests: declarationId },
+    { $pull: { programDeclarationRequests: declarationId } },
+  );
 }

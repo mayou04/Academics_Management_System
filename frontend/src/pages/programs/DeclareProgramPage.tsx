@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAutoApiResource, useManualApiResource } from "@/hooks/api";
 import { Button } from "@/components/ui/button";
@@ -18,8 +18,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import type { User as IUser, Program, ProgramDeclarationRequest } from "@app-types";
-import { ProgramType, UserRole } from "@app-types/enums";
+import { ApiResponse, type User as IUser, type Program, type ProgramDeclarationRequest } from "@app-types";
+import { ProgramType, RequestStatus, UserRole } from "@app-types/enums";
 import { GraduationCap, X, Plus } from "lucide-react";
 
 const DeclareProgramPage = () => {
@@ -29,13 +29,17 @@ const DeclareProgramPage = () => {
   const [minorName, setMinorName] = useState("");
   const [minorCode, setMinorCode] = useState("");
   const [dropTarget, setDropTarget] = useState<{ programId: string; programName: string; type: string } | null>(null);
-  const [isDeclaringMajor, setIsDeclaringMajor] = useState(false);
-  const [isDeclaringMinor, setIsDeclaringMinor] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState<{ declarationId: string; programName: string } | null>(null);
 
   // Fetch current user profile to get academic record
   const apiEndpoint = currentUser?.email ? `/users/email?email=${encodeURIComponent(currentUser.email)}` : null;
 
-  const { data: apiResponse, loading, error, fetchNow } = useAutoApiResource<{ data: IUser } | null>(apiEndpoint);
+  const {
+    data: apiResponse,
+    loading,
+    error,
+    fetchNow: refetchUser,
+  } = useAutoApiResource<{ data: IUser } | null>(apiEndpoint);
   const user: IUser | null = apiResponse?.data ?? null;
 
   // Fetch available majors and minors from API
@@ -60,9 +64,80 @@ const DeclareProgramPage = () => {
   }, [minorsResponse]);
 
   // Manual API resource for declaring programs
-  const { fetchNow: declareMajor } = useManualApiResource();
-  const { fetchNow: declareMinor } = useManualApiResource();
-  const { fetchNow: dropProgram } = useManualApiResource();
+  const {
+    data: declareMajorData,
+    loading: declareMajorLoading,
+    fetchNow: declareMajor,
+  } = useManualApiResource<ApiResponse<ProgramDeclarationRequest>>();
+  const {
+    data: declareMinorData,
+    loading: declareMinorLoading,
+    fetchNow: declareMinor,
+  } = useManualApiResource<ApiResponse<ProgramDeclarationRequest>>();
+  const {
+    data: dropProgramData,
+    loading: dropProgramLoading,
+    fetchNow: dropProgram,
+  } = useManualApiResource<ApiResponse<null>>();
+  const {
+    data: cancelDeclarationData,
+    loading: cancelDeclarationLoading,
+    fetchNow: cancelDeclaration,
+  } = useManualApiResource<ApiResponse<null>>();
+
+  // Handle declareMajor response
+  useEffect(() => {
+    if (!declareMajorLoading && declareMajorData) {
+      if (declareMajorData.success) {
+        toast.success(declareMajorData.message || "Major declaration submitted successfully");
+        setMajorName("");
+        setMajorCode("");
+        refetchUser();
+      } else {
+        toast.error(declareMajorData.message || "Failed to declare major");
+      }
+    }
+  }, [declareMajorLoading, declareMajorData, refetchUser]);
+
+  // Handle declareMinor response
+  useEffect(() => {
+    if (!declareMinorLoading && declareMinorData) {
+      if (declareMinorData.success) {
+        toast.success(declareMinorData.message || "Minor declaration submitted successfully");
+        setMinorName("");
+        setMinorCode("");
+        refetchUser();
+      } else {
+        toast.error(declareMinorData.message || "Failed to declare minor");
+      }
+    }
+  }, [declareMinorLoading, declareMinorData, refetchUser]);
+
+  // Handle dropProgram response
+  useEffect(() => {
+    if (!dropProgramLoading && dropProgramData) {
+      if (dropProgramData.success) {
+        toast.success(dropProgramData.message || "Program dropped successfully");
+        refetchUser();
+      } else {
+        toast.error(dropProgramData.message || "Failed to drop program");
+      }
+      setDropTarget(null);
+    }
+  }, [dropProgramLoading, dropProgramData, refetchUser]);
+
+  // Handle cancelDeclaration response
+  useEffect(() => {
+    if (!cancelDeclarationLoading && cancelDeclarationData) {
+      if (cancelDeclarationData.success) {
+        toast.success(cancelDeclarationData.message || "Declaration cancelled successfully");
+        refetchUser();
+      } else {
+        toast.error(cancelDeclarationData.message || "Failed to cancel declaration");
+      }
+      setCancelTarget(null);
+    }
+  }, [cancelDeclarationLoading, cancelDeclarationData, refetchUser]);
 
   if (loading) {
     return <div className="p-6">Loading...</div>;
@@ -102,15 +177,16 @@ const DeclareProgramPage = () => {
   const majors = programs.filter((p) => p.type === ProgramType.Major);
   const minors = programs.filter((p) => p.type === ProgramType.Minor);
 
-  // Extract pending declarations
+  // Extract pending declarations (only show Pending status)
   const declarations: ProgramDeclarationRequest[] =
     isAcademicRecordObject && Array.isArray(academicRecord.programDeclarationRequests)
       ? (academicRecord.programDeclarationRequests.filter(
-          (d: ProgramDeclarationRequest | string): d is ProgramDeclarationRequest => typeof d !== "string",
+          (d: ProgramDeclarationRequest | string): d is ProgramDeclarationRequest =>
+            typeof d !== "string" && d.status === RequestStatus.Pending,
         ) as ProgramDeclarationRequest[])
       : [];
 
-  const pendingDeclarations = declarations.filter((d) => !d.isApproved);
+  const pendingDeclarations = declarations;
 
   const handleDeclareMajor = async () => {
     if (!majorName.trim()) {
@@ -118,7 +194,6 @@ const DeclareProgramPage = () => {
       return;
     }
 
-    setIsDeclaringMajor(true);
     try {
       await declareMajor("/programs/major/declare", {
         method: "POST",
@@ -128,18 +203,8 @@ const DeclareProgramPage = () => {
           programCode: majorCode || undefined,
         }),
       });
-
-      toast.success("Major declaration submitted successfully");
-      setMajorName("");
-      setMajorCode("");
-
-      // Refresh user data
-      fetchNow();
-      console.log(apiResponse);
     } catch (err) {
       toast.error(`Failed to declare major: ${err instanceof Error ? err.message : String(err)}`);
-    } finally {
-      setIsDeclaringMajor(false);
     }
   };
 
@@ -149,7 +214,6 @@ const DeclareProgramPage = () => {
       return;
     }
 
-    setIsDeclaringMinor(true);
     try {
       await declareMinor("/programs/minor/declare", {
         method: "POST",
@@ -159,17 +223,8 @@ const DeclareProgramPage = () => {
           programCode: minorCode || undefined,
         }),
       });
-
-      toast.success("Minor declaration submitted successfully");
-      setMinorName("");
-      setMinorCode("");
-
-      // Refresh user data
-      fetchNow();
     } catch (err) {
       toast.error(`Failed to declare minor: ${err instanceof Error ? err.message : String(err)}`);
-    } finally {
-      setIsDeclaringMinor(false);
     }
   };
 
@@ -186,14 +241,21 @@ const DeclareProgramPage = () => {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
       });
-
-      toast.success(`${dropTarget.type} dropped successfully`);
-      setDropTarget(null);
-
-      // Refresh user data
-      fetchNow();
     } catch (err) {
       toast.error(`Failed to drop program: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  const handleCancelDeclaration = async () => {
+    if (!cancelTarget) return;
+
+    try {
+      await cancelDeclaration(`/programs/declaration/${cancelTarget.declarationId}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+      });
+    } catch (err) {
+      toast.error(`Failed to cancel declaration: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
@@ -285,7 +347,21 @@ const DeclareProgramPage = () => {
                       <p className="font-medium text-gray-900">{program?.name || "Unknown Program"}</p>
                       <p className="text-sm text-gray-600">Awaiting advisor approval</p>
                     </div>
-                    <Badge variant="secondary">Pending</Badge>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="secondary">Pending</Badge>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          setCancelTarget({
+                            declarationId: declaration._id,
+                            programName: program?.name || "Unknown Program",
+                          })
+                        }
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               );
@@ -323,8 +399,8 @@ const DeclareProgramPage = () => {
                 onChange={(e) => setMajorCode(e.target.value)}
               />
             </div>
-            <Button onClick={handleDeclareMajor} disabled={isDeclaringMajor || !majorName.trim()} className="w-full">
-              {isDeclaringMajor ? "Submitting..." : "Declare Major"}
+            <Button onClick={handleDeclareMajor} disabled={declareMajorLoading || !majorName.trim()} className="w-full">
+              {declareMajorLoading ? "Submitting..." : "Declare Major"}
             </Button>
           </div>
         </Card>
@@ -356,8 +432,8 @@ const DeclareProgramPage = () => {
                 onChange={(e) => setMinorCode(e.target.value)}
               />
             </div>
-            <Button onClick={handleDeclareMinor} disabled={isDeclaringMinor || !minorName.trim()} className="w-full">
-              {isDeclaringMinor ? "Submitting..." : "Declare Minor"}
+            <Button onClick={handleDeclareMinor} disabled={declareMinorLoading || !minorName.trim()} className="w-full">
+              {declareMinorLoading ? "Submitting..." : "Declare Minor"}
             </Button>
           </div>
         </Card>
@@ -365,7 +441,7 @@ const DeclareProgramPage = () => {
 
       {/* Drop Confirmation Dialog */}
       <AlertDialog open={dropTarget !== null} onOpenChange={(open) => !open && setDropTarget(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-white">
           <AlertDialogHeader>
             <AlertDialogTitle>Drop {dropTarget?.type}?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -376,6 +452,25 @@ const DeclareProgramPage = () => {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={handleDropProgram} className="bg-red-600 hover:bg-red-700">
               Drop Program
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Cancel Declaration Confirmation Dialog */}
+      <AlertDialog open={cancelTarget !== null} onOpenChange={(open) => !open && setCancelTarget(null)}>
+        <AlertDialogContent className="bg-white">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel Pending Declaration?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to cancel the pending declaration for <strong>{cancelTarget?.programName}</strong>?
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep Declaration</AlertDialogCancel>
+            <AlertDialogAction onClick={handleCancelDeclaration} className="bg-red-600 hover:bg-red-700">
+              Cancel Declaration
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

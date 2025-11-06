@@ -12,6 +12,7 @@ import {
 } from "@/db/academic.schema";
 import { SemesterModel } from "@/db/semester.schema";
 import YAML from "yaml";
+import type { Model, UpdateQuery } from "mongoose";
 
 /**
  * Export a user as YAML by SBU_ID (works for any user type).
@@ -376,33 +377,46 @@ export async function getUsers(
     ...(options?.limit ? [{ $limit: options.limit }] : []),
   ];
 
-  console.log("[getUsers] match:", JSON.stringify(match));
-  console.log("[getUsers] aggregation pipeline:", JSON.stringify(pipeline));
+  // console.log("[getUsers] match:", JSON.stringify(match));
+  // console.log("[getUsers] aggregation pipeline:", JSON.stringify(pipeline));
 
   const users = await UserModel.aggregate(pipeline);
 
-  console.log(
-    "[getUsers] Aggregated users:",
-    users.map((u) => ({ SBU_ID: u.SBU_ID, name: u.name, role: u.role, keys: Object.keys(u) })),
-  );
+  // console.log(
+  //   "[getUsers] Aggregated users:",
+  //   users.map((u) => ({ SBU_ID: u.SBU_ID, name: u.name, role: u.role, keys: Object.keys(u) })),
+  // );
 
-  const mapped = users.map((u) => ({
-    _id: u._id.toString(),
-    SBU_ID: u.SBU_ID,
-    name: u.name,
-    email: u.email,
-    picture: u.picture ?? "/images/default-avatar.png",
-    role: u.role as UserRole,
-    academicRecord: u.academicRecord,
-    createdAt: u.createdAt as Date,
-    updatedAt: u.updatedAt as Date,
-    // Spread any extra fields (e.g., discriminator fields)
-    ...u,
-  }));
-  console.log(
-    "[getUsers] mapped users:",
-    mapped.map((u) => ({ SBU_ID: u.SBU_ID, name: u.name, role: u.role, email: u.email })),
-  );
+  const mapped = users.map((u) => {
+    const baseUser = {
+      _id: u._id.toString(),
+      SBU_ID: u.SBU_ID,
+      name: u.name,
+      email: u.email,
+      picture: u.picture ?? "/images/default-avatar.png",
+      role: u.role as UserRole,
+      createdAt: u.createdAt as Date,
+      updatedAt: u.updatedAt as Date,
+      ...u,
+    };
+
+    // Only include academicRecord for Students
+    if (u.role === UserRole.Student && u.academicRecord) {
+      return {
+        ...baseUser,
+        academicRecord: u.academicRecord,
+      };
+    }
+
+    // For non-students, exclude academicRecord
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { academicRecord, ...rest } = baseUser;
+    return rest;
+  });
+  // console.log(
+  //   "[getUsers] mapped users:",
+  //   mapped.map((u) => ({ SBU_ID: u.SBU_ID, name: u.name, role: u.role, email: u.email })),
+  // );
   return mapped;
 }
 
@@ -464,7 +478,7 @@ export async function createUser(user: Partial<User>): Promise<User> {
         createdAt: newUserDoc.createdAt as Date,
         updatedAt: newUserDoc.updatedAt as Date,
         level: "department", // default, update as needed
-        academicUnit: "",
+        academicUnit: [""],
         permissionRequests: [],
       };
     default:
@@ -524,7 +538,7 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
         createdAt: updated.createdAt as Date,
         updatedAt: updated.updatedAt as Date,
         level: "department", // default, update as needed
-        academicUnit: "",
+        academicUnit: [""],
         permissionRequests: [],
       };
     default:
@@ -583,7 +597,7 @@ export async function deleteUser(id: string): Promise<User | null> {
         createdAt: deleted.createdAt as Date,
         updatedAt: deleted.updatedAt as Date,
         level: "department", // default, update as needed
-        academicUnit: "",
+        academicUnit: [""],
         permissionRequests: [],
       };
     default:
@@ -617,7 +631,7 @@ export function toUser<T extends BaseUser>(doc: Record<string, unknown> | null):
 export async function findDepartmentAdvisors(programCode: string) {
   const advisors = await AcademicAdvisorModel.find({
     level: AdvisorLevel.Department,
-    academicUnit: programCode,
+    academicUnit: { $in: [programCode] },
   })
     .lean()
     .exec();
@@ -631,7 +645,7 @@ export async function findDepartmentAdvisors(programCode: string) {
 export async function findCollegeAdvisors(college: CollegeType) {
   const advisors = await AcademicAdvisorModel.find({
     level: AdvisorLevel.College,
-    academicUnit: college,
+    academicUnit: { $in: [college] },
   })
     .lean()
     .exec();
@@ -641,27 +655,34 @@ export async function findCollegeAdvisors(college: CollegeType) {
 
 /**
  * Add declaration to advisors' programDeclarationRequests arrays
+ * Uses AcademicAdvisorModel directly to ensure discriminator fields are updated correctly
  */
 export async function assignDeclarationToAdvisors(
   declarationId: string | Types.ObjectId,
   advisorIds: string[],
 ): Promise<void> {
-  await assignToAllUsers<"programDeclarationRequests", AcademicAdvisor>(
-    "programDeclarationRequests",
-    declarationId,
-    advisorIds,
+  if (advisorIds.length === 0) return;
+
+  // Use AcademicAdvisorModel instead of UserModel to ensure discriminator fields are updated
+  await AcademicAdvisorModel.updateMany(
+    { _id: { $in: advisorIds } },
+    { $addToSet: { programDeclarationRequests: declarationId } },
   );
 }
 
 /**
+ * @deprecated
  * General function to assign to all valid users something to a specific field
+ * WARNING: This may not work correctly with Mongoose discriminator fields.
+ * For discriminator-specific fields, use the specific discriminator model instead.
  */
-export async function assignToAllUsers<T extends keyof U, U extends BaseUser>(
+export async function assignToAllUsers<T extends keyof U, U extends BaseUser & Document>(
+  model: Model<U>,
   field: T,
-  value: string | Types.ObjectId,
-  userIds: string[],
+  value: U[T],
+  userIds: U["_id"][],
 ): Promise<void> {
   if (userIds.length === 0) return;
 
-  await UserModel.updateMany({ _id: { $in: userIds } }, { $addToSet: { [field]: value } });
+  await model.updateMany({ _id: { $in: userIds } }, { $addToSet: { [field]: value } } as UpdateQuery<U>);
 }

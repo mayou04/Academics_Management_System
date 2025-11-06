@@ -116,7 +116,7 @@ programRouter.post(
         programCode,
         type: ProgramType.Major,
       });
-      console.log("Declaration result:", result);
+      // console.log("Declaration result:", result);
       if (!result.success) {
         return res.status(400).json(ApiResponse.fail(result.message, 400));
       }
@@ -146,9 +146,9 @@ programRouter.post(
       // - Option 1: Frontend polls GET /advisors/declarations every 30-60 seconds
       // - Option 2: Add WebSocket/SSE support for real-time push notifications
       // - Option 3: Include lastModified timestamp in responses for optimistic updates
-      if (!(await isWithinDeclarationPeriod()).valid) {
-        return res.status(400).json(ApiResponse.fail("Program declarations are not allowed at this time", 400));
-      }
+      // if (!(await isWithinDeclarationPeriod()).valid) {
+      //   return res.status(400).json(ApiResponse.fail("Program declarations are not allowed at this time", 400));
+      // }
 
       const student = req.user as Student;
       const { programName, programCode } = req.body;
@@ -188,9 +188,9 @@ programRouter.delete(
   requireRole(UserRole.Student),
   async (req: Request<{ programId: string }, object, { reason?: string }>, res: Response) => {
     try {
-      if (!(await isWithinDeclarationPeriod()).valid) {
-        return res.status(400).json(ApiResponse.fail("Program drops are not allowed at this time", 400));
-      }
+      // if (!(await isWithinDeclarationPeriod()).valid) {
+      //   return res.status(400).json(ApiResponse.fail("Program drops are not allowed at this time", 400));
+      // }
 
       const student = req.user as Student;
       const { programId } = req.params;
@@ -227,9 +227,9 @@ programRouter.delete(
   requireRole(UserRole.Student),
   async (req: Request<{ programId: string }, object, { reason?: string }>, res: Response) => {
     try {
-      if (!(await isWithinDeclarationPeriod()).valid) {
-        return res.status(400).json(ApiResponse.fail("Program drops are not allowed at this time", 400));
-      }
+      // if (!(await isWithinDeclarationPeriod()).valid) {
+      //   return res.status(400).json(ApiResponse.fail("Program drops are not allowed at this time", 400));
+      // }
 
       const student = req.user as Student;
       const { programId } = req.params;
@@ -251,6 +251,44 @@ programRouter.delete(
     } catch (error) {
       console.error("Error dropping minor:", error);
       return res.status(500).json(ApiResponse.fail("Failed to drop minor", 500));
+    }
+  },
+);
+
+/**
+ * Cancel a pending program declaration
+ * Requires authentication and student role
+ * Removes the pending declaration request before it's approved
+ */
+programRouter.delete(
+  "/declaration/:declarationId",
+  authenticate,
+  requireRole(UserRole.Student),
+  async (req: Request<{ declarationId: string }>, res: Response) => {
+    try {
+      // if (!(await isWithinDeclarationPeriod()).valid) {
+      //   return res.status(400).json(ApiResponse.fail("Declaration cancellations are not allowed at this time", 400));
+      // }
+
+      const student = req.user as Student;
+      const { declarationId } = req.params;
+
+      // Validate input
+      if (!declarationId || declarationId.trim().length === 0) {
+        return res.status(400).json(ApiResponse.fail("Declaration ID is required", 400));
+      }
+
+      // Call service to handle business logic
+      const result = await programService.cancelPendingDeclaration(student, declarationId);
+
+      if (!result.success) {
+        return res.status(400).json(ApiResponse.fail(result.message, 400));
+      }
+
+      return res.status(200).json(ApiResponse.success(result.message, null, 200));
+    } catch (error) {
+      console.error("Error canceling declaration:", error);
+      return res.status(500).json(ApiResponse.fail("Failed to cancel declaration", 500));
     }
   },
 );

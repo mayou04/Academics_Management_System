@@ -70,23 +70,23 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
     if (data.academic_advisors && Array.isArray(data.academic_advisors)) {
       for (const advisor of data.academic_advisors) {
         try {
-          // Check if user already exists by SBU_ID
-          const existing = await AcademicAdvisorModel.findOne({ SBU_ID: advisor.SBU_ID });
-          if (existing) {
-            warnings.push(`User with SBU_ID ${advisor.SBU_ID} already exists - skipped`);
-            skipped++;
-            continue;
-          }
+          // Use findOneAndUpdate with upsert to update existing or create new
+          const result = await AcademicAdvisorModel.findOneAndUpdate(
+            { SBU_ID: advisor.SBU_ID },
+            {
+              SBU_ID: advisor.SBU_ID,
+              name: `${advisor.first_name} ${advisor.last_name}`,
+              email: advisor.email,
+              role: UserRole.AcademicAdvisor,
+              level: advisor.level,
+              academicUnit: advisor.academic_unit,
+            },
+            { upsert: true, new: true },
+          );
 
-          await AcademicAdvisorModel.create({
-            SBU_ID: advisor.SBU_ID,
-            name: `${advisor.first_name} ${advisor.last_name}`,
-            email: advisor.email,
-            role: UserRole.AcademicAdvisor,
-            level: advisor.level,
-            academicUnit: advisor.academic_unit,
-          });
-          imported++;
+          if (result) {
+            imported++;
+          }
         } catch (err: unknown) {
           errors.push(`Failed to import advisor ${advisor.email}: ${err instanceof Error ? err.message : String(err)}`);
         }

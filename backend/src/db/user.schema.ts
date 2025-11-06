@@ -1,5 +1,5 @@
 import { Schema, model } from "mongoose";
-import { UserRole } from "@app-types/enums";
+import { CollegeType, UserRole } from "@app-types/enums";
 
 /**
  * Base schema for all users in the system.
@@ -34,7 +34,7 @@ const StudentSchema = new Schema({
   // For direct mapping from YAML
   AOI: { type: String },
   directAdmit: { type: String },
-  college: { type: String },
+  college: { type: String, enum: Object.values(CollegeType) },
   degrees: [{ type: String }],
   auditLog: [
     {

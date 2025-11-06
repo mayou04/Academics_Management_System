@@ -8,10 +8,13 @@ let manualDate: Date | null = null;
 
 function now(): Date {
   if (mode === "manual" && manualDate) {
-    return manualDate;
+    return new Date(manualDate); // Return a copy, not the reference
   }
-  currentDate = new Date();
-  return currentDate;
+  // In real mode, update currentDate and emit changes if time has passed
+  const newDate = new Date();
+  emitChange(currentDate, newDate);
+  currentDate = newDate;
+  return new Date(currentDate); // Return a copy, not the reference
 }
 
 function updateDate(date: Date | null = null): Date {

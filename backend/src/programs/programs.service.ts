@@ -1,10 +1,9 @@
 import * as userRepo from "@/users/user.repository";
 import type { AcademicAdvisor, Program, ProgramDeclarationRequest, Student } from "@app-types";
-import { CollegeType, ProgramType, LogAction } from "@app-types/enums";
+import { CollegeType, ProgramType, LogAction, RequestStatus } from "@app-types/enums";
 import * as programRepo from "./programs.repository";
 import type { DeclareProgramBody } from "./programs.router";
 import { evaluate } from "@/requisites/requisite.service";
-import { LogEntryModel, AcademicRecordModel } from "@/db/academic.schema";
 import { addLogEntry } from "@/audit-log/logentry.repository";
 
 interface DeclareProgramRequest extends DeclareProgramBody {
@@ -27,12 +26,13 @@ interface DropProgramResult {
  * Check if declaring this CEAS program requires CEAS advisor approval
  * (student transferring into CEAS for the first time)
  */
-function requiresCEASApproval(newProgram: Program, existingPrograms: Program[]): boolean {
+function requiresCEASApproval(student: Student, newProgram: Program, existingPrograms: Program[]): boolean {
   const isNewProgramCEAS = newProgram.college === CollegeType.CEAS;
   if (!isNewProgramCEAS) {
     return false;
   }
-  const hasExistingCEAS = existingPrograms.some((p) => p.college === CollegeType.CEAS);
+  const hasExistingCEAS =
+    student.college === CollegeType.CEAS || existingPrograms.some((p) => p.college === CollegeType.CEAS);
 
   // Requires CEAS advisor if declaring CEAS without existing CEAS program
   return isNewProgramCEAS && !hasExistingCEAS;
@@ -106,7 +106,6 @@ async function checkAdmissionRequirements(
  */
 export async function declareProgram(student: Student, request: DeclareProgramRequest): Promise<DeclarationResult> {
   const { programName, programCode, type } = request;
-
   // 1. Find the latest version of the program
   const program = await programRepo.findLatestProgram(programName, type, programCode);
 
@@ -117,8 +116,17 @@ export async function declareProgram(student: Student, request: DeclareProgramRe
     };
   }
 
+  // This will never happen because authenicate middleware populates it
+  if (typeof student.academicRecord !== "object") {
+    return {
+      success: false,
+      message: "Student academic record is not properly loaded",
+    };
+  }
+
+  console.log("Student academic record is string:", student.academicRecord);
   // 2. Check if student already has a declaration for this program
-  const hasDeclaration = await programRepo.hasExistingDeclaration(student._id, program._id);
+  const hasDeclaration = await programRepo.hasExistingDeclaration(student._id, program._id, student.academicRecord._id);
 
   if (hasDeclaration) {
     return {
@@ -144,7 +152,7 @@ export async function declareProgram(student: Student, request: DeclareProgramRe
 
   // 6. Check CEAS transfer rule
   const approvedPrograms = await programRepo.getApprovedPrograms(student.academicRecord!);
-  const needsCEASApproval = requiresCEASApproval(program, approvedPrograms);
+  const needsCEASApproval = requiresCEASApproval(student, program, approvedPrograms);
 
   // 6.5. Check admission requirements
   // NOTE: Declaration is created even if requirements not met
@@ -204,6 +212,12 @@ export async function declareProgram(student: Student, request: DeclareProgramRe
     ...ceasAdvisors.map((a: AcademicAdvisor) => a._id),
   ];
 
+  console.log(`[DEBUG] Assigning declaration ${declaration._id} to advisors:`, allAdvisorIds);
+  console.log(
+    `[DEBUG] Department advisors for ${programCodeForAdvisor}:`,
+    departmentAdvisors.map((a) => ({ id: a._id, name: a.name, email: a.email })),
+  );
+
   await userRepo.assignDeclarationToAdvisors(declaration._id, allAdvisorIds);
 
   // 12. Return success with declaration details
@@ -224,6 +238,7 @@ export async function declareProgram(student: Student, request: DeclareProgramRe
       approvals: decApprovals,
       effectiveTerm: program.effectiveTerm,
       isApproved: false,
+      status: declaration.status as RequestStatus,
       createdAt: declaration.createdAt,
     },
     requiresApprovals: requiredApprovals,
@@ -271,7 +286,9 @@ async function countMajors(student: Student) {
   const pendingDeclarations = await programRepo.getProgramDeclarations(student._id);
 
   const approvedMajors = approvedPrograms.filter((p) => p.type === ProgramType.Major);
-  const pendingMajors = pendingDeclarations.filter((p) => p.program.type === ProgramType.Major);
+  const pendingMajors = pendingDeclarations.filter(
+    (p) => p.program.type === ProgramType.Major && p.status === RequestStatus.Pending,
+  );
 
   return approvedMajors.length + pendingMajors.length;
 }
@@ -281,7 +298,9 @@ async function countMinors(student: Student) {
   const pendingDeclarations = await programRepo.getProgramDeclarations(student._id);
 
   const approvedMajors = approvedPrograms.filter((p) => p.type === ProgramType.Minor);
-  const pendingMajors = pendingDeclarations.filter((p) => p.program.type === ProgramType.Minor);
+  const pendingMajors = pendingDeclarations.filter(
+    (p) => p.program.type === ProgramType.Minor && p.status === RequestStatus.Pending,
+  );
 
   return approvedMajors.length + pendingMajors.length;
 }
@@ -328,5 +347,66 @@ export async function dropProgram(student: Student, programId: string, reason?: 
   return {
     success: true,
     message: `Successfully dropped ${program.type.toLowerCase()}: ${program.name}`,
+  };
+}
+
+/**
+ * Cancel a pending program declaration
+ * Removes the declaration from student's record and all assigned advisors
+ */
+export async function cancelPendingDeclaration(
+  student: Student,
+  declarationId: string,
+): Promise<{ success: boolean; message: string }> {
+  // 1. Verify student has an academic record
+  if (!student.academicRecord) {
+    return {
+      success: false,
+      message: "Student has no academic record",
+    };
+  }
+
+  // 2. Verify the declaration exists and belongs to this student
+  const declarations = await programRepo.getProgramDeclarations(student._id);
+  const declaration = declarations.find((d) => d._id.toString() === declarationId);
+
+  if (!declaration) {
+    return {
+      success: false,
+      message: "Declaration not found or does not belong to you",
+    };
+  }
+
+  // 3. Verify the declaration is still pending (not yet approved)
+  if (declaration.status !== RequestStatus.Pending) {
+    return {
+      success: false,
+      message: "Cannot cancel an approved declaration. Use the drop program feature instead.",
+    };
+  }
+
+  const program = typeof declaration.program === "string" ? null : declaration.program;
+  const programName = program?.name || "Unknown Program";
+  const programType = program?.type || "program";
+
+  // 4. Cancel the declaration (removes from DB, student record, and advisor arrays)
+  await programRepo.cancelPendingDeclaration(declarationId);
+
+  // 5. Create audit log entry
+  await addLogEntry(student, {
+    action: LogAction.REMOVE_PROGRAM,
+    note: `Student canceled pending ${programType.toLowerCase()} declaration: ${programName}`,
+    performingUser: student._id,
+    student: student._id,
+    target: {
+      declarationId,
+      programName,
+      programType,
+    },
+  });
+
+  return {
+    success: true,
+    message: `Successfully canceled pending ${programType.toLowerCase()} declaration: ${programName}`,
   };
 }
