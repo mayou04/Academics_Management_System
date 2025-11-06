@@ -56,7 +56,7 @@ export const requestTypeRegistry: Record<RequestTypes["requestType"], RequestTyp
     getStudentInfo: (request) => {
       const req = request as ProgramDeclarationRequest & { requestType: "programDeclaration" };
       const student = typeof req.student === "object" ? req.student : null;
-      return student && student !== null && typeof student === "object" && "name" in student
+      return student && typeof student === "object" && "name" in student
         ? {
             name: (student as { name?: string }).name,
             email: (student as { email?: string }).email,
