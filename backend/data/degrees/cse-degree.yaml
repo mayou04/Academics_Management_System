@@ -1,0 +1,272 @@
+- type: Major
+  name: "Computer Science"
+  programCode: "CSE"
+  degree: "Bachelor of Science"
+  college: "CEAS"
+  admissionRequisite:
+    type: AND
+    description: "Criteria for an Area of Interest (AOI) or other CEAS student to be admitted into the CS major."
+    children:
+      - type: CONSTRAINT
+        minGrade: "B-"
+        child:
+          type: OR
+          children:
+            - type: AND
+              description: "Standard course sequence for major admission."
+              children:
+                - { type: COURSE, courseId: "CSE 114" }
+                - { type: COURSE, courseId: "CSE 214" }
+                - { type: COURSE, courseId: "CSE 215" }
+            - type: AND
+              description: "Honors course sequence for major admission."
+              children:
+                - { type: COURSE, courseId: "CSE 160" }
+                - { type: COURSE, courseId: "CSE 260" }
+                - { type: COURSE, courseId: "CSE 150" }
+      - type: ATTRIBUTE
+        attribute: "GPA"
+        comparison: "GTE"
+        value: 3.0
+  degreeRequisite:
+    type: AND
+    description: "Core course and attribute requirements for the BS in Computer Science, post-admission."
+    children:
+      - type: AND
+        description: "CSE 114, 214, 215, 216, 220 or approved substitutions."
+        children:
+          - type: OR
+            children:
+              - type: AND
+                children:
+                  - { type: COURSE, courseId: "CSE 114" }
+                  - { type: COURSE, courseId: "CSE 214" }
+                  - { type: COURSE, courseId: "CSE 216" }
+              - type: AND
+                children:
+                  - { type: COURSE, courseId: "CSE 160" }
+                  - { type: COURSE, courseId: "CSE 161" }
+                  - { type: COURSE, courseId: "CSE 260" }
+                  - { type: COURSE, courseId: "CSE 261" }
+          - type: OR
+            children:
+              - { type: COURSE, courseId: "CSE 215" }
+              - { type: COURSE, courseId: "CSE 150" }
+          - { type: COURSE, courseId: "CSE 220" }
+      - type: AND
+        description: "Core advanced CSE courses."
+        children:
+          - type: OR
+            children:
+              - { type: COURSE, courseId: "CSE 303" }
+              - { type: COURSE, courseId: "CSE 350" }
+          - { type: COURSE, courseId: "CSE 310" }
+          - { type: COURSE, courseId: "CSE 316" }
+          - { type: COURSE, courseId: "CSE 320" }
+          - type: OR
+            children:
+              - { type: COURSE, courseId: "CSE 373" }
+              - { type: COURSE, courseId: "CSE 385" }
+          - { type: COURSE, courseId: "CSE 416" }
+      - type: QUERY
+        description: "Four upper-division technical CSE electives."
+        minCount: 4
+        department: "CSE"
+        minNumber: 300
+        maxNumber: 499
+        exclusions: ["CSE 301", "CSE 475", "CSE 495", "CSE 496"]
+      - type: OR
+        description: "One complete calculus sequence."
+        children:
+          - type: AND
+            children:
+              - { type: COURSE, courseId: "AMS 151" }
+              - { type: COURSE, courseId: "AMS 161" }
+          - type: AND
+            children:
+              - { type: COURSE, courseId: "MAT 125" }
+              - { type: COURSE, courseId: "MAT 126" }
+              - { type: COURSE, courseId: "MAT 127" }
+          - type: AND
+            children:
+              - { type: COURSE, courseId: "MAT 131" }
+              - { type: COURSE, courseId: "MAT 132" }
+      - type: OR
+        description: "One linear algebra course."
+        children:
+          - { type: COURSE, courseId: "MAT 211" }
+          - { type: COURSE, courseId: "AMS 210" }
+      - type: AND
+        description: "Finite Math and Probability/Statistics."
+        children:
+          - { type: COURSE, courseId: "AMS 301" }
+          - type: OR
+            children:
+              - { type: COURSE, courseId: "AMS 310" }
+              - { type: COURSE, courseId: "AMS 311" }
+      - type: MINIMUM_OF
+        description: "At least one natural science lecture/lab combination."
+        count: 1
+        children:
+          - {
+              type: AND,
+              children:
+                [
+                  { type: COURSE, courseId: "BIO 201" },
+                  { type: COURSE, courseId: "BIO 204" },
+                ],
+            }
+          - {
+              type: AND,
+              children:
+                [
+                  { type: COURSE, courseId: "BIO 202" },
+                  { type: COURSE, courseId: "BIO 204" },
+                ],
+            }
+          - {
+              type: AND,
+              children:
+                [
+                  { type: COURSE, courseId: "BIO 203" },
+                  { type: COURSE, courseId: "BIO 204" },
+                ],
+            }
+          - {
+              type: AND,
+              children:
+                [
+                  { type: COURSE, courseId: "CHE 131" },
+                  { type: COURSE, courseId: "CHE 133" },
+                ],
+            }
+          - {
+              type: AND,
+              children:
+                [
+                  { type: COURSE, courseId: "CHE 152" },
+                  { type: COURSE, courseId: "CHE 154" },
+                ],
+            }
+          - {
+              type: AND,
+              children:
+                [
+                  { type: COURSE, courseId: "PHY 126" },
+                  { type: COURSE, courseId: "PHY 133" },
+                ],
+            }
+          - {
+              type: AND,
+              children:
+                [
+                  { type: COURSE, courseId: "PHY 131" },
+                  { type: COURSE, courseId: "PHY 133" },
+                ],
+            }
+          - {
+              type: AND,
+              children:
+                [
+                  { type: COURSE, courseId: "PHY 141" },
+                  { type: COURSE, courseId: "PHY 133" },
+                ],
+            }
+      - type: MINIMUM_OF
+        description: "Approximation for the 9-credit natural science requirement."
+        count: 3
+        children:
+          - { type: COURSE, courseId: "AST 203" }
+          - { type: COURSE, courseId: "AST 205" }
+          - { type: COURSE, courseId: "BIO 201" }
+          - { type: COURSE, courseId: "BIO 202" }
+          - { type: COURSE, courseId: "BIO 203" }
+          - { type: COURSE, courseId: "BIO 204" }
+          - { type: COURSE, courseId: "CHE 131" }
+          - { type: COURSE, courseId: "CHE 132" }
+          - { type: COURSE, courseId: "CHE 133" }
+          - { type: COURSE, courseId: "CHE 152" }
+          - { type: COURSE, courseId: "CHE 154" }
+          - { type: COURSE, courseId: "CHE 321" }
+          - { type: COURSE, courseId: "CHE 322" }
+          - { type: COURSE, courseId: "CHE 331" }
+          - { type: COURSE, courseId: "CHE 332" }
+          - { type: COURSE, courseId: "GEO 102" }
+          - { type: COURSE, courseId: "GEO 103" }
+          - { type: COURSE, courseId: "GEO 112" }
+          - { type: COURSE, courseId: "GEO 113" }
+          - { type: COURSE, courseId: "GEO 122" }
+          - { type: COURSE, courseId: "PHY 125" }
+          - { type: COURSE, courseId: "PHY 126" }
+          - { type: COURSE, courseId: "PHY 127" }
+          - { type: COURSE, courseId: "PHY 131" }
+          - { type: COURSE, courseId: "PHY 132" }
+          - { type: COURSE, courseId: "PHY 133" }
+          - { type: COURSE, courseId: "PHY 134" }
+          - { type: COURSE, courseId: "PHY 141" }
+          - { type: COURSE, courseId: "PHY 142" }
+          - { type: COURSE, courseId: "PHY 251" }
+          - { type: COURSE, courseId: "PHY 252" }
+      - { type: COURSE, courseId: "CSE 312" }
+      - { type: COURSE, courseId: "CSE 300" }
+  effectiveTerm: 20243
+- type: Minor
+  name: "Computer Science"
+  programCode: "CSE"
+  college: "CEAS"
+  admissionRequisite:
+    type: AND
+    description: "Requirements to declare the CSE minor."
+    children:
+      - type: CONSTRAINT
+        minGrade: "B-"
+        child:
+          type: AND
+          children:
+            - {
+                type: OR,
+                children: [{ courseId: "CSE 114" }, { courseId: "CSE 160" }],
+              }
+            - {
+                type: OR,
+                children:
+                  [
+                    { courseId: "CSE 214" },
+                    { courseId: "CSE 260" },
+                    { courseId: "CSE 215" },
+                    { courseId: "CSE 150" },
+                  ],
+              }
+      - type: ATTRIBUTE
+        attribute: "GPA"
+        comparison: "GTE"
+        value: 3.0
+  degreeRequisite:
+    type: CONSTRAINT
+    minGrade: "C"
+    child:
+      type: AND
+      description: "Seven CSE courses required for the minor."
+      children:
+        - { type: COURSE, courseId: "CSE 114" }
+        - { type: COURSE, courseId: "CSE 214" }
+        - {
+            type: OR,
+            children: [{ courseId: "CSE 216" }, { courseId: "CSE 220" }],
+          }
+        - type: QUERY
+          description: "Four additional CSE courses, with three being upper division."
+          minCount: 4
+          department: "CSE"
+          exclusions:
+            ["CSE 300", "CSE 301", "CSE 312", "CSE 475", "CSE 487", "CSE 488"]
+        - type: QUERY
+          description: "At least three of the electives must be upper division."
+          minCount: 3
+          department: "CSE"
+          minNumber: 300
+          exclusions:
+            ["CSE 300", "CSE 301", "CSE 312", "CSE 475", "CSE 487", "CSE 488"]
+  effectiveTerm: 20243
+  excludedMajors: ["CSE", "ISE"]
+  excludedMinors: ["ISE"]

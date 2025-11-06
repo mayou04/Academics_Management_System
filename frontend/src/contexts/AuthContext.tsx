@@ -1,16 +1,18 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import type { User } from "@app-types";
+
+import { ApiResponse, type User } from "@app-types";
+import axios from "axios";
 
 interface AuthSession {
   user: User;
-  credential: string;
+  // token: string;
 }
 
 interface AuthContextType {
   user: User | null;
-  credential: string | null;
-  login: (userData: User, credential: string) => void;
+  // token: string | null;
+  login: (userData: User) => void;
   logout: () => void;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -18,46 +20,58 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-export const AuthProvider = ({ children }: { children: ReactNode }) => {
+export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [credential, setCredential] = useState<string | null>(null);
+  // const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const storedSession = localStorage.getItem("sam_session");
-    if (storedSession) {
+    (async () => {
       try {
-        const parsed: AuthSession = JSON.parse(storedSession);
-        setUser(parsed.user);
-        setCredential(parsed.credential);
+        const resp = await axios.get<ApiResponse<AuthSession>>("/api/auth/verify", {
+          withCredentials: true,
+        });
+
+        if (!resp.data.success) {
+          setUser(null);
+          return;
+        }
+
+        if (Array.isArray(resp.data.data)) {
+          setUser(resp.data.data[0].user);
+          return;
+        } else {
+          setUser(resp.data.data.user);
+        }
       } catch {
         setUser(null);
-        setCredential(null);
+      } finally {
+        setIsLoading(false);
       }
-    }
-    setIsLoading(false);
+    })();
   }, []);
 
-  const login = (userData: User, credential: string) => {
-    localStorage.setItem("sam_session", JSON.stringify({ user: userData, credential }));
+  const login = (userData: User) => {
+    // localStorage.setItem("sam_session", JSON.stringify({ user: userData, token }));
     setUser(userData);
-    setCredential(credential);
+    // setToken(token);
   };
 
-  const logout = () => {
-    localStorage.removeItem("sam_session");
+  const logout = async () => {
+    try {
+      await axios.post("/api/auth/logout", {}, { withCredentials: true });
+    } catch {
+      // ignore errors
+    }
     setUser(null);
-    setCredential(null);
     navigate("/login");
   };
 
-  const isAuthenticated = !!user && !!credential;
+  const isAuthenticated = !!user;
 
   return (
-    <AuthContext.Provider value={{ user, credential, login, logout, isAuthenticated, isLoading }}>
-      {children}
-    </AuthContext.Provider>
+    <AuthContext.Provider value={{ user, login, logout, isAuthenticated, isLoading }}>{children}</AuthContext.Provider>
   );
 };
 

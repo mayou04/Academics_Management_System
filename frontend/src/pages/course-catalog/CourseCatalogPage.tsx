@@ -1,60 +1,63 @@
-import { useState } from "react";
-import type { Course } from "@/types/course";
+import { useState, useMemo } from "react";
+import { useAutoApiResource } from "@/hooks/api";
 import FullPageContainer from "@/components/FullPageContainer";
 import CourseSearchForm from "@/pages/course-catalog/CourseSearchForm";
 import CourseResults from "@/pages/course-catalog/CourseResults";
-
-const mockCourses: Course[] = [
-  {
-    id: "CSE307",
-    name: "Principles of Programming Languages",
-    credits: 3,
-    description: "An introduction to programming languages...",
-    prerequisites: "C or higher: CSE 214 or CSE 260; CSE 216 or CSE 260; CSE major",
-    antirequisites: "",
-    corequisites: "",
-    department: "CSE",
-    number: 307,
-    sbcs: [],
-    requisite: {},
-  },
-  {
-    id: "CSE310",
-    name: "Computer Networks",
-    credits: 3,
-    description: "Overview of computer networks. End systems...",
-    prerequisites: "C or higher: CSE 214 or CSE 260; CSE 220 or ISE 218; CSE major",
-    antirequisites: "",
-    corequisites: "",
-    department: "CSE",
-    number: 310,
-    sbcs: [],
-    requisite: {},
-  },
-  {
-    id: "CSE311",
-    name: "Systems Administration",
-    credits: 3,
-    description: "This course covers practical techniques to manage...",
-    prerequisites: "C or higher: CSE 214 or CSE 260; CSE 220 or ISE 218; CSE major",
-    antirequisites: "",
-    corequisites: "",
-    department: "CSE",
-    number: 311,
-    sbcs: [],
-    requisite: {},
-  },
-];
+import Pager from "@/components/Pager";
+import type { Course, ApiResponse } from "@app-types";
 
 const CourseCatalogPage = () => {
-  const [searchResults, setSearchResults] = useState<Course[]>(mockCourses);
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(50);
+  const [filters, setFilters] = useState<Record<string, string>>({});
 
-  const handleSearch = (filters: unknown) => {
-    // TODO: handleSearch
-    console.log(filters);
-    console.log("Searching with filters:", filters);
-    setSearchResults(mockCourses);
+  const path = useMemo(() => {
+    const params = new URLSearchParams();
+    params.set("page", String(page));
+    params.set("pageSize", String(pageSize));
+
+    for (const [key, value] of Object.entries(filters)) {
+      if (value) params.set(key, value);
+    }
+
+    return `/courses?${params.toString()}`;
+  }, [page, pageSize, filters]);
+
+  const { data, loading } = useAutoApiResource<ApiResponse<Course>>(path);
+
+  // Type guard for paginated response
+  let courses: Course[] = [];
+  let total = 0;
+  let invalidApiResponse = false;
+  if (data) {
+    if (data.type === "paginated") {
+      courses = data.data;
+      total = data.pagination.total;
+    } else {
+      invalidApiResponse = true;
+    }
+  }
+
+  const handleSearch = (newFilters: Record<string, string>) => {
+    setFilters(newFilters);
+    setPage(1);
   };
+
+  let content;
+  if (loading || data == null) {
+    content = <div className="mt-3 text-sm text-muted">Loading...</div>;
+  } else if (invalidApiResponse) {
+    content = <div className="mt-3 text-sm text-error">Invalid API Response</div>;
+  } else if (courses.length === 0) {
+    content = <div className="mt-3 text-sm text-muted">No courses found with your search result.</div>;
+  } else {
+    content = (
+      <>
+        <CourseResults courses={courses} />
+        <Pager page={page} pageSize={pageSize} total={total} loading={loading} onPage={setPage} />
+      </>
+    );
+  }
 
   return (
     <FullPageContainer>
@@ -63,7 +66,8 @@ const CourseCatalogPage = () => {
         <div className="rounded-lg bg-background-card shadow-sm p-6 mb-6">
           <CourseSearchForm onSearch={handleSearch} />
         </div>
-        <CourseResults courses={searchResults} />
+        <Pager page={page} pageSize={pageSize} total={total} loading={loading} onPage={setPage} className="mb-4" />
+        {content}
       </div>
     </FullPageContainer>
   );

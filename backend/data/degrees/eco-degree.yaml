@@ -1,0 +1,86 @@
+- type: Major
+  name: "Economics"
+  programCode: "ECO"
+  degree: "Bachelor of Arts"
+  college: "CAS"
+  admissionRequisite: null
+  degreeRequisite:
+    type: CONSTRAINT
+    minGrade: "C"
+    child:
+      type: AND
+      description: "All requirements for the B.A. in Economics."
+      children:
+        - type: AND
+          description: "Core and elective courses in Economics."
+          children:
+            - type: OR
+              description: "Introductory microeconomics and macroeconomics."
+              children:
+                - type: AND
+                  children:
+                    - { type: COURSE, courseId: "ECO 110" }
+                    - { type: COURSE, courseId: "ECO 111" }
+                - { type: COURSE, courseId: "ECO 108" }
+            - type: AND
+              description: "Intermediate theory and statistics sequence."
+              children:
+                - { type: COURSE, courseId: "ECO 303" }
+                - { type: COURSE, courseId: "ECO 305" }
+                - { type: COURSE, courseId: "ECO 320" }
+                - { type: COURSE, courseId: "ECO 321" }
+            - type: AND
+              description: "Five 300+ level ECO electives with specific constraints."
+              children:
+                - type: MINIMUM_OF
+                  count: 1
+                  description: "At least one course must be from the specified list."
+                  children:
+                    - { type: COURSE, courseId: "ECO 310" }
+                    - { type: COURSE, courseId: "ECO 322" }
+                    - { type: COURSE, courseId: "ECO 323" }
+                    - { type: COURSE, courseId: "ECO 324" }
+                    - { type: COURSE, courseId: "ECO 326" }
+                    - { type: COURSE, courseId: "ECO 329" }
+                    - { type: COURSE, courseId: "ECO 348" }
+                    - { type: COURSE, courseId: "ECO 351" }
+                    - { type: COURSE, courseId: "ECO 352" }
+                    - { type: COURSE, courseId: "ECO 354" }
+                    - { type: COURSE, courseId: "ECO 355" }
+                    - { type: COURSE, courseId: "ECO 357" }
+                    - { type: COURSE, courseId: "ECO 360" }
+                    - { type: COURSE, courseId: "ECO 362" }
+                    - { type: COURSE, courseId: "ECO 383" }
+                    - { type: COURSE, courseId: "ECO 386" }
+                    - { type: COURSE, courseId: "ECO 389" }
+                - type: QUERY
+                  description: "A total of five 300+ level ECO electives are needed."
+                  minCount: 5
+                  department: "ECO"
+                  minNumber: 300
+                  exclusions: ["ECO 359", "ECO 459"]
+            - type: QUERY
+              description: "One additional ECO course or pre-approved non-ECO elective."
+              minCount: 1
+              department: "ECO"
+              minNumber: 100
+              exclusions: ["ECO 359", "ECO 459"]
+        - type: OR
+          description: "Calculus requirement."
+          children:
+            - { type: COURSE, courseId: "MAT 125" }
+            - type: AND
+              children:
+                - { type: COURSE, courseId: "MAT 130" }
+                - { type: COURSE, courseId: "MAT 125" }
+            - { type: COURSE, courseId: "AMS 151" }
+        - type: OR
+          description: "Upper-division writing requirement (WRTD)."
+          children:
+            - { type: COURSE, courseId: "ECO 359" }
+            - type: AND
+              description: "Independent research option for WRTD."
+              children:
+                - { type: COURSE, courseId: "ECO 487" }
+                - { type: COURSE, courseId: "ECO 459" }
+  effectiveTerm: 20253

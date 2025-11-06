@@ -60,3 +60,4 @@ backend/src/parser/course-parser/test/*
 # MongoDB Datastore
 # =========================
 db_data/
+backend/data/courses-scraped.yaml

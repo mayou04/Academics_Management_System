@@ -13,25 +13,29 @@ const scheduleRouter: Router = express.Router();
 
 /**
  * Generate numeric semester ID based on term and year
- * Format: YYYYMM where MM represents the term
- * Fall: 09, Spring: 01, Summer I: 05, Summer II: 07, Winter: 12
+ * Format: 1XXY where XX is last 2 digits of year, Y is term code
+ * Winter: 1, Spring: 5, Summer I: 6, Summer II: 7, Fall: 8
+ * Example: Fall 2025 = 1258 (1 + 25 + 8)
  */
-// TODO: Verify these numbers match the intended semester IDs we store in db
 function generateSemesterId(term: Term, year: number): number {
-  const termCodes: Record<Term, string> = {
-    [Term.SPRING]: "01",
-    [Term.SUMMER_I]: "05",
-    [Term.SUMMER_II]: "07",
-    [Term.FALL]: "09",
-    [Term.WINTER]: "12",
+  const termCodes: Record<Term, number> = {
+    [Term.WINTER]: 1,
+    [Term.SPRING]: 5,
+    [Term.SUMMER_I]: 6,
+    [Term.SUMMER_II]: 7,
+    [Term.FALL]: 8,
   };
 
   const termCode = termCodes[term];
-  if (!termCode) {
+  if (termCode === undefined) {
     throw new Error(`Invalid term: ${term}`);
   }
 
-  return Number(`${year}${termCode}`);
+  // Get last 2 digits of year
+  const yearLastTwo = year % 100;
+
+  // Format: 1XXY (1 prefix + last 2 digits of year + term code)
+  return 1000 + yearLastTwo * 10 + termCode;
 }
 
 const importSchema = z.object({
@@ -44,6 +48,7 @@ const importSchema = z.object({
 
 // POST /api/schedule/import?subjects=CSE,MAT,AMS
 // Semester is auto-detected from the PDF header (e.g., "Schedule of Classes for Fall 2025 ...")
+// TODO: Add Authentication/Authorization Check
 scheduleRouter.post(
   "/import",
   (req, res, next) => validateRequest(importSchema)(req, res, next),
@@ -93,7 +98,7 @@ scheduleRouter.post(
         const defaultDate = new Date(0); // Default JS date: Jan 1, 1970 UTC
 
         const dummySemester = new SemesterModel({
-          sem_id: semesterId, // Numeric semester ID (e.g., 202509)
+          sem_id: semesterId, // Numeric semester ID (format: 1XXY, e.g., 1258 for Fall 2025)
           term: detected.term,
           year: detected.year,
           majorMinorChangeStart: defaultDate,
@@ -112,7 +117,7 @@ scheduleRouter.post(
         console.log(warningMessage);
       }
 
-      const semesterId: number = (found as unknown as { sem_id: number }).sem_id; // numeric ID like 202509
+      const semesterId: number = (found as unknown as { sem_id: number }).sem_id; // numeric ID like 1258
 
       const importResult = await importScheduleFromPdf({
         semesterId,

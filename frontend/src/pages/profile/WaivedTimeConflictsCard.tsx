@@ -12,8 +12,13 @@ const WaivedTimeConflictsCard: React.FC<{ user: any }> = ({ user }) => {
       ) : (
         <ul className="pl-2 text-sm">
           {waived.map((conflict: any, idx: number) => {
-            // New backend structure: target (array), grantedByUser, grantedAt, description
-            const courses = Array.isArray(conflict.target) ? conflict.target.join(" & ") : "(No courses listed)";
+            // TP: Copilot. Support both array and object targets
+            let courses = "(No courses listed)";
+            if (Array.isArray(conflict.target)) {
+              courses = conflict.target.join(" & ");
+            } else if (conflict.target && typeof conflict.target === "object") {
+              courses = Object.values(conflict.target).join(" & ");
+            }
             const approvedAt = conflict.grantedAt || conflict.approved_at || conflict.approvedAt || "N/A";
             const reason = conflict.description || conflict.reason || "N/A";
             return (

@@ -1,112 +1,221 @@
 import { useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 
-interface SearchFilters {
-  subject: string;
-  courseNumber: string;
-  numberOperator: string;
-  description: string;
-  sbc: string;
-}
-
-const CourseSearchForm = ({ onSearch }: { onSearch: (filters: SearchFilters) => void }) => {
-  const [filters, setFilters] = useState<SearchFilters>({
-    subject: "CSE",
-    courseNumber: "307",
-    numberOperator: "gte",
+const CourseSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, string>) => void }) => {
+  const [search, setSearch] = useState("");
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [advanced, setAdvanced] = useState({
+    department: "",
+    number: "",
+    numberOp: "eq",
+    credits: "",
+    creditsOp: "eq",
+    sbcs: "any",
     description: "",
-    sbc: "Any",
+    corequisites: "",
+    antirequisites: "",
+    advisoryPrerequisites: "",
   });
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = event.target;
-    setFilters((prev) => ({ ...prev, [name]: value }));
-  };
-
   const handleSearch = () => {
+    const filters: Record<string, string> = {};
+
+    if (search.trim()) filters.search = search.trim();
+    if (advanced.department.trim()) filters.department = advanced.department.trim();
+    if (advanced.number.trim()) filters[`number[${advanced.numberOp}]`] = advanced.number.trim();
+    if (advanced.credits.trim()) filters[`credits[${advanced.creditsOp}]`] = advanced.credits.trim();
+    if (advanced.sbcs && advanced.sbcs !== "any") filters.sbcs = advanced.sbcs;
+    if (advanced.description.trim()) filters.description = advanced.description.trim();
+    if (advanced.corequisites.trim()) filters.corequisites = advanced.corequisites.trim();
+    if (advanced.antirequisites.trim()) filters.antirequisites = advanced.antirequisites.trim();
+    if (advanced.advisoryPrerequisites.trim()) filters.advisoryPrerequisites = advanced.advisoryPrerequisites.trim();
+
     onSearch(filters);
   };
 
   const handleClear = () => {
-    setFilters({
-      subject: "",
-      courseNumber: "",
-      numberOperator: "is",
+    setSearch("");
+    setAdvanced({
+      department: "",
+      number: "",
+      numberOp: "eq",
+      credits: "",
+      creditsOp: "eq",
+      sbcs: "any",
       description: "",
-      sbc: "Any",
+      corequisites: "",
+      antirequisites: "",
+      advisoryPrerequisites: "",
     });
+    onSearch({});
   };
 
   return (
     <div>
-      <h2 className="text-lg font-semibold mb-4 text-text">Course Search & Filters</h2>
-      <form className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-        <div>
-          <Input
-            name="subject"
-            placeholder="Subject"
-            value={filters.subject}
-            onChange={handleChange}
-            className="bg-background"
-          />
+      <div className="mb-4">
+        <Input
+          placeholder="Search across all fields..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+          className="bg-background"
+        />
+      </div>
+
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => setShowAdvanced(!showAdvanced)}
+        className="mb-4 w-full flex items-center justify-between"
+      >
+        <span>Advanced Filters</span>
+        {showAdvanced ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+      </Button>
+
+      {showAdvanced && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 p-4 border rounded-lg">
+          <div>
+            <label className="text-sm font-medium mb-1 block">Department</label>
+            <Input
+              placeholder="e.g., CSE"
+              value={advanced.department}
+              onChange={(e) => setAdvanced({ ...advanced, department: e.target.value })}
+              className="bg-background"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-1 block">Course Number</label>
+            <div className="flex gap-2">
+              <Select value={advanced.numberOp} onValueChange={(v) => setAdvanced({ ...advanced, numberOp: v })}>
+                <SelectTrigger className="w-24 bg-background">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="eq">=</SelectItem>
+                  <SelectItem value="gt">&gt;</SelectItem>
+                  <SelectItem value="gte">≥</SelectItem>
+                  <SelectItem value="lt">&lt;</SelectItem>
+                  <SelectItem value="lte">≤</SelectItem>
+                </SelectContent>
+              </Select>
+              <Input
+                type="number"
+                placeholder="e.g., 200"
+                value={advanced.number}
+                onChange={(e) => setAdvanced({ ...advanced, number: e.target.value })}
+                className="bg-background"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-1 block">Credits</label>
+            <div className="flex gap-2">
+              <Select value={advanced.creditsOp} onValueChange={(v) => setAdvanced({ ...advanced, creditsOp: v })}>
+                <SelectTrigger className="w-24 bg-background">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="eq">=</SelectItem>
+                  <SelectItem value="gt">&gt;</SelectItem>
+                  <SelectItem value="gte">≥</SelectItem>
+                  <SelectItem value="lt">&lt;</SelectItem>
+                  <SelectItem value="lte">≤</SelectItem>
+                </SelectContent>
+              </Select>
+              <Input
+                type="number"
+                placeholder="e.g., 3"
+                value={advanced.credits}
+                onChange={(e) => setAdvanced({ ...advanced, credits: e.target.value })}
+                className="bg-background"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-1 block">SBC</label>
+            <Select value={advanced.sbcs} onValueChange={(v) => setAdvanced({ ...advanced, sbcs: v })}>
+              <SelectTrigger className="bg-background">
+                <SelectValue placeholder="Any" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="any">Any</SelectItem>
+                <SelectItem value="ARTS">ARTS</SelectItem>
+                <SelectItem value="CER">CER</SelectItem>
+                <SelectItem value="DIV">DIV</SelectItem>
+                <SelectItem value="ESI">ESI</SelectItem>
+                <SelectItem value="EXP+">EXP+</SelectItem>
+                <SelectItem value="GLO">GLO</SelectItem>
+                <SelectItem value="HFA">HFA</SelectItem>
+                <SelectItem value="HUM">HUM</SelectItem>
+                <SelectItem value="LANG">LANG</SelectItem>
+                <SelectItem value="QPS">QPS</SelectItem>
+                <SelectItem value="SNW">SNW</SelectItem>
+                <SelectItem value="SBS">SBS</SelectItem>
+                <SelectItem value="SBS+">SBS+</SelectItem>
+                <SelectItem value="STAS">STAS</SelectItem>
+                <SelectItem value="TECH">TECH</SelectItem>
+                <SelectItem value="USA">USA</SelectItem>
+                <SelectItem value="WRTD">WRTD</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-1 block">Description</label>
+            <Input
+              placeholder="e.g., Artificial Intelligence"
+              value={advanced.description}
+              onChange={(e) => setAdvanced({ ...advanced, description: e.target.value })}
+              className="bg-background"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-1 block">Corequisites</label>
+            <Input
+              placeholder="e.g., CSE215"
+              value={advanced.corequisites}
+              onChange={(e) => setAdvanced({ ...advanced, corequisites: e.target.value })}
+              className="bg-background"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-1 block">Anti-requisites</label>
+            <Input
+              placeholder="e.g., CSE220"
+              value={advanced.antirequisites}
+              onChange={(e) => setAdvanced({ ...advanced, antirequisites: e.target.value })}
+              className="bg-background"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-1 block">Advisory Prerequisites</label>
+            <Input
+              placeholder="e.g., CSE101"
+              value={advanced.advisoryPrerequisites}
+              onChange={(e) => setAdvanced({ ...advanced, advisoryPrerequisites: e.target.value })}
+              className="bg-background"
+            />
+          </div>
         </div>
-        <div className="flex gap-2">
-          <Select
-            value={filters.numberOperator}
-            onValueChange={(value) => setFilters((prev) => ({ ...prev, numberOperator: value }))}
-          >
-            <SelectTrigger className="w-36 bg-background" name="numberOperator">
-              <SelectValue placeholder="Operator" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="is">is exactly</SelectItem>
-              <SelectItem value="contains">contains</SelectItem>
-              <SelectItem value="gte">greater than or equal to</SelectItem>
-              <SelectItem value="lte">less than or equal to</SelectItem>
-            </SelectContent>
-          </Select>
-          <Input
-            name="courseNumber"
-            placeholder="Course Number"
-            value={filters.courseNumber}
-            onChange={handleChange}
-            className="bg-background"
-          />
-        </div>
-        <div className="col-span-1 md:col-span-1">
-          <Input
-            name="description"
-            placeholder="Course Description"
-            value={filters.description}
-            onChange={handleChange}
-            className="bg-background"
-          />
-        </div>
-        <div>
-          <Select value={filters.sbc} onValueChange={(value) => setFilters((prev) => ({ ...prev, sbc: value }))}>
-            <SelectTrigger className="w-full bg-background" name="sbc">
-              <SelectValue placeholder="SBC Categories" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Any">Any</SelectItem>
-              <SelectItem value="ARTS">ARTS</SelectItem>
-              <SelectItem value="CER">CER</SelectItem>
-              <SelectItem value="DIV">DIV</SelectItem>
-              {/* Add other SBCs here */}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="col-span-1 md:col-span-4 flex justify-end gap-2 mt-2">
-          <Button type="button" variant="outline" onClick={handleClear} className="border-border text-text">
-            Clear All Filters
-          </Button>
-          <Button type="button" onClick={handleSearch} className="bg-primary text-primary-onPrimary">
-            Search
-          </Button>
-        </div>
-      </form>
+      )}
+
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={handleClear}>
+          Clear
+        </Button>
+        <Button onClick={handleSearch} className="bg-primary text-primary-onPrimary">
+          Search
+        </Button>
+      </div>
     </div>
   );
 };

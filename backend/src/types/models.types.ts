@@ -1,4 +1,4 @@
-import type { Requisite } from "@/requisites/requisite.types";
+import type { Requisite } from "@app-types";
 import {
   Term,
   UserRole,
@@ -9,7 +9,7 @@ import {
   InstructionMode,
   CourseStatus,
   ProgramType,
-} from "@/types/enums";
+} from "@app-types/enums";
 
 //---------------------------------------------
 
@@ -57,12 +57,6 @@ export interface Course {
   term?: string;
   /** The subject/department code (e.g., 'BIO', 'CSE'). */
   subject?: string;
-  /** When the course is offered (e.g., 'Fall, Spring'). */
-  offered?: string;
-  /** Crosslisted info. */
-  crosslisted?: string;
-  /** Repeatable info. */
-  repeatable?: string;
   /** Grading info. */
   grading?: string;
   /** Notes. */

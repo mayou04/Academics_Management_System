@@ -88,6 +88,63 @@ export const UserDataImportCard = () => {
   );
 };
 
+export const UserExportCard = () => {
+  const [sbuId, setSbuId] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleExport = async () => {
+    if (!sbuId.trim()) {
+      toast.error("Please enter a SBU ID");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`/users/export/${encodeURIComponent(sbuId.trim())}`);
+      if (!res.ok) throw new Error(`Export failed: ${res.statusText}`);
+      const yaml = await res.text();
+      // Download YAML file
+      const blob = new Blob([yaml], { type: "text/yaml" });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `user-${sbuId.trim()}.yaml`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success("User data exported");
+    } catch (err) {
+      toast.error(`Export failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>User Data Export</CardTitle>
+        <CardDescription>Download a YAML file for a user by SBU ID</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-2">
+          <Label htmlFor="sbuId">SBU ID</Label>
+          <Input
+            id="sbuId"
+            value={sbuId}
+            onChange={(e) => setSbuId(e.target.value)}
+            placeholder="Enter SBU ID"
+            disabled={loading}
+          />
+        </div>
+        <Button className="mt-4 w-full" onClick={handleExport} disabled={loading || !sbuId.trim()}>
+          {loading ? "Exporting..." : "Export User Data"}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+};
+
 export const ClassScheduleImportCard = () => {
   const [file, setFile] = useState<File | null>(null);
   const [subjects, setSubjects] = useState<string>("");
@@ -208,10 +265,7 @@ export const ClassScheduleImportCard = () => {
           <div className="space-y-2">
             <label className="font-medium">Course Offerings PDF</label>
             <FileInput file={file} onFileChange={setFile} accept=".pdf" />
-            <p className="text-xs text-muted-foreground">
-              Upload the "Undergraduate Courses" PDF from SBU's Course Offerings by Term page. <br /> Large PDFs may
-              take 30-60 seconds to process.
-            </p>
+            <p className="text-xs text-muted-foreground">Large PDFs may take 2-3 minutes to process.</p>
           </div>
         </div>
         <Button
@@ -292,7 +346,10 @@ export const DegreeRequirementsImportCard = () => {
     try {
       const result = await importYamlFile("graduation-requirements", file);
       if (result.data.success) {
-        toast.success(result.data.message);
+        // TODO: change this back to result.data.message when commit to prod
+        toast.success(
+          `${result.data.message} - Imported: ${result.data.imported}, Skipped: ${result.data.skipped}, Errors: ${result.data.errors}, Warnings: ${result.data.warnings}`,
+        );
         setFile(null);
       } else {
         toast.error(result.data.message);

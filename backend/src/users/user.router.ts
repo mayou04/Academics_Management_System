@@ -1,9 +1,9 @@
 import { z } from "zod";
 import express, { type Router, type Request, type Response } from "express";
-
 import { validateRequest } from "@/utils/httpHandlers";
-import { ServiceResponse } from "@/utils/serviceResponse";
-import { getUsers, getStudents, createUser, deleteUser } from "@/users/user.repository";
+import { ApiResponse } from "@app-types";
+import { getUsers, createUser, deleteUser } from "@/users/user.repository";
+import { exportUserYamlBySbuId } from "@/users/user.repository";
 import { BaseUserZodSchema } from "@app-types";
 
 export const requestSchemas = {
@@ -36,6 +36,23 @@ export const requestSchemas = {
 
 const userRouter: Router = express.Router();
 
+// Register export route as /api/users/export/:sbuId (mounted at /api/users)
+userRouter.get("/export/:sbuId", async (req, res) => {
+  const sbuId = Number(req.params.sbuId);
+  if (!Number.isFinite(sbuId) || sbuId <= 0) {
+    return res.status(400).send("Invalid SBU_ID");
+  }
+  try {
+    const yaml = await exportUserYamlBySbuId(sbuId);
+    if (!yaml) return res.status(404).send("User not found");
+    res.setHeader("Content-Type", "text/yaml");
+    res.setHeader("Content-Disposition", `attachment; filename=user-${sbuId}.yaml`);
+    res.send(yaml);
+  } catch (err) {
+    res.status(500).send("Failed to export user");
+  }
+});
+
 // Consolidated GET /users endpoint with flexible query filtering
 userRouter.get("/", async (req: Request, res: Response) => {
   // Accepts query params: id, SBU_ID, name, email, role, skip, limit
@@ -52,32 +69,14 @@ userRouter.get("/", async (req: Request, res: Response) => {
   if (limit) options.limit = Number(limit);
   try {
     const users = await getUsers(filter, options);
-    const response = ServiceResponse.success("Users fetched successfully", users);
+    const response = ApiResponse.success("Users fetched successfully", users);
     res.status(response.statusCode).json(response);
   } catch (err) {
-    const response = ServiceResponse.failure("Failed to fetch users", { error: (err as Error).message }, 500);
+    console.error("Error in GET /users:", err);
+    const response = ApiResponse.fail("Failed to fetch users", 500, { error: [(err as Error).message] });
     res.status(response.statusCode).json(response);
   }
 });
-
-/**
- * @deprecated use `userRouter.get("/")` instead
- */
-// userRouter.get("/search", validateRequest(requestSchemas.search), async (req: Request, res: Response) => {
-//   const { type, value, name, major, gradTerm } = req.query;
-//
-//   // Support both old format (name, major, gradTerm) and new format (type, value)
-//   const searchType = (type as string) || "name";
-//   const searchValue = (value as string) || (name as string);
-//
-//   const serviceResponse = await searchUsers(
-//     searchType as string,
-//     searchValue as string,
-//     major as string,
-//     gradTerm as string,
-//   );
-//   res.status(serviceResponse.statusCode).send(serviceResponse);
-// });
 
 // TODO: For batch user creation, prefer uploading a users.yaml file to the backend and processing it server-side, rather than exposing a generic POST /users route for individual creation.
 userRouter.post(
@@ -85,10 +84,10 @@ userRouter.post(
   /* validateRequest(requestSchemas.create), */ async (req: Request, res: Response) => {
     try {
       const user = await createUser(req.body);
-      const response = ServiceResponse.success("User created successfully", user, 201);
+      const response = ApiResponse.success("User created successfully", user, 201);
       res.status(response.statusCode).json(response);
     } catch (err) {
-      const response = ServiceResponse.failure("Failed to create user", { error: (err as Error).message }, 400);
+      const response = ApiResponse.fail("Failed to create user", 400, { error: [(err as Error).message] });
       res.status(response.statusCode).json(response);
     }
   },
@@ -99,14 +98,14 @@ userRouter.delete("/:id", validateRequest(requestSchemas.delete), async (req: Re
     const id = req.params.id;
     const user = await deleteUser(id);
     if (!user) {
-      const response = ServiceResponse.failure("User not found", null, 404);
+      const response = ApiResponse.fail("User not found", 404);
       res.status(response.statusCode).json(response);
     } else {
-      const response = ServiceResponse.success("User deleted successfully", user);
+      const response = ApiResponse.success("User deleted successfully", user);
       res.status(response.statusCode).json(response);
     }
   } catch (err) {
-    const response = ServiceResponse.failure("Failed to delete user", { error: (err as Error).message }, 500);
+    const response = ApiResponse.fail("Failed to delete user", 500, { error: [(err as Error).message] });
     res.status(response.statusCode).json(response);
   }
 });
@@ -129,10 +128,11 @@ userRouter.get("/search", async (req: Request, res: Response) => {
     }
 
     const users = await getUsers(filter, { searchType: type, searchValue: value, skip, limit });
-    const response = ServiceResponse.success("Users fetched successfully", users);
+    const response = ApiResponse.success("Users fetched successfully", users);
     res.status(response.statusCode).json(response);
   } catch (err) {
-    const response = ServiceResponse.failure("Failed to search users", { error: (err as Error).message }, 500);
+    console.error("[User Search] Error:", err);
+    const response = ApiResponse.fail("Failed to search users", 500, { error: [(err as Error).message] });
     res.status(response.statusCode).json(response);
   }
 });
@@ -141,19 +141,15 @@ userRouter.get("/search", async (req: Request, res: Response) => {
 userRouter.get("/email", validateRequest(requestSchemas.getByEmail), async (req: Request, res: Response) => {
   try {
     const email = (req.query.email as string) || "";
-    const students = await getStudents({ email }, { limit: 1 });
-    if (!students || students.length === 0) {
-      const response = ServiceResponse.failure("Student not found", null, 404);
+    const users = await getUsers({ email }, { limit: 1 });
+    if (!users || users.length === 0) {
+      const response = ApiResponse.fail("User not found", 404);
       return res.status(response.statusCode).json(response);
     }
-    const response = ServiceResponse.success("Student fetched successfully", students[0]);
+    const response = ApiResponse.success("User fetched successfully", users[0]);
     res.status(response.statusCode).json(response);
   } catch (err) {
-    const response = ServiceResponse.failure(
-      "Failed to fetch student by email",
-      { error: (err as Error).message },
-      500,
-    );
+    const response = ApiResponse.fail("Failed to fetch user by email", 500, { error: [(err as Error).message] });
     res.status(response.statusCode).json(response);
   }
 });
@@ -164,18 +160,18 @@ userRouter.get("/:userId", async (req: Request, res: Response) => {
     const raw = req.params.userId;
     const sbu = Number(raw);
     if (!Number.isFinite(sbu) || sbu <= 0) {
-      const response = ServiceResponse.failure("Invalid SBU_ID", null, 400);
+      const response = ApiResponse.fail("Invalid SBU_ID", 400);
       return res.status(response.statusCode).json(response);
     }
-    const students = await getStudents({ SBU_ID: sbu }, { limit: 1 });
-    if (!students || students.length === 0) {
-      const response = ServiceResponse.failure("Student not found", null, 404);
+    const users = await getUsers({ SBU_ID: sbu }, { limit: 1 });
+    if (!users || users.length === 0) {
+      const response = ApiResponse.fail("User not found", 404);
       return res.status(response.statusCode).json(response);
     }
-    const response = ServiceResponse.success("Student fetched successfully", students[0]);
+    const response = ApiResponse.success("User fetched successfully", users[0]);
     res.status(response.statusCode).json(response);
   } catch (err) {
-    const response = ServiceResponse.failure("Failed to fetch student", { error: (err as Error).message }, 500);
+    const response = ApiResponse.fail("Failed to fetch user", 500, { error: [(err as Error).message] });
     res.status(response.statusCode).json(response);
   }
 });

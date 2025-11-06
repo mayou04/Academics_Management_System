@@ -1,8 +1,227 @@
-import { StudentModel, UserModel } from "@/db/user.schema";
-import type { BaseUser, User, Student, AcademicRecord } from "@app-types";
-import { UserRole } from "@app-types/enums";
-
+import { AcademicAdvisorModel, UserModel } from "@/db/user.schema";
+import type { AcademicAdvisor, BaseUser, User } from "@app-types";
+import { AdvisorLevel, CollegeType, UserRole } from "@app-types/enums";
+import { Types } from "mongoose";
 // MongoDB-based operations
+import {
+  AcademicRecordModel,
+  AccountHoldModel,
+  StudentSemesterEntryModel,
+  StudentSemesterModel,
+  WaiverModel,
+} from "@/db/academic.schema";
+import { SemesterModel } from "@/db/semester.schema";
+import YAML from "yaml";
+import type { Model, UpdateQuery } from "mongoose";
+
+/**
+ * Export a user as YAML by SBU_ID (works for any user type).
+ * Output matches the structure of users1.yaml, but only includes the single user in the appropriate array.
+ */
+export async function exportUserYamlBySbuId(sbuId: number): Promise<string | null> {
+  const users = await getUsers({ SBU_ID: sbuId }, { limit: 1 });
+  if (!users || users.length === 0) return null;
+  const user = users[0];
+
+  let yamlObj: Record<string, any> = {};
+  switch (user.role) {
+    case UserRole.Registrar:
+      yamlObj.registrars = [
+        {
+          SBU_ID: user.SBU_ID,
+          first_name: user.name?.split(" ")[0] || "",
+          last_name: user.name?.split(" ").slice(1).join(" ") || "",
+          email: user.email,
+        },
+      ];
+      break;
+    case UserRole.AcademicAdvisor:
+      yamlObj.academic_advisors = [
+        {
+          SBU_ID: user.SBU_ID,
+          first_name: user.name?.split(" ")[0] || "",
+          last_name: user.name?.split(" ").slice(1).join(" ") || "",
+          email: user.email,
+          level: user.level || "department",
+          academic_unit: user.academicUnit,
+        },
+      ];
+      break;
+    case UserRole.Instructor:
+      yamlObj.instructors = [
+        {
+          SBU_ID: user.SBU_ID,
+          first_name: user.name?.split(" ")[0] || "",
+          last_name: user.name?.split(" ").slice(1).join(" ") || "",
+          email: user.email,
+        },
+      ];
+      break;
+    case UserRole.Student: {
+      // Populate all referenced fields for student export
+      let ar: any | null = user.academicRecord;
+      if (typeof ar === "string") {
+        const fetched = await AcademicRecordModel.findById(ar).lean();
+        ar = fetched ?? null;
+      }
+      if (!ar) {
+        yamlObj.students = [
+          {
+            SBU_ID: user.SBU_ID,
+            first_name: user.name?.split(" ")[0] || "",
+            last_name: user.name?.split(" ").slice(1).join(" ") || "",
+            email: user.email,
+          },
+        ];
+        break;
+      }
+
+      // Programs (majors/minors)
+      let majors: string[] = Array.isArray(ar.declaredMajors) ? ar.declaredMajors : [];
+      let minors: string[] = Array.isArray(ar.declaredMinors) ? ar.declaredMinors : [];
+      let plannedMajors: string[] = Array.isArray(ar.plannedMajors) ? ar.plannedMajors : [];
+      let plannedMinors: string[] = Array.isArray(ar.plannedMinors) ? ar.plannedMinors : [];
+      let degrees: string[] = Array.isArray(ar.degrees) ? ar.degrees : [];
+      let plannedDegrees: string[] = Array.isArray(ar.plannedDegrees) ? ar.plannedDegrees : [];
+      let majorRequirementVersions = Array.isArray(ar.majorRequirementVersions) ? ar.majorRequirementVersions : [];
+      let minorRequirementVersions = Array.isArray(ar.minorRequirementVersions) ? ar.minorRequirementVersions : [];
+      let plannedMajorRequirementVersions = Array.isArray(ar.plannedMajorRequirementVersions)
+        ? ar.plannedMajorRequirementVersions
+        : [];
+      let plannedMinorRequirementVersions = Array.isArray(ar.plannedMinorRequirementVersions)
+        ? ar.plannedMinorRequirementVersions
+        : [];
+
+      // university_entry
+      let universityEntry = ar.universityEntry ?? null;
+
+      // completedSemesters: populate and flatten classes, reconstruct original fields
+      type ExportedClass = {
+        class_id: number | null;
+        department: string | null;
+        course_num: number | null;
+        section: string | null;
+        semester: string | null;
+        year: number | null;
+        credits: number | null;
+        GPNC: string | null;
+        grade: string | null;
+      };
+      let classes: ExportedClass[] = [];
+      if (Array.isArray(ar.completedSemesters)) {
+        for (const semId of ar.completedSemesters) {
+          const sem = await StudentSemesterModel.findById(semId).lean();
+          if (sem && Array.isArray(sem.courses)) {
+            for (const entryId of sem.courses) {
+              const entry = await StudentSemesterEntryModel.findById(entryId).lean();
+              if (entry) {
+                // Use direct fields for export
+                classes.push({
+                  class_id: entry.class_id ?? null,
+                  department: entry.department ?? null,
+                  course_num: entry.course_num ?? null,
+                  section: entry.section ?? null,
+                  semester: entry.semester ?? null,
+                  year: entry.year ?? null,
+                  credits: entry.credits ?? entry.workload ?? null,
+                  GPNC: entry.GPNC ?? null,
+                  grade: entry.grade ?? entry.gradeSymbol ?? null,
+                });
+              }
+            }
+          }
+        }
+      }
+
+      // graduationTerm: populate semester info if possible
+      let graduation = null;
+      if (ar.graduationTerm) {
+        const sem = await SemesterModel.findOne({ sem_id: ar.graduationTerm }).lean();
+        if (sem) {
+          graduation = { semester: sem.term, year: sem.year };
+        }
+      }
+
+      // transfer_courses
+      let transferCourses = Array.isArray(ar.transferCourses) ? ar.transferCourses : [];
+
+      // course_plan
+      let coursePlan = Array.isArray(ar.coursePlan) ? ar.coursePlan : [];
+
+      yamlObj.students = [
+        {
+          SBU_ID: user.SBU_ID,
+          first_name: user.name?.split(" ")[0] || "",
+          last_name: user.name?.split(" ").slice(1).join(" ") || "",
+          email: user.email,
+          university_entry: universityEntry,
+          direct_admit: user.directAdmit ?? null,
+          AOI: user.AOI ?? null,
+          college: user.college ?? null,
+          majors,
+          degrees,
+          major_requirement_versions: majorRequirementVersions,
+          minors,
+          minor_requirement_versions: minorRequirementVersions,
+          planned_majors: plannedMajors,
+          planned_major_requirement_versions: plannedMajorRequirementVersions,
+          planned_degrees: plannedDegrees,
+          planned_minors: plannedMinors,
+          planned_minor_requirement_versions: plannedMinorRequirementVersions,
+          graduation,
+          transfer_courses: transferCourses,
+          classes,
+          course_plan: coursePlan,
+          account_holds: Array.isArray(ar.accountHolds)
+            ? await Promise.all(
+                ar.accountHolds.map(async (holdId: any) => {
+                  const hold = await AccountHoldModel.findById(holdId).lean();
+                  if (!hold) return null;
+                  return {
+                    type: hold.type,
+                    description: hold.description,
+                    placedAt: hold.placedAt,
+                    placedByUser: hold.placedByUser,
+                    department: hold.department,
+                    note: hold.note || "",
+                  };
+                }),
+              ).then((arr) => arr.filter(Boolean))
+            : [],
+          waived_time_conflicts: Array.isArray(ar.waivedTimeConflicts)
+            ? await Promise.all(
+                ar.waivedTimeConflicts.map(async (waiverId: any) => {
+                  const waiver = await WaiverModel.findById(waiverId).lean();
+                  if (!waiver) return null;
+                  return {
+                    type: waiver.type,
+                    description: waiver.description,
+                    grantedAt: waiver.grantedAt,
+                    grantedByUser: waiver.grantedByUser,
+                    note: waiver.note || "",
+                    ...(waiver.target && typeof waiver.target === "object" ? waiver.target : {}),
+                  };
+                }),
+              ).then((arr) => arr.filter(Boolean))
+            : [],
+          auditLog: Array.isArray(user.auditLog)
+            ? user.auditLog.map((entry: any) => {
+                if (!entry || typeof entry !== "object") return entry;
+                const copy: any = { ...entry };
+                delete copy._id;
+                return copy;
+              })
+            : [],
+        },
+      ];
+      break;
+    }
+    default:
+      // fallback: just dump the user object
+      yamlObj.users = [user];
+  }
+  return YAML.stringify(yamlObj);
+}
 
 /**
  * Get all users with optional filtering, advanced search, and pagination.
@@ -64,7 +283,7 @@ export async function getUsers(
     if (filter.role) match.role = filter.role;
   }
 
-  const users = await UserModel.aggregate([
+  const pipeline = [
     {
       $lookup: {
         from: "academicrecords",
@@ -74,69 +293,131 @@ export async function getUsers(
       },
     },
     { $unwind: { path: "$academicRecord", preserveNullAndEmptyArrays: true } },
+    // Deep populate referenced fields in academicRecord
+    {
+      $lookup: {
+        from: "accountholds",
+        localField: "academicRecord.accountHolds",
+        foreignField: "_id",
+        as: "academicRecord.accountHolds",
+      },
+    },
+    {
+      $lookup: {
+        from: "waivers",
+        localField: "academicRecord.waivedTimeConflicts",
+        foreignField: "_id",
+        as: "academicRecord.waivedTimeConflicts",
+      },
+    },
+    {
+      $lookup: {
+        from: "waivers",
+        localField: "academicRecord.degreeRequirementWaivers",
+        foreignField: "_id",
+        as: "academicRecord.degreeRequirementWaivers",
+      },
+    },
+    {
+      $lookup: {
+        from: "studentsemesters",
+        localField: "academicRecord.completedSemesters",
+        foreignField: "_id",
+        as: "academicRecord.completedSemesters",
+        pipeline: [
+          {
+            $lookup: {
+              from: "studentsemesterentries",
+              localField: "courses",
+              foreignField: "_id",
+              as: "courses",
+            },
+          },
+        ],
+      },
+    },
+    {
+      $lookup: {
+        from: "logentries",
+        localField: "academicRecord.auditLog",
+        foreignField: "_id",
+        as: "academicRecord.auditLog",
+      },
+    },
+    {
+      $lookup: {
+        from: "programdeclarationrequests",
+        localField: "academicRecord.programDeclarationRequests",
+        foreignField: "_id",
+        as: "academicRecord.programDeclarationRequests",
+        pipeline: [
+          {
+            $lookup: {
+              from: "programs",
+              localField: "program",
+              foreignField: "_id",
+              as: "program",
+            },
+          },
+          { $unwind: { path: "$program", preserveNullAndEmptyArrays: true } },
+        ],
+      },
+    },
+    {
+      $lookup: {
+        from: "programs",
+        localField: "academicRecord.programs",
+        foreignField: "_id",
+        as: "academicRecord.programs",
+      },
+    },
+    // Add more lookups as needed for other referenced fields
     { $match: match },
     ...(options?.skip ? [{ $skip: options.skip }] : []),
     ...(options?.limit ? [{ $limit: options.limit }] : []),
-  ]);
+  ];
 
-  return users.map((u) => ({
-    _id: u._id.toString(),
-    SBU_ID: u.SBU_ID,
-    name: u.name,
-    email: u.email,
-    picture: u.picture,
-    role: u.role as UserRole,
-    academicRecord: u.academicRecord,
-    createdAt: u.createdAt as Date,
-    updatedAt: u.updatedAt as Date,
-  }));
-}
+  // console.log("[getUsers] match:", JSON.stringify(match));
+  // console.log("[getUsers] aggregation pipeline:", JSON.stringify(pipeline));
 
-/**
- * Get all students with optional filtering and pagination.
- * @param filter - Partial<Student> filter for query
- * @param options - { skip?: number, limit?: number }
- */
-export async function getStudents(
-  filter?: Partial<Student>,
-  options?: { skip?: number; limit?: number },
-): Promise<Student[]> {
-  const query: Record<string, unknown> = {};
-  if (filter) {
-    if (filter._id) query._id = filter._id;
-    if (filter.SBU_ID) query.SBU_ID = filter.SBU_ID;
-    if (filter.name) query.name = { $regex: filter.name, $options: "i" };
-    if (filter.email) query.email = filter.email;
-    if (filter.role) query.role = filter.role;
-    // Add filter logic for academic record
-  }
+  const users = await UserModel.aggregate(pipeline);
 
-  const students = await StudentModel.find(query)
-    .populate<{ academicRecord: AcademicRecord }>({
-      path: "academicRecord",
-      populate: [
-        // POPULATE WITH TYPES FOR ALL OF THESE AS WELL
-        { path: "programs" },
-        { path: "completedSemesters", populate: { path: "courses" } },
-        { path: "accountHolds" },
-        { path: "waivedTimeConflicts", populate: { path: "grantedByUser", select: "name email" } },
-      ],
-    })
-    .skip(options?.skip ?? 0)
-    .limit(options?.limit ?? 0)
-    .lean();
+  // console.log(
+  //   "[getUsers] Aggregated users:",
+  //   users.map((u) => ({ SBU_ID: u.SBU_ID, name: u.name, role: u.role, keys: Object.keys(u) })),
+  // );
 
-  return students.map((s) => ({
-    _id: s._id.toString(),
-    SBU_ID: s.SBU_ID,
-    name: s.name,
-    email: s.email,
-    picture: s.picture,
-    role: UserRole.Student,
-    academicRecord: s.academicRecord,
-    createdAt: s.createdAt as Date,
-    updatedAt: s.updatedAt as Date,
-  }));
+  const mapped = users.map((u) => {
+    const baseUser = {
+      _id: u._id.toString(),
+      SBU_ID: u.SBU_ID,
+      name: u.name,
+      email: u.email,
+      picture: u.picture ?? "/images/default-avatar.png",
+      role: u.role as UserRole,
+      createdAt: u.createdAt as Date,
+      updatedAt: u.updatedAt as Date,
+      ...u,
+    };
+
+    // Only include academicRecord for Students
+    if (u.role === UserRole.Student && u.academicRecord) {
+      return {
+        ...baseUser,
+        academicRecord: u.academicRecord,
+      };
+    }
+
+    // For non-students, exclude academicRecord
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { academicRecord, ...rest } = baseUser;
+    return rest;
+  });
+  // console.log(
+  //   "[getUsers] mapped users:",
+  //   mapped.map((u) => ({ SBU_ID: u.SBU_ID, name: u.name, role: u.role, email: u.email })),
+  // );
+  return mapped;
 }
 
 // TODO: implement logic for batch import users
@@ -156,7 +437,7 @@ export async function createUser(user: Partial<User>): Promise<User> {
         SBU_ID: newUserDoc.SBU_ID,
         name: newUserDoc.name,
         email: newUserDoc.email,
-        picture: newUserDoc.picture,
+        picture: newUserDoc.picture ?? "/images/default-avatar.png",
         role: UserRole.Student,
         createdAt: newUserDoc.createdAt as Date,
         updatedAt: newUserDoc.updatedAt as Date,
@@ -168,7 +449,7 @@ export async function createUser(user: Partial<User>): Promise<User> {
         SBU_ID: newUserDoc.SBU_ID,
         name: newUserDoc.name,
         email: newUserDoc.email,
-        picture: newUserDoc.picture,
+        picture: newUserDoc.picture ?? "/images/default-avatar.png",
         role: UserRole.Instructor,
         createdAt: newUserDoc.createdAt as Date,
         updatedAt: newUserDoc.updatedAt as Date,
@@ -181,7 +462,7 @@ export async function createUser(user: Partial<User>): Promise<User> {
         SBU_ID: newUserDoc.SBU_ID,
         name: newUserDoc.name,
         email: newUserDoc.email,
-        picture: newUserDoc.picture,
+        picture: newUserDoc.picture ?? "/images/default-avatar.png",
         role: UserRole.Registrar,
         createdAt: newUserDoc.createdAt as Date,
         updatedAt: newUserDoc.updatedAt as Date,
@@ -192,12 +473,12 @@ export async function createUser(user: Partial<User>): Promise<User> {
         SBU_ID: newUserDoc.SBU_ID,
         name: newUserDoc.name,
         email: newUserDoc.email,
-        picture: newUserDoc.picture,
+        picture: newUserDoc.picture ?? "/images/default-avatar.png",
         role: UserRole.AcademicAdvisor,
         createdAt: newUserDoc.createdAt as Date,
         updatedAt: newUserDoc.updatedAt as Date,
         level: "department", // default, update as needed
-        academicUnit: "",
+        academicUnit: [""],
         permissionRequests: [],
       };
     default:
@@ -216,7 +497,7 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
         SBU_ID: updated.SBU_ID,
         name: updated.name,
         email: updated.email,
-        picture: updated.picture,
+        picture: updated.picture ?? "/images/default-avatar.png",
         role: UserRole.Student,
         createdAt: updated.createdAt as Date,
         updatedAt: updated.updatedAt as Date,
@@ -228,7 +509,7 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
         SBU_ID: updated.SBU_ID,
         name: updated.name,
         email: updated.email,
-        picture: updated.picture,
+        picture: updated.picture ?? "/images/default-avatar.png",
         role: UserRole.Instructor,
         createdAt: updated.createdAt as Date,
         updatedAt: updated.updatedAt as Date,
@@ -241,7 +522,7 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
         SBU_ID: updated.SBU_ID,
         name: updated.name,
         email: updated.email,
-        picture: updated.picture,
+        picture: updated.picture ?? "/images/default-avatar.png",
         role: UserRole.Registrar,
         createdAt: updated.createdAt as Date,
         updatedAt: updated.updatedAt as Date,
@@ -252,12 +533,12 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
         SBU_ID: updated.SBU_ID,
         name: updated.name,
         email: updated.email,
-        picture: updated.picture,
+        picture: updated.picture ?? "/images/default-avatar.png",
         role: UserRole.AcademicAdvisor,
         createdAt: updated.createdAt as Date,
         updatedAt: updated.updatedAt as Date,
         level: "department", // default, update as needed
-        academicUnit: "",
+        academicUnit: [""],
         permissionRequests: [],
       };
     default:
@@ -276,7 +557,7 @@ export async function deleteUser(id: string): Promise<User | null> {
         SBU_ID: deleted.SBU_ID,
         name: deleted.name,
         email: deleted.email,
-        picture: deleted.picture,
+        picture: deleted.picture ?? "/images/default-avatar.png",
         role: UserRole.Student,
         createdAt: deleted.createdAt as Date,
         updatedAt: deleted.updatedAt as Date,
@@ -287,7 +568,7 @@ export async function deleteUser(id: string): Promise<User | null> {
         SBU_ID: deleted.SBU_ID,
         name: deleted.name,
         email: deleted.email,
-        picture: deleted.picture,
+        picture: deleted.picture ?? "/images/default-avatar.png",
         role: UserRole.Instructor,
         createdAt: deleted.createdAt as Date,
         updatedAt: deleted.updatedAt as Date,
@@ -300,7 +581,7 @@ export async function deleteUser(id: string): Promise<User | null> {
         SBU_ID: deleted.SBU_ID,
         name: deleted.name,
         email: deleted.email,
-        picture: deleted.picture,
+        picture: deleted.picture ?? "/images/default-avatar.png",
         role: UserRole.Registrar,
         createdAt: deleted.createdAt as Date,
         updatedAt: deleted.updatedAt as Date,
@@ -311,12 +592,12 @@ export async function deleteUser(id: string): Promise<User | null> {
         SBU_ID: deleted.SBU_ID,
         name: deleted.name,
         email: deleted.email,
-        picture: deleted.picture,
+        picture: deleted.picture ?? "/images/default-avatar.png",
         role: UserRole.AcademicAdvisor,
         createdAt: deleted.createdAt as Date,
         updatedAt: deleted.updatedAt as Date,
         level: "department", // default, update as needed
-        academicUnit: "",
+        academicUnit: [""],
         permissionRequests: [],
       };
     default:
@@ -325,7 +606,7 @@ export async function deleteUser(id: string): Promise<User | null> {
 }
 
 // TODO: temporary helper to create users for testing
-async function generateUniqueSBU_ID(min = 10000000, max = 99999999): Promise<number> {
+export async function generateUniqueSBU_ID(min = 10000000, max = 99999999): Promise<number> {
   let sbu_id: number;
   let exists = true;
   for (let i = 0; i < 1000; i++) {
@@ -334,4 +615,74 @@ async function generateUniqueSBU_ID(min = 10000000, max = 99999999): Promise<num
     if (!exists) return sbu_id;
   }
   throw new Error(`Failed to generate unique SBU_ID in range ${min}-${max}`);
+}
+
+export function toUser<T extends BaseUser>(doc: Record<string, unknown> | null): T | null {
+  if (!doc) return null;
+  return {
+    ...doc,
+    _id: doc._id?.toString() ?? "",
+  } as T;
+}
+
+/**
+ * Find department-level advisors for a program
+ */
+export async function findDepartmentAdvisors(programCode: string) {
+  const advisors = await AcademicAdvisorModel.find({
+    level: AdvisorLevel.Department,
+    academicUnit: { $in: [programCode] },
+  })
+    .lean()
+    .exec();
+
+  return advisors.map((advisor) => toUser<AcademicAdvisor>(advisor)!);
+}
+
+/**
+ * Find college-level advisors (for CEAS transfers)
+ */
+export async function findCollegeAdvisors(college: CollegeType) {
+  const advisors = await AcademicAdvisorModel.find({
+    level: AdvisorLevel.College,
+    academicUnit: { $in: [college] },
+  })
+    .lean()
+    .exec();
+
+  return advisors.map((advisor) => toUser<AcademicAdvisor>(advisor)!);
+}
+
+/**
+ * Add declaration to advisors' programDeclarationRequests arrays
+ * Uses AcademicAdvisorModel directly to ensure discriminator fields are updated correctly
+ */
+export async function assignDeclarationToAdvisors(
+  declarationId: string | Types.ObjectId,
+  advisorIds: string[],
+): Promise<void> {
+  if (advisorIds.length === 0) return;
+
+  // Use AcademicAdvisorModel instead of UserModel to ensure discriminator fields are updated
+  await AcademicAdvisorModel.updateMany(
+    { _id: { $in: advisorIds } },
+    { $addToSet: { programDeclarationRequests: declarationId } },
+  );
+}
+
+/**
+ * @deprecated
+ * General function to assign to all valid users something to a specific field
+ * WARNING: This may not work correctly with Mongoose discriminator fields.
+ * For discriminator-specific fields, use the specific discriminator model instead.
+ */
+export async function assignToAllUsers<T extends keyof U, U extends BaseUser & Document>(
+  model: Model<U>,
+  field: T,
+  value: U[T],
+  userIds: U["_id"][],
+): Promise<void> {
+  if (userIds.length === 0) return;
+
+  await model.updateMany({ _id: { $in: userIds } }, { $addToSet: { [field]: value } } as UpdateQuery<U>);
 }

@@ -32,13 +32,14 @@ const schema = z.object({
   DB_PORT: z.coerce.number().int().positive().default(27017),
 
   GOOGLE_CLIENT_ID: z.string(),
+  JWT_SECRET: z.string(),
 });
 
 // NOTE: Do NOT use override=true to keep proper hierarchy
-config({ path: `.env.${NODE_ENV}.local` });
-config({ path: `.env.${NODE_ENV}` });
-config({ path: ".env.local" });
-config({ path: ".env" });
+config({ path: `.env.${NODE_ENV}.local`, quiet: true });
+config({ path: `.env.${NODE_ENV}`, quiet: true });
+config({ path: ".env.local", quiet: true });
+config({ path: ".env", quiet: true });
 
 const envParse = schema.safeParse(process.env);
 if (!envParse.success) {

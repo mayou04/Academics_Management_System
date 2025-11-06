@@ -1,5 +1,5 @@
 import { Schema, model } from "mongoose";
-import { UserRole } from "@app-types/enums";
+import { CollegeType, UserRole } from "@app-types/enums";
 
 /**
  * Base schema for all users in the system.
@@ -34,8 +34,20 @@ const StudentSchema = new Schema({
   // For direct mapping from YAML
   AOI: { type: String },
   directAdmit: { type: String },
-  college: { type: String },
+  college: { type: String, enum: Object.values(CollegeType) },
   degrees: [{ type: String }],
+  auditLog: [
+    {
+      action: { type: String, required: true },
+      field: { type: String, required: true },
+      previousValue: { type: Schema.Types.Mixed },
+      newValue: { type: Schema.Types.Mixed },
+      timestamp: { type: Date, required: true },
+      performedBy: { type: String, required: true },
+      role: { type: String, required: true },
+      note: { type: String },
+    },
+  ],
 });
 
 // PRIMARY INDEX: inherited from User (_id)
@@ -51,7 +63,7 @@ const InstructorSchema = new Schema({
 // SECONDARY INDICES: (level, academicUnit), permissionRequests, programDeclarationRequests
 const AcademicAdvisorSchema = new Schema({
   level: { type: String, enum: ["university", "college", "department"], required: true },
-  academicUnit: { type: String, required: true },
+  academicUnit: { type: [String], required: true },
   permissionRequests: [{ type: Schema.Types.ObjectId, ref: "CoursePermission" }],
 
   programDeclarationRequests: [{ type: Schema.Types.ObjectId, ref: "ProgramDeclarationRequest" }],

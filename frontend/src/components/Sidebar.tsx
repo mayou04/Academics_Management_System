@@ -1,7 +1,7 @@
-import { useAuth } from "@/contexts/AuthContext";
-import { NavLink } from "react-router-dom";
 import { useContext, useState } from "react";
+import { NavLink } from "react-router-dom";
 import { UserRole } from "@app-types/enums";
+import { useAuth } from "@/contexts/AuthContext";
 import { RoleContext, type RoleContextType } from "@/contexts/RoleContext";
 import RoleSwitcher from "@/components/RoleSwitcher";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import {
   FileText,
   Layers,
   Settings2,
+  Clock,
 } from "lucide-react";
 
 // Define navigation links for each role
@@ -29,22 +30,27 @@ const navLinks = {
     { text: "Class Search", icon: Search, path: "/class-search" },
     { text: "Schedule Planner", icon: Calendar, path: "/schedule-planner" },
     { text: "Course Registration", icon: FileText, path: "/course-registration" },
+    { text: "Declare Programs", icon: School, path: "/programs/declare" },
     { text: "TEST ROUTE", icon: AppWindow, path: "/sample/test" },
     { text: "TEST API", icon: Settings2, path: "/sample/users" },
   ],
   [UserRole.Instructor]: [
     { text: "My Class", icon: School, path: "/my-class" },
     { text: "Course Catalog", icon: Book, path: "/course-catalog" },
+    { text: "Class Search", icon: Search, path: "/class-search" },
   ],
   [UserRole.AcademicAdvisor]: [
-    { text: "Student Search", icon: Search, path: "/student-search" },
+    { text: "User Search", icon: Search, path: "/user-search" },
+    { text: "Class Search", icon: Search, path: "/class-search" },
     { text: "Plan Review", icon: Layers, path: "/advisor/review" },
     { text: "Requests", icon: FileText, path: "/advisor/requests" },
   ],
   [UserRole.Registrar]: [
     { text: "Console", icon: Settings2, path: "/console" },
     { text: "Course Catalog", icon: Book, path: "/course-catalog" },
-    { text: "Student Search", icon: Search, path: "/student-search" },
+    { text: "Class Search", icon: Search, path: "/class-search" },
+    { text: "Date Settings", icon: Clock, path: "/settings/date" },
+    { text: "User Search", icon: Search, path: "/user-search" },
   ],
 };
 

@@ -1,6 +1,16 @@
 import { z } from "./zod-setup";
 import { RequisiteZodSchema } from "./requisite.types";
-import { Standing, ProgramType, HoldType, LogAction, WaiverType, EnrollmentStatus } from "./enums";
+import { CourseSectionZodSchema } from "./course.types";
+import {
+  Standing,
+  ProgramType,
+  HoldType,
+  LogAction,
+  WaiverType,
+  EnrollmentStatus,
+  CollegeType,
+  RequestStatus,
+} from "./enums";
 
 /** University-wide requirements (SBC, total credits, etc.) */
 export const UniversityRequirementZodSchema = z.object({
@@ -16,7 +26,7 @@ export const WaiverZodSchema = z.object({
   _id: z.string(), // ObjectId
   type: z.nativeEnum(WaiverType),
   description: z.string(),
-  grantedByUser: z.string().optional(), // ObjectId reference to User
+  grantedByUser: z.number().optional(), // SBU_ID of user
   grantedAt: z.date(),
   note: z.string().optional(),
   target: z.any().optional(), // Mixed type - the thing being waived
@@ -29,12 +39,14 @@ export const ProgramZodSchema = z.object({
   _id: z.string(), // ObjectId
   type: z.nativeEnum(ProgramType),
   name: z.string(),
+  programCode: z.string().optional(),
   admissionRequisite: RequisiteZodSchema.optional(),
   degreeRequisite: RequisiteZodSchema,
   effectiveTerm: z.number(), // Reference to Semester
   waivers: z.array(z.union([z.lazy(() => WaiverZodSchema), z.string()])).optional(),
   createdAt: z.date().optional(),
   updatedAt: z.date().optional(),
+  college: z.nativeEnum(CollegeType),
 });
 
 /** Request for program declaration approval */
@@ -44,7 +56,8 @@ export const ProgramDeclarationRequestZodSchema = z.object({
   program: z.union([z.lazy(() => ProgramZodSchema), z.string()]).optional(),
   effectiveTerm: z.number(), // Reference to Semester
   isApproved: z.boolean(),
-  approvals: z.record(z.string(), z.boolean()), // Map of user ID to boolean
+  approvals: z.record(z.string(), z.boolean()), // Map of approval key to boolean
+  status: z.nativeEnum(RequestStatus), // Pending, Approved, or Denied
   createdAt: z.date().optional(),
   updatedAt: z.date().optional(),
 });
@@ -54,7 +67,7 @@ export const AccountHoldZodSchema = z.object({
   _id: z.string(), // ObjectId
   type: z.nativeEnum(HoldType),
   description: z.string(),
-  placedByUser: z.string().optional(), // ObjectId reference to User
+  placedByUser: z.number().optional(), // SBU_ID of user
   placedAt: z.date(),
   department: z.string(),
   note: z.string().optional(),
@@ -77,7 +90,7 @@ export const LogEntryZodSchema = z.object({
 /** Represents a student's enrollment in a single course for a given semester */
 export const StudentSemesterEntryZodSchema = z.object({
   _id: z.string(), // ObjectId
-  courseSection: z.string().optional(), // ObjectId reference to CourseSection
+  courseSection: z.union([z.lazy(() => CourseSectionZodSchema), z.string()]).optional(), // Can be populated or just ObjectId
   status: z.nativeEnum(EnrollmentStatus),
   gradeSymbol: z.string().optional(), // Reference to Grade
   workload: z.number().optional(),

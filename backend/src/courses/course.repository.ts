@@ -1,68 +1,121 @@
-import type { Course } from "@app-types";
+import type { Course, PaginatedResult, QueryOptions } from "@app-types";
 import { Term } from "@app-types/enums";
 import { CourseModel } from "@/db/course.schema";
-import { ServiceResponse } from "@/utils/serviceResponse";
-// Multi-field search for course catalog
-export async function searchCourses(filters: {
-  subject?: string;
-  courseNumber?: string;
-  numberOperator?: string;
-  description?: string;
-  sbc?: string;
-}): Promise<ServiceResponse<Course[]>> {
-  const query: Record<string, unknown> = {};
-  if (filters.subject) {
-    query["department"] = { $regex: filters.subject, $options: "i" };
-  }
-  if (filters.courseNumber && filters.numberOperator) {
-    const num = parseInt(filters.courseNumber);
-    if (!isNaN(num)) {
-      if (filters.numberOperator === "is") query["number"] = num;
-      else if (filters.numberOperator === "gte") query["number"] = { $gte: num };
-      else if (filters.numberOperator === "lte") query["number"] = { $lte: num };
-      else if (filters.numberOperator === "contains") query["number"] = { $regex: filters.courseNumber };
+import { applyFilters } from "@/utils/queryBuilder";
+
+/**
+ * Converts a raw MongoDB document (from .lean()) to a Course type.
+ */
+export function toCourse(doc: Record<string, unknown> | null): Course | null {
+  if (!doc) return null;
+  return {
+    ...doc,
+    _id: doc._id?.toString() ?? "",
+  } as Course;
+}
+
+export async function getCourses(options: QueryOptions<Partial<Course>>): Promise<PaginatedResult<Course>> {
+  const { pagination, filter, search } = options;
+
+  // Define field types for the query builder
+  const fieldTypes = {
+    courseCode: "string",
+    department: "string",
+    number: "number", // numeric field
+    credits: "number", // numeric field
+    sbcs: "array", // string[] - supports in, all, size operators
+    name: "string",
+    description: "string",
+    antirequisites: "string",
+    prerequisites: "string",
+    corequisites: "string",
+    advisoryPrerequisites: "string",
+  } as const;
+
+  const filterConditions: Record<string, unknown>[] = [];
+
+  // Apply structured filters
+  if (filter) {
+    const structuredQuery = applyFilters(filter, fieldTypes);
+    if (Object.keys(structuredQuery).length > 0) {
+      filterConditions.push(structuredQuery);
     }
   }
-  if (filters.description) {
-    query["description"] = { $regex: filters.description, $options: "i" };
-  }
-  if (filters.sbc && filters.sbc !== "Any") {
-    query["sbcs"] = filters.sbc;
-  }
-  const results = await CourseModel.find(query).lean();
-  // Map MongoDB result to Course type, ensuring all required fields are present
-  const mapped: Course[] = results.map((c: Record<string, unknown>) => ({
-    _id: (c._id as unknown as { toString?: () => string })?.toString?.() ?? String(c._id ?? ""),
-    courseCode: (c.courseCode as string) ?? "",
-    department: c.department as string,
-    number: c.number as number,
-    credits: c.credits as number,
-    requisite: c.requisite as import("@app-types").Requisite,
-    sbcs: c.sbcs as string[],
-    name: c.name as string,
-    description: c.description as string,
-    antirequisites: (c.antirequisites as string) ?? "",
-    prerequisites: (c.prerequisites as string) ?? "",
-    corequisites: (c.corequisites as string) ?? "",
-    advisoryPrerequisites: (c.advisoryPrerequisites as string) ?? "",
-    term: c.term as string | undefined,
-    subject: c.subject as string | undefined,
-    offered: c.offered as string | undefined,
-    crosslisted: c.crosslisted as string | undefined,
-    repeatable: c.repeatable as string | undefined,
-    grading: c.grading as string | undefined,
-    notes: c.notes as string | undefined,
-  }));
-  return ServiceResponse.success("Courses found", mapped, 200);
-}
 
-export async function getCourse(id: string): Promise<Course> {
-  console.log(id);
-  return {} as Course;
-}
+  // Apply global search - ALL words must match (can be in different fields)
+  if (search?.trim()) {
+    const searchTerms = search.trim().split(/\s+/).filter(Boolean);
 
-export async function getAllCourses(): Promise<Course[]> {
-  return [];
+    const stringFields = [
+      "courseCode",
+      "department",
+      "name",
+      "description",
+      "antirequisites",
+      "prerequisites",
+      "corequisites",
+      "advisoryPrerequisites",
+    ];
+
+    // Each term must match at least one field (AND logic across terms)
+    const termConditions = searchTerms.map((term) => {
+      const termMatches: Record<string, unknown>[] = [];
+
+      // String fields - regex search
+      termMatches.push(
+        ...stringFields.map((field) => ({
+          [field]: { $regex: term, $options: "i" },
+        })),
+      );
+
+      // Number fields - exact match if numeric
+      const numericValue = Number(term);
+      if (!isNaN(numericValue)) {
+        termMatches.push({ number: numericValue }, { credits: numericValue });
+      }
+
+      // Array field - match any element
+      termMatches.push({ sbcs: { $regex: term, $options: "i" } });
+
+      return { $or: termMatches };
+    });
+
+    // All terms must match (AND)
+    if (termConditions.length > 0) {
+      filterConditions.push({ $and: termConditions });
+    }
+  }
+
+  // Build final MongoDB filter
+  const mongoFilter = filterConditions.length > 0 ? { $and: filterConditions } : {};
+
+  // Build sort object
+  const sortObj: Record<string, 1 | -1> = {};
+  if (pagination.sortList?.length) {
+    pagination.sortList.forEach(({ field, direction }) => {
+      sortObj[field] = direction === "desc" ? -1 : 1;
+    });
+  }
+
+  // Execute query
+  const [total, results] = await Promise.all([
+    CourseModel.countDocuments(mongoFilter),
+    CourseModel.find(mongoFilter)
+      .sort(Object.keys(sortObj).length > 0 ? sortObj : { number: 1 })
+      .skip((pagination.page - 1) * pagination.pageSize)
+      .limit(pagination.pageSize)
+      .lean(),
+  ]);
+
+  const data: Course[] = results.map(toCourse).filter((c): c is Course => c !== null);
+
+  return {
+    data,
+    total,
+    page: pagination.page,
+    pageSize: pagination.pageSize,
+    totalPages: Math.ceil(total / pagination.pageSize),
+  };
 }
 
 /**
@@ -76,4 +129,66 @@ export async function findCourseOfferings(term: Term, year: number): Promise<Cou
   // Logic to query the database for historical course section data.
   console.log(term, year);
   return [];
+}
+
+/**
+ * Finds a course by code, and optionally by term.
+ * Supports case-insensitive term search to handle both "Fall 2025" and "fall 2025" formats.
+ */
+export async function findCourseByCode(code: string, term?: string): Promise<Course | null> {
+  const query: Record<string, unknown> = { courseCode: code };
+  if (term) {
+    // Case-insensitive search to handle both "Fall 2025" and "fall 2025"
+    query.term = { $regex: new RegExp(`^${term}$`, "i") };
+  }
+  const result = await CourseModel.findOne(query).lean();
+  return toCourse(result);
+}
+
+/**
+ * Finds a course by code, or creates it if it does not exist.
+ * Only use for courses imported from schedule data. (I guess, if have question, ask Wilson.)
+ * Uses atomic upsert to prevent race condition duplicates.
+ * @param code - Course code (e.g., "CSE214")
+ * @param department - Department code (e.g., "CSE")
+ * @param number - Course number (e.g., 214)
+ * @param term - Term from semester.term (capitalized from DB: "Fall", "Spring", "Summer I", etc.)
+ * @param year - Year from semester.year (e.g., 2025)
+ * TP: Claude Sonnet 4.5
+ */
+export async function findOrCreateCourse(
+  code: string,
+  department: string,
+  number: number,
+  term: string,
+  year: number,
+): Promise<Course> {
+  // Term is already capitalized from DB (e.g., "Fall", "Spring", "Summer I")
+  // Build combined term string to match scraped course format: "Fall 2025", "Spring 2026"
+  const combinedTerm = `${term} ${year}`;
+
+  // Use the existing findCourseByCode function (which supports case-insensitive search)
+  const existing = await findCourseByCode(code, combinedTerm);
+  if (existing) return existing;
+
+  // Use findOneAndUpdate with upsert to atomically create if not exists (prevents race condition)
+  const result = await CourseModel.findOneAndUpdate(
+    { courseCode: code, term: combinedTerm },
+    {
+      $setOnInsert: {
+        courseCode: code,
+        department,
+        number,
+        term: combinedTerm, // Store capitalized term: "Fall 2025"
+        credits: 0,
+        requisite: {},
+        sbcs: [],
+        name: `${code} [IMPORTED]`,
+        description: "Imported from course section schedule",
+      },
+    },
+    { upsert: true, new: true },
+  ).lean();
+
+  return toCourse(result) as Course;
 }

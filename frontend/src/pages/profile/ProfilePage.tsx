@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { useParams } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import ProfileHeader from "@/pages/profile/ProfileHeader";
@@ -12,6 +14,7 @@ import DegreeStatusTab from "@/pages/profile/DegreeStatusTab";
 import AuditLogTab from "@/pages/profile/AuditLogTab";
 import { useAutoApiResource } from "@/hooks/api";
 import type { User as IUser } from "@app-types";
+import { UserRole } from "@app-types/enums";
 import { useAuth } from "@/contexts/AuthContext";
 
 const ProfilePage = () => {
@@ -26,7 +29,9 @@ const ProfilePage = () => {
       ? `/users/email?email=${encodeURIComponent(currentUser.email)}`
       : null;
 
-  const { data: user, loading, error } = useAutoApiResource<IUser>(apiEndpoint);
+  const { data: apiResponse, loading, error } = useAutoApiResource<{ data: IUser } | null>(apiEndpoint);
+  // Only support ApiResponse envelope
+  const user: IUser | null = apiResponse?.data ?? null;
 
   if (loading) {
     return <div className="p-6">Loading profile...</div>;
@@ -60,21 +65,48 @@ const ProfilePage = () => {
     );
   }
 
-  // Check if user has been properly imported (has SBU_ID)
-  if (!user.SBU_ID || user.SBU_ID === 0) {
+  // Export user YAML by SBU ID
+  const handleExport = async () => {
+    try {
+      const res = await fetch(`/api/users/export/${encodeURIComponent(String(user.SBU_ID))}`);
+      if (!res.ok) throw new Error(`Export failed: ${res.statusText}`);
+      const yaml = await res.text();
+      const blob = new Blob([yaml], { type: "text/yaml" });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `user-${user.SBU_ID}.yaml`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success("User data exported");
+    } catch (err) {
+      toast.error(`Export failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  // Minimal profile for non-students
+  if (String(user.role).toLowerCase() !== UserRole.Student.toLowerCase()) {
     return (
       <div className="p-6 max-w-2xl mx-auto">
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
-          <h2 className="text-xl font-semibold text-yellow-900 mb-2">Profile Not Imported</h2>
-          <p className="text-yellow-700 mb-4">
-            Your account exists but has not been fully imported into the system yet.
-          </p>
-          <p className="text-sm text-yellow-600 mb-2">
+        <div className="bg-white border border-gray-200 rounded-lg p-6 text-center">
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">User Profile</h2>
+          <div className="mb-2">
+            <strong>Name:</strong> {user.name}
+          </div>
+          <div className="mb-2">
             <strong>Email:</strong> {user.email}
-          </p>
-          <p className="text-sm text-yellow-600">
-            Please contact a registrar to import your student data with a valid SBU ID.
-          </p>
+          </div>
+          <div className="mb-2">
+            <strong>SBU ID:</strong> {user.SBU_ID}
+          </div>
+          <div className="mb-2">
+            <strong>Role:</strong> {user.role}
+          </div>
+          <Button className="mt-4" variant="outline" onClick={handleExport}>
+            Export
+          </Button>
         </div>
       </div>
     );
@@ -83,6 +115,11 @@ const ProfilePage = () => {
   return (
     <div className="p-6">
       <div className="w-full max-w-6xl mx-auto">
+        <div className="flex justify-end mb-4">
+          <Button variant="outline" onClick={handleExport}>
+            Export
+          </Button>
+        </div>
         <Tabs value={tab} onValueChange={setTab} className="mb-6">
           <TabsList>
             <TabsTrigger value="overview">Overview</TabsTrigger>

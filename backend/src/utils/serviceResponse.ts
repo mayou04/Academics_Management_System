@@ -1,6 +1,9 @@
 import { StatusCodes } from "http-status-codes";
 import { z } from "zod";
 
+/**
+ * @deprecated Use `ApiResponse` from `@app-types` instead
+ */
 export class ServiceResponse<T = null> {
   readonly success: boolean;
   readonly message: string;
@@ -23,6 +26,9 @@ export class ServiceResponse<T = null> {
   }
 }
 
+/**
+ * @deprecated Use `ApiResponse` from `@app-types` instead
+ */
 export const ServiceResponseSchema = <T extends z.ZodTypeAny>(dataSchema: T) =>
   z.object({
     success: z.boolean(),

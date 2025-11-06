@@ -17,10 +17,12 @@ const CourseSchema = new Schema(
   {
     courseCode: { type: String, required: true }, // Using course code like "CSE300" as the ID
     department: { type: String, required: true },
+    term: { type: String, required: true },
     number: { type: Number, required: true },
     credits: { type: Number, required: true },
     requisite: { type: RequisiteSchema, required: true },
     sbcs: [{ type: String, ref: "SBC" }],
+    preOrCorequisite: { type: String }, // Raw pre-or-corequisite text (keeps unparsed expressions like "MAT 125 or higher or AMS 151 or higher")
     name: { type: String, required: true },
     description: { type: String, required: true },
     antirequisites: { type: String },
@@ -29,13 +31,8 @@ const CourseSchema = new Schema(
     advisoryPrerequisites: { type: String },
     createdAt: { type: Date, required: false }, // for type safety
     updatedAt: { type: Date, required: false }, // for type safety
-    offered: { type: String },
-    crosslisted: { type: String },
-    repeatable: { type: String },
     grading: { type: String },
     notes: { type: String },
-    term: { type: String }, // e.g., 'Fall 2025'
-    subject: { type: String }, // e.g., 'BIO', 'CSE'
   },
   { timestamps: true },
 );
@@ -47,8 +44,8 @@ const CourseSectionSchema = new Schema(
   {
     classNbr: { type: Number, required: true }, // The 5-digit class number (not unique across semesters)
     // NOTE: This might be a 6-digit for next semester. 5-digit no more guaranteeed
-    semester: { type: Number, ref: "Semester", required: true },
-    course: { type: String, ref: "Course", required: true },
+    semester: { type: Schema.Types.ObjectId, ref: "Semester", required: true },
+    course: { type: Schema.Types.ObjectId, ref: "Course", required: true },
     sectionNumber: { type: Number, required: true },
     type: { type: String, enum: Object.values(CourseSectionType), required: true },
     gradeEntries: [{ type: Schema.Types.ObjectId, ref: "GradeEntry" }],

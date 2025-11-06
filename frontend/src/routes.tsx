@@ -4,7 +4,7 @@ import Layout from "@/components/Layout";
 import LoginPage from "@/pages/login/LoginPage";
 import CourseCatalogPage from "@/pages/course-catalog/CourseCatalogPage";
 import AdvisorDashboardPage from "@/pages/advisory/AdvisorDashboardPage";
-import StudentSearchPage from "@/pages/student-search/StudentSearchPage";
+import UserSearchPage from "@/pages/user-search/UserSearchPage";
 import MyClassPage from "@/pages/MyClassPage";
 import ConsolePage from "@/pages/console/ConsolePage";
 import ProfilePage from "@/pages/profile/ProfilePage";
@@ -12,6 +12,10 @@ import Test from "@/pages/sample/Test";
 import Users from "@/pages/sample/Users";
 import ClassSearchPage from "@/pages/class-search/ClassSearchPage";
 import InstructorRosterPage from "@/pages/instructor-roster/InstructorRosterPage";
+import RegistrarRosterPage from "@/pages/roster/RegistrarRosterPage";
+import AdvisorRosterPage from "@/pages/roster/AdvisorRosterPage";
+import DateSettingsPage from "@/pages/DateSettingsPage";
+import DeclareProgramPage from "@/pages/programs/DeclareProgramPage";
 import NotFound from "@/pages/NotFound";
 
 const routes: RouteObject[] = [
@@ -62,17 +66,37 @@ const routes: RouteObject[] = [
             element: <InstructorRosterPage />,
           },
           {
-            path: "console",
+            path: "registrar/roster",
+            element: <RegistrarRosterPage />,
+          },
+          {
+            path: "advisor/roster",
+            element: <AdvisorRosterPage />,
+          },
+          {
+            path: "console/*",
             element: <ConsolePage />,
           },
 
           {
-            path: "student-search",
-            element: <StudentSearchPage />,
+            path: "user-search",
+            element: <UserSearchPage />,
           },
           {
             path: "advisor/review",
             element: <AdvisorDashboardPage />,
+          },
+          {
+            path: "advisor/requests",
+            element: <AdvisorDashboardPage />,
+          },
+          {
+            path: "programs/declare",
+            element: <DeclareProgramPage />,
+          },
+          {
+            path: "settings/date",
+            element: <DateSettingsPage />,
           },
           {
             path: "sample",

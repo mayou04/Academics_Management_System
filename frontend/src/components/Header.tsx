@@ -10,7 +10,7 @@ const breadcrumbNameMap: { [key: string]: string } = {
   instructor: "Instructor",
   roster: "Roster",
   console: "Console",
-  "student-search": "Student Search",
+  "user-search": "User Search",
   advisor: "Advisor",
   review: "Review",
   sample: "Sample",
