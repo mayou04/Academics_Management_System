@@ -9,7 +9,6 @@ import { CourseSectionType, InstructionMode, CourseStatus, DayOfWeek, Term } fro
 const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, string>) => void }) => {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [filters, setFilters] = useState({
-    "course.code": "",
     "course.department": "",
     "course.number": "",
     courseNumberOp: "eq",
@@ -22,16 +21,22 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
     "meeting.days": "any",
     "meeting.location.building": "",
     "meeting.location.room": "",
+    "course.description": "",
+    "course.sbcs": "any",
   });
 
   const handleSearch = () => {
     const params: Record<string, string> = {};
 
-    if (filters["course.code"].trim()) params["course.code"] = filters["course.code"].trim();
+    // Course-related filters
     if (filters["course.department"].trim()) params["course.department"] = filters["course.department"].trim();
     if (filters["course.number"].trim()) {
       params[`course.number[${filters.courseNumberOp}]`] = filters["course.number"].trim();
     }
+    if (filters["course.description"].trim()) params["course.description"] = filters["course.description"].trim();
+    if (filters["course.sbcs"] !== "any") params["course.sbcs"] = filters["course.sbcs"];
+
+    // Section-related filters
     if (filters["semester.term"] !== "any") params["semester.term"] = filters["semester.term"];
     if (filters["semester.year"].trim()) params["semester.year"] = filters["semester.year"].trim();
     if (filters["section.type"] !== "any") params["section.type"] = filters["section.type"];
@@ -49,7 +54,6 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
 
   const handleClear = () => {
     setFilters({
-      "course.code": "",
       "course.department": "",
       "course.number": "",
       courseNumberOp: "eq",
@@ -62,6 +66,8 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
       "meeting.days": "any",
       "meeting.location.building": "",
       "meeting.location.room": "",
+      "course.description": "",
+      "course.sbcs": "any",
     });
     onSearch({});
   };
@@ -71,16 +77,7 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
       <h2 className="text-lg font-semibold mb-4 text-text">Search Classes</h2>
 
       {/* Basic Filters */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-        <div>
-          <label className="text-sm font-medium mb-1 block">Course Code</label>
-          <Input
-            placeholder="e.g., CSE214"
-            value={filters["course.code"]}
-            onChange={(e) => setFilters({ ...filters, "course.code": e.target.value })}
-            className="bg-background"
-          />
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
         <div>
           <label className="text-sm font-medium mb-1 block">Department</label>
           <Input
@@ -113,6 +110,42 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
               className="bg-background"
             />
           </div>
+        </div>
+        <div>
+          <label className="text-sm font-medium mb-1 block">Description</label>
+          <Input
+            placeholder="e.g., Artificial Intelligence"
+            value={filters["course.description"]}
+            onChange={(e) => setFilters({ ...filters, "course.description": e.target.value })}
+            className="bg-background"
+          />
+        </div>
+        <div>
+          <label className="text-sm font-medium mb-1 block">SBC</label>
+          <select
+            className="w-full border rounded px-2 py-1 bg-background"
+            value={filters["course.sbcs"]}
+            onChange={(e) => setFilters({ ...filters, "course.sbcs": e.target.value })}
+          >
+            <option value="any">Any</option>
+            <option value="ARTS">ARTS</option>
+            <option value="CER">CER</option>
+            <option value="DIV">DIV</option>
+            <option value="ESI">ESI</option>
+            <option value="EXP+">EXP+</option>
+            <option value="GLO">GLO</option>
+            <option value="HFA">HFA</option>
+            <option value="HUM">HUM</option>
+            <option value="LANG">LANG</option>
+            <option value="QPS">QPS</option>
+            <option value="SNW">SNW</option>
+            <option value="SBS">SBS</option>
+            <option value="SBS+">SBS+</option>
+            <option value="STAS">STAS</option>
+            <option value="TECH">TECH</option>
+            <option value="USA">USA</option>
+            <option value="WRTD">WRTD</option>
+          </select>
         </div>
       </div>
 

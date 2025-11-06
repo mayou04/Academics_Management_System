@@ -14,6 +14,10 @@ const CourseSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, str
     credits: "",
     creditsOp: "eq",
     sbcs: "any",
+    description: "",
+    corequisites: "",
+    antirequisites: "",
+    advisoryPrerequisites: "",
   });
 
   const handleSearch = () => {
@@ -24,13 +28,28 @@ const CourseSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, str
     if (advanced.number.trim()) filters[`number[${advanced.numberOp}]`] = advanced.number.trim();
     if (advanced.credits.trim()) filters[`credits[${advanced.creditsOp}]`] = advanced.credits.trim();
     if (advanced.sbcs && advanced.sbcs !== "any") filters.sbcs = advanced.sbcs;
+    if (advanced.description.trim()) filters.description = advanced.description.trim();
+    if (advanced.corequisites.trim()) filters.corequisites = advanced.corequisites.trim();
+    if (advanced.antirequisites.trim()) filters.antirequisites = advanced.antirequisites.trim();
+    if (advanced.advisoryPrerequisites.trim()) filters.advisoryPrerequisites = advanced.advisoryPrerequisites.trim();
 
     onSearch(filters);
   };
 
   const handleClear = () => {
     setSearch("");
-    setAdvanced({ department: "", number: "", numberOp: "eq", credits: "", creditsOp: "eq", sbcs: "any" });
+    setAdvanced({
+      department: "",
+      number: "",
+      numberOp: "eq",
+      credits: "",
+      creditsOp: "eq",
+      sbcs: "any",
+      description: "",
+      corequisites: "",
+      antirequisites: "",
+      advisoryPrerequisites: "",
+    });
     onSearch({});
   };
 
@@ -145,6 +164,46 @@ const CourseSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, str
                 <SelectItem value="WRTD">WRTD</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-1 block">Description</label>
+            <Input
+              placeholder="e.g., Artificial Intelligence"
+              value={advanced.description}
+              onChange={(e) => setAdvanced({ ...advanced, description: e.target.value })}
+              className="bg-background"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-1 block">Corequisites</label>
+            <Input
+              placeholder="e.g., CSE215"
+              value={advanced.corequisites}
+              onChange={(e) => setAdvanced({ ...advanced, corequisites: e.target.value })}
+              className="bg-background"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-1 block">Anti-requisites</label>
+            <Input
+              placeholder="e.g., CSE220"
+              value={advanced.antirequisites}
+              onChange={(e) => setAdvanced({ ...advanced, antirequisites: e.target.value })}
+              className="bg-background"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-1 block">Advisory Prerequisites</label>
+            <Input
+              placeholder="e.g., CSE101"
+              value={advanced.advisoryPrerequisites}
+              onChange={(e) => setAdvanced({ ...advanced, advisoryPrerequisites: e.target.value })}
+              className="bg-background"
+            />
           </div>
         </div>
       )}

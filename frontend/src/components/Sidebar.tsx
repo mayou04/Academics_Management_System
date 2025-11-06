@@ -37,15 +37,18 @@ const navLinks = {
   [UserRole.Instructor]: [
     { text: "My Class", icon: School, path: "/my-class" },
     { text: "Course Catalog", icon: Book, path: "/course-catalog" },
+    { text: "Class Search", icon: Search, path: "/class-search" },
   ],
   [UserRole.AcademicAdvisor]: [
     { text: "User Search", icon: Search, path: "/user-search" },
+    { text: "Class Search", icon: Search, path: "/class-search" },
     { text: "Plan Review", icon: Layers, path: "/advisor/review" },
     { text: "Requests", icon: FileText, path: "/advisor/requests" },
   ],
   [UserRole.Registrar]: [
     { text: "Console", icon: Settings2, path: "/console" },
     { text: "Course Catalog", icon: Book, path: "/course-catalog" },
+    { text: "Class Search", icon: Search, path: "/class-search" },
     { text: "Date Settings", icon: Clock, path: "/settings/date" },
     { text: "User Search", icon: Search, path: "/user-search" },
   ],

@@ -508,8 +508,35 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Retur
     let term: string | undefined;
     let year: number | undefined;
     if (typeof calendar.term === "object" && calendar.term.semester && calendar.term.year) {
-      term = String(calendar.term.semester).toLowerCase();
+      // Normalize to Term enum values (capitalized) - respects semester schema enum validation
+      const rawTerm = String(calendar.term.semester);
       year = Number(calendar.term.year);
+
+      // Map YAML variations to exact Term enum values
+      const termLower = rawTerm.toLowerCase();
+      if (termLower === "summeri" || termLower === "summer i") {
+        term = Term.SUMMER_I; // "Summer I"
+      } else if (termLower === "summerii" || termLower === "summer ii") {
+        term = Term.SUMMER_II; // "Summer II"
+      } else if (termLower === "fall") {
+        term = Term.FALL; // "Fall"
+      } else if (termLower === "spring") {
+        term = Term.SPRING; // "Spring"
+      } else if (termLower === "winter") {
+        term = Term.WINTER; // "Winter"
+      } else {
+        // If already capitalized correctly, validate it's a valid Term enum value
+        const validTerms = Object.values(Term);
+        if (validTerms.includes(rawTerm as Term)) {
+          term = rawTerm;
+        } else {
+          return ApiResponse.fail(
+            `Invalid term value: '${rawTerm}'. Expected: ${validTerms.join(", ")}`,
+            StatusCodes.BAD_REQUEST,
+            { general: [`Invalid term: ${rawTerm}`] },
+          );
+        }
+      }
     } else {
       return ApiResponse.fail("Invalid or missing 'term' or 'year' in academic_calendar", StatusCodes.BAD_REQUEST, {
         general: ["Missing or invalid term/year"],
@@ -517,15 +544,25 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Retur
     }
 
     // Map term string to code (winter=1, spring=5, summer i=6, summer ii=7, fall=8)
+    // Using Term enum values as keys to ensure alignment with schema
     const termCodeMap: Record<string, number> = {
-      winter: 1,
-      spring: 5,
-      summerI: 6,
-      summerII: 7,
-      fall: 8,
+      [Term.WINTER]: 1,
+      [Term.SPRING]: 5,
+      [Term.SUMMER_I]: 6,
+      [Term.SUMMER_II]: 7,
+      [Term.FALL]: 8,
     };
     // Normalize term string for summer i/ii
     const semCode = termCodeMap[term] || 8;
+    // Get term code
+    if (semCode === undefined) {
+      // This should never happen if validation above is correct
+      return ApiResponse.fail(
+        `Invalid term value: '${term}'. Expected: ${Object.values(Term).join(", ")}`,
+        StatusCodes.BAD_REQUEST,
+        { general: [`Invalid term: ${term}`] },
+      );
+    }
 
     // Generate semester ID: 1XXY where XX is last 2 digits of year, Y is term code
     // Example: Fall 2025 = 1258 (1 + 25 + 8)

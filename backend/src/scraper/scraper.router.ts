@@ -126,6 +126,17 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
                     const number = m ? parseInt(m[2], 10) : parseInt(codeStr.replace(/[^0-9]/g, "")) || 0;
                     const credits = parseInt(String(c.credits || "").match(/\d+/)?.[0] || "0", 10);
 
+                    // Use sbcs array if present, fallback to c.sbc string
+                    let sbcs: string[] = [];
+                    if (Array.isArray(c.sbcs)) {
+                      sbcs = c.sbcs.map((s: string) => s.trim()).filter(Boolean);
+                    } else if (c.sbc) {
+                      sbcs = String(c.sbc)
+                        .split(/[,+]/)
+                        .map((s: string) => (s || "").trim())
+                        .filter(Boolean);
+                    }
+
                     // Upsert to avoid duplicates: use department + course number + term as unique key for catalog records
                     const filter = { department, number, term: termToUse };
                     const update = {
@@ -136,11 +147,7 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
                         number,
                         credits,
                         requisite: {},
-                        sbcs: c.sbc
-                          ? String(c.sbc)
-                              .split(/[,+]/)
-                              .map((s: string) => (s || "").trim())
-                          : [],
+                        sbcs,
                         name: c.title || norm,
                         description: c.description || "",
                         antirequisites: String(c.antirequisites || ""),
