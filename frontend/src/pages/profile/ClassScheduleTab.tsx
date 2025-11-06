@@ -5,7 +5,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@
 import type { User as IUser } from "@app-types";
 import type { CourseSection as ICourseSection } from "@app-types";
 import { UserRole } from "@app-types/enums";
-
+// TP: Claude to generate the algorithm to search for courses + the search components
 interface ClassScheduleTabProps {
   user: IUser;
 }
@@ -13,7 +13,7 @@ interface ClassScheduleTabProps {
 interface ClassScheduleEntry {
   department: string;
   courseNum: number;
-  section: number;
+  section: string | number;
   credits: number;
   days?: string[];
   startTime?: string;
@@ -22,6 +22,7 @@ interface ClassScheduleEntry {
   room?: string;
   instructor?: string;
   status?: string;
+  error?: string; // Error message if section not found
 }
 
 // Helper to convert semester code (e.g., 1238) to 'Fall 2023'
@@ -40,17 +41,6 @@ function formatSemesterCode(semId?: number): string {
     else if (code === "8") term = "Fall";
     return `${term} ${year}`;
   }
-  // Fallback to old scheme if needed
-  if (semStr.length >= 5) {
-    const year = semStr.substring(0, 4);
-    const code = semStr.substring(4);
-    let term = "Unknown";
-    if (code === "1") term = "Winter";
-    else if (code === "5") term = "Spring";
-    else if (code === "7") term = "Summer";
-    else if (code === "8") term = "Fall";
-    return `${term} ${year}`;
-  }
   return semStr;
 }
 
@@ -58,7 +48,6 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
   console.log("[ClassScheduleTab] Rendered for user:", user);
   // Narrow to Student before accessing academic record
   const isStudent = user.role === UserRole.Student;
-  console.log("[ClassScheduleTab] isStudent:", isStudent);
   const academicRecord =
     isStudent && user.academicRecord && typeof user.academicRecord !== "string" ? user.academicRecord : null;
   console.log("[ClassScheduleTab] academicRecord:", academicRecord);
@@ -76,11 +65,9 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
   )
     .filter((id): id is number => typeof id === "number")
     .sort((a, b) => b - a);
-  console.log("[ClassScheduleTab] semesterOptions:", semesterOptions);
 
   // State for selected semester
   const [selectedSemesterId, setSelectedSemesterId] = React.useState<number | undefined>(semesterOptions[0]);
-  console.log("[ClassScheduleTab] selectedSemesterId:", selectedSemesterId);
 
   // Find the selected semester object
   const isSemesterObject = (s: unknown): s is { semester: number; courses?: unknown[] } =>
@@ -89,7 +76,6 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
     (allSemesters.find((sem) => isSemesterObject(sem) && sem.semester === selectedSemesterId) as
       | ((typeof allSemesters)[number] & { semester: number; courses?: unknown[] })
       | undefined) || undefined;
-  console.log("[ClassScheduleTab] selectedSemester:", selectedSemester);
 
   // Extract schedule from selected semester, fetch section data from backend for each course
   const [schedule, setSchedule] = React.useState<ClassScheduleEntry[]>([]);
@@ -102,89 +88,178 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
       }
       console.log("[ClassScheduleTab] extracting schedule from selectedSemester.courses:", selectedSemester.courses);
       const entries: ClassScheduleEntry[] = [];
+
       for (const rawEntry of selectedSemester.courses) {
-        console.log("[ClassScheduleTab] rawEntry:", rawEntry);
-        // Map rawEntry fields to expected names
-        const entry = rawEntry as {
-          department?: string;
-          course_num?: number;
-          section?: number | string;
-          credits?: number;
-          workload?: number;
-          status?: string;
-          semester?: number | string;
-          year?: number | string;
-        };
-        // Use correct field names from rawEntry
-        const department = entry.department;
-        const courseNum = entry.course_num;
-        const sectionNum = entry.section;
+        // Extract basic course info from student's schedule
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const entry = rawEntry as any;
+
+        let department: string | undefined;
+        let courseNum: number | undefined;
+        let sectionNum: string | number | undefined;
+        let enrollmentStatus: string | undefined;
+        let enrollmentCredits: number | undefined;
+
+        // Try to extract from various possible formats
+        if (entry.course && entry.section) {
+          // New format: { course: {...}, section: {...} }
+          department = entry.course.department || (entry.course.code ? entry.course.code.slice(0, 3) : undefined);
+          courseNum = entry.course.number || (entry.course.code ? parseInt(entry.course.code.slice(3)) : undefined);
+          sectionNum = entry.section.code || entry.section.section;
+          enrollmentStatus = entry.enrollment?.status || entry.status;
+          enrollmentCredits = entry.course.credits ?? entry.section.credits ?? entry.credits;
+        } else {
+          // Legacy format: { department, course_num, section }
+          department = entry.department;
+          courseNum = entry.course_num;
+          sectionNum = entry.section;
+          enrollmentStatus = entry.status;
+          enrollmentCredits = entry.credits ?? entry.workload;
+        }
+
+        // Always fetch full section details from backend
         let sectionData: ICourseSection | null = null;
+        let errorMsg: string | undefined = undefined;
+
         try {
-          if (department && courseNum && sectionNum) {
-            const apiUrl = `/api/course-sections?department=${encodeURIComponent(department)}&courseNum=${encodeURIComponent(String(courseNum))}&section=${encodeURIComponent(String(sectionNum))}`;
-            console.log("[ClassScheduleTab] API URL:", apiUrl);
+          if (department && courseNum && sectionNum && selectedSemesterId) {
+            // Convert semester ID to term and year (format: 1XXY where XX=year, Y=term code)
+            const semIdStr = String(selectedSemesterId);
+            let term: string | undefined;
+            let year: number | undefined;
+
+            if (semIdStr.length === 4 && semIdStr.startsWith("1")) {
+              year = 2000 + parseInt(semIdStr.substring(1, 3));
+              const termCode = semIdStr.substring(3);
+              if (termCode === "1") term = "Winter";
+              else if (termCode === "5") term = "Spring";
+              else if (termCode === "6") term = "Summer I";
+              else if (termCode === "7") term = "Summer II";
+              else if (termCode === "8") term = "Fall";
+            }
+
+            // Fetch sections using backend filters (now properly working with aggregation)
+            console.log(`[ClassScheduleTab] Semester ID: ${selectedSemesterId} → ${term} ${year}`);
+
+            // Determine section type based on section number format
+            // If section starts with "R" (like "R01"), it's a REC (recitation)
+            // Otherwise it's a LEC (lecture)
+            const sectionStr = String(sectionNum);
+            const isRecitation = sectionStr.toUpperCase().startsWith("R");
+            const expectedSectionType = isRecitation ? "REC" : "LEC";
+
+            const apiUrl = `/api/course-sections?semester.term=${encodeURIComponent(term || "")}&semester.year=${encodeURIComponent(String(year || ""))}&course.department=${encodeURIComponent(department)}&course.number=${encodeURIComponent(String(courseNum))}&section.type=${encodeURIComponent(expectedSectionType)}`;
+            console.log(
+              `[ClassScheduleTab] Fetching sections for ${department} ${courseNum} (${expectedSectionType}) in ${term} ${year}`,
+            );
+            console.log(`[ClassScheduleTab] Looking for section: ${sectionNum}`);
             const res = await fetch(apiUrl);
+
             if (res.ok) {
               const apiData = await res.json();
-              console.log("[ClassScheduleTab] sectionData response:", apiData);
-              let filtered = Array.isArray(apiData.data) ? apiData.data : [];
-              // Defensive: semester may be string or number
-              let match = filtered.find((sec: ICourseSection) => String(sec.semester) === String(selectedSemesterId));
-              if (!match && filtered.length > 0) {
-                // Try to match by year/term if semester code doesn't match
-                match = filtered[0];
-              }
+              console.log(`[ClassScheduleTab] API response:`, apiData);
+
+              const allSections = Array.isArray(apiData.data) ? apiData.data : [];
+              console.log(
+                `[ClassScheduleTab] Found ${allSections.length} ${expectedSectionType} sections for ${department} ${courseNum}`,
+              );
+
+              // Match section by code (handle "1" vs "01" padding, and "R01" vs "01" for recitations)
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const match = allSections.find((sec: any) => {
+                const sectionCode = sec.section?.code;
+
+                // For recitations, strip the "R" prefix when comparing
+                let normalizedSectionNum = sectionStr;
+                let normalizedSectionCode = String(sectionCode);
+
+                if (isRecitation) {
+                  // Remove "R" prefix from student's section number
+                  normalizedSectionNum = sectionStr.replace(/^R/i, "");
+                }
+
+                // Try exact match, numeric match, and padded match
+                const sectionMatch =
+                  normalizedSectionCode === normalizedSectionNum ||
+                  normalizedSectionCode.padStart(2, "0") === normalizedSectionNum.padStart(2, "0") ||
+                  Number(normalizedSectionCode) === Number(normalizedSectionNum);
+
+                if (sectionMatch) {
+                  console.log(
+                    `[ClassScheduleTab] ✅ Match found: ${sec.course?.department} ${sec.course?.number}.${sectionCode} (${sec.section?.type})`,
+                  );
+                }
+
+                return sectionMatch;
+              });
+
               if (match) {
                 sectionData = match;
+                console.log(
+                  `[ClassScheduleTab] ✅ Found complete section data for ${department} ${courseNum}.${sectionNum}`,
+                );
+              } else {
+                errorMsg = "Section not found in schedule of classes";
+                console.warn(`[ClassScheduleTab] ❌ Section not found: ${department} ${courseNum}.${sectionNum}`);
+                console.warn(
+                  `[ClassScheduleTab] Found ${allSections.length} sections for ${department} ${courseNum}, but none matched section ${sectionNum}`,
+                );
               }
+            } else {
+              errorMsg = `API error: ${res.status}`;
+              console.error(`[ClassScheduleTab] API error fetching section: ${res.status}`);
             }
+          } else {
+            errorMsg = "Invalid course information";
+            console.warn("[ClassScheduleTab] Missing required fields:", { department, courseNum, sectionNum });
           }
         } catch (err) {
-          console.error("Error fetching section data", err);
+          errorMsg = "Failed to fetch section data";
+          console.error("[ClassScheduleTab] Error fetching section data:", err);
         }
-        // Extract details from sectionData, fallback to rawEntry if missing
-        let courseDept = sectionData?.department || department || "Unknown";
-        let courseNumber = sectionData?.courseNum || courseNum || 0;
-        let sectionNumber = sectionData?.sectionNumber || sectionData?.section || sectionNum || "01";
-        let credits = entry.credits ?? entry.workload ?? sectionData?.credits ?? 3;
-        let status = entry.status ?? sectionData?.status ?? "";
-        // Meeting times: show all if available
-        let meetingTimes = Array.isArray(sectionData?.meetingTimes) ? sectionData.meetingTimes : [];
+
+        // Build the schedule entry
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const apiSection = sectionData as any;
+        const courseDept = apiSection?.course?.department || department || "Unknown";
+        const courseNumber = apiSection?.course?.number || courseNum || 0;
+        const sectionNumber = apiSection?.section?.code || sectionNum || "01";
+        const credits = apiSection?.course?.credits ?? enrollmentCredits ?? 3;
+        const status = enrollmentStatus ?? apiSection?.enrollment?.status ?? "";
+
+        // Extract meeting times and location from section data
         let days: string[] | undefined = undefined;
         let startTime: string | undefined = undefined;
         let endTime: string | undefined = undefined;
         let building: string | undefined = undefined;
         let room: string | undefined = undefined;
-        if (meetingTimes.length > 0) {
-          // Use first meeting time for display, or aggregate if needed
-          const mt = meetingTimes[0];
-          days = mt.weekdays;
-          startTime = mt.timeStart
-            ? new Date(mt.timeStart).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })
-            : undefined;
-          endTime = mt.timeEnd
-            ? new Date(mt.timeEnd).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })
-            : undefined;
-          building = mt.location?.building;
-          room = mt.location?.room;
-        }
-        // Instructor: show all if array, else fallback
         let instructor: string | undefined = undefined;
-        if (Array.isArray(sectionData?.instructors)) {
-          instructor = sectionData.instructors.join(", ");
-        } else if (sectionData?.instructors) {
-          instructor = sectionData.instructors;
+
+        if (apiSection) {
+          // The API response has meeting data at the top level
+          const meeting = apiSection.meeting;
+
+          if (meeting) {
+            days = meeting.days && meeting.days.length > 0 ? meeting.days : undefined;
+            startTime = meeting.startTime
+              ? new Date(meeting.startTime).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })
+              : undefined;
+            endTime = meeting.endTime
+              ? new Date(meeting.endTime).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })
+              : undefined;
+            building =
+              meeting.location?.building && meeting.location.building !== "undefined"
+                ? meeting.location.building
+                : undefined;
+            room = meeting.location?.room && meeting.location.room !== "undefined" ? meeting.location.room : undefined;
+          }
+
+          // Extract instructor info from section.instructors
+          if (Array.isArray(apiSection.section?.instructors) && apiSection.section.instructors.length > 0) {
+            instructor = apiSection.section.instructors.join(", ");
+          }
         }
-        // If sectionData missing, fallback to rawEntry for meeting info
-        if (!sectionData) {
-          days = undefined;
-          startTime = undefined;
-          endTime = undefined;
-          building = undefined;
-          room = undefined;
-          instructor = undefined;
-        }
+
         entries.push({
           department: courseDept,
           courseNum: courseNumber,
@@ -197,13 +272,15 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
           room,
           instructor,
           status,
+          error: errorMsg,
         });
       }
+
       setSchedule(entries);
       console.log("[ClassScheduleTab] final schedule:", entries);
     }
     fetchSchedule();
-  }, [selectedSemester]);
+  }, [selectedSemester, selectedSemesterId]);
 
   const dayAbbreviations: Record<string, string> = {
     Monday: "M",
@@ -233,9 +310,7 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
 
   // Calculate total credits
   const totalCredits = schedule.reduce((sum, course) => sum + course.credits, 0);
-  console.log("[ClassScheduleTab] totalCredits:", totalCredits);
 
-  console.log("[ClassScheduleTab] rendering UI");
   return (
     <div className="space-y-6">
       {/* Term Dropdown */}
@@ -290,27 +365,42 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
                             {course.status}
                           </Badge>
                         )}
+                        {course.error && (
+                          <Badge variant="destructive" className="ml-2">
+                            ⚠ {course.error}
+                          </Badge>
+                        )}
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                        <div>
-                          <span className="text-muted-foreground">Days:</span>
-                          <p className="font-medium">{formatDays(course.days)}</p>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground">Time:</span>
-                          <p className="font-medium">{formatTime(course.startTime, course.endTime)}</p>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground">Location:</span>
-                          <p className="font-medium">{formatLocation(course.building, course.room)}</p>
-                        </div>
-                      </div>
+                      {!course.error && (
+                        <>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                            <div>
+                              <span className="text-muted-foreground">Days:</span>
+                              <p className="font-medium">{formatDays(course.days)}</p>
+                            </div>
+                            <div>
+                              <span className="text-muted-foreground">Time:</span>
+                              <p className="font-medium">{formatTime(course.startTime, course.endTime)}</p>
+                            </div>
+                            <div>
+                              <span className="text-muted-foreground">Location:</span>
+                              <p className="font-medium">{formatLocation(course.building, course.room)}</p>
+                            </div>
+                          </div>
 
-                      {course.instructor && (
-                        <div className="text-sm">
-                          <span className="text-muted-foreground">Instructor:</span>
-                          <span className="ml-2 font-medium">{course.instructor}</span>
+                          {course.instructor && (
+                            <div className="text-sm">
+                              <span className="text-muted-foreground">Instructor:</span>
+                              <span className="ml-2 font-medium">{course.instructor}</span>
+                            </div>
+                          )}
+                        </>
+                      )}
+
+                      {course.error && (
+                        <div className="text-sm text-muted-foreground">
+                          <p>Section details not available in schedule of classes for this term.</p>
                         </div>
                       )}
                     </div>

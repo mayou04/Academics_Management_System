@@ -63,46 +63,102 @@ export async function getCourseSections(
 ): Promise<PaginatedResult<ApiCourseSectionCatalog>> {
   const { pagination, filter } = options;
 
-  const mongoFilter: Record<string, unknown> = {};
+  // Build aggregation pipeline for filtering on populated fields
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const pipeline: any[] = [];
+
+  // Stage 1: Match on direct fields (non-populated)
+  const matchStage: Record<string, unknown> = {};
 
   if (filter) {
-    // String contains searches
     if (filter.classNumber) {
-      // classNbr is a Number field in schema, so only do exact match
       const classNumberValue = typeof filter.classNumber === "string" ? Number(filter.classNumber) : filter.classNumber;
-
-      // Only add filter if it's a valid number
       if (!isNaN(classNumberValue)) {
-        mongoFilter.classNbr = classNumberValue;
+        matchStage.classNbr = classNumberValue;
       }
     }
     if (filter["section.type"]) {
-      mongoFilter.type = { $regex: filter["section.type"], $options: "i" };
+      matchStage.type = { $regex: filter["section.type"], $options: "i" };
     }
     if (filter["meeting.mode"]) {
-      mongoFilter.instructionMode = { $regex: filter["meeting.mode"], $options: "i" };
+      matchStage.instructionMode = { $regex: filter["meeting.mode"], $options: "i" };
     }
     if (filter["enrollment.status"]) {
-      mongoFilter.courseStatus = { $regex: filter["enrollment.status"], $options: "i" };
+      matchStage.courseStatus = { $regex: filter["enrollment.status"], $options: "i" };
     }
     if (filter["meeting.days"]) {
-      mongoFilter["meetingTimes.weekdays"] = { $regex: filter["meeting.days"], $options: "i" };
+      matchStage["meetingTimes.weekdays"] = { $regex: filter["meeting.days"], $options: "i" };
     }
-
-    // Numeric filter with operators (only for course.number)
-    if (filter["course.number"] !== undefined) {
-      // This will need aggregation to filter on populated course.number
-      // For now, store it to apply after population
-    }
-
-    // Fields requiring $lookup will need aggregation:
-    // - semester.term, semester.year
-    // - course.department, course.number
-    // - section.instructors
-    // - meeting.location.building, meeting.location.room
   }
 
-  // Build sort
+  if (Object.keys(matchStage).length > 0) {
+    pipeline.push({ $match: matchStage });
+  }
+
+  // Stage 2: Lookup semester
+  pipeline.push({
+    $lookup: {
+      from: "semesters",
+      localField: "semester",
+      foreignField: "_id",
+      as: "semester",
+    },
+  });
+  pipeline.push({ $unwind: { path: "$semester", preserveNullAndEmptyArrays: true } });
+
+  // Stage 3: Lookup course
+  pipeline.push({
+    $lookup: {
+      from: "courses",
+      localField: "course",
+      foreignField: "_id",
+      as: "course",
+    },
+  });
+  pipeline.push({ $unwind: { path: "$course", preserveNullAndEmptyArrays: true } });
+
+  // Stage 4: Match on populated fields
+  const populatedMatchStage: Record<string, unknown> = {};
+
+  if (filter) {
+    if (filter["semester.term"]) {
+      populatedMatchStage["semester.term"] = { $regex: filter["semester.term"], $options: "i" };
+    }
+    if (filter["semester.year"]) {
+      const yearNum = Number(filter["semester.year"]);
+      if (!isNaN(yearNum)) {
+        populatedMatchStage["semester.year"] = yearNum;
+      }
+    }
+    if (filter["course.department"]) {
+      populatedMatchStage["course.department"] = { $regex: filter["course.department"], $options: "i" };
+    }
+    if (filter["course.number"]) {
+      const numCondition = buildNumericQuery(filter["course.number"]);
+      if (typeof numCondition === "number") {
+        populatedMatchStage["course.number"] = numCondition;
+      } else if (numCondition) {
+        populatedMatchStage["course.number"] = numCondition;
+      }
+    }
+    if (filter["course.description"]) {
+      populatedMatchStage["course.description"] = { $regex: filter["course.description"], $options: "i" };
+    }
+    if (filter["course.sbcs"]) {
+      populatedMatchStage["course.sbcs"] = { $regex: filter["course.sbcs"], $options: "i" };
+    }
+  }
+
+  if (Object.keys(populatedMatchStage).length > 0) {
+    pipeline.push({ $match: populatedMatchStage });
+  }
+
+  // Stage 5: Count total documents matching filters
+  const countPipeline = [...pipeline, { $count: "total" }];
+  const countResult = await CourseSectionModel.aggregate(countPipeline);
+  const total = countResult.length > 0 ? countResult[0].total : 0;
+
+  // Stage 6: Sort
   const sortObj: Record<string, 1 | -1> = {};
   if (pagination.sortList?.length) {
     pagination.sortList.forEach(({ field, direction }) => {
@@ -110,96 +166,17 @@ export async function getCourseSections(
       sortObj[dbField] = direction === "desc" ? -1 : 1;
     });
   }
+  pipeline.push({ $sort: Object.keys(sortObj).length > 0 ? sortObj : { classNbr: 1 } });
 
-  // Execute query with population
-  // Get total count before pagination
-  const total = await CourseSectionModel.countDocuments(mongoFilter);
-  const results = await CourseSectionModel.find(mongoFilter)
-    .populate({ path: "semester", select: "term year" })
-    .populate({ path: "course", select: "courseCode department number description sbcs name" })
-    .populate({ path: "instructors", select: "name" })
-    .populate({ path: "meetingTimes.location", select: "building room" })
-    .sort(Object.keys(sortObj).length > 0 ? sortObj : { classNbr: 1 })
-    .skip((pagination.page - 1) * pagination.pageSize)
-    .limit(pagination.pageSize)
-    .lean<PopulatedCourseSection[]>();
+  // Stage 7: Pagination
+  pipeline.push({ $skip: (pagination.page - 1) * pagination.pageSize });
+  pipeline.push({ $limit: pagination.pageSize });
 
-  // Apply post-population filters
-  let filteredResults = results;
-  if (filter) {
-    filteredResults = results.filter((section) => {
-      // Filter on populated fields, using String() and Number() for safety
-      if (
-        filter["semester.term"] &&
-        !String(section.semester?.term).toLowerCase().includes(filter["semester.term"].toLowerCase())
-      ) {
-        return false;
-      }
-      if (filter["semester.year"] && !String(section.semester?.year).includes(filter["semester.year"])) {
-        return false;
-      }
-      if (
-        filter["course.department"] &&
-        !String(section.course?.department).toLowerCase().includes(filter["course.department"].toLowerCase())
-      ) {
-        return false;
-      }
-      if (filter["course.number"]) {
-        const numCondition = buildNumericQuery(filter["course.number"]);
-        const courseNum = Number(section.course?.number);
-        if (typeof numCondition === "number") {
-          if (courseNum !== numCondition) return false;
-        } else if (numCondition) {
-          if (numCondition.$eq !== undefined && courseNum !== numCondition.$eq) return false;
-          if (numCondition.$ne !== undefined && courseNum === numCondition.$ne) return false;
-          if (numCondition.$gt !== undefined && courseNum <= numCondition.$gt) return false;
-          if (numCondition.$gte !== undefined && courseNum < numCondition.$gte) return false;
-          if (numCondition.$lt !== undefined && courseNum >= numCondition.$lt) return false;
-          if (numCondition.$lte !== undefined && courseNum > numCondition.$lte) return false;
-        }
-      }
-      // Add description filter
-      if (
-        filter["course.description"] &&
-        !String(section.course?.description ?? "")
-          .toLowerCase()
-          .includes(filter["course.description"].toLowerCase())
-      ) {
-        return false;
-      }
-      // Add sbcs filter (matches any SBC)
-      if (filter["course.sbcs"] && Array.isArray(section.course?.sbcs)) {
-        const sbcQuery = filter["course.sbcs"].toLowerCase();
-        const sbcMatch = section.course.sbcs.some((sbc) => String(sbc).toLowerCase().includes(sbcQuery));
-        if (!sbcMatch) return false;
-      }
-      if (filter["section.instructors"]) {
-        const instructorMatch = section.instructors?.some((i) =>
-          String(i.name).toLowerCase().includes(filter["section.instructors"]!.toLowerCase()),
-        );
-        if (!instructorMatch) return false;
-      }
-      if (filter["meeting.location.building"]) {
-        const buildingMatch = section.meetingTimes?.some((mt) =>
-          String(mt.location?.building).toLowerCase().includes(filter["meeting.location.building"]!.toLowerCase()),
-        );
-        if (!buildingMatch) return false;
-      }
-      if (filter["meeting.location.room"]) {
-        const filterRoom = filter["meeting.location.room"];
-        const roomMatch = section.meetingTimes?.some((mt) => {
-          const roomVal = mt.location?.room;
-          if (typeof roomVal !== "string" && typeof roomVal !== "number") return false;
-          return String(roomVal).toLowerCase().includes(String(filterRoom).toLowerCase());
-        });
-        if (!roomMatch) return false;
-      }
-      return true;
-    });
-  }
+  // Execute aggregation
+  const results = (await CourseSectionModel.aggregate(pipeline)) as PopulatedCourseSection[];
 
   // Map to API type
-  const data: ApiCourseSectionCatalog[] = filteredResults.map((section) => ({
+  const data: ApiCourseSectionCatalog[] = results.map((section: PopulatedCourseSection) => ({
     classNumber: Number(section.classNbr),
     semester: {
       term: section.semester?.term as Term,
@@ -216,13 +193,13 @@ export async function getCourseSections(
     section: {
       code: `${String(section.sectionNumber).padStart(2, "0")}`,
       type: section.type as CourseSectionType,
-      instructors: section.instructors?.map((i) => String(i.name)) || [],
+      instructors: section.instructors?.map((i: { name: string }) => String(i.name)) || [],
       startDate: section.meetingTimes?.[0]?.timeStart ?? new Date(),
       endDate: section.meetingTimes?.[0]?.timeEnd ?? new Date(),
     },
     meeting: {
       mode: section.instructionMode as InstructionMode,
-      days: (section.meetingTimes?.[0]?.weekdays ?? []).map((d) => d as DayOfWeek),
+      days: (section.meetingTimes?.[0]?.weekdays ?? []).map((d: string) => d as DayOfWeek),
       startTime: section.meetingTimes?.[0]?.timeStart ?? new Date(),
       endTime: section.meetingTimes?.[0]?.timeEnd ?? new Date(),
       location: {
