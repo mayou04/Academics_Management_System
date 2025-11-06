@@ -12,7 +12,7 @@ import { SemesterModel } from "@/db/semester.schema";
 import { AcademicAdvisorModel, InstructorModel, RegistrarModel, StudentModel } from "@/db/user.schema";
 import type { Requisite } from "@app-types";
 import { ApiResponse } from "@app-types";
-import { ComparisonOps, ProgramType, Term, UserRole } from "@app-types/enums";
+import { ComparisonOps, EnrollmentStatus, ProgramType, Term, UserRole } from "@app-types/enums";
 import { StatusCodes } from "http-status-codes";
 import { Types } from "mongoose";
 import yaml from "yaml";
@@ -70,23 +70,23 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
     if (data.academic_advisors && Array.isArray(data.academic_advisors)) {
       for (const advisor of data.academic_advisors) {
         try {
-          // Check if user already exists by SBU_ID
-          const existing = await AcademicAdvisorModel.findOne({ SBU_ID: advisor.SBU_ID });
-          if (existing) {
-            warnings.push(`User with SBU_ID ${advisor.SBU_ID} already exists - skipped`);
-            skipped++;
-            continue;
-          }
+          // Use findOneAndUpdate with upsert to update existing or create new
+          const result = await AcademicAdvisorModel.findOneAndUpdate(
+            { SBU_ID: advisor.SBU_ID },
+            {
+              SBU_ID: advisor.SBU_ID,
+              name: `${advisor.first_name} ${advisor.last_name}`,
+              email: advisor.email,
+              role: UserRole.AcademicAdvisor,
+              level: advisor.level,
+              academicUnit: advisor.academic_unit,
+            },
+            { upsert: true, new: true },
+          );
 
-          await AcademicAdvisorModel.create({
-            SBU_ID: advisor.SBU_ID,
-            name: `${advisor.first_name} ${advisor.last_name}`,
-            email: advisor.email,
-            role: UserRole.AcademicAdvisor,
-            level: advisor.level,
-            academicUnit: advisor.academic_unit,
-          });
-          imported++;
+          if (result) {
+            imported++;
+          }
         } catch (err: unknown) {
           errors.push(`Failed to import advisor ${advisor.email}: ${err instanceof Error ? err.message : String(err)}`);
         }
@@ -249,7 +249,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
               const entry = new StudentSemesterEntryModel({
                 // don't set courseSection when we don't have a matching CourseSection object.
                 // Previously this used the number 0 which caused Mongoose to try casting to ObjectId and fail.
-                status: cls.grade ? "Completed" : "Enrolled",
+                status: cls.grade ? EnrollmentStatus.COMPLETED : EnrollmentStatus.ENROLLED,
                 gradeSymbol: cls.grade || undefined,
                 workload: cls.credits,
                 class_id: cls.class_id ?? null,
@@ -552,8 +552,9 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Retur
       [Term.SUMMER_II]: 7,
       [Term.FALL]: 8,
     };
+    // Normalize term string for summer i/ii
+    const semCode = termCodeMap[term] || 8;
     // Get term code
-    const semCode = termCodeMap[term];
     if (semCode === undefined) {
       // This should never happen if validation above is correct
       return ApiResponse.fail(

@@ -135,3 +135,10 @@ export enum AdvisorLevel {
   College = "college",
   University = "university",
 }
+
+export enum RequestStatus {
+  Pending = "Pending",
+  Approved = "Approved",
+  Denied = "Denied",
+  Cancelled = "Cancelled",
+}

@@ -1,8 +1,17 @@
 import { getGradeBySymbol } from "@/grades/grade.repository";
+import { CourseModel } from "@/db/course.schema";
 
-import type { AcademicRecord, Student, StudentSemester, StudentSemesterEntry, Requisite } from "@app-types";
+import type { AcademicRecord, Student, StudentSemester, StudentSemesterEntry, Requisite, Waiver } from "@app-types";
 import { StudentSemesterEntryZodSchema } from "@app-types";
-import { ComparisonOps, EnrollmentStatus, ProgramType } from "@app-types/enums";
+import {
+  ComparisonOps,
+  EnrollmentStatus,
+  ProgramType,
+  WaiverType,
+  CourseSectionType,
+  InstructionMode,
+  CourseStatus,
+} from "@app-types/enums";
 import type { CourseSection, Course, ValidationResult } from "@app-types";
 import { CourseSectionZodSchema, CourseZodSchema } from "@app-types";
 
@@ -31,11 +40,13 @@ function hasPopulatedCourse(
  * This function is the reusable heart of all validation logic.
  * @param schedule The single semester to validate.
  * @param record The academic record (real or projected) to validate against.
+ * @param waivers Optional array of waivers to include as virtual completed courses
  * @returns A promise resolving to an object of errors and successes.
  */
 export async function validateScheduleAgainstRecord(
   schedule: StudentSemester,
   record: AcademicRecord,
+  waivers?: Waiver[],
 ): Promise<{ errors: string[]; successfulCourses: string[] }> {
   const errors: string[] = [];
   const successfulCourses: string[] = [];
@@ -53,8 +64,8 @@ export async function validateScheduleAgainstRecord(
       continue;
     }
 
-    // The core 'evaluate' call
-    const isMet = await evaluate(course.requisite, record, schedule, "PREREQUISITE");
+    // The core 'evaluate' call - include waivers if provided
+    const isMet = await evaluate(course.requisite, record, schedule, "PREREQUISITE", {}, waivers);
 
     if (isMet) {
       successfulCourses.push(course.courseCode);
@@ -67,6 +78,10 @@ export async function validateScheduleAgainstRecord(
 
 /**
  * Validates a student's eligibility to register for a single, upcoming semester.
+ *
+ * This checks prerequisites/corequisites for courses in the schedule.
+ * Waivers (from academic record) are included to allow registrars to waive specific
+ * course requirements as if the student completed them with a passing grade.
  */
 export async function validateStudentSchedule(student: Student, schedule: StudentSemester): Promise<ValidationResult> {
   // 1. Perform checks specific to immediate registration
@@ -90,8 +105,14 @@ export async function validateStudentSchedule(student: Student, schedule: Studen
     };
   }
 
-  // 2. Call the core engine with the student's real academic record
-  const { errors, successfulCourses } = await validateScheduleAgainstRecord(schedule, academicRecord);
+  // Get student's degree requirement waivers (granted by registrar)
+  // These are treated as if the student completed the course with a passing grade
+  // NOTE: Admission requirement waivers are handled differently - they are implicit
+  // when an advisor approves a program declaration despite unsatisfied requirements
+  const waivers = (academicRecord.degreeRequirementWaivers || []).filter((w): w is Waiver => typeof w !== "string");
+
+  // 2. Call the core engine with the student's real academic record and waivers
+  const { errors, successfulCourses } = await validateScheduleAgainstRecord(schedule, academicRecord, waivers);
 
   // 3. Format the result and return
   return {
@@ -105,6 +126,7 @@ export async function validateStudentSchedule(student: Student, schedule: Studen
 /**
  * Recursively evaluates a Requisite AST against a student's record and a
  * given semester schedule for checking co-requisites.
+ * @param waivers Optional array of waivers to include as virtual completed courses
  */
 export async function evaluate(
   requisite: Requisite,
@@ -112,13 +134,19 @@ export async function evaluate(
   schedule: StudentSemester,
   context: "PREREQUISITE" | "COREQUISITE",
   constraints: { minGrade?: string } = {},
+  waivers?: Waiver[],
 ): Promise<boolean> {
   if (!requisite) return true;
+
+  // Get completed courses (with waivers if provided)
+  const completedCourses = waivers
+    ? await getCompletedCoursesWithWaivers(record, waivers)
+    : getCompletedCourses(record);
 
   switch (requisite.type) {
     case "AND":
       for (const child of requisite.children) {
-        if (!(await evaluate(child, record, schedule, context, constraints))) {
+        if (!(await evaluate(child, record, schedule, context, constraints, waivers))) {
           return false;
         }
       }
@@ -126,24 +154,24 @@ export async function evaluate(
 
     case "OR":
       for (const child of requisite.children) {
-        if (await evaluate(child, record, schedule, context, constraints)) {
+        if (await evaluate(child, record, schedule, context, constraints, waivers)) {
           return true;
         }
       }
       return false;
 
     case "NOT":
-      return !(await evaluate(requisite.child, record, schedule, context, constraints));
+      return !(await evaluate(requisite.child, record, schedule, context, constraints, waivers));
 
     case "CONTEXT":
-      return await evaluate(requisite.child, record, schedule, requisite.context, constraints);
+      return await evaluate(requisite.child, record, schedule, requisite.context, constraints, waivers);
 
     case "CONSTRAINT":
-      return await evaluate(requisite.child, record, schedule, context, { minGrade: requisite.minGrade });
+      return await evaluate(requisite.child, record, schedule, context, { minGrade: requisite.minGrade }, waivers);
 
     case "COURSE":
       if (context === "PREREQUISITE")
-        return await hasPassedCourse(requisite.courseId, constraints.minGrade, getCompletedCourses(record));
+        return await hasPassedCourse(requisite.courseId, constraints.minGrade, completedCourses);
       if (context === "COREQUISITE") {
         const scheduleCourses = (schedule.courses || []).filter(
           (c): c is StudentSemesterEntry => typeof c !== "string",
@@ -170,14 +198,14 @@ export async function evaluate(
 
     case "MINIMUM_OF":
       const results = await Promise.all(
-        requisite.children.map((child) => evaluate(child, record, schedule, context, constraints)),
+        requisite.children.map((child) => evaluate(child, record, schedule, context, constraints, waivers)),
       );
       const metCount = results.filter((res) => res === true).length;
       return metCount >= requisite.count;
 
     case "QUERY":
       // Find courses matching the query criteria
-      const matchingCourses = await findMatchingCourses(requisite, getCompletedCourses(record));
+      const matchingCourses = await findMatchingCourses(requisite, completedCourses);
 
       let valid = true;
       // Check if we have the minimum count (if specified)
@@ -208,6 +236,85 @@ export async function evaluate(
 // ## Helper Functions ##
 // =============================================================================
 
+/**
+ * Creates a virtual StudentSemesterEntry from a waiver.
+ * Waivers are treated as if the student completed the course with a passing grade.
+ * This allows waivers to satisfy course prerequisites and QUERY requisites.
+ */
+async function createVirtualCourseEntryFromWaiver(waiver: Waiver): Promise<StudentSemesterEntry | null> {
+  // Only process waivers that target specific courses
+  if (!waiver.target || typeof waiver.target !== "object") return null;
+
+  // The target should contain course information (courseCode at minimum)
+  const target = waiver.target as { courseCode?: string };
+  const courseCode = target.courseCode;
+  if (!courseCode) return null;
+
+  // Fetch the actual course from database to get full details
+  const courseDoc = await CourseModel.findOne({ courseCode }).lean();
+  if (!courseDoc) return null;
+
+  // Create a properly structured Course object that matches the Zod schema
+  const course: Course = {
+    _id: courseDoc._id?.toString() || `waiver-course-${waiver._id}`,
+    courseCode: courseDoc.courseCode,
+    department: courseDoc.department,
+    number: courseDoc.number,
+    credits: courseDoc.credits,
+    name: courseDoc.name,
+    description: courseDoc.description,
+    sbcs: courseDoc.sbcs || [],
+    requisite: courseDoc.requisite as Requisite | undefined,
+  };
+
+  // Create a properly structured CourseSection
+  const courseSection: CourseSection = {
+    _id: `waiver-section-${waiver._id}`,
+    course,
+    semester: 0, // Virtual semester
+    sectionNumber: 0,
+    classNbr: 0,
+    type: CourseSectionType.LEC,
+    instructionMode: InstructionMode.IN_PERSON,
+    courseStatus: CourseStatus.OPEN,
+    meetingTimes: [],
+    capacity: 0,
+    waitlistCapacity: 0,
+  };
+
+  // Create a virtual semester entry representing this waived course
+  // Use a passing grade (B) - waivers count as "adequate grade"
+  const virtualEntry: StudentSemesterEntry = {
+    _id: `waiver-${waiver._id}`,
+    courseSection,
+    status: EnrollmentStatus.COMPLETED,
+    gradeSymbol: "B",
+  };
+
+  return virtualEntry;
+}
+
+/**
+ * Converts an array of waivers into virtual StudentSemesterEntry objects.
+ * Only includes course-related waivers (PREREQUISITE, DEGREEREQUIREMENT, ADMISSION types).
+ */
+async function getWaivedCourses(waivers: Waiver[]): Promise<StudentSemesterEntry[]> {
+  const relevantWaiverTypes = [WaiverType.PREREQUISITE, WaiverType.DEGREEREQUIREMENT, WaiverType.ADMISSION];
+
+  const virtualEntries: StudentSemesterEntry[] = [];
+
+  for (const waiver of waivers) {
+    if (!relevantWaiverTypes.includes(waiver.type)) continue;
+
+    const entry = await createVirtualCourseEntryFromWaiver(waiver);
+    if (entry) {
+      virtualEntries.push(entry);
+    }
+  }
+
+  return virtualEntries;
+}
+
 /** Flattens the nested semester structure into a single list of completed course entries. */
 function getCompletedCourses(record: AcademicRecord): StudentSemesterEntry[] {
   if (!record.completedSemesters) return [];
@@ -217,6 +324,24 @@ function getCompletedCourses(record: AcademicRecord): StudentSemesterEntry[] {
     const courses = semester.courses || [];
     return courses.filter((c): c is StudentSemesterEntry => typeof c !== "string");
   });
+}
+
+/**
+ * Gets completed courses including virtual entries from waivers.
+ * Waivers are treated as if the student completed the course with a passing grade.
+ */
+async function getCompletedCoursesWithWaivers(
+  record: AcademicRecord,
+  waivers?: Waiver[],
+): Promise<StudentSemesterEntry[]> {
+  const completedCourses = getCompletedCourses(record);
+
+  if (!waivers || waivers.length === 0) {
+    return completedCourses;
+  }
+
+  const waivedCourses = await getWaivedCourses(waivers);
+  return [...completedCourses, ...waivedCourses];
 }
 
 /**
@@ -272,10 +397,8 @@ async function hasPassedCourse(
   minGrade: string | undefined,
   completedCourses: StudentSemesterEntry[],
 ): Promise<boolean> {
-  console.log(completedCourses);
   const entry = completedCourses.find((c) => {
     if (!hasPopulatedCourse(c)) return false;
-    // console.log("Checking completed course:", c.courseSection.course.courseCode, "against", courseId);
     return c.courseSection.course.courseCode === courseId && c.status === EnrollmentStatus.COMPLETED;
   });
   // If no entry, no grade, or grade is not passing, requirement is not met.

@@ -7,6 +7,7 @@ import type {
   StudentSemesterEntry,
   CourseSection,
   Course,
+  Waiver,
 } from "@app-types";
 import {
   ComparisonOps,
@@ -16,6 +17,8 @@ import {
   CourseSectionType,
   InstructionMode,
   CourseStatus,
+  CollegeType,
+  WaiverType,
 } from "@app-types/enums";
 
 /**
@@ -41,6 +44,52 @@ vi.mock("@/grades/grade.repository", () => ({
     };
     return mockGrades[symbol];
   }),
+}));
+
+// Mock the CourseModel for waiver tests
+vi.mock("@/db/course.schema", () => ({
+  CourseModel: {
+    findOne: vi.fn(({ courseCode }: { courseCode: string }) => ({
+      lean: vi.fn(async () => {
+        const mockCourses: Record<string, Partial<Course>> = {
+          CSE114: {
+            _id: "course-cse114",
+            courseCode: "CSE114",
+            department: "CSE",
+            number: 114,
+            credits: 4,
+            name: "Introduction to Computer Science I",
+            description: "Mock course",
+            sbcs: [],
+            requisite: { type: "AND", children: [] } as Requisite,
+          },
+          CSE214: {
+            _id: "course-cse214",
+            courseCode: "CSE214",
+            department: "CSE",
+            number: 214,
+            credits: 4,
+            name: "Data Structures",
+            description: "Mock course",
+            sbcs: [],
+            requisite: { type: "AND", children: [] } as Requisite,
+          },
+          CSE311: {
+            _id: "course-cse311",
+            courseCode: "CSE311",
+            department: "CSE",
+            number: 311,
+            credits: 3,
+            name: "Systems Fundamentals I",
+            description: "Mock course",
+            sbcs: [],
+            requisite: { type: "AND", children: [] } as Requisite,
+          },
+        };
+        return mockCourses[courseCode] || null;
+      }),
+    })),
+  },
 }));
 
 // Helper to create a basic course object
@@ -288,6 +337,7 @@ describe("ATTRIBUTE Checks", () => {
         _id: "prog-1",
         name: "Computer Science",
         type: ProgramType.Major,
+        college: CollegeType.CEAS,
         effectiveTerm: 1248, // Fall 2024 in new format (1000 + 24*10 + 8)
         degreeRequisite: { type: "AND", children: [] },
       },
@@ -398,6 +448,149 @@ describe("CONTEXT", () => {
   });
 });
 
+describe("Waivers", () => {
+  test("waived course satisfies prerequisite", async () => {
+    const record = makeRecord([]);
+    const waivers = [
+      {
+        _id: "waiver-1",
+        type: WaiverType.PREREQUISITE,
+        description: "Waived CSE114 prerequisite",
+        grantedByUser: 12345,
+        grantedAt: new Date("2024-01-15"),
+        target: { courseCode: "CSE114" },
+      },
+    ] as Waiver[];
+
+    const req: Requisite = COURSE("CSE114");
+
+    // Without waivers, should fail
+    expect(await evaluate(req, record, makeSchedule(), "PREREQUISITE")).toBe(false);
+
+    // With waivers, should pass
+    expect(await evaluate(req, record, makeSchedule(), "PREREQUISITE", {}, waivers)).toBe(true);
+  });
+
+  test("waived course counts toward QUERY requisite", async () => {
+    const record = makeRecord([makeCompletedEntry("CSE214", "CSE", 214)]); // 4 credits
+    const waivers = [
+      {
+        _id: "waiver-2",
+        type: WaiverType.DEGREEREQUIREMENT,
+        description: "Waived CSE311 for degree requirement",
+        grantedByUser: 12345,
+        grantedAt: new Date("2024-01-15"),
+        target: { courseCode: "CSE311" },
+      },
+    ] as Waiver[];
+
+    // Requirement: 6 credits of CSE courses
+    const req: Requisite = {
+      type: "QUERY",
+      department: "CSE",
+      minCredits: 6,
+    };
+
+    // Without waivers: only 4 credits from CSE214
+    expect(await evaluate(req, record, makeSchedule(), "PREREQUISITE")).toBe(false);
+
+    // With waivers: 4 (CSE214) + 3 (CSE311 waived) = 7 credits
+    expect(await evaluate(req, record, makeSchedule(), "PREREQUISITE", {}, waivers)).toBe(true);
+  });
+
+  test("multiple waivers satisfy AND requisite", async () => {
+    const record = makeRecord([]);
+    const waivers = [
+      {
+        _id: "waiver-3",
+        type: WaiverType.PREREQUISITE,
+        description: "Waived CSE114",
+        grantedByUser: 12345,
+        grantedAt: new Date("2024-01-15"),
+        target: { courseCode: "CSE114" },
+      },
+      {
+        _id: "waiver-4",
+        type: WaiverType.PREREQUISITE,
+        description: "Waived CSE214",
+        grantedByUser: 12345,
+        grantedAt: new Date("2024-01-15"),
+        target: { courseCode: "CSE214" },
+      },
+    ] as Waiver[];
+
+    const req: Requisite = {
+      type: "AND",
+      children: [COURSE("CSE114"), COURSE("CSE214")],
+    };
+
+    // Without waivers: should fail
+    expect(await evaluate(req, record, makeSchedule(), "PREREQUISITE")).toBe(false);
+
+    // With waivers: should pass
+    expect(await evaluate(req, record, makeSchedule(), "PREREQUISITE", {}, waivers)).toBe(true);
+  });
+
+  test("waiver mixed with real completed courses", async () => {
+    const record = makeRecord([makeCompletedEntry("CSE114", "CSE", 114, "A")]);
+    const waivers = [
+      {
+        _id: "waiver-5",
+        type: WaiverType.PREREQUISITE,
+        description: "Waived CSE214",
+        grantedByUser: 12345,
+        grantedAt: new Date("2024-01-15"),
+        target: { courseCode: "CSE214" },
+      },
+    ] as Waiver[];
+
+    const req: Requisite = {
+      type: "AND",
+      children: [COURSE("CSE114"), COURSE("CSE214")],
+    };
+
+    // CSE114 completed, CSE214 waived - should pass
+    expect(await evaluate(req, record, makeSchedule(), "PREREQUISITE", {}, waivers)).toBe(true);
+  });
+
+  test("non-course waiver types are ignored", async () => {
+    const record = makeRecord([]);
+    const waivers = [
+      {
+        _id: "waiver-6",
+        type: WaiverType.TIMECONFLICT, // Not a course waiver
+        description: "Waived time conflict",
+        grantedByUser: 12345,
+        grantedAt: new Date("2024-01-15"),
+        target: { scheduleConflict: "some-data" },
+      },
+    ] as Waiver[];
+
+    const req: Requisite = COURSE("CSE114");
+
+    // Time conflict waivers shouldn't satisfy course prerequisites
+    expect(await evaluate(req, record, makeSchedule(), "PREREQUISITE", {}, waivers)).toBe(false);
+  });
+
+  test("waiver with invalid target is ignored", async () => {
+    const record = makeRecord([]);
+    const waivers = [
+      {
+        _id: "waiver-7",
+        type: WaiverType.PREREQUISITE,
+        description: "Invalid waiver",
+        grantedByUser: 12345,
+        grantedAt: new Date("2024-01-15"),
+        target: { invalidField: "no-course-code" }, // Missing courseCode
+      },
+    ] as Waiver[];
+
+    const req: Requisite = COURSE("CSE114");
+
+    // Invalid waivers should be ignored
+    expect(await evaluate(req, record, makeSchedule(), "PREREQUISITE", {}, waivers)).toBe(false);
+  });
+});
 describe("CONSTRAINT", () => {
   test("minimum grade met", async () => {
     const record = makeRecord([makeCompletedEntry("CSE114", "CSE", 114, "A")]);

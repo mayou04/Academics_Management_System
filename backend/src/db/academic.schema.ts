@@ -8,6 +8,7 @@ import {
   WaiverType,
   CollegeType,
   EnrollmentStatus,
+  RequestStatus,
 } from "@app-types/enums";
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
@@ -78,7 +79,7 @@ const ProgramSchema = new Schema(
 );
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
-// SECONDARY INDICES: student, program, (student, isApproved)
+// SECONDARY INDICES: student, program, (student, status)
 const ProgramDeclarationRequestSchema = new Schema(
   {
     student: { type: Schema.Types.ObjectId, ref: "User", required: true },
@@ -86,6 +87,12 @@ const ProgramDeclarationRequestSchema = new Schema(
     effectiveTerm: { type: Number, ref: "Semester", required: true },
     isApproved: { type: Boolean, default: false },
     approvals: { type: Map, of: Boolean, default: {} },
+    status: {
+      type: String,
+      enum: Object.values(RequestStatus),
+      default: "Pending",
+      required: true,
+    },
     createdAt: { type: Date, required: false }, // for type safety
     updatedAt: { type: Date, required: false }, // for type safety
   },

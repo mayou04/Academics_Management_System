@@ -1,5 +1,5 @@
 import { z } from "./zod-setup";
-import { UserRole } from "./enums";
+import { CollegeType, UserRole } from "./enums";
 import { AcademicRecordZodSchema } from "./academicRecord.types";
 
 /** Base schema for all users in the system */
@@ -21,18 +21,22 @@ const StudentZodSchema = BaseUserZodSchema.extend({
   // Import support fields
   AOI: z.string().optional(),
   directAdmit: z.string().optional(),
-  college: z.string().optional(),
+  college: z.nativeEnum(CollegeType).optional(),
   degrees: z.array(z.string()).optional(),
-  auditLog: z.array(z.object({
-    action: z.string(),
-    field: z.string(),
-    previousValue: z.any().optional(),
-    newValue: z.any().optional(),
-    timestamp: z.string(),
-    performedBy: z.string(),
-    role: z.string(),
-    note: z.string().optional(),
-  })).optional(),
+  auditLog: z
+    .array(
+      z.object({
+        action: z.string(),
+        field: z.string(),
+        previousValue: z.any().optional(),
+        newValue: z.any().optional(),
+        timestamp: z.string(),
+        performedBy: z.string(),
+        role: z.string(),
+        note: z.string().optional(),
+      }),
+    )
+    .optional(),
 });
 
 /** Instructor-specific fields */
@@ -47,7 +51,7 @@ const InstructorZodSchema = BaseUserZodSchema.extend({
 const AcademicAdvisorZodSchema = BaseUserZodSchema.extend({
   role: z.literal(UserRole.AcademicAdvisor),
   level: z.enum(["university", "college", "department"]),
-  academicUnit: z.string(),
+  academicUnit: z.array(z.string()),
   permissionRequests: z.array(z.string()).optional(), // Array of ObjectId references
   programDeclarationRequests: z.array(z.string()).optional(), // Array of ObjectId references
 });
