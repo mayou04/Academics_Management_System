@@ -27,12 +27,16 @@ const ClassResults = ({ courseSections }: { courseSections: CourseWithMeta[] }) 
     });
   };
 
-  const formatTime = (date: Date) => {
-    return new Date(date).toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
+  // Format time from UTC date, ignoring timezone conversion
+  const formatTime = (date: Date | string) => {
+    if (!date) return "TBA";
+    const d = new Date(date);
+    // Get hours and minutes in UTC
+    const hours = d.getUTCHours();
+    const minutes = d.getUTCMinutes();
+    let hour12 = hours % 12 || 12;
+    const ampm = hours < 12 ? "AM" : "PM";
+    return `${hour12}:${minutes.toString().padStart(2, "0")} ${ampm}`;
   };
 
   return (

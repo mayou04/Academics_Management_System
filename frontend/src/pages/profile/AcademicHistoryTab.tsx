@@ -26,22 +26,35 @@ interface CourseRecord {
 }
 
 const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
-  // console.log(user);
-  // Convert semester ID to readable format
-  const parseSemesterId = (semId: number): { semester: string; year: number } => {
-    const semesterStr = semId.toString();
-    const year = parseInt(semesterStr.substring(0, 4));
-    const semesterCode = semesterStr.substring(4, 5);
-
-    let semester = "Unknown";
-    if (semesterCode === "1") semester = "Winter";
-    else if (semesterCode === "5") semester = "Spring";
-    else if (semesterCode === "6") semester = "Summer I";
-    else if (semesterCode === "7") semester = "Summer II";
-    else if (semesterCode === "8") semester = "Fall";
-
-    return { semester, year };
-  };
+  // Helper to convert semester code (e.g., 1238 or 1258) to 'Fall 2023' or new scheme
+  function formatSemesterCode(semId: number | null | undefined): string {
+    if (semId == null) return "Unknown Term";
+    const semStr = semId.toString();
+    // New scheme: 1XXY (XX=last two digits of year, Y=term)
+    if (semStr.length === 4 && semStr.startsWith("1")) {
+      const year = `20${semStr.substring(1, 3)}`;
+      const code = semStr.substring(3);
+      let term = "Unknown";
+      if (code === "1") term = "Winter";
+      else if (code === "5") term = "Spring";
+      else if (code === "6") term = "Summer I";
+      else if (code === "7") term = "Summer II";
+      else if (code === "8") term = "Fall";
+      return `${term} ${year}`;
+    }
+    // Fallback to old scheme if needed
+    if (semStr.length >= 5) {
+      const year = semStr.substring(0, 4);
+      const code = semStr.substring(4);
+      let term = "Unknown";
+      if (code === "1") term = "Winter";
+      else if (code === "5") term = "Spring";
+      else if (code === "7") term = "Summer";
+      else if (code === "8") term = "Fall";
+      return `${term} ${year}`;
+    }
+    return semStr;
+  }
 
   // Narrow to Student and build semester records from academic record
   const isStudent = user.role === UserRole.Student;
@@ -95,7 +108,7 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
       if (!semObj) continue;
     }
 
-    const { semester, year } = semId ? parseSemesterId(semId) : { semester: "Unknown", year: 0 };
+    const formattedTerm = formatSemesterCode(semId);
     let courses: CourseRecord[] = [];
     let termGradePoints = 0;
     let termCredits = 0;
@@ -182,8 +195,7 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
         : courses.length;
 
     semesters.push({
-      semester,
-      year,
+      semester: formattedTerm,
       termGpa: termGpa,
       // Use summed credits if sem.credits is missing or 0
       termCredits: semObj?.credits && semObj.credits > 0 ? semObj.credits : termCredits,
@@ -225,13 +237,11 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
   return (
     <div className="space-y-6">
       {semesters.map((semester) => (
-        <Card key={`${semester.semester}-${semester.year}`}>
+        <Card key={semester.semester}>
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>
-                  {semester.semester} {semester.year}
-                </CardTitle>
+                <CardTitle>{semester.semester}</CardTitle>
                 <CardDescription>
                   {String("courseCount" in semester ? semester.courseCount : semester.courses.length)} courses
                 </CardDescription>
