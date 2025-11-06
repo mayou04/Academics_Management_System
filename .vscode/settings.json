@@ -22,7 +22,10 @@
   ],
   "material-icon-theme.files.associations": {
     "*.service.ts": "typescript",
-    "*.router.ts": "routing"
+    "*.router.ts": "routing",
+  },
+  "material-icon-theme.folders.associations": {
+    "shared-types": "typescript",
   },
   "todo-tree.filtering.excludeGlobs": [
     "**/node_modules/*/**"

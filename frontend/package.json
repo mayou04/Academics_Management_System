@@ -50,6 +50,7 @@
     "react-router-dom": "^7.8.2",
     "select": "^1.1.2",
     "shadcn-ui": "^0.9.5",
+    "shared-types": "workspace:*",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.3.1",
     "tslib": "^2.8.1"

@@ -1,7 +1,8 @@
 import { AcademicAdvisorModel, UserModel } from "@/db/user.schema";
 import type { AcademicAdvisor, BaseUser, User } from "@app-types";
 import { AdvisorLevel, CollegeType, UserRole } from "@app-types/enums";
-import { Types } from "mongoose";
+import { Types, type Model, type UpdateQuery } from "mongoose";
+
 // MongoDB-based operations
 import {
   AcademicRecordModel,
@@ -12,7 +13,6 @@ import {
 } from "@/db/academic.schema";
 import { SemesterModel } from "@/db/semester.schema";
 import YAML from "yaml";
-import type { Model, UpdateQuery } from "mongoose";
 
 /**
  * Export a user as YAML by SBU_ID (works for any user type).
