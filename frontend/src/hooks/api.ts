@@ -40,7 +40,6 @@ function useApiResourceState<T = unknown>(): ApiResourceState<T> {
       const fetchOptions: RequestInit = { ...options, headers, credentials: "include" };
 
       const result = (await apiFetch<T>(path, fetchOptions)) as T;
-      console.log(result);
       setData(result);
     } catch (e) {
       const errorMessage = e instanceof Error ? e.message : "An unknown error occurred";
