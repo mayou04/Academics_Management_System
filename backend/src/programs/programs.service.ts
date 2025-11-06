@@ -211,12 +211,6 @@ export async function declareProgram(student: Student, request: DeclareProgramRe
     ...ceasAdvisors.map((a: AcademicAdvisor) => a._id),
   ];
 
-  console.log(`[DEBUG] Assigning declaration ${declaration._id} to advisors:`, allAdvisorIds);
-  console.log(
-    `[DEBUG] Department advisors for ${programCodeForAdvisor}:`,
-    departmentAdvisors.map((a) => ({ id: a._id, name: a.name, email: a.email })),
-  );
-
   await userRepo.assignDeclarationToAdvisors(declaration._id, allAdvisorIds);
 
   // 12. Return success with declaration details
