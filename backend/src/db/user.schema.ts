@@ -1,5 +1,5 @@
 import { Schema, model } from "mongoose";
-import { CollegeType, UserRole } from "@app-types/enums";
+import { UserRole } from "@app-types/enums";
 
 /**
  * Base schema for all users in the system.
@@ -31,23 +31,6 @@ const UserSchema = new Schema(
 // SECONDARY INDICES: academicRecord (for academic record lookups)
 const StudentSchema = new Schema({
   academicRecord: { type: Schema.Types.ObjectId, ref: "AcademicRecord" },
-  // For direct mapping from YAML
-  AOI: { type: String },
-  directAdmit: { type: String },
-  college: { type: String, enum: Object.values(CollegeType) },
-  degrees: [{ type: String }],
-  auditLog: [
-    {
-      action: { type: String, required: true },
-      field: { type: String, required: true },
-      previousValue: { type: Schema.Types.Mixed },
-      newValue: { type: Schema.Types.Mixed },
-      timestamp: { type: Date, required: true },
-      performedBy: { type: String, required: true },
-      role: { type: String, required: true },
-      note: { type: String },
-    },
-  ],
 });
 
 // PRIMARY INDEX: inherited from User (_id)
@@ -75,25 +58,8 @@ const RegistrarSchema = new Schema({
   incompleteDeadlineRequests: [{ type: Schema.Types.ObjectId, ref: "IncompleteDeadlineRequest" }],
 });
 
-// PRIMARY INDEX: _id (ObjectId) - auto-generated
-// SECONDARY INDICES: gradeEntry, instructor, registrar, (instructor, isApproved)
-// TODO: this schema should be moved to another file
-const IncompleteDeadlineRequestSchema = new Schema(
-  {
-    gradeEntry: { type: Schema.Types.ObjectId, ref: "GradeEntry", required: true },
-    newDeadline: { type: Date, required: true },
-    justification: { type: String, required: true },
-    instructor: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    isApproved: { type: Boolean, default: false },
-    registrar: { type: Schema.Types.ObjectId, ref: "User" },
-    approvedAt: Date,
-  },
-  { timestamps: true },
-);
-
 export const UserModel = model("User", UserSchema);
 export const StudentModel = UserModel.discriminator(UserRole.Student, StudentSchema);
 export const InstructorModel = UserModel.discriminator(UserRole.Instructor, InstructorSchema);
 export const AcademicAdvisorModel = UserModel.discriminator(UserRole.AcademicAdvisor, AcademicAdvisorSchema);
 export const RegistrarModel = UserModel.discriminator(UserRole.Registrar, RegistrarSchema);
-export const IncompleteDeadlineRequestModel = model("IncompleteDeadlineRequest", IncompleteDeadlineRequestSchema);

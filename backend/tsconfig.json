@@ -1,18 +1,18 @@
 {
-  "extends": "../tsconfig.json",
+  "extends": "../tsconfig.base.json",
   "compilerOptions": {
     /* Modules and Transforms */
     "module": "ESNext",
     "target": "es2020",
     "moduleResolution": "Bundler",
-    "verbatimModuleSyntax": true,
     /* Global Libraries */
     "lib": [
-      "esnext",
-      "dom"
+      "ESNext",
+      "DOM"
     ],
     "types": [
-      "node"
+      "node",
+      "jest"
     ],
     /* Path Aliases */
     "rootDir": "../",
@@ -26,7 +26,10 @@
       ],
       "@app-types/enums": [
         "../types/enums.ts"
-      ]
+      ],
+      "@shared/*": [
+        "../shared/*"
+      ],
     },
     "outDir": "./dist",
     "noEmit": false
@@ -34,6 +37,9 @@
   "include": [
     "src/**/*",
     "scripts/**/*",
-    "../types/**/*.d.ts",
+    "../types/**/*.d.ts", // TODO: this should be moved to the root `tsconfig.json`
+  ],
+  "exclude": [
+    "**/*.test.ts"
   ]
 }

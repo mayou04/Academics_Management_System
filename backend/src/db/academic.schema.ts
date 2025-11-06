@@ -10,6 +10,7 @@ import {
   EnrollmentStatus,
   RequestStatus,
 } from "@app-types/enums";
+import { GradeSymbols } from "@shared/grades";
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
 // SECONDARY INDICES: programs, standing (recommended for queries)
@@ -17,8 +18,9 @@ const AcademicRecordSchema = new Schema(
   {
     programs: [{ type: Schema.Types.ObjectId, ref: "Program" }], // Declared majors/minors
     completedSemesters: [{ type: Schema.Types.ObjectId, ref: "StudentSemester" }],
+    cumulativeAttemptedCredits: { type: Number, default: 0 },
+    cumulativeEarnedCredits: { type: Number, default: 0 },
     cumulativeGpa: { type: Number, default: 0 },
-    cumulativeCredits: { type: Number, default: 0 },
     graduationTerm: { type: Number, ref: "Semester" },
     plannedSchedules: [{ type: Schema.Types.ObjectId, ref: "StudentSemester" }],
     standing: { type: String, enum: Object.values(Standing) },
@@ -32,18 +34,42 @@ const AcademicRecordSchema = new Schema(
     declaredMinors: [{ type: String }],
     plannedMajors: [{ type: String }],
     plannedMinors: [{ type: String }],
+    AOI: { type: String },
+    directAdmit: { type: String },
+    college: { type: String, enum: Object.values(CollegeType) },
     degrees: [{ type: String }],
+    plannedDegrees: [{ type: String }],
     majorRequirementVersions: [{ type: Object }],
     minorRequirementVersions: [{ type: Object }],
     plannedMajorRequirementVersions: [{ type: Object }],
     plannedMinorRequirementVersions: [{ type: Object }],
-    transferCourses: [{ type: Object }],
-    coursePlan: [{ type: Object }],
     createdAt: { type: Date, required: false },
     updatedAt: { type: Date, required: false },
   },
   { timestamps: true },
 );
+
+// Pre-save middleware: Aggregate completedSemesters and update cumulative fields before saving AcademicRecord
+AcademicRecordSchema.pre("save", async function (next) {
+  if (!this.completedSemesters || this.completedSemesters.length === 0) return next();
+  const semesters = await StudentSemesterModel.find({ _id: { $in: this.completedSemesters } });
+  let cumulativeAttemptedCredits = 0;
+  let cumulativeEarnedCredits = 0;
+  let cumulativeGpa = 0;
+  let totalGpaCredits = 0;
+  semesters.forEach((sem) => {
+    cumulativeAttemptedCredits += sem.attemptedCredits || 0;
+    cumulativeEarnedCredits += sem.earnedCredits || 0;
+    if (sem.gpa && sem.attemptedCredits) {
+      cumulativeGpa += sem.gpa * sem.attemptedCredits;
+      totalGpaCredits += sem.attemptedCredits;
+    }
+  });
+  this.cumulativeAttemptedCredits = cumulativeAttemptedCredits;
+  this.cumulativeEarnedCredits = cumulativeEarnedCredits;
+  this.cumulativeGpa = totalGpaCredits ? cumulativeGpa / totalGpaCredits : 0;
+  next();
+});
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
 // SECONDARY INDICES: type (recommended for filtering by requirement type)
@@ -77,7 +103,6 @@ const ProgramSchema = new Schema(
   },
   { timestamps: true },
 );
-
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
 // SECONDARY INDICES: student, program, (student, status)
 const ProgramDeclarationRequestSchema = new Schema(
@@ -107,7 +132,7 @@ const StudentSemesterEntrySchema = new Schema(
     // Make this optional so imports that can't map to a CourseSection still succeed.
     courseSection: { type: Schema.Types.ObjectId, ref: "CourseSection", required: false },
     status: { type: String, enum: Object.values(EnrollmentStatus), required: true },
-    gradeSymbol: { type: String, ref: "Grade" },
+    gradeSymbol: { type: String, enum: GradeSymbols },
     workload: Number,
     waitlistPosition: Number,
     waivers: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
@@ -136,14 +161,39 @@ const StudentSemesterSchema = new Schema(
     courses: [{ type: Schema.Types.ObjectId, ref: "StudentSemesterEntry" }],
     semester: { type: Number, ref: "Semester", required: true },
     permissions: [{ type: Schema.Types.ObjectId, ref: "CoursePermission" }],
-    // Optionally store cumulativeGpa and cumulativeCredits as of this term for fast lookup
-    cumulativeGpa: { type: Number },
-    cumulativeCredits: { type: Number },
+    attemptedCredits: { type: Number, default: 0 },
+    earnedCredits: { type: Number, default: 0 },
+    gpa: { type: Number, default: 0 },
     createdAt: { type: Date, required: false }, // for type safety
     updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
+
+// Post-save middleware: When a StudentSemester is saved, update parent AcademicRecord cumulative fields
+StudentSemesterSchema.post("save", async function (doc) {
+  // Find the parent AcademicRecord containing this semester
+  const record = await AcademicRecordModel.findOne({ completedSemesters: doc._id });
+  if (!record) return;
+  // Aggregate cumulative fields from all completed semesters
+  const semesters = await StudentSemesterModel.find({ _id: { $in: record.completedSemesters } });
+  let cumulativeAttemptedCredits = 0;
+  let cumulativeEarnedCredits = 0;
+  let cumulativeGpa = 0;
+  let totalGpaCredits = 0;
+  semesters.forEach((sem) => {
+    cumulativeAttemptedCredits += sem.attemptedCredits || 0;
+    cumulativeEarnedCredits += sem.earnedCredits || 0;
+    if (sem.gpa && sem.attemptedCredits) {
+      cumulativeGpa += sem.gpa * sem.attemptedCredits;
+      totalGpaCredits += sem.attemptedCredits;
+    }
+  });
+  record.cumulativeAttemptedCredits = cumulativeAttemptedCredits;
+  record.cumulativeEarnedCredits = cumulativeEarnedCredits;
+  record.cumulativeGpa = totalGpaCredits ? cumulativeGpa / totalGpaCredits : 0;
+  await record.save();
+});
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
 // SECONDARY INDICES: placedByUser, department, type, placedAt (for hold management queries)
@@ -192,6 +242,21 @@ const LogEntrySchema = new Schema(
   { timestamps: true },
 );
 
+// PRIMARY INDEX: _id (ObjectId) - auto-generated
+// SECONDARY INDICES: gradeEntry, instructor, registrar, (instructor, isApproved)
+const IncompleteDeadlineRequestSchema = new Schema(
+  {
+    gradeEntry: { type: Schema.Types.ObjectId, ref: "GradeEntry", required: true },
+    newDeadline: { type: Date, required: true },
+    justification: { type: String, required: true },
+    instructor: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    isApproved: { type: Boolean, default: false },
+    registrar: { type: Schema.Types.ObjectId, ref: "User" },
+    approvedAt: Date,
+  },
+  { timestamps: true },
+);
+
 // --- Model & Type Exports ---
 
 export const AcademicRecordModel = model("AcademicRecord", AcademicRecordSchema);
@@ -203,14 +268,4 @@ export const StudentSemesterModel = model("StudentSemester", StudentSemesterSche
 export const AccountHoldModel = model("AccountHold", AccountHoldSchema);
 export const WaiverModel = model("Waiver", WaiverSchema);
 export const LogEntryModel = model("LogEntry", LogEntrySchema);
-
-export const ensureAcademicCollections = async () => {
-  await AcademicRecordModel.createCollection();
-  await AccountHoldModel.createCollection();
-  await LogEntryModel.createCollection();
-  await ProgramModel.createCollection();
-  await ProgramDeclarationRequestModel.createCollection();
-  await StudentSemesterModel.createCollection();
-  await StudentSemesterEntryModel.createCollection();
-  await UniversityRequirementModel.createCollection();
-};
+export const IncompleteDeadlineRequestModel = model("IncompleteDeadlineRequest", IncompleteDeadlineRequestSchema);

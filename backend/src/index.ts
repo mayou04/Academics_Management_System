@@ -4,7 +4,7 @@ import express, { Router, type Express, type Request, type Response } from "expr
 import path from "path";
 
 // Utils / Middlewares
-import { initMongoose } from "@/db/_initMongoose";
+import { initMongoose, setupDB } from "@/db/db";
 import errorHandler from "@/utils/errorHandler";
 import {
   logger,
@@ -22,11 +22,11 @@ import openapiRouter from "@/openapi/openapi.router";
 import scheduleRouter from "@/schedule/schedule.router";
 import importRouter from "@/import/import.router";
 import authRouter from "@/auth/auth.router";
-import { scraperRouter } from "@/scraper/scraper.router";
+import { scraperRouter } from "@/scraper/scraper.router"; // TODO: make default export
 import courseSectionRouter from "@/course-sections/sections.router";
 import courseRouter from "@/courses/course.router";
 import dateRouter from "@/date/date.routes";
-import cookieParser from "cookie-parser";
+import cookieParser from "cookie-parser"; // TODO: move import up
 import programRouter from "@/programs/programs.router";
 import advisorRouter from "@/advisor/advisor.route";
 
@@ -43,7 +43,8 @@ app.use(cookieParser());
 
 app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addRequestId]);
 
-initMongoose();
+await initMongoose();
+await setupDB({ users: ["default"] });
 
 // --- Routes ---
 const api = Router();
