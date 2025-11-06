@@ -25,7 +25,7 @@
     "*.router.ts": "routing",
   },
   "material-icon-theme.folders.associations": {
-    "shared-types": "typescript",
+    "shared": "typescript",
   },
   "todo-tree.filtering.excludeGlobs": [
     "**/node_modules/*/**"

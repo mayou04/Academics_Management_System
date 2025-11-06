@@ -25,6 +25,9 @@
       ],
       "@app-types/enums": [
         "../types/enums.ts"
+      ],
+      "@shared/*": [
+        "../shared/*"
       ]
     }
   },

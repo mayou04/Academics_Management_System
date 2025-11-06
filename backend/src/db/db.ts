@@ -1,6 +1,7 @@
 import mongoose, { type Model } from "mongoose";
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 import pino from "pino";
 import env from "@/utils/env";
 
@@ -15,6 +16,7 @@ import {
   AccountHoldModel,
   WaiverModel,
   LogEntryModel,
+  IncompleteDeadlineRequestModel,
   // Course
   CourseModel,
   CourseSectionModel,
@@ -38,12 +40,14 @@ import {
   importGraduationRequirements,
 } from "@/import/import.service";
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const dataFolder = "../../data/";
+
 const logger = pino();
 
 const { DB_HOST, DB_PORT, DB_NAME } = env;
 const mongo_uri = `mongodb://${DB_HOST}:${DB_PORT}/${DB_NAME}`;
-
-const dataFolder = "../../data/";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const models: Array<Model<any>> = [
@@ -57,6 +61,7 @@ const models: Array<Model<any>> = [
   AccountHoldModel,
   WaiverModel,
   LogEntryModel,
+  IncompleteDeadlineRequestModel,
   // Course
   CourseModel,
   CourseSectionModel,
@@ -69,7 +74,7 @@ const models: Array<Model<any>> = [
   // Other
   PlanModel,
   SemesterModel,
-  UserModel,
+  UserModel, // we can ignore the discrimated user models
   RequisiteModel,
 ];
 
@@ -133,7 +138,24 @@ async function importYamlBatch<T extends Record<string, string>>(
   }
 }
 
-export async function setupDB(options: SetupDBOptions) {
+export async function dropDBCollections() {
+  await Promise.all(
+    models.map(async (m) => {
+      try {
+        await m.collection.drop();
+      } catch (err) {
+        if (typeof err === "object" && err !== null && "code" in err && (err as { code?: number }).code !== 26) {
+          logger.error({ model: m.modelName, err }, "Error dropping collection");
+        }
+      }
+    }),
+  );
+  logger.info("Dropped MongoDB collections");
+}
+
+export async function setupDB(options: SetupDBOptions, dropExisting: boolean = true) {
+  if (dropExisting) await dropDBCollections();
+
   await importYamlBatch(userYamlFiles, options.users, importUsers);
   await importYamlBatch(roomYamlFiles, options.rooms, importRooms);
   await importYamlBatch(academicCalendarYamlFiles, options.academicCalendars, importAcademicCalendar);

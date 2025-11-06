@@ -111,9 +111,6 @@ importers:
       pino-pretty:
         specifier: ^13.1.1
         version: 13.1.1
-      shared-types:
-        specifier: workspace:*
-        version: link:../packages/shared-types
       swagger-ui-express:
         specifier: ^5.0.1
         version: 5.0.1(express@5.1.0)
@@ -301,9 +298,6 @@ importers:
       shadcn-ui:
         specifier: ^0.9.5
         version: 0.9.5
-      shared-types:
-        specifier: workspace:*
-        version: link:../packages/shared-types
       sonner:
         specifier: ^2.0.7
         version: 2.0.7(react-dom@19.1.1(react@19.1.1))(react@19.1.1)
@@ -368,12 +362,6 @@ importers:
       vitest:
         specifier: ^3.2.4
         version: 3.2.4(@types/node@24.5.2)(@vitest/ui@3.2.4)(jiti@2.6.0)(lightningcss@1.30.1)(tsx@4.20.6)(yaml@2.8.1)
-
-  packages/shared-types:
-    dependencies:
-      zod:
-        specifier: ^3.23.76
-        version: 3.25.76
 
 packages:
 

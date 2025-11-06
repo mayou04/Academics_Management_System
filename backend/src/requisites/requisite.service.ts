@@ -1,8 +1,17 @@
-import { getGradeBySymbol } from "@/grades/grade.repository";
 import { CourseModel } from "@/db/course.schema";
-
-import type { AcademicRecord, Student, StudentSemester, StudentSemesterEntry, Requisite, Waiver } from "@app-types";
-import { StudentSemesterEntryZodSchema } from "@app-types";
+import { getGradeBySymbol, isGradeSymbol } from "@shared/grades";
+import type {
+  AcademicRecord,
+  Student,
+  StudentSemester,
+  StudentSemesterEntry,
+  Requisite,
+  Waiver,
+  CourseSection,
+  Course,
+  ValidationResult,
+} from "@app-types";
+import { StudentSemesterEntryZodSchema, CourseSectionZodSchema, CourseZodSchema } from "@app-types";
 import {
   ComparisonOps,
   EnrollmentStatus,
@@ -12,8 +21,6 @@ import {
   InstructionMode,
   CourseStatus,
 } from "@app-types/enums";
-import type { CourseSection, Course, ValidationResult } from "@app-types";
-import { CourseSectionZodSchema, CourseZodSchema } from "@app-types";
 
 // Type guard using Zod to check if StudentSemesterEntry has populated course data
 function hasPopulatedCourse(
@@ -403,12 +410,12 @@ async function hasPassedCourse(
   });
   // If no entry, no grade, or grade is not passing, requirement is not met.
   if (!entry?.gradeSymbol) return false;
-  const grade = await getGradeBySymbol(entry.gradeSymbol);
+  const grade = isGradeSymbol(entry.gradeSymbol) ? getGradeBySymbol(entry.gradeSymbol) : undefined;
   if (!grade?.isPassing) return false;
 
   // If a minimum grade is required, check it.
   if (minGrade) {
-    const requiredGrade = await getGradeBySymbol(minGrade);
+    const requiredGrade = isGradeSymbol(minGrade) ? getGradeBySymbol(minGrade) : undefined;
     if (!requiredGrade) return false; // Invalid minGrade constraint
     return grade.gpaValue >= requiredGrade.gpaValue;
   }

@@ -44,7 +44,7 @@ app.use(cookieParser());
 app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addRequestId]);
 
 await initMongoose();
-await setupDB({});
+await setupDB({ users: ["default"] });
 
 // --- Routes ---
 const api = Router();
