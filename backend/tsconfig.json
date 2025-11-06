@@ -37,6 +37,6 @@
     "../types/**/*.d.ts", // TODO: this should be moved to the root `tsconfig.json`
   ],
   "exclude": [
-    "**/*.test.ts",
+    "**/*.test.ts"
   ]
 }

@@ -8,12 +8,12 @@ module.exports = {
   moduleFileExtensions: ["ts", "tsx", "js", "jsx", "json", "node"],
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/src/$1",
-    "^@app-types/(.*)$": "<rootDir>/types/$1",
-    "^@app-types/(.*)$": "<rootDir>/../types/$1",
+    "^@app-types$": "<rootDir>/../types/index.ts",
+    "^@app-types/enums$": "<rootDir>/../types/enums.ts",
   },
   globals: {
     "ts-jest": {
-      tsconfig: "tsconfig.json",
+      tsconfig: "tsconfig.test.json",
     },
   },
 };
