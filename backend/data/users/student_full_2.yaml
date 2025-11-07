@@ -1,6 +1,6 @@
 # Example student profile YAML for full dynamic profile population
 students:
-  - SBU_ID: 100999999
+  - SBU_ID: 100999998
     first_name: Alex
     last_name: Example
     email: alex.example@stonybrook.edu

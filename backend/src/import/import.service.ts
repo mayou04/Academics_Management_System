@@ -554,6 +554,17 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
           }
 
           // Ensure all planned fields and requirement_versions are arrays
+          let parsedAuditLog: any[] = [];
+          if (Array.isArray(student.auditLog)) {
+            parsedAuditLog = student.auditLog;
+          } else if (typeof student.auditLog === "string") {
+            try {
+              parsedAuditLog = JSON.parse(student.auditLog);
+              if (!Array.isArray(parsedAuditLog)) parsedAuditLog = [];
+            } catch {
+              parsedAuditLog = [];
+            }
+          }
           const academicRecord = new AcademicRecordModel({
             completedSemesters: studentSemesterIds,
             plannedSchedules: plannedScheduleIds,
@@ -584,7 +595,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             AOI: student.AOI,
             directAdmit: student.direct_admit,
             college: student.college,
-            auditLog: Array.isArray(student.auditLog) ? student.auditLog : [],
+            auditLog: parsedAuditLog,
           });
           await academicRecord.save();
 
@@ -599,7 +610,10 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             // AOI, directAdmit, college, degrees, auditLog are now in AcademicRecord
           });
           imported++;
-        } catch (err: unknown) {
+        } catch (err) {
+          console.error(
+            `[importUsers] Error importing student SBU_ID: ${student.SBU_ID} - ${err instanceof Error ? err.message : String(err)}`,
+          );
           errors.push(`Failed to import student ${student.email}: ${err instanceof Error ? err.message : String(err)}`);
         }
       }
