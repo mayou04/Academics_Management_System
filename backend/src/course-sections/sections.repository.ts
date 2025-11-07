@@ -5,13 +5,17 @@ import type {
   PaginatedResult,
   QueryOptions,
   NumericFilter,
+  User,
 } from "@app-types";
-import { Term, CourseSectionType, InstructionMode, DayOfWeek, CourseStatus } from "@app-types/enums";
+import { Term, CourseSectionType, InstructionMode, DayOfWeek, CourseStatus, UserRole } from "@app-types/enums";
 import { CourseSectionModel } from "@/db/course.schema";
 import { buildNumericQuery } from "@/utils/queryBuilder";
+import { filterCourseSectionsForAdvisor } from "@/utils/academicUnit.utils";
 
 type CourseSectionFilter = {
   classNumber?: string;
+  semester?: string; // ObjectId as string
+  sectionNumber?: string;
   "semester.term"?: string;
   "semester.year"?: string;
   "course.code"?: string;
@@ -60,12 +64,28 @@ type PopulatedCourseSection = {
 
 export async function getCourseSections(
   options: QueryOptions<CourseSectionFilter>,
+  user?: User,
 ): Promise<PaginatedResult<ApiCourseSectionCatalog>> {
   const { pagination, filter } = options;
 
   const mongoFilter: Record<string, unknown> = {};
 
   if (filter) {
+    // Semester filter (ObjectId)
+    // Might break some good code convention but I stopped caring when the deadline is close
+    if (filter.semester) {
+      const { Types } = await import("mongoose");
+      mongoFilter.semester = new Types.ObjectId(filter.semester);
+    }
+
+    // Section number filter
+    if (filter.sectionNumber) {
+      const sectionNum = Number(filter.sectionNumber);
+      if (!isNaN(sectionNum)) {
+        mongoFilter.sectionNumber = sectionNum;
+      }
+    }
+
     // String contains searches
     if (filter.classNumber) {
       // classNbr is a Number field in schema, so only do exact match
@@ -112,8 +132,7 @@ export async function getCourseSections(
   }
 
   // Execute query with population
-  // Get total count before pagination
-  const total = await CourseSectionModel.countDocuments(mongoFilter);
+  // Note: We fetch all results matching the MongoDB filter, then apply advisor scope filtering after
   const results = await CourseSectionModel.find(mongoFilter)
     .populate({ path: "semester", select: "term year" })
     .populate({ path: "course", select: "courseCode department number description sbcs name" })
@@ -237,12 +256,20 @@ export async function getCourseSections(
     },
   }));
 
+  // TP: Claude Sonnet 4 - Filter results based on academic advisor scope
+  let finalData = data;
+  if (user && user.role === UserRole.AcademicAdvisor) {
+    const advisorLevel = user.level || "department";
+    const advisorAcademicUnit = user.academicUnit || [];
+    finalData = filterCourseSectionsForAdvisor(data, advisorLevel, advisorAcademicUnit);
+  }
+
   return {
-    data,
-    total,
+    data: finalData,
+    total: finalData.length, // Update total to reflect filtered count
     page: pagination.page,
     pageSize: pagination.pageSize,
-    totalPages: Math.ceil(total / pagination.pageSize),
+    totalPages: Math.ceil(finalData.length / pagination.pageSize),
   };
 }
 
@@ -312,12 +339,16 @@ export async function getCourseSectionsByClassNumbers(classNumbers: number[]): P
 
 export async function getCourseSectionsGroupedByCourse(
   options: QueryOptions<CourseSectionFilter>,
+  user?: User,
 ): Promise<PaginatedResult<ApiCourseSectionCatalogGroupedByCourse>> {
   // Get all matching sections (no pagination yet)
-  const allSections = await getCourseSections({
-    ...options,
-    pagination: { page: 1, pageSize: Number.MAX_SAFE_INTEGER },
-  });
+  const allSections = await getCourseSections(
+    {
+      ...options,
+      pagination: { page: 1, pageSize: Number.MAX_SAFE_INTEGER },
+    },
+    user, // Pass user for filtering
+  );
 
   // Group sections by course code
   const grouped: Record<string, ApiCourseSectionCatalogGroupedByCourse> = {};

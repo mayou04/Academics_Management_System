@@ -6,6 +6,7 @@ import { importScheduleFromPdf } from "@/scraper/schedule.import";
 import { detectSemesterFromPdfHeader } from "@/scraper/parser-pdfjs";
 import { SemesterModel } from "@/db/semester.schema";
 import { Term } from "@app-types/enums";
+import dateService from "@/date/date.service";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
 
@@ -36,6 +37,28 @@ function generateSemesterId(term: Term, year: number): number {
 
   // Format: 1XXY (1 prefix + last 2 digits of year + term code)
   return 1000 + yearLastTwo * 10 + termCode;
+}
+
+/**
+ * Get the previous semester given a term and year
+ * registration time specified for Spring and Fall terms only.
+ * TP: Claude Sonnet 4.5
+ */
+function getPreviousSemester(term: Term, year: number): { term: Term; year: number } {
+  switch (term) {
+    case Term.WINTER:
+      return { term: Term.FALL, year: year - 1 };
+    case Term.SPRING:
+      return { term: Term.FALL, year: year - 1 };
+    case Term.SUMMER_I:
+      return { term: Term.SPRING, year: year };
+    case Term.SUMMER_II:
+      return { term: Term.SPRING, year: year };
+    case Term.FALL:
+      return { term: Term.SPRING, year: year };
+    default:
+      throw new Error(`Invalid term: ${term}`);
+  }
 }
 
 const importSchema = z.object({
@@ -91,6 +114,41 @@ scheduleRouter.post(
       // Check if semester exists in DB, create dummy record if not
       let found = await SemesterModel.findOne({ term: detected.term, year: detected.year }).lean();
       let warningMessage: string | undefined;
+
+      // CRITICAL: Check if registration has already opened for this term
+      // Per requirements 3.2: "SAM can prohibit changes to the class schedules for a term after class registration for that term has opened"
+      // NOTE: advancedRegistrationBegins in a semester record indicates when registration for the NEXT semester opens
+      // So to check if registration for THIS semester has opened, we need to look at the PREVIOUS semester's advancedRegistrationBegins
+
+      // Find the previous semester to check when registration for THIS semester opened
+      const prev = getPreviousSemester(detected.term as Term, detected.year);
+      const previousSemester = await SemesterModel.findOne({
+        term: prev.term,
+        year: prev.year,
+      }).lean();
+
+      if (previousSemester) {
+        const currentDate = dateService.now();
+        const registrationDate = new Date(previousSemester.advancedRegistrationBegins);
+
+        // Check if the registration date is valid (not the default Jan 1, 1970)
+        const isValidDate = registrationDate.getTime() > new Date("1971-01-01").getTime();
+
+        if (isValidDate && currentDate >= registrationDate) {
+          const formattedRegDate = registrationDate.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          });
+          const message = `Class schedule import not allowed: Registration for ${detected.label} has already opened on ${formattedRegDate}. Class schedules cannot be modified after registration begins.`;
+          return res.status(403).json({
+            success: false,
+            message,
+            data: null,
+            statusCode: 403,
+          });
+        }
+      }
 
       if (!found) {
         // Generate semester ID and create dummy semester record with default JS date (Jan 1, 1970)

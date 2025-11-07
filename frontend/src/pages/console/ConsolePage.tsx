@@ -7,13 +7,16 @@ import {
   RoomsImportCard,
 } from "@/pages/console/DataImportCards";
 import ScraperCatalogTab from "@/pages/console/ScraperCatalogTab";
-import SectionsManagement from "@/pages/console/SectionsManagement";
+
+import RegistrarRosterPage from "@/pages/roster/RegistrarRosterPage";
+import PlaceRegistrationHoldPage from "@/pages/holds/PlaceRegistrationHoldPage";
 
 const tabRoutes = [
   { path: "import", label: "Data Import" },
   { path: "scraper", label: "Course Catalog Scraper" },
   { path: "enrollment", label: "Enrollment Periods" },
   { path: "roster", label: "Class Roster & Management" },
+  { path: "holds", label: "Registration Holds" },
   { path: "degrees", label: "Degree Requirement Management" },
 ];
 
@@ -69,7 +72,8 @@ const ConsolePage = () => {
             }
           />
           <Route path="scraper" element={<ScraperCatalogTab />} />
-          <Route path="roster" element={<SectionsManagement />} />
+          <Route path="roster" element={<RegistrarRosterPage />} />
+          <Route path="holds" element={<PlaceRegistrationHoldPage />} />
           {/* Enrollment and Degrees tabs to be implemented */}
           <Route path="enrollment" element={<div>Enrollment Periods management coming soon.</div>} />
           <Route path="degrees" element={<div>Degree Requirement management coming soon.</div>} />
