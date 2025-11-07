@@ -241,21 +241,23 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
 
           if (meeting) {
             days = meeting.days && meeting.days.length > 0 ? meeting.days : undefined;
-            // Fix time formatting to use proper 12-hour format
-            startTime = meeting.startTime
-              ? new Date(meeting.startTime).toLocaleTimeString("en-US", {
-                  hour: "numeric",
-                  minute: "2-digit",
-                  hour12: true,
-                })
-              : undefined;
-            endTime = meeting.endTime
-              ? new Date(meeting.endTime).toLocaleTimeString("en-US", {
-                  hour: "numeric",
-                  minute: "2-digit",
-                  hour12: true,
-                })
-              : undefined;
+            // Fix time formatting - extract UTC hours/minutes without timezone conversion
+            if (meeting.startTime) {
+              const date = new Date(meeting.startTime);
+              const hours = date.getUTCHours();
+              const minutes = date.getUTCMinutes();
+              const period = hours >= 12 ? "PM" : "AM";
+              const displayHours = hours % 12 || 12;
+              startTime = `${displayHours}:${minutes.toString().padStart(2, "0")} ${period}`;
+            }
+            if (meeting.endTime) {
+              const date = new Date(meeting.endTime);
+              const hours = date.getUTCHours();
+              const minutes = date.getUTCMinutes();
+              const period = hours >= 12 ? "PM" : "AM";
+              const displayHours = hours % 12 || 12;
+              endTime = `${displayHours}:${minutes.toString().padStart(2, "0")} ${period}`;
+            }
             building =
               meeting.location?.building && meeting.location.building !== "undefined"
                 ? meeting.location.building
