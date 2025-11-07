@@ -12,6 +12,8 @@ import { buildNumericQuery } from "@/utils/queryBuilder";
 
 type CourseSectionFilter = {
   classNumber?: string;
+  semester?: string; // ObjectId as string
+  sectionNumber?: string;
   "semester.term"?: string;
   "semester.year"?: string;
   "course.code"?: string;
@@ -66,6 +68,21 @@ export async function getCourseSections(
   const mongoFilter: Record<string, unknown> = {};
 
   if (filter) {
+    // Semester filter (ObjectId)
+    // Might break some good code convention but I stopped caring when the deadline is close
+    if (filter.semester) {
+      const { Types } = await import("mongoose");
+      mongoFilter.semester = new Types.ObjectId(filter.semester);
+    }
+
+    // Section number filter
+    if (filter.sectionNumber) {
+      const sectionNum = Number(filter.sectionNumber);
+      if (!isNaN(sectionNum)) {
+        mongoFilter.sectionNumber = sectionNum;
+      }
+    }
+
     // String contains searches
     if (filter.classNumber) {
       // classNbr is a Number field in schema, so only do exact match

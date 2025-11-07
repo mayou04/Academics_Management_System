@@ -1,84 +1,633 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ChevronDown, ChevronUp, Search } from "lucide-react";
 import { toast } from "sonner";
+import type { ApiCourseSectionRoster, ApiCourseSectionCatalog, ApiResponse } from "@app-types";
+import { apiFetch } from "@/lib/utils";
+import { useAutoApiResource } from "@/hooks/api";
+
+// ============================================================================
+// Types
+// ============================================================================
+
+interface SemesterOption {
+  sem_id: number;
+  term: string;
+  year: number;
+}
+
+interface RosterStudent {
+  _id: string;
+  SBU_ID: number;
+  name: string;
+  email: string;
+  gradeSymbol?: string;
+  gradeEntryId: string;
+}
 
 /**
- * Registrar Roster Page
- *
- * Requirements (Section 7):
- * - All rosters are visible to registrars
- * - Can search for any class by department, term, instructor, class number
- * - View complete roster for any section
- * - Grades are visible in rosters
- *
- * This is a simplified implementation placeholder.
- * Full implementation would include:
- * - Class search by multiple criteria
- * - Integration with existing roster display components
- * - Grade viewing (read-only for registrars unless they're also instructors)
+ * Format section display name with term: "CSE 416.01: Software Engineering - Fall 2025"
  */
+function formatSectionNameWithTerm(section: ApiCourseSectionRoster): string {
+  const dept = section.course.department;
+  const num = section.course.number;
+  const code = section.section.code;
+  const name = section.course.name;
+  const term = section.semester.term;
+  const year = section.semester.year;
+
+  const prefixMap: Record<string, string> = {
+    LEC: "",
+    LAB: "L",
+    REC: "R",
+    SEM: "S",
+    TUT: "T",
+  };
+
+  const prefix = prefixMap[section.section.type] ?? "";
+  const codeStr = `${prefix}${code}`;
+
+  const baseName = name ? `${dept} ${num}.${codeStr}: ${name}` : `${dept} ${num}.${codeStr}`;
+
+  return `${baseName} - ${capitalizeFirst(term)} ${year}`;
+}
+
+function capitalizeFirst(str: string): string {
+  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+}
+
 const RegistrarRosterPage = () => {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [searchType, setSearchType] = useState<"classNumber" | "department" | "instructor">("classNumber");
+  // Search state
+  const [department, setDepartment] = useState("");
+  const [courseNumber, setCourseNumber] = useState("");
+  const [sectionCode, setSectionCode] = useState("");
+  const [classNbr, setClassNbr] = useState("");
+  const [term, setTerm] = useState("");
 
-  // TODO: Implement class search functionality
-  // Should call /api/course-sections with appropriate filters
-  // Then display results and allow selecting a section to view its roster
-  // Reuse RosterStudent display components from InstructorRosterPage
+  // Fetch semesters using existing hook
+  const {
+    data: semestersResponse,
+    loading: loadingSemesters,
+    error: semestersError,
+  } = useAutoApiResource<ApiResponse<SemesterOption>>("/semesters");
 
-  const handleSearch = () => {
-    toast.info("Search functionality to be implemented");
+  const semesters: SemesterOption[] =
+    semestersResponse &&
+    semestersResponse.success &&
+    semestersResponse.type === "simple" &&
+    Array.isArray(semestersResponse.data)
+      ? semestersResponse.data
+      : [];
 
-    // TODO: Implement search logic:
-    // 1. Call /api/course-sections with filters based on searchType and searchTerm
-    // 2. Display matching sections in a table/list
-    // 3. Allow clicking on a section to view its roster
-    // 4. Use the same getSectionRoster endpoint as instructors
+  // Results state - Using roster type for full section details
+  const [sections, setSections] = useState<ApiCourseSectionRoster[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [hasSearched, setHasSearched] = useState(false);
+
+  // Expanded sections state
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
+
+  // Rosters state (keyed by section ID)
+  const [rosters, setRosters] = useState<Record<string, RosterStudent[]>>({});
+  const [loadingRosters, setLoadingRosters] = useState<Set<string>>(new Set());
+
+  // Capacity editing modal state
+  const [capacityModal, setCapacityModal] = useState<{
+    open: boolean;
+    sectionId: string;
+    classNbr: number;
+    currentCapacity: number;
+    newCapacity: string;
+  }>({
+    open: false,
+    sectionId: "",
+    classNbr: 0,
+    currentCapacity: 0,
+    newCapacity: "",
+  });
+
+  // Show error toast if semesters fail to load
+  useEffect(() => {
+    if (semestersError && semesters.length === 0) {
+      toast.error("Failed to load semester options");
+    }
+  }, [semestersError, semesters.length]);
+
+  // Handle search
+  const handleSearch = async () => {
+    setIsSearching(true);
+    setSearchError(null);
+    setHasSearched(true);
+
+    try {
+      const params = new URLSearchParams();
+
+      if (classNbr.trim()) {
+        params.set("classNumber", classNbr.trim());
+      } else {
+        if (department.trim()) params.set("course.department", department.trim().toUpperCase());
+        if (courseNumber.trim()) params.set("course.number", courseNumber.trim());
+        if (sectionCode.trim()) params.set("sectionNumber", sectionCode.trim());
+      }
+
+      if (term.trim()) params.set("sem_id", term.trim());
+
+      // Request all results (set high page size since roster search should show all matches)
+      params.set("pageSize", "1000");
+
+      const response = await apiFetch<ApiResponse<ApiCourseSectionCatalog[]>>(`/course-sections?${params.toString()}`);
+
+      // Handle paginated response
+      let catalogSections: ApiCourseSectionCatalog[] = [];
+
+      if (response && typeof response === "object" && "type" in response) {
+        const apiResponse = response as any;
+        if (apiResponse.type === "paginated" && apiResponse.success && Array.isArray(apiResponse.data)) {
+          catalogSections = apiResponse.data;
+        } else if (apiResponse.type === "simple" && apiResponse.success) {
+          // Handle simple response (shouldn't happen for this endpoint, but just in case)
+          catalogSections = Array.isArray(apiResponse.data) ? apiResponse.data : [apiResponse.data];
+        } else {
+          setSearchError(apiResponse.message || "Failed to search sections");
+          setSections([]);
+          return;
+        }
+      } else {
+        setSearchError("Unexpected response format");
+        setSections([]);
+        return;
+      }
+
+      // Now fetch full roster details using batch endpoint
+      if (catalogSections.length > 0) {
+        const classNumbers = catalogSections.map((s) => s.classNumber).join(",");
+        const batchResponse = await apiFetch<ApiResponse<ApiCourseSectionRoster>>(
+          `/course-sections/batch?classNumbers=${classNumbers}`,
+        );
+
+        if (batchResponse && typeof batchResponse === "object" && "success" in batchResponse) {
+          if (batchResponse.success && batchResponse.type === "simple" && Array.isArray(batchResponse.data)) {
+            const sectionsData = batchResponse.data as ApiCourseSectionRoster[];
+            setSections(sectionsData);
+          } else {
+            setSearchError("Failed to fetch section details");
+            setSections([]);
+          }
+        } else {
+          setSearchError("Unexpected batch response format");
+          setSections([]);
+        }
+      } else {
+        setSections([]);
+      }
+    } catch (err) {
+      setSearchError(err instanceof Error ? err.message : "Failed to search sections");
+      setSections([]);
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  // Toggle section expansion
+  const toggleSection = async (sectionId: string, classNbr: number) => {
+    const isExpanded = expandedSections.has(sectionId);
+
+    if (isExpanded) {
+      const newExpanded = new Set(expandedSections);
+      newExpanded.delete(sectionId);
+      setExpandedSections(newExpanded);
+    } else {
+      const newExpanded = new Set(expandedSections);
+      newExpanded.add(sectionId);
+      setExpandedSections(newExpanded);
+
+      if (!rosters[sectionId]) {
+        await fetchRoster(sectionId, classNbr);
+      }
+    }
+  };
+
+  // Fetch roster for a section
+  const fetchRoster = async (sectionId: string, classNbr: number) => {
+    const newLoading = new Set(loadingRosters);
+    newLoading.add(sectionId);
+    setLoadingRosters(newLoading);
+
+    try {
+      const response = await apiFetch<ApiResponse<RosterStudent>>(`/course-sections/roster/${classNbr}`);
+
+      if (response && typeof response === "object" && "type" in response && "success" in response) {
+        if (response.success && response.type === "simple" && Array.isArray(response.data)) {
+          const rosterData = response.data as RosterStudent[];
+          setRosters(
+            (prev) =>
+              ({
+                ...prev,
+                [sectionId]: rosterData,
+              }) as Record<string, RosterStudent[]>,
+          );
+        } else {
+          toast.error(response.message || "Failed to fetch roster");
+        }
+      } else {
+        toast.error("Unexpected response format");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to fetch roster");
+    } finally {
+      const newLoading = new Set(loadingRosters);
+      newLoading.delete(sectionId);
+      setLoadingRosters(newLoading);
+    }
+  };
+
+  // Open capacity edit modal
+  const handleOpenCapacityModal = (section: ApiCourseSectionRoster) => {
+    setCapacityModal({
+      open: true,
+      sectionId: String(section.classNumber),
+      classNbr: section.classNumber,
+      currentCapacity: section.enrollment.capacity || 0,
+      newCapacity: String(section.enrollment.capacity || 0),
+    });
+  };
+
+  // Save capacity change
+  const handleSaveCapacity = async () => {
+    const newCapacity = parseInt(capacityModal.newCapacity);
+
+    if (isNaN(newCapacity) || newCapacity < 0) {
+      toast.error("Please enter a valid capacity (non-negative integer)");
+      return;
+    }
+
+    try {
+      const response = await apiFetch<{ success: boolean; message: string }>(
+        `/course-sections/${capacityModal.classNbr}/capacity`,
+        {
+          method: "PUT",
+          body: JSON.stringify({ capacity: newCapacity }),
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+
+      if (response instanceof Response) {
+        toast.error("Unexpected response format");
+        return;
+      }
+
+      const apiResponse = response as { success: boolean; message: string };
+
+      if (apiResponse.success) {
+        toast.success(apiResponse.message || "Capacity updated successfully");
+        setCapacityModal({ open: false, sectionId: "", classNbr: 0, currentCapacity: 0, newCapacity: "" });
+        handleSearch();
+      } else {
+        toast.error(apiResponse.message || "Failed to update capacity");
+      }
+    } catch (error) {
+      console.error("Error updating capacity:", error);
+      toast.error(error instanceof Error ? error.message : "Failed to update capacity");
+    }
   };
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold mb-4">Registrar - View All Rosters</h1>
+    <div className="text-sm">
+      {/* Search Form */}
+      <div className="border rounded-lg p-4 bg-gray-50 mb-6">
+        <h2 className="text-lg font-bold mb-4">Search for Rosters</h2>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-2">Search by Class Number (5 digits)</label>
+            <Input placeholder="e.g., 12345" value={classNbr} onChange={(e) => setClassNbr(e.target.value)} />
+          </div>
 
-      <div className="bg-white border rounded-lg p-6 mb-6">
-        <h2 className="text-lg font-semibold mb-4">Search for Class Rosters</h2>
+          <div className="flex items-center gap-4">
+            <div className="flex-1 border-t"></div>
+            <span className="text-xs text-gray-500">OR</span>
+            <div className="flex-1 border-t"></div>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-          <Select value={searchType} onValueChange={(value) => setSearchType(value as typeof searchType)}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="classNumber">Class Number</SelectItem>
-              <SelectItem value="department">Department</SelectItem>
-              <SelectItem value="instructor">Instructor Name</SelectItem>
-            </SelectContent>
-          </Select>
+          <div>
+            <label className="block text-sm font-medium mb-2">Search by Department + Course Number + Section</label>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <Input
+                placeholder="Dept (e.g., CSE)"
+                value={department}
+                onChange={(e) => setDepartment(e.target.value)}
+              />
+              <Input
+                placeholder="Course # (e.g., 416)"
+                value={courseNumber}
+                onChange={(e) => setCourseNumber(e.target.value)}
+              />
+              <Input
+                placeholder="Section (e.g., 01, R01)"
+                value={sectionCode}
+                onChange={(e) => setSectionCode(e.target.value)}
+              />
+            </div>
+          </div>
 
-          <Input
-            placeholder={`Enter ${searchType === "classNumber" ? "class number" : searchType === "department" ? "department code" : "instructor name"}...`}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+          <div>
+            <label className="block text-sm font-medium mb-2">Term *</label>
+            <Select value={term} onValueChange={setTerm} disabled={loadingSemesters}>
+              <SelectTrigger>
+                <SelectValue placeholder={loadingSemesters ? "Loading semesters..." : "Select term"} />
+              </SelectTrigger>
+              <SelectContent>
+                {semesters.map((semester: SemesterOption) => (
+                  <SelectItem
+                    key={semester.sem_id}
+                    value={String(semester.sem_id)}
+                    className="hover:bg-gray-200 cursor-pointer"
+                  >
+                    {capitalizeFirst(semester.term)} {semester.year}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-          <Button onClick={handleSearch}>Search</Button>
+          <Button
+            onClick={handleSearch}
+            disabled={isSearching || !term}
+            className="w-full bg-red-600 hover:bg-red-700 text-white"
+          >
+            <Search className="mr-2 h-4 w-4" />
+            {isSearching ? "Searching..." : "Search"}
+          </Button>
         </div>
 
-        <div className="border rounded-lg p-4 text-center text-gray-500">
-          <p className="font-medium mb-2">Roster Access for Registrars</p>
-          <p className="text-sm">
-            As a registrar, you have access to view rosters for any class. Search for a class above to view its roster
-            and submitted grades.
-          </p>
-        </div>
+        {searchError && (
+          <div className="mt-4 border border-red-500 bg-red-50 rounded-lg p-3">
+            <p className="text-red-800">{searchError}</p>
+          </div>
+        )}
       </div>
 
-      {/* TODO: Display search results here */}
-      {/* TODO: When a section is selected, display roster using shared components */}
+      {/* Results */}
+      {hasSearched && (
+        <div className="space-y-4">
+          {sections.length === 0 ? (
+            <div className="border border-yellow-500 bg-yellow-50 rounded-lg p-4">
+              <p className="text-yellow-800">No sections found matching your search criteria.</p>
+            </div>
+          ) : (
+            <>
+              <p className="text-sm text-gray-600">Found {sections.length} section(s)</p>
+              {sections.map((section) => {
+                const sectionId = String(section.classNumber);
+                const isExpanded = expandedSections.has(sectionId);
+                const roster = rosters[sectionId] || [];
+                const isLoadingRoster = loadingRosters.has(sectionId);
+
+                return (
+                  <div key={sectionId} className="border rounded-lg">
+                    {/* Section Header - Clickable to expand/collapse */}
+                    <button
+                      onClick={() => toggleSection(sectionId, section.classNumber)}
+                      className="w-full flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 transition-colors"
+                    >
+                      <div className="flex-1 text-left">
+                        <h3 className="font-bold">{formatSectionNameWithTerm(section)}</h3>
+                        <p className="text-sm text-gray-600">Class #: {section.classNumber}</p>
+                      </div>
+                      {isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
+                    </button>
+
+                    {/* Section Content - Only render when expanded */}
+                    {isExpanded && (
+                      <div className="p-4 border-t bg-white">
+                        <SectionDetailsCard section={section} enrollmentCount={roster.length} />
+
+                        <div className="mt-4 mb-4">
+                          <Button
+                            variant="outline"
+                            onClick={() => handleOpenCapacityModal(section)}
+                            className="border-blue-600 text-blue-600 hover:bg-blue-50"
+                          >
+                            Edit Class Capacity
+                          </Button>
+                        </div>
+
+                        <h3 className="text-lg font-bold mb-2 mt-4">Class Roster</h3>
+                        {isLoadingRoster ? (
+                          <div className="p-4 text-center text-gray-500">Loading roster...</div>
+                        ) : (
+                          <div className="border rounded-lg">
+                            <Table>
+                              <TableHeader>
+                                <TableRow>
+                                  <TableHead>Student</TableHead>
+                                  <TableHead>ID</TableHead>
+                                  <TableHead className="w-[120px]">Grade</TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {roster.length === 0 ? (
+                                  <TableRow>
+                                    <TableCell colSpan={3} className="text-center text-gray-500 italic">
+                                      No students enrolled
+                                    </TableCell>
+                                  </TableRow>
+                                ) : (
+                                  roster.map((student) => (
+                                    <TableRow key={student._id}>
+                                      <TableCell>
+                                        <div>
+                                          <div className="font-medium">{student.name}</div>
+                                          <div className="text-xs text-gray-500">{student.email}</div>
+                                        </div>
+                                      </TableCell>
+                                      <TableCell>{student.SBU_ID}</TableCell>
+                                      <TableCell className="w-[120px]">
+                                        <div className="px-3 py-1 text-center border rounded-md bg-gray-50 text-gray-700">
+                                          {student.gradeSymbol || "-"}
+                                        </div>
+                                      </TableCell>
+                                    </TableRow>
+                                  ))
+                                )}
+                              </TableBody>
+                            </Table>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Capacity Edit Modal */}
+      <Dialog open={capacityModal.open} onOpenChange={(open) => setCapacityModal((prev) => ({ ...prev, open }))}>
+        <DialogContent className="bg-white">
+          <DialogHeader>
+            <DialogTitle>Edit Class Capacity</DialogTitle>
+            <DialogDescription>
+              Enter the new capacity for this class. Current capacity: {capacityModal.currentCapacity}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <label className="block text-sm font-medium mb-2">New Capacity</label>
+            <Input
+              type="number"
+              min="0"
+              value={capacityModal.newCapacity}
+              onChange={(e) => setCapacityModal((prev) => ({ ...prev, newCapacity: e.target.value }))}
+              placeholder="Enter capacity"
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() =>
+                setCapacityModal({ open: false, sectionId: "", classNbr: 0, currentCapacity: 0, newCapacity: "" })
+              }
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleSaveCapacity} className="bg-blue-600 hover:bg-blue-700 text-white">
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
+
+/**
+ * Component showing course section details (without "Not Submitted Grade" field for registrar)
+ */
+function SectionDetailsCard({
+  section,
+  enrollmentCount,
+}: {
+  section: ApiCourseSectionRoster;
+  enrollmentCount: number;
+}) {
+  const dayAbbreviations: Record<string, string> = {
+    MONDAY: "M",
+    TUESDAY: "Tu",
+    WEDNESDAY: "W",
+    THURSDAY: "Th",
+    FRIDAY: "F",
+    SATURDAY: "Sa",
+    SUNDAY: "Su",
+  };
+
+  // Roster type has meeting.times[] array
+  const firstMeeting = section.meeting.times?.[0];
+  const weekdays = firstMeeting?.days || [];
+  const timeStart = firstMeeting?.startTime;
+  const timeEnd = firstMeeting?.endTime;
+  const locationBuilding = section.meeting.location.building || "";
+  const locationRoom = section.meeting.location.room || "";
+
+  const daysStr = weekdays.length > 0 ? weekdays.map((day) => dayAbbreviations[day] || day).join("") : "";
+
+  const formatTime = (date: Date | undefined) => {
+    if (!date) return null;
+    const d = new Date(date);
+    if (d.getTime() === 0 || (d.getUTCHours() === 0 && d.getUTCMinutes() === 0)) {
+      return null;
+    }
+    let hours = d.getUTCHours();
+    const minutes = d.getUTCMinutes();
+    const ampm = hours >= 12 ? "PM" : "AM";
+    hours = hours % 12 || 12;
+    const minutesStr = minutes.toString().padStart(2, "0");
+    return `${hours}:${minutesStr}${ampm}`;
+  };
+
+  const timeStartStr = formatTime(timeStart);
+  const timeEndStr = formatTime(timeEnd);
+
+  let schedule = "";
+  const hasTime = timeStartStr && timeEndStr;
+  const hasDays = daysStr.length > 0;
+
+  if (hasDays && hasTime) {
+    schedule = `${daysStr} ${timeStartStr} - ${timeEndStr}`;
+  } else if (hasDays) {
+    schedule = daysStr;
+  } else if (hasTime) {
+    schedule = `${timeStartStr} - ${timeEndStr}`;
+  } else {
+    schedule = "-";
+  }
+
+  const locationStr = locationBuilding || locationRoom ? `${locationBuilding} ${locationRoom}`.trim() : "-";
+
+  const credits = section.course.credits;
+  const instructionMode = section.meeting.mode;
+  const capacity = section.enrollment.capacity;
+  const semesterTerm = section.semester.term;
+  const semesterYear = section.semester.year;
+  const sectionType = section.section.type;
+  const classNumber = section.classNumber;
+
+  const formatInstructionMode = (mode: string) => {
+    return mode
+      .split(" ")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ");
+  };
+
+  return (
+    <div className="border rounded-lg p-4 bg-gray-50">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-base">
+        <div>
+          <p className="font-bold">Schedule</p>
+          <p className="font-semibold">{schedule}</p>
+          <p className="font-semibold">{locationStr}</p>
+        </div>
+        <div>
+          <p className="font-bold">Enrollment</p>
+          <p className="font-semibold">
+            {enrollmentCount}/{capacity || "N/A"}
+          </p>
+        </div>
+        <div>
+          <p className="font-bold">Semester</p>
+          <p>{semesterTerm && semesterYear ? `${semesterTerm} ${semesterYear}`.toUpperCase() : "N/A"}</p>
+        </div>
+        <div>
+          <p className="font-bold">Instruction Mode</p>
+          <p>{formatInstructionMode(instructionMode)}</p>
+        </div>
+        <div>
+          <p className="font-bold">Credit(s)</p>
+          <p>{credits}</p>
+        </div>
+        <div>
+          <p className="font-bold">Type</p>
+          <p>{sectionType || "N/A"}</p>
+        </div>
+        <div>
+          <p className="font-bold">Class Number</p>
+          <p>{classNumber || "N/A"}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default RegistrarRosterPage;

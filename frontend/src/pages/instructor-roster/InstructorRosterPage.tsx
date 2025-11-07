@@ -4,14 +4,15 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+// HIDDEN: Dialog imports - now using dropdown instead of modal
+// import {
+//   Dialog,
+//   DialogContent,
+//   DialogDescription,
+//   DialogFooter,
+//   DialogHeader,
+//   DialogTitle,
+// } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import type { ApiCourseSectionRoster, BaseUser, Instructor } from "@app-types";
 import { apiFetch } from "@/lib/utils";
@@ -82,7 +83,7 @@ const InstructorRosterPage = () => {
   const [gradeChanges, setGradeChanges] = useState<Map<string, string>>(new Map());
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Replace incomplete modal state
+  // Replace incomplete modal state (HIDDEN - using dropdown instead, but keeping state for commented code)
   const [replaceIncompleteModal, setReplaceIncompleteModal] = useState<{
     open: boolean;
     studentName: string;
@@ -95,6 +96,10 @@ const InstructorRosterPage = () => {
     newGrade: "A",
   });
 
+  // Mark as used to avoid linter warnings (used in commented modal code)
+  void replaceIncompleteModal;
+  void setReplaceIncompleteModal;
+
   // Sections state (fetched from backend)
   const [sections, setSections] = useState<ApiCourseSectionRoster[]>([]);
   const [sectionsLoading, setSectionsLoading] = useState(true);
@@ -105,6 +110,10 @@ const InstructorRosterPage = () => {
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [studentsError, setStudentsError] = useState<string | null>(null);
   const [enrollmentCount, setEnrollmentCount] = useState(0);
+
+  // Sorting state
+  const [sortBy, setSortBy] = useState<"id" | "name">("id");
+  const [sortedStudents, setSortedStudents] = useState<RosterStudent[]>([]);
 
   // Fetch all sections for this instructor (across all semesters)
   useEffect(() => {
@@ -201,9 +210,31 @@ const InstructorRosterPage = () => {
     fetchRoster();
   }, [selectedClassNbr, selectedSemesterId]);
 
-  // Select first section by default
+  // Select first section by default (or restore from sessionStorage after refresh)
   useEffect(() => {
     if (sections.length > 0 && !selectedSectionId) {
+      // Check if we have a saved section from before page reload
+      const savedSectionId = sessionStorage.getItem("lastSelectedSectionId");
+      const savedClassNbr = sessionStorage.getItem("lastSelectedClassNbr");
+      const savedSemesterId = sessionStorage.getItem("lastSelectedSemesterId");
+
+      if (savedSectionId && savedClassNbr) {
+        // Verify the saved section still exists
+        const savedSection = sections.find((s) => String(s.classNumber) === savedSectionId);
+        if (savedSection) {
+          setSelectedSectionId(savedSectionId);
+          setSelectedClassNbr(Number(savedClassNbr));
+          setSelectedSemesterId(savedSemesterId ? Number(savedSemesterId) : undefined);
+
+          // Clear the saved values after restoring
+          sessionStorage.removeItem("lastSelectedSectionId");
+          sessionStorage.removeItem("lastSelectedClassNbr");
+          sessionStorage.removeItem("lastSelectedSemesterId");
+          return;
+        }
+      }
+
+      // Default to first section if no saved section
       const firstSection = sections[0];
       const firstId = String(firstSection.classNumber);
       const firstClassNbr = firstSection.classNumber;
@@ -216,6 +247,24 @@ const InstructorRosterPage = () => {
       setSelectedSemesterId(firstSemesterId);
     }
   }, [sections, selectedSectionId]);
+
+  // Sort students when students or sortBy changes
+  useEffect(() => {
+    if (students.length === 0) {
+      setSortedStudents([]);
+      return;
+    }
+
+    const sorted = [...students].sort((a, b) => {
+      if (sortBy === "id") {
+        return a.SBU_ID - b.SBU_ID;
+      } else {
+        return a.name.localeCompare(b.name);
+      }
+    });
+
+    setSortedStudents(sorted);
+  }, [students, sortBy]);
 
   // Handle section selection
   const handleSectionChange = (sectionId: string) => {
@@ -233,7 +282,14 @@ const InstructorRosterPage = () => {
   };
 
   // Handle grade change in dropdown
-  const handleGradeChange = (gradeEntryId: string, newGrade: string) => {
+  const handleGradeChange = (gradeEntryId: string, newGrade: string, currentGrade: string | undefined) => {
+    // According to requirements, grades can only be changed if current grade is undefined, null, or "I"
+    // After grades are submitted, they cannot be changed (except "I" grades via the replace incomplete feature)
+    if (currentGrade && currentGrade !== "I") {
+      toast.error("Grades cannot be changed after submission (except Incomplete grades)");
+      return;
+    }
+
     setGradeChanges((prev) => {
       const updated = new Map(prev);
       updated.set(gradeEntryId, newGrade);
@@ -281,6 +337,21 @@ const InstructorRosterPage = () => {
       if (apiResponse.success) {
         toast.success(apiResponse.message || `Updated ${apiResponse.data.updated} grade(s)`);
         setGradeChanges(new Map());
+
+        // Save the current section before refresh to restore it after
+        const currentSectionId = selectedSectionId;
+        const currentClassNbr = selectedClassNbr;
+        const currentSemesterId = selectedSemesterId;
+
+        // Store in sessionStorage to persist across reload
+        if (currentSectionId) {
+          sessionStorage.setItem("lastSelectedSectionId", currentSectionId);
+          sessionStorage.setItem("lastSelectedClassNbr", String(currentClassNbr));
+          if (currentSemesterId) {
+            sessionStorage.setItem("lastSelectedSemesterId", String(currentSemesterId));
+          }
+        }
+
         // Refresh roster to show updated grades
         window.location.reload();
       } else {
@@ -294,52 +365,53 @@ const InstructorRosterPage = () => {
     }
   };
 
-  // Open replace incomplete modal
-  const handleOpenReplaceIncomplete = (studentName: string, gradeEntryId: string) => {
-    setReplaceIncompleteModal({
-      open: true,
-      studentName,
-      gradeEntryId,
-      newGrade: "A",
-    });
-  };
+  // Open replace incomplete modal (HIDDEN - using dropdown instead, kept for commented code)
+  // const handleOpenReplaceIncomplete = (studentName: string, gradeEntryId: string) => {
+  //   setReplaceIncompleteModal({
+  //     open: true,
+  //     studentName,
+  //     gradeEntryId,
+  //     newGrade: "A",
+  //   });
+  // };
 
-  // Submit replacement for incomplete grade
-  const handleReplaceIncomplete = async () => {
-    const { gradeEntryId, newGrade } = replaceIncompleteModal;
+  // Submit replacement for incomplete grade (HIDDEN - using dropdown instead, kept for commented code)
 
-    try {
-      const response = await apiFetch<{ success: boolean; message: string }>(
-        `/course-sections/grade-entries/${gradeEntryId}/replace-incomplete`,
-        {
-          method: "PUT",
-          body: JSON.stringify({ newGrade }),
-          headers: { "Content-Type": "application/json" },
-        },
-      );
+  // const handleReplaceIncomplete = async () => {
+  //   const { gradeEntryId, newGrade } = replaceIncompleteModal;
 
-      // Type guard to ensure we got JSON response
-      if (response instanceof Response) {
-        toast.error("Unexpected response format");
-        return;
-      }
+  //   try {
+  //     const response = await apiFetch<{ success: boolean; message: string }>(
+  //       `/course-sections/grade-entries/${gradeEntryId}/replace-incomplete`,
+  //       {
+  //         method: "PUT",
+  //         body: JSON.stringify({ newGrade }),
+  //         headers: { "Content-Type": "application/json" },
+  //       },
+  //     );
 
-      // Now TypeScript knows response is the JSON type
-      const apiResponse = response as { success: boolean; message: string };
+  //     // Type guard to ensure we got JSON response
+  //     if (response instanceof Response) {
+  //       toast.error("Unexpected response format");
+  //       return;
+  //     }
 
-      if (apiResponse.success) {
-        toast.success(apiResponse.message || "Incomplete grade replaced");
-        setReplaceIncompleteModal({ open: false, studentName: "", gradeEntryId: "", newGrade: "A" });
-        // Refresh roster
-        window.location.reload();
-      } else {
-        toast.error(apiResponse.message || "Failed to replace incomplete");
-      }
-    } catch (error) {
-      console.error("Error replacing incomplete:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to replace incomplete");
-    }
-  };
+  //     // Now TypeScript knows response is the JSON type
+  //     const apiResponse = response as { success: boolean; message: string };
+
+  //     if (apiResponse.success) {
+  //       toast.success(apiResponse.message || "Incomplete grade replaced");
+  //       setReplaceIncompleteModal({ open: false, studentName: "", gradeEntryId: "", newGrade: "A" });
+  //       // Refresh roster
+  //       window.location.reload();
+  //     } else {
+  //       toast.error(apiResponse.message || "Failed to replace incomplete");
+  //     }
+  //   } catch (error) {
+  //     console.error("Error replacing incomplete:", error);
+  //     toast.error(error instanceof Error ? error.message : "Failed to replace incomplete");
+  //   }
+  // };
 
   // Navigate to student profile
   const handleViewProfile = (studentId: string) => {
@@ -376,6 +448,7 @@ const InstructorRosterPage = () => {
 
   const pageTitle = selectedSection ? formatSectionNameWithTerm(selectedSection) : "My Class";
 
+  // TP: Copilot
   return (
     <div className="p-6 text-sm">
       <h1 className="text-2xl font-bold mb-4">{pageTitle}</h1>
@@ -390,7 +463,7 @@ const InstructorRosterPage = () => {
             {sections.map((section) => {
               const sectionId = String(section.classNumber);
               return (
-                <SelectItem key={sectionId} value={sectionId}>
+                <SelectItem key={sectionId} value={sectionId} className="hover:bg-gray-200 cursor-pointer">
                   {formatSectionNameWithTerm(section)}
                 </SelectItem>
               );
@@ -410,10 +483,26 @@ const InstructorRosterPage = () => {
 
       <div className="mt-6">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-bold">Class Roster & Grade Submission</h2>
-          <div className="flex space-x-2">
+          <div className="flex items-center space-x-4">
+            <h2 className="text-xl font-bold">Class Roster & Grade Submission</h2>
+            {/* Sort dropdown */}
+            <Select value={sortBy} onValueChange={(value) => setSortBy(value as "id" | "name")}>
+              <SelectTrigger className="w-[140px]">
+                <SelectValue placeholder="Sort by..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="id" className="hover:bg-gray-200 cursor-pointer">
+                  Sort by ID
+                </SelectItem>
+                <SelectItem value="name" className="hover:bg-gray-200 cursor-pointer">
+                  Sort by Name
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-center space-x-2">
             <Button
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="bg-red-600 hover:bg-red-700 text-white hover:shadow-md hover:scale-[1.01] transition-transform duration-100"
               onClick={handleSubmitGrades}
               disabled={isSubmitting || gradeChanges.size === 0}
             >
@@ -435,76 +524,136 @@ const InstructorRosterPage = () => {
                 <TableRow>
                   <TableHead>Student</TableHead>
                   <TableHead>ID</TableHead>
-                  <TableHead>Grade</TableHead>
-                  <TableHead>Action</TableHead>
+                  <TableHead className="w-[200px]">Grade</TableHead>
+                  <TableHead className="w-[400px]">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {students.length === 0 ? (
+                {sortedStudents.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center text-gray-500 italic">
                       No students enrolled
                     </TableCell>
                   </TableRow>
                 ) : (
-                  students.map((student) => (
-                    <TableRow key={student._id}>
-                      <TableCell>
-                        <div>
-                          <div className="font-medium">{student.name}</div>
-                          <div className="text-xs text-gray-500">{student.email}</div>
-                        </div>
-                      </TableCell>
-                      <TableCell>{student.SBU_ID}</TableCell>
-                      <TableCell>
-                        <Select
-                          defaultValue={student.gradeSymbol || "I"}
-                          onValueChange={(value) => handleGradeChange(student.gradeEntryId, value)}
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="A">A</SelectItem>
-                            <SelectItem value="A-">A-</SelectItem>
-                            <SelectItem value="B+">B+</SelectItem>
-                            <SelectItem value="B">B</SelectItem>
-                            <SelectItem value="B-">B-</SelectItem>
-                            <SelectItem value="C+">C+</SelectItem>
-                            <SelectItem value="C">C</SelectItem>
-                            <SelectItem value="C-">C-</SelectItem>
-                            <SelectItem value="D+">D+</SelectItem>
-                            <SelectItem value="D">D</SelectItem>
-                            <SelectItem value="F">F</SelectItem>
-                            <SelectItem value="I">I</SelectItem>
-                            <SelectItem value="NC">NC</SelectItem>
-                            <SelectItem value="NR">NR</SelectItem>
-                            <SelectItem value="P">P</SelectItem>
-                            <SelectItem value="R">R</SelectItem>
-                            <SelectItem value="S">S</SelectItem>
-                            <SelectItem value="U">U</SelectItem>
-                            <SelectItem value="W">W</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex space-x-2">
-                          <Button variant="outline" size="sm" onClick={() => handleViewProfile(student._id)}>
-                            VIEW PROFILE
-                          </Button>
-                          {student.gradeSymbol === "I" && (
+                  sortedStudents.map((student) => {
+                    // Determine if grade is submitted (not null/undefined and not empty)
+                    const hasSubmittedGrade = student.gradeSymbol && student.gradeSymbol.trim() !== "";
+                    const isIncomplete = student.gradeSymbol === "I";
+                    const canEditGrade = !hasSubmittedGrade || isIncomplete;
+
+                    return (
+                      <TableRow key={student._id}>
+                        <TableCell>
+                          <div>
+                            <div className="font-medium">{student.name}</div>
+                            <div className="text-xs text-gray-500">{student.email}</div>
+                          </div>
+                        </TableCell>
+                        <TableCell>{student.SBU_ID}</TableCell>
+                        <TableCell className="w-[200px]">
+                          {canEditGrade ? (
+                            <Select
+                              value={gradeChanges.get(student.gradeEntryId) || student.gradeSymbol || ""}
+                              onValueChange={(value) =>
+                                handleGradeChange(student.gradeEntryId, value, student.gradeSymbol)
+                              }
+                            >
+                              <SelectTrigger className="w-[120px]">
+                                <SelectValue placeholder="Select grade" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="A" className="hover:bg-gray-200 cursor-pointer">
+                                  A
+                                </SelectItem>
+                                <SelectItem value="A-" className="hover:bg-gray-200 cursor-pointer">
+                                  A-
+                                </SelectItem>
+                                <SelectItem value="B+" className="hover:bg-gray-200 cursor-pointer">
+                                  B+
+                                </SelectItem>
+                                <SelectItem value="B" className="hover:bg-gray-200 cursor-pointer">
+                                  B
+                                </SelectItem>
+                                <SelectItem value="B-" className="hover:bg-gray-200 cursor-pointer">
+                                  B-
+                                </SelectItem>
+                                <SelectItem value="C+" className="hover:bg-gray-200 cursor-pointer">
+                                  C+
+                                </SelectItem>
+                                <SelectItem value="C" className="hover:bg-gray-200 cursor-pointer">
+                                  C
+                                </SelectItem>
+                                <SelectItem value="C-" className="hover:bg-gray-200 cursor-pointer">
+                                  C-
+                                </SelectItem>
+                                <SelectItem value="D+" className="hover:bg-gray-200 cursor-pointer">
+                                  D+
+                                </SelectItem>
+                                <SelectItem value="D" className="hover:bg-gray-200 cursor-pointer">
+                                  D
+                                </SelectItem>
+                                <SelectItem value="F" className="hover:bg-gray-200 cursor-pointer">
+                                  F
+                                </SelectItem>
+                                <SelectItem value="I" className="hover:bg-gray-200 cursor-pointer">
+                                  I
+                                </SelectItem>
+                                <SelectItem value="NC" className="hover:bg-gray-200 cursor-pointer">
+                                  NC
+                                </SelectItem>
+                                <SelectItem value="NR" className="hover:bg-gray-200 cursor-pointer">
+                                  NR
+                                </SelectItem>
+                                <SelectItem value="P" className="hover:bg-gray-200 cursor-pointer">
+                                  P
+                                </SelectItem>
+                                <SelectItem value="R" className="hover:bg-gray-200 cursor-pointer">
+                                  R
+                                </SelectItem>
+                                <SelectItem value="S" className="hover:bg-gray-200 cursor-pointer">
+                                  S
+                                </SelectItem>
+                                <SelectItem value="U" className="hover:bg-gray-200 cursor-pointer">
+                                  U
+                                </SelectItem>
+                                <SelectItem value="W" className="hover:bg-gray-200 cursor-pointer">
+                                  W
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                          ) : (
+                            <div className="w-[120px] px-3 py-2 border rounded-md bg-gray-100 text-gray-700 font-semibold">
+                              {student.gradeSymbol}
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell className="w-[400px]">
+                          <div className="flex space-x-2">
                             <Button
                               variant="outline"
+                              className="border border-indigo-900 bg-indigo-100 text-indigo-950 hover:bg-indigo-700 hover:text-white transition duration-100 hover:shadow-md"
                               size="sm"
-                              onClick={() => handleOpenReplaceIncomplete(student.name, student.gradeEntryId)}
+                              onClick={() => handleViewProfile(student._id)}
                             >
-                              REPLACE I GRADE
+                              VIEW PROFILE
                             </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                            {/* HIDDEN: REPLACE I GRADE button - now using dropdown directly */}
+                            {/* {isIncomplete && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="hover:shadow-md hover:bg-gray-100 hover: transition-transform duration-150"
+                                onClick={() => handleOpenReplaceIncomplete(student.name, student.gradeEntryId)}
+                              >
+                                REPLACE I GRADE
+                              </Button>
+                            )} */}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
                 )}
               </TableBody>
             </Table>
@@ -512,12 +661,12 @@ const InstructorRosterPage = () => {
         )}
       </div>
 
-      {/* Replace Incomplete Modal */}
-      <Dialog
+      {/* HIDDEN: Replace Incomplete Modal - now using dropdown directly */}
+      {/* <Dialog
         open={replaceIncompleteModal.open}
         onOpenChange={(open) => setReplaceIncompleteModal((prev) => ({ ...prev, open }))}
       >
-        <DialogContent>
+        <DialogContent className="bg-white">
           <DialogHeader>
             <DialogTitle>Replace Incomplete Grade</DialogTitle>
             <DialogDescription>
@@ -556,16 +705,23 @@ const InstructorRosterPage = () => {
           <DialogFooter>
             <Button
               variant="outline"
+              className="hover:shadow-md hover:bg-gray-100 hover: transition-transform duration-100"
               onClick={() =>
                 setReplaceIncompleteModal({ open: false, studentName: "", gradeEntryId: "", newGrade: "A" })
               }
             >
               Cancel
             </Button>
-            <Button onClick={handleReplaceIncomplete}>Replace Grade</Button>
+            <Button
+              variant="outline"
+              className="hover:shadow-md hover:bg-gray-100 hover: transition-transform duration-100"
+              onClick={handleReplaceIncomplete}
+            >
+              Replace Grade
+            </Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </Dialog> */}
     </div>
   );
 };
