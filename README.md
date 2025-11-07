@@ -68,22 +68,33 @@ This repository includes a `.vscode/` directory with settings and extension reco
 - **Settings**: The `.vscode/settings.json` file contains project-specific settings for formatting (Prettier) and linting (ESLint) that will be applied automatically. You do not need to modify your global user settings.
 
 
-#### 3. Playwright Installation
 
-If you need to run the course bulletin parser (scraper), you must install Playwright's browser dependencies:
+#### 3. Playwright Installation (Required for Scraping)
+
+Install Playwright browser dependencies (required for course scraping):
 
 ```bash
 cd backend
 pnpm exec playwright install
 ```
 
-This is a mandatory step for scraping/parsing course data.
+#### 4. Create MongoDB Data Folder
 
-#### 4. Create a folder for MongoDB data
 ```bash
-# cd into backend folder, if not already
+cd backend
 mkdir db_data
 ```
+
+#### 5. Scraping Courses (Optional)
+
+To scrape course data, run:
+
+```bash
+cd backend
+pnpm scrape:courses
+```
+
+---
 
 ---
 
@@ -110,46 +121,34 @@ The most important commands are available as pnpm scripts in the root `package.j
 
 ## Running for Development
 
-You can run both the frontend and backend development servers with a single command from the project's **root directory**.
+
+Run both frontend and backend dev servers from the root:
 
 ```bash
 pnpm dev
 ```
 
-However this sometimes may not work as expected on some systems, so if you run into issues, please run the frontend and backend servers and MongoDB separately as follows:
+If you have issues, start each service in separate terminals:
 
 ```bash
-# Terminal 1 - MongoDB
-# ensure that you've created the backend/db_data folder, as per step 4 above
+# Terminal 1
 cd backend
 pnpm mongo
 
-# Terminal 2 - Backend Express
+# Terminal 2
 cd backend
 pnpm dev
 
-# Terminal 3 - Frontend Vite/React
+# Terminal 3
 cd frontend
 pnpm dev
 ```
 
----
+To run the scraper, see step 5 above.
 
-To run the scraper, use the following command in another terminal. Ensure you have installed Playwright as per step 3 in the Development Setup.
+The frontend runs at `http://localhost:5173`, backend API at port `8050`.
 
-```bash
-cd backend
-pnpm scrape:courses
-```
-
----
-
-The frontend will be available at `http://localhost:5173`, and the backend API will be running on port `8050`.
-
-**Note:** You do not need to worry about the backend port when developing the frontend. Vite is configured to automatically proxy all `/api` requests to the backend server, so you can make API calls using relative paths (e.g., `/api/health`) and they will be routed correctly.
-
-Alternatively, if you are using VS Code, you can press `Ctrl + Shift + B` to run the default build task, which will also start both servers.
-- Running this build task will automatically run MongoDB too.
+**Tip:** In VS Code, press `Ctrl + Shift + B` to run the default build task (starts all dev servers and MongoDB).
 
 ---
 
