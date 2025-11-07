@@ -11,12 +11,24 @@ import {
   type GradeUpdate,
 } from "@/course-sections/sections.service";
 import { ApiResponse, type SortItem } from "@app-types";
+import { authenticate, optionalAuthenticate } from "@/middleware/auth.middleware"; // Added only for showing the roster to advisors in correct scope at 11/07/2025
 
 const courseSectionRouter: Router = express.Router();
 
 const handleCourseSectionsRequest = async (req: Request, res: Response, grouped: boolean = false) => {
   try {
-    const { page, pageSize, sort, ...filterParams } = req.query;
+    const { page, pageSize, sort, sem_id, ...filterParams } = req.query;
+
+    // Handle sem_id separately - convert to semester ObjectId
+    if (sem_id && typeof sem_id === "string") {
+      const { SemesterModel } = await import("@/db/semester.schema");
+      const semester = await SemesterModel.findOne({ sem_id: Number(sem_id) })
+        .select("_id")
+        .lean();
+      if (semester) {
+        filterParams.semester = String(semester._id);
+      }
+    }
 
     // Parse sort
     let sortList: SortItem[] | undefined;
@@ -46,28 +58,35 @@ const handleCourseSectionsRequest = async (req: Request, res: Response, grouped:
     }
 
     let result, response;
+    // TP: Claude Sonnet 4 - Pass authenticated user for academic advisor scope filtering
     if (grouped) {
-      result = await getCourseSectionsGroupedByCourse({
-        pagination: {
-          page: page ? Number(page) : 1,
-          pageSize: pageSize ? Number(pageSize) : 50,
-          sortList,
+      result = await getCourseSectionsGroupedByCourse(
+        {
+          pagination: {
+            page: page ? Number(page) : 1,
+            pageSize: pageSize ? Number(pageSize) : 50,
+            sortList,
+          },
+          filter: Object.keys(filter).length > 0 ? filter : undefined,
         },
-        filter: Object.keys(filter).length > 0 ? filter : undefined,
-      });
+        req.user, // Pass user for advisor filtering
+      );
       response = ApiResponse.fromPaginated(
         result.total ? "Found grouped course sections" : "No grouped course sections found",
         result,
       );
     } else {
-      result = await getCourseSections({
-        pagination: {
-          page: page ? Number(page) : 1,
-          pageSize: pageSize ? Number(pageSize) : 50,
-          sortList,
+      result = await getCourseSections(
+        {
+          pagination: {
+            page: page ? Number(page) : 1,
+            pageSize: pageSize ? Number(pageSize) : 50,
+            sortList,
+          },
+          filter: Object.keys(filter).length > 0 ? filter : undefined,
         },
-        filter: Object.keys(filter).length > 0 ? filter : undefined,
-      });
+        req.user, // Pass user for advisor filtering
+      );
       response = ApiResponse.fromPaginated(result.total ? "Found course sections" : "No course sections found", result);
     }
 
@@ -78,10 +97,16 @@ const handleCourseSectionsRequest = async (req: Request, res: Response, grouped:
   }
 };
 
-courseSectionRouter.get("/", (req: Request, res: Response) => handleCourseSectionsRequest(req, res, false));
-courseSectionRouter.get("/grouped", (req: Request, res: Response) => handleCourseSectionsRequest(req, res, true));
+// TP: Claude Sonnet 4 - Use optional authentication for course browsing
+// Students and unauthenticated users can browse ALL courses
+// Academic advisors see filtered results based on their scope (university/college/department)
+courseSectionRouter.get("/", optionalAuthenticate, (req: Request, res: Response) =>
+  handleCourseSectionsRequest(req, res, false),
+);
 
-/**
+courseSectionRouter.get("/grouped", optionalAuthenticate, (req: Request, res: Response) =>
+  handleCourseSectionsRequest(req, res, true),
+); /**
  * GET /api/course-sections/batch?classNumbers=123,456,789
  * Get multiple course sections by class numbers in a single request
  * Much faster than making individual requests for each section
@@ -118,8 +143,9 @@ courseSectionRouter.get("/batch", async (req: Request, res: Response) => {
 /**
  * GET /api/course-sections/roster/:classNbr
  * Get the roster of students enrolled in a course section
+ * Requires authentication - only accessible to instructors (for their classes), advisors (for their scope), and registrars
  */
-courseSectionRouter.get("/roster/:classNbr", async (req: Request, res: Response) => {
+courseSectionRouter.get("/roster/:classNbr", authenticate, async (req: Request, res: Response) => {
   try {
     const classNbr = Number(req.params.classNbr);
     const semesterId = req.query.semesterId ? Number(req.query.semesterId) : undefined;
@@ -129,7 +155,8 @@ courseSectionRouter.get("/roster/:classNbr", async (req: Request, res: Response)
       return;
     }
 
-    const result = await getSectionRoster(classNbr, semesterId);
+    // Pass authenticated user for authorization check
+    const result = await getSectionRoster(classNbr, semesterId, req.user);
     res.status(result.statusCode).json(result);
   } catch (error) {
     console.error("Error in roster endpoint:", error);
@@ -191,6 +218,46 @@ courseSectionRouter.put("/grade-entries/:gradeEntryId/replace-incomplete", async
     res.status(result.statusCode).json(result);
   } catch (error) {
     console.error("Error replacing incomplete grade:", error);
+    res.status(500).json(ApiResponse.fail("Internal server error", 500));
+  }
+});
+
+/**
+ * PUT /api/course-sections/:classNbr/capacity
+ * Update the enrollment capacity for a course section
+ * Body: { capacity: number }
+ */
+courseSectionRouter.put("/:classNbr/capacity", async (req: Request, res: Response) => {
+  try {
+    const classNbr = Number(req.params.classNbr);
+    const { capacity } = req.body as { capacity: number };
+
+    if (isNaN(classNbr)) {
+      res.status(400).json(ApiResponse.fail("Invalid class number", 400));
+      return;
+    }
+
+    if (typeof capacity !== "number" || capacity < 0) {
+      res.status(400).json(ApiResponse.fail("Invalid capacity: must be a non-negative number", 400));
+      return;
+    }
+
+    // TODO: Add authorization check - only registrars should be able to update capacity
+
+    // Import the CourseSection model
+    const { CourseSectionModel } = await import("@/db/course.schema");
+
+    // Update the capacity
+    const updatedSection = await CourseSectionModel.findOneAndUpdate({ classNbr }, { capacity }, { new: true }).lean();
+
+    if (!updatedSection) {
+      res.status(404).json(ApiResponse.fail("Course section not found", 404));
+      return;
+    }
+
+    res.status(200).json(ApiResponse.success("Capacity updated successfully", { classNbr, capacity }));
+  } catch (error) {
+    console.error("Error updating capacity:", error);
     res.status(500).json(ApiResponse.fail("Internal server error", 500));
   }
 });

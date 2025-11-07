@@ -39,6 +39,35 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
 };
 
 /**
+ * Optional authentication middleware
+ * Tries to verify JWT token but doesn't fail if missing/invalid
+ * Useful for endpoints that change behavior based on auth but don't require it
+ */
+export const optionalAuthenticate = async (req: Request, _res: Response, next: NextFunction) => {
+  try {
+    const token = req.cookies["auth_token"];
+
+    if (!token) {
+      // No token, continue without user
+      return next();
+    }
+
+    const decoded = jwt.verify(token, env.JWT_SECRET) as JwtPayload;
+
+    const [user] = await getUsers({ email: decoded.email });
+
+    if (user) {
+      req.user = user as User;
+    }
+
+    return next();
+  } catch (error) {
+    // Invalid token, continue without user
+    return next();
+  }
+};
+
+/**
  * Role-based authorization middleware
  * Use after authenticate middleware
  * @param roles - Array of allowed roles

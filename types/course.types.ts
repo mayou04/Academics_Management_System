@@ -139,6 +139,9 @@ export type ApiCourseSectionCatalog = {
     code: string;
     department: string;
     number: number;
+    name: string; // Added - actually returned by API
+    description?: string; // Added - actually returned by API
+    sbcs?: string[]; // Added - actually returned by API
   };
   section: {
     code: string; // e.g. L01, 90
