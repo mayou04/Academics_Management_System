@@ -97,10 +97,47 @@ const AdvisorRosterPage = () => {
   const [rosters, setRosters] = useState<Record<string, RosterStudent[]>>({});
   const [loadingRosters, setLoadingRosters] = useState<Set<string>>(new Set());
 
+  // Sorting state for rosters
+  const [rosterSortBy, setRosterSortBy] = useState<Record<string, "id" | "name">>({});
+  const [sortedRosters, setSortedRosters] = useState<Record<string, RosterStudent[]>>({});
+
   // Navigate to student profile using SBU_ID
   // TP: Claude Sonnet 4 - Added view profile navigation for advisor roster
   const handleViewProfile = (sbuId: number) => {
     navigate(`/profile/${sbuId}`);
+  };
+
+  // Sort rosters when rosters or sort preferences change
+  useEffect(() => {
+    const newSortedRosters: Record<string, RosterStudent[]> = {};
+
+    Object.entries(rosters).forEach(([sectionId, students]) => {
+      if (students.length === 0) {
+        newSortedRosters[sectionId] = [];
+        return;
+      }
+
+      const sortBy = rosterSortBy[sectionId] || "id";
+      const sorted = [...students].sort((a, b) => {
+        if (sortBy === "id") {
+          return a.SBU_ID - b.SBU_ID;
+        } else {
+          return a.name.localeCompare(b.name);
+        }
+      });
+
+      newSortedRosters[sectionId] = sorted;
+    });
+
+    setSortedRosters(newSortedRosters);
+  }, [rosters, rosterSortBy]);
+
+  // Handle sort change for a specific section
+  const handleSortChange = (sectionId: string, sortBy: "id" | "name") => {
+    setRosterSortBy((prev) => ({
+      ...prev,
+      [sectionId]: sortBy,
+    }));
   };
 
   // Show error toast if semesters fail to load
@@ -353,53 +390,76 @@ const AdvisorRosterPage = () => {
                         {isLoadingRoster ? (
                           <div className="p-4 text-center text-gray-500">Loading roster...</div>
                         ) : (
-                          <div className="border rounded-lg">
-                            <Table>
-                              <TableHeader>
-                                <TableRow>
-                                  <TableHead>Student</TableHead>
-                                  <TableHead>ID</TableHead>
-                                  <TableHead className="w-[120px]">Grade</TableHead>
-                                  <TableHead>Actions</TableHead>
-                                </TableRow>
-                              </TableHeader>
-                              <TableBody>
-                                {roster.length === 0 ? (
+                          <div>
+                            {/* Sort dropdown */}
+                            <div className="mb-3 flex items-center space-x-2">
+                              <label className="text-sm font-medium">Sort by:</label>
+                              <Select
+                                value={rosterSortBy[sectionId] || "id"}
+                                onValueChange={(value) => handleSortChange(sectionId, value as "id" | "name")}
+                              >
+                                <SelectTrigger className="w-[140px]">
+                                  <SelectValue placeholder="Sort by..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="id" className="hover:bg-gray-200 cursor-pointer">
+                                    Sort by ID
+                                  </SelectItem>
+                                  <SelectItem value="name" className="hover:bg-gray-200 cursor-pointer">
+                                    Sort by Name
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+
+                            <div className="border rounded-lg">
+                              <Table>
+                                <TableHeader>
                                   <TableRow>
-                                    <TableCell colSpan={4} className="text-center text-gray-500 italic">
-                                      No students enrolled
-                                    </TableCell>
+                                    <TableHead>Student</TableHead>
+                                    <TableHead>ID</TableHead>
+                                    <TableHead className="w-[120px]">Grade</TableHead>
+                                    <TableHead>Actions</TableHead>
                                   </TableRow>
-                                ) : (
-                                  roster.map((student) => (
-                                    <TableRow key={student._id}>
-                                      <TableCell>
-                                        <div>
-                                          <div className="font-medium">{student.name}</div>
-                                          <div className="text-xs text-gray-500">{student.email}</div>
-                                        </div>
-                                      </TableCell>
-                                      <TableCell>{student.SBU_ID}</TableCell>
-                                      <TableCell className="w-[120px]">
-                                        <div className="px-3 py-1 text-center border rounded-md bg-gray-50 text-gray-700">
-                                          {student.gradeSymbol || "-"}
-                                        </div>
-                                      </TableCell>
-                                      <TableCell>
-                                        <Button
-                                          variant="outline"
-                                          className="border border-indigo-900 bg-indigo-100 text-indigo-950 hover:bg-indigo-700 hover:text-white transition duration-100 hover:shadow-md"
-                                          size="sm"
-                                          onClick={() => handleViewProfile(student.SBU_ID)}
-                                        >
-                                          VIEW PROFILE
-                                        </Button>
+                                </TableHeader>
+                                <TableBody>
+                                  {roster.length === 0 ? (
+                                    <TableRow>
+                                      <TableCell colSpan={4} className="text-center text-gray-500 italic">
+                                        No students enrolled
                                       </TableCell>
                                     </TableRow>
-                                  ))
-                                )}
-                              </TableBody>
-                            </Table>
+                                  ) : (
+                                    (sortedRosters[sectionId] || roster).map((student) => (
+                                      <TableRow key={student._id}>
+                                        <TableCell>
+                                          <div>
+                                            <div className="font-medium">{student.name}</div>
+                                            <div className="text-xs text-gray-500">{student.email}</div>
+                                          </div>
+                                        </TableCell>
+                                        <TableCell>{student.SBU_ID}</TableCell>
+                                        <TableCell className="w-[120px]">
+                                          <div className="px-3 py-1 text-center border rounded-md bg-gray-50 text-gray-700">
+                                            {student.gradeSymbol || "-"}
+                                          </div>
+                                        </TableCell>
+                                        <TableCell>
+                                          <Button
+                                            variant="outline"
+                                            className="border border-indigo-900 bg-indigo-100 text-indigo-950 hover:bg-indigo-700 hover:text-white transition duration-100 hover:shadow-md"
+                                            size="sm"
+                                            onClick={() => handleViewProfile(student.SBU_ID)}
+                                          >
+                                            VIEW PROFILE
+                                          </Button>
+                                        </TableCell>
+                                      </TableRow>
+                                    ))
+                                  )}
+                                </TableBody>
+                              </Table>
+                            </div>
                           </div>
                         )}
                       </div>

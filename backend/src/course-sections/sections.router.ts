@@ -11,6 +11,7 @@ import {
   type GradeUpdate,
 } from "@/course-sections/sections.service";
 import { ApiResponse, type SortItem } from "@app-types";
+import { authenticate, optionalAuthenticate } from "@/middleware/auth.middleware"; // Added only for showing the roster to advisors in correct scope at 11/07/2025
 
 const courseSectionRouter: Router = express.Router();
 
@@ -57,28 +58,35 @@ const handleCourseSectionsRequest = async (req: Request, res: Response, grouped:
     }
 
     let result, response;
+    // TP: Claude Sonnet 4 - Pass authenticated user for academic advisor scope filtering
     if (grouped) {
-      result = await getCourseSectionsGroupedByCourse({
-        pagination: {
-          page: page ? Number(page) : 1,
-          pageSize: pageSize ? Number(pageSize) : 50,
-          sortList,
+      result = await getCourseSectionsGroupedByCourse(
+        {
+          pagination: {
+            page: page ? Number(page) : 1,
+            pageSize: pageSize ? Number(pageSize) : 50,
+            sortList,
+          },
+          filter: Object.keys(filter).length > 0 ? filter : undefined,
         },
-        filter: Object.keys(filter).length > 0 ? filter : undefined,
-      });
+        req.user, // Pass user for advisor filtering
+      );
       response = ApiResponse.fromPaginated(
         result.total ? "Found grouped course sections" : "No grouped course sections found",
         result,
       );
     } else {
-      result = await getCourseSections({
-        pagination: {
-          page: page ? Number(page) : 1,
-          pageSize: pageSize ? Number(pageSize) : 50,
-          sortList,
+      result = await getCourseSections(
+        {
+          pagination: {
+            page: page ? Number(page) : 1,
+            pageSize: pageSize ? Number(pageSize) : 50,
+            sortList,
+          },
+          filter: Object.keys(filter).length > 0 ? filter : undefined,
         },
-        filter: Object.keys(filter).length > 0 ? filter : undefined,
-      });
+        req.user, // Pass user for advisor filtering
+      );
       response = ApiResponse.fromPaginated(result.total ? "Found course sections" : "No course sections found", result);
     }
 
@@ -89,10 +97,16 @@ const handleCourseSectionsRequest = async (req: Request, res: Response, grouped:
   }
 };
 
-courseSectionRouter.get("/", (req: Request, res: Response) => handleCourseSectionsRequest(req, res, false));
-courseSectionRouter.get("/grouped", (req: Request, res: Response) => handleCourseSectionsRequest(req, res, true));
+// TP: Claude Sonnet 4 - Use optional authentication for course browsing
+// Students and unauthenticated users can browse ALL courses
+// Academic advisors see filtered results based on their scope (university/college/department)
+courseSectionRouter.get("/", optionalAuthenticate, (req: Request, res: Response) =>
+  handleCourseSectionsRequest(req, res, false),
+);
 
-/**
+courseSectionRouter.get("/grouped", optionalAuthenticate, (req: Request, res: Response) =>
+  handleCourseSectionsRequest(req, res, true),
+); /**
  * GET /api/course-sections/batch?classNumbers=123,456,789
  * Get multiple course sections by class numbers in a single request
  * Much faster than making individual requests for each section
@@ -129,8 +143,9 @@ courseSectionRouter.get("/batch", async (req: Request, res: Response) => {
 /**
  * GET /api/course-sections/roster/:classNbr
  * Get the roster of students enrolled in a course section
+ * Requires authentication - only accessible to instructors (for their classes), advisors (for their scope), and registrars
  */
-courseSectionRouter.get("/roster/:classNbr", async (req: Request, res: Response) => {
+courseSectionRouter.get("/roster/:classNbr", authenticate, async (req: Request, res: Response) => {
   try {
     const classNbr = Number(req.params.classNbr);
     const semesterId = req.query.semesterId ? Number(req.query.semesterId) : undefined;
@@ -140,7 +155,8 @@ courseSectionRouter.get("/roster/:classNbr", async (req: Request, res: Response)
       return;
     }
 
-    const result = await getSectionRoster(classNbr, semesterId);
+    // Pass authenticated user for authorization check
+    const result = await getSectionRoster(classNbr, semesterId, req.user);
     res.status(result.statusCode).json(result);
   } catch (error) {
     console.error("Error in roster endpoint:", error);
