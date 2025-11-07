@@ -15,6 +15,7 @@ import InstructorRosterPage from "@/pages/instructor-roster/InstructorRosterPage
 import AdvisorRosterPage from "@/pages/roster/AdvisorRosterPage";
 import DateSettingsPage from "@/pages/DateSettingsPage";
 import DeclareProgramPage from "@/pages/programs/DeclareProgramPage";
+import PlaceRegistrationHoldPage from "@/pages/holds/PlaceRegistrationHoldPage";
 import NotFound from "@/pages/NotFound";
 
 const routes: RouteObject[] = [
@@ -84,6 +85,10 @@ const routes: RouteObject[] = [
           {
             path: "advisor/requests",
             element: <AdvisorDashboardPage />,
+          },
+          {
+            path: "advisor/holds",
+            element: <PlaceRegistrationHoldPage />,
           },
           {
             path: "programs/declare",

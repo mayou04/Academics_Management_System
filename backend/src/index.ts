@@ -29,6 +29,7 @@ import dateRouter from "@/date/date.routes";
 import cookieParser from "cookie-parser";
 import programRouter from "@/programs/programs.router";
 import advisorRouter from "@/advisor/advisor.route";
+import holdRouter from "@/holds/hold.router";
 import semesterRouter from "@/semester/semester.router";
 
 const app: Express = express();
@@ -59,6 +60,7 @@ api.use("/courses", courseRouter);
 api.use("/date", dateRouter);
 api.use("/programs", programRouter);
 api.use("/advisor", advisorRouter);
+api.use("/holds", holdRouter);
 api.use("/semesters", semesterRouter);
 router.use("/api", api);
 app.use(env.BASE_PATH, router);

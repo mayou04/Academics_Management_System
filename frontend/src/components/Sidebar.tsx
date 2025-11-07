@@ -45,6 +45,7 @@ const navLinks = {
     { text: "Roster", icon: FileText, path: "/advisor/roster" },
     { text: "Plan Review", icon: Layers, path: "/advisor/review" },
     { text: "Requests", icon: FileText, path: "/advisor/requests" },
+    { text: "Registration Holds", icon: FileText, path: "/advisor/holds" },
   ],
   [UserRole.Registrar]: [
     { text: "Console", icon: Settings2, path: "/console" },
