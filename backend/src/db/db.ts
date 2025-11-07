@@ -38,6 +38,7 @@ import {
   importRooms,
   importAcademicCalendar,
   importGraduationRequirements,
+  importCourses,
 } from "@/import/import.service";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -115,7 +116,16 @@ const degreeYamlFiles = {
   psy_degree: "degrees/psy-degree.yaml",
   sample_degree: "degrees/sample-degree.yaml",
   // TODO: graduation_requirements is in a separate format. maybe abstract to a separate import function
-  graduation_requirements: "graduation_requirements/graduation_requirements.yaml",
+  graduation_requirements: "degrees/graduation_requirements.yaml",
+} as const;
+
+const courseYamlFiles = {
+  ams_degree: "courses/ams-f25-courses.yaml",
+  bio_degree: "courses/bio-f25-courses.yaml",
+  cse_degree: "courses/cse-f25-courses.yaml",
+  eco_degree: "courses/eco-f25-courses.yaml",
+  pol_degree: "courses/pol-f25-courses.yaml",
+  psy_degree: "courses/psy-f25-courses.yaml",
 } as const;
 
 export type SetupDBOptions = {
@@ -123,6 +133,7 @@ export type SetupDBOptions = {
   rooms?: Array<keyof typeof roomYamlFiles>;
   academicCalendars?: Array<keyof typeof academicCalendarYamlFiles>;
   degrees?: Array<keyof typeof degreeYamlFiles>;
+  courses?: Array<keyof typeof courseYamlFiles>;
 };
 
 async function importYamlBatch<T extends Record<string, string>>(
@@ -156,8 +167,9 @@ export async function dropDBCollections() {
 export async function setupDB(options: SetupDBOptions, dropExisting: boolean = true) {
   if (dropExisting) await dropDBCollections();
 
-  await importYamlBatch(userYamlFiles, options.users, importUsers);
-  await importYamlBatch(roomYamlFiles, options.rooms, importRooms);
-  await importYamlBatch(academicCalendarYamlFiles, options.academicCalendars, importAcademicCalendar);
   await importYamlBatch(degreeYamlFiles, options.degrees, importGraduationRequirements);
+  await importYamlBatch(academicCalendarYamlFiles, options.academicCalendars, importAcademicCalendar);
+  await importYamlBatch(roomYamlFiles, options.rooms, importRooms);
+  await importYamlBatch(userYamlFiles, options.users, importUsers);
+  await importYamlBatch(courseYamlFiles, options.courses, importCourses);
 }

@@ -1,6 +1,7 @@
 import { StatusCodes } from "http-status-codes";
 import { Types } from "mongoose";
 import yaml from "yaml";
+import { CourseModel } from "@/db/course.schema";
 
 import { getGradeBySymbol, isGradeSymbol } from "@shared/grades";
 import {
@@ -22,6 +23,83 @@ import {
 } from "@/db/models";
 import { ApiResponse, type Requisite } from "@app-types";
 import { ComparisonOps, EnrollmentStatus, ProgramType, Term, UserRole } from "@app-types/enums";
+
+/**
+ * Import courses from YAML content
+ * Upserts each course using department, number, and term as unique key
+ */
+export async function importCourses(
+  yamlContent: string,
+): Promise<{ success: boolean; imported: number; errors: string[] }> {
+  try {
+    const parsed: unknown = yaml.parse(yamlContent);
+    const courses: unknown[] = Array.isArray(parsed) ? parsed : parsed ? [parsed] : [];
+    let imported = 0;
+    const errors: string[] = [];
+    for (const c of courses as Record<string, unknown>[]) {
+      try {
+        const rawCode = String(c.code || "");
+        const norm = rawCode.replace(/\s+/g, "");
+        const m = norm.match(/^([A-Z]+)(\d+)$/i);
+        const codeStr = String(c.code || "");
+        const department = (m && m[1].toUpperCase()) || codeStr.split(" ")[0] || "";
+        const number = m ? parseInt(m[2], 10) : parseInt(codeStr.replace(/[^0-9]/g, "")) || 0;
+        const credits = parseInt(String(c.credits || "").match(/\d+/)?.[0] || "0", 10);
+
+        // Use sbcs array if present, fallback to c.sbc string
+        let sbcs: string[] = [];
+        if (Array.isArray(c.sbcs)) {
+          sbcs = c.sbcs.map((s: string) => s.trim()).filter(Boolean);
+        } else if (c.sbc) {
+          sbcs = String(c.sbc)
+            .split(/[,+]/)
+            .map((s: string) => (s || "").trim())
+            .filter(Boolean);
+        }
+
+        // Default term to 'Fall 2025' if missing
+        const term = c.term ? String(c.term) : "Fall 2025";
+        const filter = { department, number, term };
+        const update = {
+          $set: {
+            courseCode: department + number,
+            department,
+            number,
+            credits,
+            requisite: {},
+            sbcs,
+            name: c.title || norm,
+            description: c.description || "",
+            antirequisites: String(c.antirequisites || ""),
+            prerequisites: c.prerequisites || "",
+            corequisites: c.corequisites || "",
+            advisoryPrerequisites: String(c.advisoryPrerequisites || ""),
+            grading: c.grading || "",
+            notes: c.notes || "",
+            subject: department,
+            term,
+            preOrCorequisite: String(c.preOrCorequisite || c.preOrCore || ""),
+          },
+          $setOnInsert: { createdAt: new Date() },
+        };
+
+        await CourseModel.findOneAndUpdate(filter, update, {
+          upsert: true,
+          new: true,
+          setDefaultsOnInsert: true,
+        });
+        imported++;
+      } catch (err) {
+        errors.push(
+          `Failed to persist course ${JSON.stringify(c.code)}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+    return { success: true, imported, errors };
+  } catch (err) {
+    return { success: false, imported: 0, errors: [err instanceof Error ? err.message : String(err)] };
+  }
+}
 
 interface ImportResult {
   success: boolean;

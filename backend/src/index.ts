@@ -44,7 +44,22 @@ app.use(cookieParser());
 app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addRequestId]);
 
 await initMongoose();
-await setupDB({ users: ["default"] });
+await setupDB({
+  users: ["default", "student_full_1", "student_full_2"],
+  rooms: ["default"],
+  academicCalendars: ["default"],
+  degrees: [
+    "cse_degree",
+    "ams_degree",
+    "bio_degree",
+    "eco_degree",
+    "pol_degree",
+    "psy_degree",
+    "sample_degree",
+    "graduation_requirements",
+  ],
+  courses: ["cse_degree", "ams_degree", "bio_degree", "eco_degree", "pol_degree", "psy_degree"],
+});
 
 // --- Routes ---
 const api = Router();
