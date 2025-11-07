@@ -1,6 +1,8 @@
 import { CourseSectionModel, GradeEntryModel } from "@/db/course.schema";
 import { StudentSemesterEntryModel } from "@/db/academic.schema";
-import type { ApiResponse, ApiRosterStudent } from "@app-types";
+import type { ApiResponse, ApiRosterStudent, User } from "@app-types";
+import { UserRole } from "@app-types/enums";
+import { hasAdvisorAccessToCourse } from "@/utils/academicUnit.utils";
 
 // Re-export for backwards compatibility
 export type RosterStudent = ApiRosterStudent;
@@ -14,11 +16,13 @@ export interface GradeUpdate {
  * Get roster of students enrolled in a course section
  * @param classNbr - The class number (classNbr) of the section
  * @param semesterId - Optional semester ID to disambiguate sections with same classNbr
+ * @param user - The authenticated user requesting the roster (for authorization)
  * @returns Array of enrolled students with their grade information
  */
 export async function getSectionRoster(
   classNbr: number,
   semesterId?: number,
+  user?: User,
 ): Promise<ApiResponse<ApiRosterStudent[]>> {
   try {
     // Build query for the section
@@ -27,8 +31,8 @@ export async function getSectionRoster(
       sectionQuery.semester = semesterId;
     }
 
-    // Find the course section
-    const section = await CourseSectionModel.findOne(sectionQuery).lean().exec();
+    // Find the course section and populate course to get subject
+    const section = await CourseSectionModel.findOne(sectionQuery).populate("course").lean().exec();
 
     if (!section) {
       return {
@@ -38,6 +42,71 @@ export async function getSectionRoster(
         data: [],
         statusCode: 404,
       };
+    }
+
+    // TP: Claude Sonnet 4 - Added authorization check for academic advisors
+    // Authorization check: registrars can view all, instructors can view their classes, advisors based on scope
+    if (user) {
+      const userRole = user.role;
+
+      // Registrars have access to all rosters
+      if (userRole === UserRole.Registrar) {
+        // Access granted
+      }
+      // Instructors can only view rosters for classes they teach
+      else if (userRole === UserRole.Instructor) {
+        const isInstructor = section.instructors?.some((instructorId) => String(instructorId) === String(user._id));
+        if (!isInstructor) {
+          return {
+            type: "simple",
+            success: false,
+            message: "Access denied: You are not an instructor for this course section",
+            data: [],
+            statusCode: 403,
+          };
+        }
+      }
+      // Academic advisors: check scope based on level and academic unit
+      else if (userRole === UserRole.AcademicAdvisor) {
+        // Get the course subject/department
+        const course = section.course as unknown as { department: string };
+        const courseSubject = course?.department;
+
+        if (!courseSubject) {
+          return {
+            type: "simple",
+            success: false,
+            message: "Course information not available",
+            data: [],
+            statusCode: 500,
+          };
+        }
+
+        const advisorLevel = user.level || "department";
+        const advisorAcademicUnit = user.academicUnit || [];
+
+        const hasAccess = hasAdvisorAccessToCourse(advisorLevel, advisorAcademicUnit, courseSubject);
+
+        if (!hasAccess) {
+          return {
+            type: "simple",
+            success: false,
+            message: "Access denied: This course is not in your academic unit",
+            data: [],
+            statusCode: 403,
+          };
+        }
+      }
+      // Students and other roles cannot access rosters
+      else {
+        return {
+          type: "simple",
+          success: false,
+          message: "Access denied: Insufficient permissions to view roster",
+          data: [],
+          statusCode: 403,
+        };
+      }
     }
 
     // Fetch all grade entries for this section and populate student + studentSemesterEntry
