@@ -414,6 +414,7 @@ const InstructorRosterPage = () => {
   // };
 
   // Navigate to student profile using SBU_ID (not MongoDB _id)
+  // TP: Claude Sonnet 4 - Fixed profile navigation to use SBU_ID instead of MongoDB ObjectId
   const handleViewProfile = (sbuId: number) => {
     navigate(`/profile/${sbuId}`);
   };
@@ -852,6 +853,7 @@ function SectionDetailsCard({
         </div>
         <div>
           <p className="font-bold">Not Submitted Grade</p>
+          {/* TP: Claude Sonnet 4 - Count students with no grade or Incomplete grade as not submitted */}
           <p className="text-red-600">
             {students.filter((s) => !s.gradeSymbol || s.gradeSymbol === "I").length}/{enrollmentCount || 0}
           </p>

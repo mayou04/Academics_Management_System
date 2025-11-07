@@ -98,6 +98,7 @@ const AdvisorRosterPage = () => {
   const [loadingRosters, setLoadingRosters] = useState<Set<string>>(new Set());
 
   // Navigate to student profile using SBU_ID
+  // TP: Claude Sonnet 4 - Added view profile navigation for advisor roster
   const handleViewProfile = (sbuId: number) => {
     navigate(`/profile/${sbuId}`);
   };
