@@ -1,8 +1,8 @@
 students:
   - SBU_ID: 100999999
-    first_name: Tarlor
-    last_name: Shao
-    email: tarlor.shao@stonybrook.edu
+    first_name: Martin
+    last_name: You
+    email: martin.you@stonybrook.edu
     university_entry: { semester: Fall, year: 2023 }
     direct_admit: CSE
     AOI: CSE
@@ -25,7 +25,7 @@ students:
         course_num: 101
         section: 01
         semester: Fall
-        year: 2023
+        year: 2025
         credits: 3
         GPNC: null
         grade: A

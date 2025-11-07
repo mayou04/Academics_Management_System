@@ -31,4 +31,4 @@ Story
 # Notes
 
 - e.g., This will use the 'topological sort' algorithm.
-- e.g., This will require a new endpoint in `src/features/courses/courses.routes.ts`
+- e.g., This will require a new endpoint in `src/courses/courses.routes.ts`

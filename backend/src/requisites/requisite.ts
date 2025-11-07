@@ -1,5 +1,7 @@
+// TODO: former test suite
+
 import { describe, test, expect, vi } from "vitest";
-import { evaluate } from "../requisite.service";
+import { evaluate } from "./requisite.service";
 import type {
   AcademicRecord,
   Requisite,

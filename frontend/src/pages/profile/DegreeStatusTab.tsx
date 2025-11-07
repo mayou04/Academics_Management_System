@@ -1,175 +1,199 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import type { User as IUser } from "@app-types";
 
-import { UserRole } from "@app-types/enums";
-import { CheckCircle2, Circle, AlertCircle } from "lucide-react";
-import type { IProgram } from "@/types/user";
+import { CheckCircle2, Circle, ShieldCheck } from "lucide-react";
+import { useDegreeStatus } from "@/hooks/api";
+import type { RequisiteEvaluationResult, ProgramStatus } from "@/types/degreeStatus";
 
-interface DegreeStatusTabProps {
-  user: IUser;
-}
+const DegreeStatusTab = () => {
+  // Fetch detailed degree status from API
+  const { data: apiResponse, loading, error } = useDegreeStatus();
 
-interface RequirementCategory {
-  name: string;
-  required: number;
-  completed: number;
-  status: "satisfied" | "pending" | "unsatisfied";
-  courses?: RequirementCourse[];
-}
+  // Extract the actual data from the API response
+  const degreeStatusData = (apiResponse?.success && apiResponse.data) || null;
 
-interface RequirementCourse {
-  code: string;
-  name: string;
-  credits: number;
-  grade?: string;
-  status: "completed" | "in-progress" | "planned";
-}
-
-const DegreeStatusTab = ({ user }: DegreeStatusTabProps) => {
-  // Narrow to Student before accessing academicRecord
-  const isStudent = user.role === UserRole.Student;
-  const academicRecord =
-    isStudent && user.academicRecord && typeof user.academicRecord !== "string" ? user.academicRecord : null;
-  // Use dynamic degree requirements from user.academicRecord.programs if present
-  const programs = academicRecord?.programs || [];
-
-  // Helper functions (define only once)
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "satisfied":
-        return <CheckCircle2 className="h-5 w-5 text-green-600" />;
-      case "pending":
-        return <AlertCircle className="h-5 w-5 text-yellow-600" />;
-      case "unsatisfied":
-        return <Circle className="h-5 w-5 text-gray-400" />;
-      default:
-        return <Circle className="h-5 w-5 text-gray-400" />;
+  // Helper functions
+  const getStatusIcon = (satisfied: boolean, waived: boolean) => {
+    if (waived) {
+      return <ShieldCheck className="h-5 w-5 text-blue-600" />;
     }
+    if (satisfied) {
+      return <CheckCircle2 className="h-5 w-5 text-green-600" />;
+    }
+    return <Circle className="h-5 w-5 text-gray-400" />;
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "satisfied":
-        return (
-          <Badge className="bg-green-100 text-green-800 border-green-300" variant="outline">
-            Satisfied
-          </Badge>
-        );
-      case "pending":
-        return (
-          <Badge className="bg-yellow-100 text-yellow-800 border-yellow-300" variant="outline">
-            Pending
-          </Badge>
-        );
-      case "unsatisfied":
-        return (
-          <Badge className="bg-red-100 text-red-800 border-red-300" variant="outline">
-            Unsatisfied
-          </Badge>
-        );
-      default:
-        return null;
+  const getStatusBadge = (satisfied: boolean, waived: boolean) => {
+    if (waived) {
+      return (
+        <Badge className="bg-blue-100 text-blue-800 border-blue-300" variant="outline">
+          Waived
+        </Badge>
+      );
     }
+    if (satisfied) {
+      return (
+        <Badge className="bg-green-100 text-green-800 border-green-300" variant="outline">
+          Satisfied
+        </Badge>
+      );
+    }
+    return (
+      <Badge className="bg-red-100 text-red-800 border-red-300" variant="outline">
+        Not Satisfied
+      </Badge>
+    );
   };
 
-  const renderRequirementSection = (title: string, requirements: RequirementCategory[]) => (
-    <Card className="mb-6">
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>Track your progress toward degree completion</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-6">
-          {requirements.map((req, index) => (
-            <div key={index} className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  {getStatusIcon(req.status)}
-                  <div>
-                    <h4 className="font-semibold">{req.name}</h4>
-                    <p className="text-sm text-muted-foreground">
-                      {req.completed} of {req.required} {req.name.includes("Credit") ? "credits" : "courses"} completed
-                    </p>
-                  </div>
-                </div>
-                {getStatusBadge(req.status)}
-              </div>
-              <Progress value={(req.completed / req.required) * 100} className="h-2" />
+  const renderRequisiteNode = (result: RequisiteEvaluationResult, depth: number = 0) => {
+    const indent = depth * 24; // 24px per level
 
-              {req.courses && req.courses.length > 0 && (
-                <div className="ml-8 mt-3 space-y-2">
-                  {req.courses.map((course, courseIndex) => (
-                    <div
-                      key={courseIndex}
-                      className="flex items-center justify-between text-sm p-2 rounded bg-muted/50"
-                    >
-                      <div className="flex items-center gap-2">
-                        {course.status === "completed" && <CheckCircle2 className="h-4 w-4 text-green-600" />}
-                        {course.status === "in-progress" && <AlertCircle className="h-4 w-4 text-blue-600" />}
-                        {course.status === "planned" && <Circle className="h-4 w-4 text-gray-400" />}
-                        <span className="font-medium">{course.code}</span>
-                        <span className="text-muted-foreground">- {course.name}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-muted-foreground">{course.credits} cr</span>
-                        {course.grade && (
-                          <Badge variant="outline" className="bg-green-100 text-green-800">
-                            {course.grade}
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+    return (
+      <div key={`${result.description}-${depth}`} className="space-y-2">
+        <div className="flex items-center justify-between" style={{ marginLeft: `${indent}px` }}>
+          <div className="flex items-center gap-3">
+            {getStatusIcon(result.satisfied, result.waived)}
+            <div>
+              <h4 className="font-medium text-sm">{result.description || "Requirement"}</h4>
+              {result.progress && (
+                <p className="text-xs text-muted-foreground">
+                  {result.progress.current} of {result.progress.required} {result.progress.unit}
+                </p>
               )}
             </div>
-          ))}
+          </div>
+          {getStatusBadge(result.satisfied, result.waived)}
         </div>
-      </CardContent>
-    </Card>
-  );
 
-  // If no programs or no requirements, show fallback
-  // Type guard for programs with requirements
-  type ProgramWithRequirements = IProgram & { requirements?: RequirementCategory[] };
-  const hasRequirements = (p: unknown): p is ProgramWithRequirements =>
-    typeof p !== "string" &&
-    typeof p === "object" &&
-    Array.isArray((p as ProgramWithRequirements).requirements) &&
-    (p as ProgramWithRequirements).requirements!.length > 0;
+        {/* Show courses used for this requirement */}
+        {result.coursesUsed && result.coursesUsed.length > 0 && (
+          <div style={{ marginLeft: `${indent + 32}px` }} className="space-y-1">
+            {result.coursesUsed.map((course, idx) => (
+              <div key={idx} className="flex items-center justify-between text-xs p-2 rounded bg-muted/50">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-3 w-3 text-green-600" />
+                  <span className="font-medium">{course.courseId}</span>
+                  {course.courseName && <span className="text-muted-foreground">- {course.courseName}</span>}
+                </div>
+                <div className="flex items-center gap-2">
+                  {course.credits && <span className="text-muted-foreground">{course.credits} cr</span>}
+                  {course.grade && (
+                    <Badge variant="outline" className="bg-green-100 text-green-800 text-xs">
+                      {course.grade}
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
-  if (!programs.length || !programs.some(hasRequirements)) {
+        {/* Recursively render children */}
+        {result.children && result.children.length > 0 && (
+          <div className="space-y-2">{result.children.map((child) => renderRequisiteNode(child, depth + 1))}</div>
+        )}
+      </div>
+    );
+  };
+
+  // Loading state
+  if (loading) {
     return (
-      <Card className="mb-6">
+      <Card>
         <CardHeader>
           <CardTitle>Degree Requirements</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="text-center py-8 text-muted-foreground">
-            <p>No degree requirement data available.</p>
+            <p>Loading degree status...</p>
           </div>
         </CardContent>
       </Card>
     );
   }
 
-  // Render dynamic requirement sections for each program with requirements
-  const programRequirements = programs.filter(hasRequirements) as ProgramWithRequirements[];
+  // Error state
+  if (error) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Degree Requirements</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8 text-red-600">
+            <p>Error loading degree status: {error}</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // No data state
+  if (!degreeStatusData || degreeStatusData.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Degree Requirements</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8 text-muted-foreground">
+            <p>No declared programs found.</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      {programRequirements.map((prog, idx) => (
-        <div key={idx}>
-          <Card className="mb-4">
-            <CardHeader>
-              <CardTitle>{typeof prog === "string" ? prog : prog.name}</CardTitle>
-              <CardDescription>{typeof prog === "string" ? "Degree Program" : prog.name}</CardDescription>
-            </CardHeader>
-            <CardContent>{renderRequirementSection("Program Requirements", prog.requirements || [])}</CardContent>
-          </Card>
-        </div>
+      {degreeStatusData.map((programStatus, idx) => (
+        <Card key={idx}>
+          <CardHeader>
+            <CardTitle>{programStatus.program.name}</CardTitle>
+            <CardDescription>
+              {programStatus.program.code} • {programStatus.degreeStatus.percentComplete.toFixed(0)}% Complete
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Overall Progress */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Degree Progress</span>
+                <span className="text-sm text-muted-foreground">
+                  {programStatus.degreeStatus.percentComplete.toFixed(0)}%
+                </span>
+              </div>
+              <Progress value={programStatus.degreeStatus.percentComplete} className="h-2" />
+            </div>
+
+            {/* Admission Requirements */}
+            <div>
+              <h3 className="font-semibold mb-3 flex items-center gap-2">
+                {getStatusIcon(programStatus.admissionStatus.satisfied, programStatus.admissionStatus.waived)}
+                Admission Requirements
+              </h3>
+              {programStatus.admissionStatus.details ? (
+                <div className="space-y-2 ml-2">{renderRequisiteNode(programStatus.admissionStatus.details)}</div>
+              ) : (
+                <p className="text-sm text-muted-foreground ml-8">No admission requirements specified</p>
+              )}
+            </div>
+
+            {/* Degree Requirements */}
+            <div>
+              <h3 className="font-semibold mb-3 flex items-center gap-2">
+                {getStatusIcon(programStatus.degreeStatus.satisfied, false)}
+                Degree Requirements
+              </h3>
+              {programStatus.degreeStatus.details ? (
+                <div className="space-y-2 ml-2">{renderRequisiteNode(programStatus.degreeStatus.details)}</div>
+              ) : (
+                <p className="text-sm text-muted-foreground ml-8">No degree requirements specified</p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
       ))}
     </div>
   );

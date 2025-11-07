@@ -1,3 +1,9 @@
+import { StatusCodes } from "http-status-codes";
+import { Types } from "mongoose";
+import yaml from "yaml";
+import { CourseModel } from "@/db/course.schema";
+
+import { getGradeBySymbol, isGradeSymbol } from "@shared/grades";
 import {
   AcademicRecordModel,
   AccountHoldModel,
@@ -7,15 +13,93 @@ import {
   UniversityRequirementModel,
   WaiverModel,
 } from "@/db/academic.schema";
-import { LocationModel } from "@/db/course.schema";
-import { SemesterModel } from "@/db/semester.schema";
-import { AcademicAdvisorModel, InstructorModel, RegistrarModel, StudentModel } from "@/db/user.schema";
-import type { Requisite } from "@app-types";
-import { ApiResponse } from "@app-types";
+import {
+  LocationModel,
+  SemesterModel,
+  AcademicAdvisorModel,
+  InstructorModel,
+  RegistrarModel,
+  StudentModel,
+} from "@/db/models";
+import { ApiResponse, type Requisite } from "@app-types";
 import { ComparisonOps, EnrollmentStatus, ProgramType, Term, UserRole } from "@app-types/enums";
-import { StatusCodes } from "http-status-codes";
-import { Types } from "mongoose";
-import yaml from "yaml";
+
+/**
+ * Import courses from YAML content
+ * Upserts each course using department, number, and term as unique key
+ */
+export async function importCourses(
+  yamlContent: string,
+): Promise<{ success: boolean; imported: number; errors: string[] }> {
+  try {
+    const parsed: unknown = yaml.parse(yamlContent);
+    const courses: unknown[] = Array.isArray(parsed) ? parsed : parsed ? [parsed] : [];
+    let imported = 0;
+    const errors: string[] = [];
+    for (const c of courses as Record<string, unknown>[]) {
+      try {
+        const rawCode = String(c.code || "");
+        const norm = rawCode.replace(/\s+/g, "");
+        const m = norm.match(/^([A-Z]+)(\d+)$/i);
+        const codeStr = String(c.code || "");
+        const department = (m && m[1].toUpperCase()) || codeStr.split(" ")[0] || "";
+        const number = m ? parseInt(m[2], 10) : parseInt(codeStr.replace(/[^0-9]/g, "")) || 0;
+        const credits = parseInt(String(c.credits || "").match(/\d+/)?.[0] || "0", 10);
+
+        // Use sbcs array if present, fallback to c.sbc string
+        let sbcs: string[] = [];
+        if (Array.isArray(c.sbcs)) {
+          sbcs = c.sbcs.map((s: string) => s.trim()).filter(Boolean);
+        } else if (c.sbc) {
+          sbcs = String(c.sbc)
+            .split(/[,+]/)
+            .map((s: string) => (s || "").trim())
+            .filter(Boolean);
+        }
+
+        // Default term to 'Fall 2025' if missing
+        const term = c.term ? String(c.term) : "Fall 2025";
+        const filter = { department, number, term };
+        const update = {
+          $set: {
+            courseCode: department + number,
+            department,
+            number,
+            credits,
+            requisite: {},
+            sbcs,
+            name: c.title || norm,
+            description: c.description || "",
+            antirequisites: String(c.antirequisites || ""),
+            prerequisites: c.prerequisites || "",
+            corequisites: c.corequisites || "",
+            advisoryPrerequisites: String(c.advisoryPrerequisites || ""),
+            grading: c.grading || "",
+            notes: c.notes || "",
+            subject: department,
+            term,
+            preOrCorequisite: String(c.preOrCorequisite || c.preOrCore || ""),
+          },
+          $setOnInsert: { createdAt: new Date() },
+        };
+
+        await CourseModel.findOneAndUpdate(filter, update, {
+          upsert: true,
+          new: true,
+          setDefaultsOnInsert: true,
+        });
+        imported++;
+      } catch (err) {
+        errors.push(
+          `Failed to persist course ${JSON.stringify(c.code)}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+    return { success: true, imported, errors };
+  } catch (err) {
+    return { success: false, imported: 0, errors: [err instanceof Error ? err.message : String(err)] };
+  }
+}
 
 interface ImportResult {
   success: boolean;
@@ -124,6 +208,78 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
     // Import students (more complex with academic records)
     if (data.students && Array.isArray(data.students)) {
       for (const student of data.students) {
+        // Helper function to convert semester name + year to semester ID (new format: 1XXY)
+        // Format: 1000 + (year % 100) * 10 + termCode
+        // Example: Fall 2025 → 1000 + 25*10 + 8 = 1258
+        const getSemesterId = (semester: string, year: number): number => {
+          let semesterCode = 8; // Default to Fall
+          if (/^spring$/i.test(semester)) semesterCode = 5;
+          else if (/^summer ?i$/i.test(semester)) semesterCode = 6;
+          else if (/^summer ?ii$/i.test(semester)) semesterCode = 7;
+          else if (/^winter$/i.test(semester)) semesterCode = 1;
+          else if (/^fall$/i.test(semester)) semesterCode = 8;
+          const yearLastTwo = year % 100;
+          return 1000 + yearLastTwo * 10 + semesterCode;
+        };
+        // --- Create StudentSemester documents for planned courses ---
+        const plannedSemesterMap = new Map<
+          number,
+          Array<{
+            department: string | null;
+            course_num: number | null;
+            semester: string | null;
+            year: number | null;
+            credits: number | null;
+          }>
+        >();
+        if (student.course_plan && Array.isArray(student.course_plan)) {
+          for (const planned of student.course_plan) {
+            const fullPlanned = {
+              department: planned.department ?? null,
+              course_num: planned.course_num ?? null,
+              semester: planned.semester ?? null,
+              year: planned.year ?? null,
+              credits: planned.credits ?? null,
+            };
+            // Use same semesterId logic as for completed classes
+            const semesterId =
+              fullPlanned.semester && fullPlanned.year ? getSemesterId(fullPlanned.semester, fullPlanned.year) : null;
+            if (semesterId !== null) {
+              if (!plannedSemesterMap.has(semesterId)) {
+                plannedSemesterMap.set(semesterId, []);
+              }
+              plannedSemesterMap.get(semesterId)!.push(fullPlanned);
+            }
+          }
+        }
+
+        // Create StudentSemester documents for planned schedules
+        const plannedScheduleIds: Types.ObjectId[] = [];
+        for (const [semesterId, plannedCourses] of plannedSemesterMap.entries()) {
+          const plannedEntryIds: Types.ObjectId[] = [];
+          for (const planned of plannedCourses) {
+            const entry = new StudentSemesterEntryModel({
+              status: EnrollmentStatus.ENROLLED,
+              class_id: null,
+              department: planned.department,
+              course_num: planned.course_num,
+              section: null,
+              semester: planned.semester,
+              year: planned.year,
+              credits: planned.credits,
+            });
+            await entry.save();
+            plannedEntryIds.push(entry._id);
+          }
+          const plannedSemester = new StudentSemesterModel({
+            termGpa: 0,
+            credits: plannedCourses.reduce((sum, c) => sum + (c.credits ?? 0), 0),
+            courses: plannedEntryIds,
+            semester: semesterId,
+          });
+          await plannedSemester.save();
+          plannedScheduleIds.push(plannedSemester._id);
+        }
         try {
           // Check if user already exists by SBU_ID
           const existing = await StudentModel.findOne({ SBU_ID: student.SBU_ID });
@@ -132,50 +288,6 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             skipped++;
             continue;
           }
-
-          // Calculate GPA and credits from classes
-          const completedClasses =
-            student.classes?.filter((c: { grade: string | null }) => c.grade && c.grade !== null) || [];
-          const gradePoints: Record<string, number> = {
-            A: 4.0,
-            "A-": 3.67,
-            "B+": 3.33,
-            B: 3.0,
-            "B-": 2.67,
-            "C+": 2.33,
-            C: 2.0,
-            "C-": 1.67,
-            "D+": 1.33,
-            D: 1.0,
-            F: 0.0,
-            P: 0.0, // Pass doesn't count toward GPA
-          };
-
-          let totalCredits = 0;
-          let totalGradePoints = 0;
-          let gpaCourseCount = 0;
-
-          for (const cls of completedClasses) {
-            if (cls.grade === "P" || cls.GPNC) {
-              // Pass/No Credit courses don't affect GPA
-              totalCredits += cls.credits || 0;
-            } else if (gradePoints[cls.grade] !== undefined) {
-              const credits = cls.credits || 0;
-              totalCredits += credits;
-              totalGradePoints += gradePoints[cls.grade] * credits;
-              gpaCourseCount++;
-            }
-          }
-
-          // Add transfer credits
-          if (student.transfer_courses && Array.isArray(student.transfer_courses)) {
-            for (const transfer of student.transfer_courses) {
-              totalCredits += transfer.credits || 0;
-              // Transfer courses typically don't affect GPA at the new institution
-            }
-          }
-
-          const cumulativeGpa = gpaCourseCount > 0 ? totalGradePoints / totalCredits : 0.0;
 
           // --- Create StudentSemester documents grouped by term ---
           const semesterMap = new Map<
@@ -231,11 +343,33 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             }
           }
 
+          // Add all transfer courses to a special "transfer" semester
+          if (
+            student.transfer_courses &&
+            Array.isArray(student.transfer_courses) &&
+            student.transfer_courses.length > 0
+          ) {
+            // Use reserved semesterId 67 and term 'TRANSFER'
+            const transferSemesterId = 67;
+            const transferClasses = student.transfer_courses.map(
+              (transfer: { department?: string; course_num?: number; credits?: number; grade?: string }) => ({
+                class_id: null,
+                department: transfer.department ?? null,
+                course_num: transfer.course_num ?? null,
+                section: null,
+                semester: "TRANSFER",
+                year: null,
+                credits: transfer.credits ?? null,
+                GPNC: null,
+                grade: transfer.grade ?? null,
+              }),
+            );
+            semesterMap.set(transferSemesterId, transferClasses);
+          }
+
           // Create StudentSemester documents for each term, and track cumulative credits/GPA as of each term
           const studentSemesterIds: Types.ObjectId[] = [];
           let runningCredits = 0;
-          let runningGradePoints = 0;
-          let runningGpaCourseCount = 0;
           for (const [semesterId, classes] of semesterMap.entries()) {
             // Calculate term GPA and credits
             let termCredits = 0;
@@ -245,11 +379,14 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             const courseEntryIds: Types.ObjectId[] = [];
 
             for (const cls of classes) {
-              // Create StudentSemesterEntry for each course
+              // If this is a transfer semester, always set status to COMPLETED
+              const isTransferSemester = cls.semester === "TRANSFER";
               const entry = new StudentSemesterEntryModel({
-                // don't set courseSection when we don't have a matching CourseSection object.
-                // Previously this used the number 0 which caused Mongoose to try casting to ObjectId and fail.
-                status: cls.grade ? EnrollmentStatus.COMPLETED : EnrollmentStatus.ENROLLED,
+                status: isTransferSemester
+                  ? EnrollmentStatus.COMPLETED
+                  : cls.grade
+                    ? EnrollmentStatus.COMPLETED
+                    : EnrollmentStatus.ENROLLED,
                 gradeSymbol: cls.grade || undefined,
                 workload: cls.credits,
                 class_id: cls.class_id ?? null,
@@ -266,34 +403,29 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
               courseEntryIds.push(entry._id);
 
               // Calculate term GPA
-              if (cls.grade && cls.grade !== "P" && !cls.GPNC) {
-                const grade = cls.grade;
-                if (gradePoints[grade] !== undefined) {
-                  const credits = cls.credits || 0;
+              const gradeInfo = isGradeSymbol(cls.grade) ? getGradeBySymbol(cls.grade) : undefined;
+              const credits = cls.credits || 0;
+              if (!isTransferSemester && gradeInfo) {
+                if (!gradeInfo.includeInGpa || cls.GPNC) {
                   termCredits += credits;
-                  termGradePoints += gradePoints[grade] * credits;
+                } else {
+                  termCredits += credits;
+                  termGradePoints += gradeInfo.gpaValue * credits;
                   termGpaCourseCount++;
                 }
-              } else if (cls.grade === "P" || cls.GPNC) {
-                termCredits += cls.credits || 0;
               }
             }
 
-            // Update running totals for cumulative GPA/credits as of this term
+            // Update running totals for cumulative credits (if needed for standing, but not for DB)
             runningCredits += termCredits;
-            runningGradePoints += termGradePoints;
-            runningGpaCourseCount += termGpaCourseCount;
             const termGpa = termGpaCourseCount > 0 ? termGradePoints / termCredits : 0.0;
-            const cumulativeGpa = runningGpaCourseCount > 0 ? runningGradePoints / runningCredits : 0.0;
 
-            // Create StudentSemester document
+            // Create StudentSemester document (no cumulative fields, handled by AcademicRecord hook)
             const studentSemester = new StudentSemesterModel({
               termGpa: parseFloat(termGpa.toFixed(2)),
               credits: termCredits,
               courses: courseEntryIds,
               semester: semesterId,
-              cumulativeGpa: parseFloat(cumulativeGpa.toFixed(2)),
-              cumulativeCredits: runningCredits,
             });
             await studentSemester.save();
             studentSemesterIds.push(studentSemester._id);
@@ -304,6 +436,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
           if (student.account_holds && Array.isArray(student.account_holds)) {
             for (const hold of student.account_holds) {
               // Map YAML fields to schema camelCase only
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               const mappedHold: any = {
                 type: hold.type,
                 description: hold.description,
@@ -330,6 +463,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
           if (student.waived_time_conflicts && Array.isArray(student.waived_time_conflicts)) {
             for (const waiver of student.waived_time_conflicts) {
               // Map YAML fields to schema
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               const mappedWaiver: any = {
                 type: waiver.type,
                 description: waiver.description || waiver.reason,
@@ -420,10 +554,20 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
           }
 
           // Ensure all planned fields and requirement_versions are arrays
+          let parsedAuditLog: any[] = [];
+          if (Array.isArray(student.auditLog)) {
+            parsedAuditLog = student.auditLog;
+          } else if (typeof student.auditLog === "string") {
+            try {
+              parsedAuditLog = JSON.parse(student.auditLog);
+              if (!Array.isArray(parsedAuditLog)) parsedAuditLog = [];
+            } catch {
+              parsedAuditLog = [];
+            }
+          }
           const academicRecord = new AcademicRecordModel({
-            cumulativeGpa: parseFloat(cumulativeGpa.toFixed(2)),
-            cumulativeCredits: totalCredits,
             completedSemesters: studentSemesterIds,
+            plannedSchedules: plannedScheduleIds,
             programs: programIds,
             standing,
             graduationTerm: student.graduation ?? null,
@@ -434,6 +578,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             plannedMajors: Array.isArray(student.planned_majors) ? student.planned_majors : [],
             plannedMinors: Array.isArray(student.planned_minors) ? student.planned_minors : [],
             degrees: Array.isArray(student.degrees) ? student.degrees : [],
+            plannedDegrees: Array.isArray(student.planned_degrees) ? student.planned_degrees : [],
             majorRequirementVersions: Array.isArray(student.major_requirement_versions)
               ? student.major_requirement_versions
               : [],
@@ -446,9 +591,11 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             plannedMinorRequirementVersions: Array.isArray(student.planned_minor_requirement_versions)
               ? student.planned_minor_requirement_versions
               : [],
-            transferCourses: Array.isArray(student.transfer_courses) ? student.transfer_courses : [],
             universityEntry: student.university_entry ?? null,
-            coursePlan: Array.isArray(student.course_plan) ? student.course_plan : [],
+            AOI: student.AOI,
+            directAdmit: student.direct_admit,
+            college: student.college,
+            auditLog: parsedAuditLog,
           });
           await academicRecord.save();
 
@@ -460,14 +607,13 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             picture: "https://via.placeholder.com/150?text=No+Picture", // Placeholder for YAML-imported students
             role: UserRole.Student,
             academicRecord: academicRecord._id,
-            AOI: student.AOI,
-            directAdmit: student.direct_admit,
-            college: student.college,
-            degrees: student.degrees || [],
-            auditLog: Array.isArray(student.auditLog) ? student.auditLog : [],
+            // AOI, directAdmit, college, degrees, auditLog are now in AcademicRecord
           });
           imported++;
-        } catch (err: unknown) {
+        } catch (err) {
+          console.error(
+            `[importUsers] Error importing student SBU_ID: ${student.SBU_ID} - ${err instanceof Error ? err.message : String(err)}`,
+          );
           errors.push(`Failed to import student ${student.email}: ${err instanceof Error ? err.message : String(err)}`);
         }
       }

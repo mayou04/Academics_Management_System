@@ -1,7 +1,8 @@
 import { AcademicAdvisorModel, UserModel } from "@/db/user.schema";
 import type { AcademicAdvisor, BaseUser, User } from "@app-types";
 import { AdvisorLevel, CollegeType, UserRole } from "@app-types/enums";
-import { Types } from "mongoose";
+import { Types, type Model, type UpdateQuery } from "mongoose";
+
 // MongoDB-based operations
 import {
   AcademicRecordModel,
@@ -12,7 +13,6 @@ import {
 } from "@/db/academic.schema";
 import { SemesterModel } from "@/db/semester.schema";
 import YAML from "yaml";
-import type { Model, UpdateQuery } from "mongoose";
 
 /**
  * Export a user as YAML by SBU_ID (works for any user type).
@@ -23,7 +23,7 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
   if (!users || users.length === 0) return null;
   const user = users[0];
 
-  let yamlObj: Record<string, any> = {};
+  let yamlObj: Record<string, unknown> = {};
   switch (user.role) {
     case UserRole.Registrar:
       yamlObj.registrars = [
@@ -59,7 +59,7 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
       break;
     case UserRole.Student: {
       // Populate all referenced fields for student export
-      let ar: any | null = user.academicRecord;
+      let ar: Record<string, unknown> | null = user.academicRecord as Record<string, unknown> | null;
       if (typeof ar === "string") {
         const fetched = await AcademicRecordModel.findById(ar).lean();
         ar = fetched ?? null;
@@ -81,7 +81,7 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
       let minors: string[] = Array.isArray(ar.declaredMinors) ? ar.declaredMinors : [];
       let plannedMajors: string[] = Array.isArray(ar.plannedMajors) ? ar.plannedMajors : [];
       let plannedMinors: string[] = Array.isArray(ar.plannedMinors) ? ar.plannedMinors : [];
-      let degrees: string[] = Array.isArray(ar.degrees) ? ar.degrees : [];
+      // degrees is now handled directly in the export object below
       let plannedDegrees: string[] = Array.isArray(ar.plannedDegrees) ? ar.plannedDegrees : [];
       let majorRequirementVersions = Array.isArray(ar.majorRequirementVersions) ? ar.majorRequirementVersions : [];
       let minorRequirementVersions = Array.isArray(ar.minorRequirementVersions) ? ar.minorRequirementVersions : [];
@@ -145,8 +145,6 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
       // transfer_courses
       let transferCourses = Array.isArray(ar.transferCourses) ? ar.transferCourses : [];
 
-      // course_plan
-      let coursePlan = Array.isArray(ar.coursePlan) ? ar.coursePlan : [];
 
       yamlObj.students = [
         {
@@ -155,11 +153,11 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
           last_name: user.name?.split(" ").slice(1).join(" ") || "",
           email: user.email,
           university_entry: universityEntry,
-          direct_admit: user.directAdmit ?? null,
-          AOI: user.AOI ?? null,
-          college: user.college ?? null,
+          direct_admit: ar.directAdmit ?? null,
+          AOI: ar.AOI ?? null,
+          college: ar.college ?? null,
           majors,
-          degrees,
+          degrees: Array.isArray(ar.degrees) ? ar.degrees : [],
           major_requirement_versions: majorRequirementVersions,
           minors,
           minor_requirement_versions: minorRequirementVersions,
@@ -171,10 +169,9 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
           graduation,
           transfer_courses: transferCourses,
           classes,
-          course_plan: coursePlan,
           account_holds: Array.isArray(ar.accountHolds)
             ? await Promise.all(
-                ar.accountHolds.map(async (holdId: any) => {
+                (ar.accountHolds as (string | Types.ObjectId)[]).map(async (holdId) => {
                   const hold = await AccountHoldModel.findById(holdId).lean();
                   if (!hold) return null;
                   return {
@@ -190,7 +187,7 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
             : [],
           waived_time_conflicts: Array.isArray(ar.waivedTimeConflicts)
             ? await Promise.all(
-                ar.waivedTimeConflicts.map(async (waiverId: any) => {
+                (ar.waivedTimeConflicts as (string | Types.ObjectId)[]).map(async (waiverId) => {
                   const waiver = await WaiverModel.findById(waiverId).lean();
                   if (!waiver) return null;
                   return {
@@ -204,11 +201,11 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
                 }),
               ).then((arr) => arr.filter(Boolean))
             : [],
-          auditLog: Array.isArray(user.auditLog)
-            ? user.auditLog.map((entry: any) => {
+          auditLog: Array.isArray(ar.auditLog)
+            ? (ar.auditLog as Record<string, unknown>[]).map((entry) => {
                 if (!entry || typeof entry !== "object") return entry;
-                const copy: any = { ...entry };
-                delete copy._id;
+                const copy = { ...entry };
+                delete (copy as Record<string, unknown>)._id;
                 return copy;
               })
             : [],

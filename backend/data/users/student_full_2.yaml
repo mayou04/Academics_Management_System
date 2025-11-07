@@ -1,6 +1,6 @@
 # Example student profile YAML for full dynamic profile population
 students:
-  - SBU_ID: 100999999
+  - SBU_ID: 100999998
     first_name: Alex
     last_name: Example
     email: alex.example@stonybrook.edu
@@ -325,7 +325,7 @@ students:
                 name: "Survey of Probability"
                 credits: 3
                 status: in-progress
-    audit_log:
+    auditlog:
       - action: "Enrolled in courses"
         category: "enrollment"
         performed_by: "Alex Example"
