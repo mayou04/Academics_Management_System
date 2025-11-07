@@ -1,5 +1,5 @@
 import type { ProgramDeclarationRequest } from "@app-types";
-import { RequestStatus, ProgramType, CollegeType, LogAction } from "@app-types/enums";
+import { RequestStatus, CollegeType, LogAction } from "@app-types/enums";
 import { Types } from "mongoose";
 import { AcademicAdvisorModel } from "../db/user.schema";
 import {
@@ -9,6 +9,7 @@ import {
   LogEntryModel,
 } from "../db/academic.schema";
 import dateService from "@/date/date.service";
+import { ProgramType } from "@shared/enrollment";
 
 /**
  * Type for advisor requests (currently only program declarations)
@@ -76,15 +77,15 @@ export async function getAdvisorRequests(advisorId: string): Promise<AdvisorRequ
         }
 
         let programField: string | PopulatedProgram;
-        function isPopulatedProgram(obj: any): obj is PopulatedProgram {
+        function isPopulatedProgram(obj: unknown): obj is PopulatedProgram {
+          if (!obj || typeof obj !== "object") return false;
+          const o = obj as Record<string, unknown>;
           return (
-            obj &&
-            typeof obj === "object" &&
-            typeof obj._id === "string" &&
-            typeof obj.name === "string" &&
-            typeof obj.type === "string" &&
-            typeof obj.effectiveSemester === "number" &&
-            typeof obj.college === "string"
+            typeof o._id === "string" &&
+            typeof o.name === "string" &&
+            typeof o.type === "string" &&
+            typeof o.effectiveSemester === "number" &&
+            typeof o.college === "string"
           );
         }
         if (typeof req.program === "string" || req.program instanceof Types.ObjectId) {
@@ -276,22 +277,22 @@ async function finalizeDeclaration(request: {
     throw new Error("Academic record not found");
   }
 
-  // Add program to the appropriate field
-  if (program.type === ProgramType.Major) {
-    if (!academicRecord.declaredMajors.includes(program.programCode || program.name)) {
-      academicRecord.declaredMajors.push(program.programCode || program.name);
-    }
-  } else if (program.type === ProgramType.Minor) {
-    if (!academicRecord.declaredMinors.includes(program.programCode || program.name)) {
-      academicRecord.declaredMinors.push(program.programCode || program.name);
-    }
+  // Add raw program info to _programs array
+  const rawProgram = {
+    type: program.type,
+    code: program.programCode || program.name,
+    degree: program.degree || "",
+    requirementVersion: program.effectiveSemester,
+  };
+  if (
+    !academicRecord._programs.some((p) => (p.code ?? "") === rawProgram.code && (p.degree ?? "") === rawProgram.degree)
+  ) {
+    academicRecord._programs.push(rawProgram);
   }
 
-  // Add program reference to programs array
-  const programId = typeof request.program === "string" ? request.program : request.program.toString();
-  if (!academicRecord.programs.some((p) => p.toString() === programId)) {
-    // TODO: not sure if the below line is correct - Wilson
-    academicRecord.programs.push(programId);
+  // Add program reference to programs array (ObjectId only)
+  if (!academicRecord.programs.some((p: Types.ObjectId | string) => p.toString() === program._id.toString())) {
+    academicRecord.programs.push(program._id);
   }
 
   // Remove the declaration request from the academic record since it's now approved

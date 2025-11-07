@@ -1,16 +1,8 @@
 import { z } from "./zod-setup";
 import { RequisiteZodSchema } from "./requisite.types";
 import { CourseSectionZodSchema } from "./course.types";
-import {
-  Standing,
-  ProgramType,
-  HoldType,
-  LogAction,
-  WaiverType,
-  EnrollmentStatus,
-  CollegeType,
-  RequestStatus,
-} from "./enums";
+import { Standing, HoldType, LogAction, WaiverType, CollegeType, RequestStatus } from "./enums";
+import { EnrollmentStatus, ProgramType } from "@shared/enrollment";
 
 /** University-wide requirements (SBC, total credits, etc.) */
 export const UniversityRequirementZodSchema = z.object({

@@ -103,7 +103,16 @@ holdRouter.post("/", authenticate, validateRequest(requestSchemas.placeHold), as
         }
       } else if (advisor.level === AdvisorLevel.Department) {
         // Department-level advisor: student must have declared major in advisor's department
-        const studentMajors = studentRecord?.declaredMajors || [];
+        const studentMajors: string[] = Array.isArray(studentRecord?._programs)
+          ? studentRecord._programs
+              .filter(
+                (p) =>
+                  (typeof p.type === "string" ? p.type : String(p.type)) === "Major" &&
+                  typeof p.code === "string" &&
+                  p.code,
+              )
+              .map((p) => (typeof p.code === "string" ? p.code : ""))
+          : [];
         const hasMatchingMajor = studentMajors.some((major) => advisor.academicUnit.includes(major));
 
         if (!hasMatchingMajor) {
@@ -237,7 +246,16 @@ holdRouter.delete(
             return res.status(response.statusCode).json(response);
           }
         } else if (advisor.level === AdvisorLevel.Department) {
-          const studentMajors = studentRecord?.declaredMajors || [];
+          const studentMajors: string[] = Array.isArray(studentRecord?._programs)
+            ? studentRecord._programs
+                .filter(
+                  (p) =>
+                    (typeof p.type === "string" ? p.type : String(p.type)) === "Major" &&
+                    typeof p.code === "string" &&
+                    p.code,
+                )
+                .map((p) => (typeof p.code === "string" ? p.code : ""))
+            : [];
           const hasMatchingMajor = studentMajors.some((major) => advisor.academicUnit.includes(major));
 
           if (!hasMatchingMajor) {

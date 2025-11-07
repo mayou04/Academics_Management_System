@@ -14,18 +14,6 @@ export enum UserRole {
   AcademicAdvisor = "AcademicAdvisor",
 }
 
-/**
- * @deprecated Use the one in shared types
- * Types of academic programs
- * */
-export enum ProgramType {
-  Major = "Major",
-  Minor = "Minor",
-  AOI = "AOI",
-  Specialization = "Specialization", // TODO: we do not need to support specializations
-  Honors = "Honors", // TODO: don't need honors
-}
-
 /** The school that major is in */
 export enum CollegeType {
   CAS = "CAS",
@@ -61,19 +49,6 @@ export enum CourseStatus {
   WAITLIST = "waitlist",
   OPEN = "open",
   CLOSED = "closed",
-}
-
-/**
- * @deprecated Use the enum in shared/enrollment
- * Defines a student's status within a specific course for a given semester
- * */
-export enum EnrollmentStatus {
-  PLANNED = "Planned",
-  ENROLLED = "Enrolled",
-  WAITLISTED = "Waitlisted",
-  DROPPED = "Dropped",
-  WITHDREW = "Withdrew",
-  COMPLETED = "Completed",
 }
 
 /** Represents the academic terms within a calendar year */

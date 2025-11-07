@@ -19,7 +19,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { ApiResponse, type User as IUser, type Program, type ProgramDeclarationRequest } from "@app-types";
-import { ProgramType, RequestStatus, UserRole } from "@app-types/enums";
+import { RequestStatus, UserRole } from "@app-types/enums";
+import { ProgramType } from "@shared/enrollment";
 import { GraduationCap, X, Plus } from "lucide-react";
 
 const DeclareProgramPage = () => {

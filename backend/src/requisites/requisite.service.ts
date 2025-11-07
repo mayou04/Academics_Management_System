@@ -12,15 +12,8 @@ import type {
   ValidationResult,
 } from "@app-types";
 import { StudentSemesterEntryZodSchema, CourseSectionZodSchema, CourseZodSchema } from "@app-types";
-import {
-  ComparisonOps,
-  EnrollmentStatus,
-  ProgramType,
-  WaiverType,
-  CourseSectionType,
-  InstructionMode,
-  CourseStatus,
-} from "@app-types/enums";
+import { ComparisonOps, WaiverType, CourseSectionType, InstructionMode, CourseStatus } from "@app-types/enums";
+import { EnrollmentStatus, ProgramType } from "@shared/enrollment";
 
 // Type guard using Zod to check if StudentSemesterEntry has populated course data
 function hasPopulatedCourse(

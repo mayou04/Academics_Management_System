@@ -1,10 +1,13 @@
-import * as userRepo from "@/users/user.repository";
-import type { AcademicAdvisor, Program, ProgramDeclarationRequest, Student } from "@app-types";
-import { CollegeType, ProgramType, LogAction, RequestStatus } from "@app-types/enums";
-import * as programRepo from "./programs.repository";
-import type { DeclareProgramBody } from "./programs.router";
 import { evaluate } from "@/requisites/requisite.service";
 import { addLogEntry } from "@/audit-log/logentry.repository";
+
+import * as userRepo from "@/users/user.repository";
+import * as programRepo from "./programs.repository";
+import type { DeclareProgramBody } from "./programs.router";
+
+import { ProgramType } from "@shared/enrollment";
+import type { AcademicAdvisor, Program, ProgramDeclarationRequest, Student } from "@app-types";
+import { CollegeType, LogAction, RequestStatus } from "@app-types/enums";
 
 interface DeclareProgramRequest extends DeclareProgramBody {
   type: ProgramType;
@@ -198,7 +201,7 @@ export async function declareProgram(student: Student, request: DeclareProgramRe
   const declaration = await programRepo.createProgramDeclaration(
     student._id,
     program._id,
-    program.effectiveSemester,
+    program.effectiveSemester.toString(),
     approvals,
   );
 

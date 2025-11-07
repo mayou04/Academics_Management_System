@@ -13,8 +13,6 @@ import type {
 } from "@app-types";
 import {
   ComparisonOps,
-  EnrollmentStatus,
-  ProgramType,
   Standing,
   CourseSectionType,
   InstructionMode,
@@ -22,6 +20,7 @@ import {
   CollegeType,
   WaiverType,
 } from "@app-types/enums";
+import { EnrollmentStatus, ProgramType } from "@shared/enrollment";
 
 /**
  * Comprehensive tests for the requisite evaluation system.

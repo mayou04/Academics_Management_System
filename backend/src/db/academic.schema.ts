@@ -1,16 +1,8 @@
 import { Schema, model } from "mongoose";
 import { RequisiteSchema } from "@/db/requisite.schema";
-import {
-  Standing,
-  HoldType,
-  LogAction,
-  WaiverType,
-  CollegeType,
-  EnrollmentStatus,
-  RequestStatus,
-} from "@app-types/enums";
+import { Standing, HoldType, LogAction, WaiverType, CollegeType, RequestStatus } from "@app-types/enums";
 import { GradeSymbols } from "@shared/grades";
-import { ProgramType } from "@shared/enrollment";
+import { EnrollmentStatus, ProgramType } from "@shared/enrollment";
 
 // subdocument of AcademicRecordSchema
 const rawProgram = new Schema(

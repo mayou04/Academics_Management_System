@@ -3,13 +3,12 @@ import {
   Term,
   UserRole,
   Standing,
-  EnrollmentStatus,
   CourseSectionType,
   DayOfWeek,
   InstructionMode,
   CourseStatus,
-  ProgramType,
 } from "@app-types/enums";
+import { EnrollmentStatus, ProgramType } from "@shared/enrollment";
 
 //---------------------------------------------
 

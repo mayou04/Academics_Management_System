@@ -1,4 +1,5 @@
 import { AcademicAdvisorModel, UserModel } from "@/db/user.schema";
+import { getYearAndTermFromSemesterId, getTermName } from "@shared/semesterTerm";
 import type { AcademicAdvisor, BaseUser, User } from "@app-types";
 import { AdvisorLevel, CollegeType, UserRole } from "@app-types/enums";
 import { Types, type Model, type UpdateQuery } from "mongoose";
@@ -116,16 +117,23 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
               const entry = await StudentSemesterEntryModel.findById(entryId).lean();
               if (entry) {
                 // Use direct fields for export
+                let semester: string | null = null;
+                let year: number | null = null;
+                if (sem && typeof sem.semester === "number") {
+                  const { year: y, term } = getYearAndTermFromSemesterId(sem.semester);
+                  semester = getTermName(term);
+                  year = y;
+                }
                 classes.push({
-                  class_id: null,
+                  class_id: entry._classNumber ?? null,
                   department: entry._department ?? null,
                   courseNumber: entry._courseNumber ?? null,
-                  section: entry._section ?? null,
-                  semester: null,
-                  year: null,
-                  credits: entry._credits ?? entry.workload ?? null,
+                  section: entry._sectionNumber ?? null,
+                  semester,
+                  year,
+                  credits: entry.attemptedCredits ?? null,
                   GPNC: entry.GPNC ?? null,
-                  grade: entry.grade ?? entry.gradeSymbol ?? null,
+                  grade: entry.gradeSymbol ?? null,
                 });
               }
             }

@@ -1,5 +1,5 @@
 import { ApiResponse } from "@app-types";
-import { ProgramType } from "@app-types/enums";
+import { ProgramType } from "@shared/enrollment";
 import { StatusCodes } from "http-status-codes";
 import yaml from "yaml";
 

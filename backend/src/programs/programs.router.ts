@@ -1,11 +1,14 @@
-import { authenticate, requireRole } from "@/middleware/auth.middleware";
-import { ApiResponse, type Student } from "@app-types";
 import express, { type Request, type Response } from "express";
-import { ProgramType, UserRole } from "../../../types/enums";
+import { authenticate, requireRole } from "@/middleware/auth.middleware";
+
 import * as programService from "./programs.service";
 import * as programRepo from "./programs.repository";
+import { ApiResponse, type Student } from "@app-types";
 import { isWithinDeclarationPeriod } from "./programs.validation";
 import { getStudentDegreeStatus } from "./degree-status.service";
+
+import { UserRole } from "@app-types/enums";
+import { ProgramType } from "@shared/enrollment";
 
 const programRouter = express.Router();
 
