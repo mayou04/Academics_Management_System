@@ -7,7 +7,7 @@ import {
   RoomsImportCard,
 } from "@/pages/console/DataImportCards";
 import ScraperCatalogTab from "@/pages/console/ScraperCatalogTab";
-import SectionsManagement from "@/pages/console/SectionsManagement";
+import RegistrarRosterPage from "@/pages/roster/RegistrarRosterPage";
 
 const tabRoutes = [
   { path: "import", label: "Data Import" },
@@ -69,7 +69,7 @@ const ConsolePage = () => {
             }
           />
           <Route path="scraper" element={<ScraperCatalogTab />} />
-          <Route path="roster" element={<SectionsManagement />} />
+          <Route path="roster" element={<RegistrarRosterPage />} />
           {/* Enrollment and Degrees tabs to be implemented */}
           <Route path="enrollment" element={<div>Enrollment Periods management coming soon.</div>} />
           <Route path="degrees" element={<div>Degree Requirement management coming soon.</div>} />

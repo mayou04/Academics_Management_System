@@ -16,7 +16,18 @@ const courseSectionRouter: Router = express.Router();
 
 const handleCourseSectionsRequest = async (req: Request, res: Response, grouped: boolean = false) => {
   try {
-    const { page, pageSize, sort, ...filterParams } = req.query;
+    const { page, pageSize, sort, sem_id, ...filterParams } = req.query;
+
+    // Handle sem_id separately - convert to semester ObjectId
+    if (sem_id && typeof sem_id === "string") {
+      const { SemesterModel } = await import("@/db/semester.schema");
+      const semester = await SemesterModel.findOne({ sem_id: Number(sem_id) })
+        .select("_id")
+        .lean();
+      if (semester) {
+        filterParams.semester = String(semester._id);
+      }
+    }
 
     // Parse sort
     let sortList: SortItem[] | undefined;
@@ -191,6 +202,46 @@ courseSectionRouter.put("/grade-entries/:gradeEntryId/replace-incomplete", async
     res.status(result.statusCode).json(result);
   } catch (error) {
     console.error("Error replacing incomplete grade:", error);
+    res.status(500).json(ApiResponse.fail("Internal server error", 500));
+  }
+});
+
+/**
+ * PUT /api/course-sections/:classNbr/capacity
+ * Update the enrollment capacity for a course section
+ * Body: { capacity: number }
+ */
+courseSectionRouter.put("/:classNbr/capacity", async (req: Request, res: Response) => {
+  try {
+    const classNbr = Number(req.params.classNbr);
+    const { capacity } = req.body as { capacity: number };
+
+    if (isNaN(classNbr)) {
+      res.status(400).json(ApiResponse.fail("Invalid class number", 400));
+      return;
+    }
+
+    if (typeof capacity !== "number" || capacity < 0) {
+      res.status(400).json(ApiResponse.fail("Invalid capacity: must be a non-negative number", 400));
+      return;
+    }
+
+    // TODO: Add authorization check - only registrars should be able to update capacity
+
+    // Import the CourseSection model
+    const { CourseSectionModel } = await import("@/db/course.schema");
+
+    // Update the capacity
+    const updatedSection = await CourseSectionModel.findOneAndUpdate({ classNbr }, { capacity }, { new: true }).lean();
+
+    if (!updatedSection) {
+      res.status(404).json(ApiResponse.fail("Course section not found", 404));
+      return;
+    }
+
+    res.status(200).json(ApiResponse.success("Capacity updated successfully", { classNbr, capacity }));
+  } catch (error) {
+    console.error("Error updating capacity:", error);
     res.status(500).json(ApiResponse.fail("Internal server error", 500));
   }
 });
