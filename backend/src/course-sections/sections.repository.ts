@@ -117,6 +117,56 @@ export async function getCourseSections(
   });
   pipeline.push({ $unwind: { path: "$course", preserveNullAndEmptyArrays: true } });
 
+  // Stage 3.5: Lookup instructors
+  pipeline.push({
+    $lookup: {
+      from: "users",
+      localField: "instructors",
+      foreignField: "_id",
+      as: "instructors",
+    },
+  });
+
+  // Stage 3.6: Lookup meeting locations
+  pipeline.push({
+    $unwind: { path: "$meetingTimes", preserveNullAndEmptyArrays: true },
+  });
+  pipeline.push({
+    $lookup: {
+      from: "locations",
+      localField: "meetingTimes.location",
+      foreignField: "_id",
+      as: "meetingTimes.location",
+    },
+  });
+  pipeline.push({
+    $unwind: { path: "$meetingTimes.location", preserveNullAndEmptyArrays: true },
+  });
+  pipeline.push({
+    $group: {
+      _id: "$_id",
+      classNbr: { $first: "$classNbr" },
+      semester: { $first: "$semester" },
+      course: { $first: "$course" },
+      sectionNumber: { $first: "$sectionNumber" },
+      type: { $first: "$type" },
+      instructionMode: { $first: "$instructionMode" },
+      courseStatus: { $first: "$courseStatus" },
+      waitlist: { $first: "$waitlist" },
+      waitlistCapacity: { $first: "$waitlistCapacity" },
+      capacity: { $first: "$capacity" },
+      instructors: { $first: "$instructors" },
+      meetingTimes: {
+        $push: {
+          timeStart: "$meetingTimes.timeStart",
+          timeEnd: "$meetingTimes.timeEnd",
+          weekdays: "$meetingTimes.weekdays",
+          location: "$meetingTimes.location",
+        },
+      },
+    },
+  });
+
   // Stage 4: Match on populated fields
   const populatedMatchStage: Record<string, unknown> = {};
 

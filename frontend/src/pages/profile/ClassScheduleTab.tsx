@@ -241,11 +241,20 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
 
           if (meeting) {
             days = meeting.days && meeting.days.length > 0 ? meeting.days : undefined;
+            // Fix time formatting to use proper 12-hour format
             startTime = meeting.startTime
-              ? new Date(meeting.startTime).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })
+              ? new Date(meeting.startTime).toLocaleTimeString("en-US", {
+                  hour: "numeric",
+                  minute: "2-digit",
+                  hour12: true,
+                })
               : undefined;
             endTime = meeting.endTime
-              ? new Date(meeting.endTime).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })
+              ? new Date(meeting.endTime).toLocaleTimeString("en-US", {
+                  hour: "numeric",
+                  minute: "2-digit",
+                  hour12: true,
+                })
               : undefined;
             building =
               meeting.location?.building && meeting.location.building !== "undefined"
@@ -254,9 +263,18 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
             room = meeting.location?.room && meeting.location.room !== "undefined" ? meeting.location.room : undefined;
           }
 
-          // Extract instructor info from section.instructors
+          // Extract instructor info from section.instructors (handle both string and object formats)
           if (Array.isArray(apiSection.section?.instructors) && apiSection.section.instructors.length > 0) {
-            instructor = apiSection.section.instructors.join(", ");
+            // Filter out undefined/null and extract names if they're objects
+            instructor = apiSection.section.instructors
+              .filter((inst: any) => inst && inst !== "undefined")
+              .map((inst: any) => (typeof inst === "string" ? inst : inst?.name || "Staff"))
+              .join(", ");
+          }
+
+          // If no instructor found, don't set "undefined"
+          if (!instructor || instructor === "undefined" || instructor === "") {
+            instructor = undefined;
           }
         }
 
@@ -290,11 +308,18 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
     Friday: "F",
     Saturday: "Sa",
     Sunday: "Su",
+    MONDAY: "M",
+    TUESDAY: "Tu",
+    WEDNESDAY: "W",
+    THURSDAY: "Th",
+    FRIDAY: "F",
+    SATURDAY: "Sa",
+    SUNDAY: "Su",
   };
 
   const formatDays = (days?: string[]) => {
     if (!days || days.length === 0) return "TBA";
-    return days.map((day) => dayAbbreviations[day] || day).join("");
+    return days.map((day) => dayAbbreviations[day] || day).join(" ");
   };
 
   const formatTime = (start?: string, end?: string) => {
