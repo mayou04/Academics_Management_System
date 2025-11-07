@@ -7,9 +7,10 @@ import { spawn } from "child_process";
 import { fileURLToPath } from "url";
 import { CourseModel } from "@/db/course.schema";
 import { validateRequest } from "@/utils/httpHandlers";
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export const scraperRouter: Router = express.Router();
+const scraperRouter: Router = express.Router();
 
 // Schema for validating scrape requests
 const scrapeSchema = z.object({
@@ -217,3 +218,5 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
 scraperRouter.get("/scrape/log", (_req: Request, res: Response) => {
   res.json({ log: lastScrapeLog, running: isScraping });
 });
+
+export default scraperRouter;

@@ -42,7 +42,7 @@ export const ProgramZodSchema = z.object({
   programCode: z.string().optional(),
   admissionRequisite: RequisiteZodSchema.optional(),
   degreeRequisite: RequisiteZodSchema,
-  effectiveTerm: z.number(), // Reference to Semester
+  effectiveSemester: z.number(), // Reference to semesterId
   waivers: z.array(z.union([z.lazy(() => WaiverZodSchema), z.string()])).optional(),
   createdAt: z.date().optional(),
   updatedAt: z.date().optional(),
@@ -54,7 +54,7 @@ export const ProgramDeclarationRequestZodSchema = z.object({
   _id: z.string(), // ObjectId
   student: z.string().optional(), // ObjectId reference to User
   program: z.union([z.lazy(() => ProgramZodSchema), z.string()]).optional(),
-  effectiveTerm: z.number(), // Reference to Semester
+  effectiveSemester: z.number(), // Reference to semesterId
   isApproved: z.boolean(),
   approvals: z.record(z.string(), z.boolean()), // Map of approval key to boolean
   status: z.nativeEnum(RequestStatus), // Pending, Approved, or Denied

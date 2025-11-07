@@ -340,7 +340,7 @@ describe("ATTRIBUTE Checks", () => {
         name: "Computer Science",
         type: ProgramType.Major,
         college: CollegeType.CEAS,
-        effectiveTerm: 1248, // Fall 2024 in new format (1000 + 24*10 + 8)
+        effectiveSemester: 1248, // Fall 2024 in new format (ObjectId as string)
         degreeRequisite: { type: "AND", children: [] },
       },
     ];

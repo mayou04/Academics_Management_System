@@ -4,7 +4,7 @@ import { Term } from "./enums";
 /** Represents a specific academic term (semester) */
 export const SemesterZodSchema = z.object({
   _id: z.string(), // object ID
-  sem_id: z.number(), // Numeric semester ID (format: 1XXY, e.g., 1258 for Fall 2025)
+  semesterId: z.number(), // Numeric semester ID (format: 1XXY, e.g., 1258 for Fall 2025)
   term: z.nativeEnum(Term),
 
   year: z.number(),

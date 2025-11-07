@@ -38,3 +38,8 @@ export function getGradeBySymbol(symbol: GradeSymbol | null | undefined): Grade 
 export function isGradeSymbol(val: unknown): val is GradeSymbol {
   return typeof val === "string" && val in gradesTable;
 }
+
+export function parseGradeString(gradeStr: string): GradeSymbol | undefined {
+  const normalized = gradeStr.trim().toUpperCase();
+  return isGradeSymbol(normalized) ? (normalized as GradeSymbol) : undefined;
+}

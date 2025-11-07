@@ -99,7 +99,7 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
       type ExportedClass = {
         class_id: number | null;
         department: string | null;
-        course_num: number | null;
+        courseNumber: number | null;
         section: string | null;
         semester: string | null;
         year: number | null;
@@ -117,13 +117,13 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
               if (entry) {
                 // Use direct fields for export
                 classes.push({
-                  class_id: entry.class_id ?? null,
-                  department: entry.department ?? null,
-                  course_num: entry.course_num ?? null,
-                  section: entry.section ?? null,
-                  semester: entry.semester ?? null,
-                  year: entry.year ?? null,
-                  credits: entry.credits ?? entry.workload ?? null,
+                  class_id: null,
+                  department: entry._department ?? null,
+                  courseNumber: entry._courseNumber ?? null,
+                  section: entry._section ?? null,
+                  semester: null,
+                  year: null,
+                  credits: entry._credits ?? entry.workload ?? null,
                   GPNC: entry.GPNC ?? null,
                   grade: entry.grade ?? entry.gradeSymbol ?? null,
                 });
@@ -136,15 +136,14 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
       // graduationTerm: populate semester info if possible
       let graduation = null;
       if (ar.graduationTerm) {
-        const sem = await SemesterModel.findOne({ sem_id: ar.graduationTerm }).lean();
+        const sem = await SemesterModel.findById(ar.graduationTerm).lean();
         if (sem) {
-          graduation = { semester: sem.term, year: sem.year };
+          graduation = { semester: sem._id };
         }
       }
 
       // transfer_courses
       let transferCourses = Array.isArray(ar.transferCourses) ? ar.transferCourses : [];
-
 
       yamlObj.students = [
         {

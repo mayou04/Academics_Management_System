@@ -198,7 +198,7 @@ export async function declareProgram(student: Student, request: DeclareProgramRe
   const declaration = await programRepo.createProgramDeclaration(
     student._id,
     program._id,
-    program.effectiveTerm,
+    program.effectiveSemester,
     approvals,
   );
 
@@ -224,12 +224,12 @@ export async function declareProgram(student: Student, request: DeclareProgramRe
         _id: program._id,
         name: program.name,
         programCode: program.programCode,
-        effectiveTerm: program.effectiveTerm,
+        effectiveSemester: program.effectiveSemester,
         type: program.type,
         college: program.college,
       },
       approvals: decApprovals,
-      effectiveTerm: program.effectiveTerm,
+      effectiveSemester: program.effectiveSemester,
       isApproved: false,
       status: declaration.status as RequestStatus,
       createdAt: declaration.createdAt,

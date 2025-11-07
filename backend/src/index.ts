@@ -14,6 +14,7 @@ import {
   addRequestId,
 } from "@/utils/requestLogger";
 import env from "@/utils/env";
+import cookieParser from "cookie-parser";
 
 // Routers
 import healthRouter from "@/health/health.router";
@@ -22,11 +23,10 @@ import openapiRouter from "@/openapi/openapi.router";
 import scheduleRouter from "@/schedule/schedule.router";
 import importRouter from "@/import/import.router";
 import authRouter from "@/auth/auth.router";
-import { scraperRouter } from "@/scraper/scraper.router"; // TODO: make default export
+import scraperRouter from "@/scraper/scraper.router";
 import courseSectionRouter from "@/course-sections/sections.router";
 import courseRouter from "@/courses/course.router";
 import dateRouter from "@/date/date.routes";
-import cookieParser from "cookie-parser"; // TODO: move import up
 import programRouter from "@/programs/programs.router";
 import advisorRouter from "@/advisor/advisor.route";
 import holdRouter from "@/holds/hold.router";
@@ -46,22 +46,13 @@ app.use(cookieParser());
 app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addRequestId]);
 
 await initMongoose();
-// await setupDB({i
-//   users: ["default", "student_full_1"],
-//   rooms: ["default"],
-//   academicCalendars: ["default"],
-//   degrees: [
-//     "cse_degree",
-//     "ams_degree",
-//     "bio_degree",
-//     "eco_degree",
-//     "pol_degree",
-//     "psy_degree",
-//     "sample_degree",
-//     "graduation_requirements",
-//   ],
-//   courses: ["cse_degree", "ams_degree", "bio_degree", "eco_degree", "pol_degree", "psy_degree"],
-// });
+await setupDB({
+  users: ["default", "student_full_1"],
+  rooms: ["default"],
+  academicCalendars: ["default"],
+  degrees: ["all", "graduation_requirements"],
+  courses: ["cse_degree", "ams_degree", "bio_degree", "eco_degree", "pol_degree", "psy_degree"],
+});
 
 // --- Routes ---
 const api = Router();

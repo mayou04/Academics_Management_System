@@ -1,7 +1,7 @@
 - type: Major
   name: "Computer Science"
   programCode: "CSE"
-  degree: "Bachelor of Science"
+  degree: "BS"
   college: "CEAS"
   admissionRequisite:
     type: AND
@@ -209,7 +209,7 @@
           - { type: COURSE, courseId: "PHY 252" }
       - { type: COURSE, courseId: "CSE 312" }
       - { type: COURSE, courseId: "CSE 300" }
-  effectiveTerm: 20243
+  effectiveTerm: 1008
 - type: Minor
   name: "Computer Science"
   programCode: "CSE"
@@ -267,6 +267,6 @@
           minNumber: 300
           exclusions:
             ["CSE 300", "CSE 301", "CSE 312", "CSE 475", "CSE 487", "CSE 488"]
-  effectiveTerm: 20243
+  effectiveTerm: 1008
   excludedMajors: ["CSE", "ISE"]
   excludedMinors: ["ISE"]

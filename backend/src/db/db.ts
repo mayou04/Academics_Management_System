@@ -4,6 +4,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import pino from "pino";
 import env from "@/utils/env";
+import { linkAcademicRecordPrograms } from "@/db/referenceLinker";
 
 import {
   // Academic
@@ -114,7 +115,7 @@ const degreeYamlFiles = {
   eco_degree: "degrees/eco-degree.yaml",
   pol_degree: "degrees/pol-degree.yaml",
   psy_degree: "degrees/psy-degree.yaml",
-  sample_degree: "degrees/sample-degree.yaml",
+  all: "degrees/sample-degree.yaml",
   // TODO: graduation_requirements is in a separate format. maybe abstract to a separate import function
   graduation_requirements: "degrees/graduation_requirements.yaml",
 } as const;
@@ -172,4 +173,8 @@ export async function setupDB(options: SetupDBOptions, dropExisting: boolean = t
   await importYamlBatch(roomYamlFiles, options.rooms, importRooms);
   await importYamlBatch(userYamlFiles, options.users, importUsers);
   await importYamlBatch(courseYamlFiles, options.courses, importCourses);
+  // TODO: import course sections
+
+  // link (previously decoupled) references
+  await linkAcademicRecordPrograms();
 }

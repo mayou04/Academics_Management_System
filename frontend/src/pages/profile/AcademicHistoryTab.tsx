@@ -19,7 +19,7 @@ interface SemesterRecord {
 
 interface CourseRecord {
   department: string;
-  courseNum: number;
+  courseNumber: number;
   credits: number;
   grade: string;
   gpnc: boolean;
@@ -127,7 +127,8 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
       const e = entry as Record<string, unknown>;
       // Try to extract fields directly from StudentSemesterEntry
       const department = (e.department as string) || (e.course_dept as string) || "Unknown";
-      const courseNum = (e.course_num as number) || (typeof e.courseNum === "number" ? e.courseNum : undefined) || 0;
+      const courseNumber =
+        (e.courseNumber as number) || (typeof e.courseNumber === "number" ? e.courseNumber : undefined) || 0;
       const credits =
         typeof e.credits === "number"
           ? (e.credits as number)
@@ -139,7 +140,7 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
 
       courses.push({
         department,
-        courseNum,
+        courseNumber,
         credits,
         grade,
         gpnc,
@@ -273,7 +274,7 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
                 >
                   <div className="flex items-center gap-4">
                     <span className="font-semibold min-w-[100px]">
-                      {course.department} {course.courseNum}
+                      {course.department} {course.courseNumber}
                     </span>
                     <Badge variant="outline">{course.credits} credits</Badge>
                     {course.gpnc && (

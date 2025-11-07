@@ -1,6 +1,8 @@
 import { Schema, model } from "mongoose";
 import { UserRole } from "@app-types/enums";
 
+const defaultProfilePicture = "https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&s=200";
+
 /**
  * Base schema for all users in the system.
  * Uses a discriminator key `role` to differentiate between user types.
@@ -12,8 +14,7 @@ const UserSchema = new Schema(
     SBU_ID: { type: Number, required: true, unique: true },
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true },
-    // Provide a default generic avatar so imports that don't include picture don't fail
-    picture: { type: String, required: false, default: "/images/default-avatar.png" },
+    picture: { type: String, default: defaultProfilePicture },
     role: {
       type: String,
       enum: Object.values(UserRole),

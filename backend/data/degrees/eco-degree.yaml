@@ -83,4 +83,4 @@
               children:
                 - { type: COURSE, courseId: "ECO 487" }
                 - { type: COURSE, courseId: "ECO 459" }
-  effectiveTerm: 20253
+  effectiveTerm: 1008

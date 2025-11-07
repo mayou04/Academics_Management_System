@@ -156,7 +156,7 @@ scheduleRouter.post(
         const defaultDate = new Date(0); // Default JS date: Jan 1, 1970 UTC
 
         const dummySemester = new SemesterModel({
-          sem_id: semesterId, // Numeric semester ID (format: 1XXY, e.g., 1258 for Fall 2025)
+          semesterId: semesterId, // Numeric semester ID (format: 1XXY, e.g., 1258 for Fall 2025)
           term: detected.term,
           year: detected.year,
           majorMinorChangeStart: defaultDate,
@@ -175,7 +175,7 @@ scheduleRouter.post(
         console.log(warningMessage);
       }
 
-      const semesterId: number = (found as unknown as { sem_id: number }).sem_id; // numeric ID like 1258
+      const semesterId: number = (found as unknown as { semesterId: number }).semesterId; // numeric ID like 1258
 
       const importResult = await importScheduleFromPdf({
         semesterId,

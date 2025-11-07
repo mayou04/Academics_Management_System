@@ -11,18 +11,18 @@ import {
   type GradeUpdate,
 } from "@/course-sections/sections.service";
 import { ApiResponse, type SortItem } from "@app-types";
-import { authenticate, optionalAuthenticate } from "@/middleware/auth.middleware"; // Added only for showing the roster to advisors in correct scope at 11/07/2025
+import { authenticate, optionalAuthenticate } from "@/middleware/auth.middleware";
 
 const courseSectionRouter: Router = express.Router();
 
 const handleCourseSectionsRequest = async (req: Request, res: Response, grouped: boolean = false) => {
   try {
-    const { page, pageSize, sort, sem_id, ...filterParams } = req.query;
+    const { page, pageSize, sort, semesterId, ...filterParams } = req.query;
 
-    // Handle sem_id separately - convert to semester ObjectId
-    if (sem_id && typeof sem_id === "string") {
+    // Handle semesterId separately - convert to semester ObjectId
+    if (semesterId && typeof semesterId === "string") {
       const { SemesterModel } = await import("@/db/semester.schema");
-      const semester = await SemesterModel.findOne({ sem_id: Number(sem_id) })
+      const semester = await SemesterModel.findOne({ semesterId: Number(semesterId) })
         .select("_id")
         .lean();
       if (semester) {

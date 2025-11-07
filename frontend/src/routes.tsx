@@ -8,8 +8,6 @@ import UserSearchPage from "@/pages/user-search/UserSearchPage";
 import MyClassPage from "@/pages/MyClassPage";
 import ConsolePage from "@/pages/console/ConsolePage";
 import ProfilePage from "@/pages/profile/ProfilePage";
-import Test from "@/pages/sample/Test";
-import Users from "@/pages/sample/Users";
 import ClassSearchPage from "@/pages/class-search/ClassSearchPage";
 import InstructorRosterPage from "@/pages/instructor-roster/InstructorRosterPage";
 import AdvisorRosterPage from "@/pages/roster/AdvisorRosterPage";
@@ -97,19 +95,6 @@ const routes: RouteObject[] = [
           {
             path: "settings/date",
             element: <DateSettingsPage />,
-          },
-          {
-            path: "sample",
-            children: [
-              {
-                path: "test/*",
-                element: <Test />,
-              },
-              {
-                path: "users",
-                element: <Users />,
-              },
-            ],
           },
         ],
       },

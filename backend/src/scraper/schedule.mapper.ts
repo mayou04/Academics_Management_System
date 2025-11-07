@@ -6,8 +6,8 @@
 import { LocationModel } from "@/db/course.schema";
 import { UserModel, InstructorModel } from "@/db/user.schema";
 import type { ParsedSection } from "@/scraper/parser-pdfjs";
-import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus, UserRole } from "@app-types/enums";
 import { generateUniqueSBU_ID } from "@/users/user.repository";
+import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus, UserRole } from "@app-types/enums";
 
 // Cache for room capacity data
 let roomCapacityCache: Map<string, { building: string; room: string; capacity: number }> | null = null;
@@ -305,15 +305,14 @@ export async function mapParsedSectionToDocument(
     throw new Error("Cannot map section without class number");
   }
 
-  const classNbr = Number(parsed.classNbr);
+  const classNumber = Number(parsed.classNbr);
   const courseCode = `${parsed.subject}${parsed.courseNumber}`;
 
   // NOTE: Course creation is handled by schedule.import.ts via findOrCreateCourse()
   // This mapper should NOT create courses directly (violates repository pattern)
 
-  // Extract section number from section code (e.g., "R04" -> 4, "01" -> 1)
-  const sectionMatch = parsed.sectionCode.match(/(\d+)/);
-  const sectionNumber = sectionMatch ? Number(sectionMatch[1]) : 1;
+  // Use canonical sectionNumber from parsed object
+  const sectionNumber = parsed.sectionCode ?? "01";
 
   // Map component to type
   const type = mapComponentToType(parsed.component);
@@ -414,7 +413,7 @@ export async function mapParsedSectionToDocument(
 
   const { ids: instructorIds, warnings: instructorWarnings } = await findInstructorIds(Array.from(allInstructorNames));
 
-  warnings.push(...instructorWarnings.map((w) => `Class ${classNbr}: ${w}`));
+  warnings.push(...instructorWarnings.map((w) => `Class ${classNumber}: ${w}`));
 
   // If never discovered any positive capacity across meetings, fall back to default 20
   if (maxCapacity <= 0) maxCapacity = 20;
@@ -429,7 +428,7 @@ export async function mapParsedSectionToDocument(
 
   // Build document update
   const data: Record<string, unknown> = {
-    classNbr, // The 5-digit class number (or synthetic ID for header sections)
+    classNumber, // The 5-digit class number (or synthetic ID for header sections)
     semester: semesterId,
     course: courseCode, // always a string
     sectionNumber,

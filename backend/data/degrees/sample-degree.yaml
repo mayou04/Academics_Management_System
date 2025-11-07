@@ -11,7 +11,7 @@
 - type: Major
   name: "Computer Science"
   programCode: "CSE"
-  degree: "Bachelor of Science"
+  degree: "BS"
   college: "CEAS"
   admissionRequisite:
     type: AND
@@ -219,7 +219,7 @@
           - { type: COURSE, courseId: "PHY 252" }
       - { type: COURSE, courseId: "CSE 312" }
       - { type: COURSE, courseId: "CSE 300" }
-  effectiveTerm: 20243
+  effectiveTerm: 1008
 - type: Minor
   name: "Computer Science"
   programCode: "CSE"
@@ -277,7 +277,7 @@
           minNumber: 300
           exclusions:
             ["CSE 300", "CSE 301", "CSE 312", "CSE 475", "CSE 487", "CSE 488"]
-  effectiveTerm: 20243
+  effectiveTerm: 1008
   excludedMajors: ["CSE", "ISE"]
   excludedMinors: ["ISE"]
 - type: Major
@@ -635,11 +635,11 @@
                         minNumber: 300,
                         minCount: 3,
                       }
-  effectiveTerm: 20253
+  effectiveTerm: 1008
 - type: Major
   name: "Applied Mathematics and Statistics"
   programCode: "AMS"
-  degree: "Bachelor of Science"
+  degree: "BS"
   college: "CEAS"
   admissionRequisite:
     type: AND
@@ -727,7 +727,7 @@
         - type: COURSE
           courseId: "AMS 300"
           description: "Fulfills the WRTD requirement. Other WRTD courses are also acceptable."
-  effectiveTerm: 20253
+  effectiveTerm: 1008
 - type: Minor
   name: "Applied Mathematics and Statistics"
   programCode: "AMS"
@@ -789,7 +789,7 @@
             minNumber: 300,
             exclusions: ["AMS 300", "AMS 301", "AMS 310", "AMS 311"],
           }
-  effectiveTerm: 20253
+  effectiveTerm: 1008
   excludedMajors: []
   excludedMinors: []
 - type: Major
@@ -986,7 +986,7 @@
               - { type: COURSE, courseId: "BIO 385" }
               - { type: COURSE, courseId: "BIO 386" }
               - { type: COURSE, courseId: "EBH 302" }
-  effectiveTerm: 20253
+  effectiveTerm: 1008
 - type: Minor
   name: "Biology"
   programCode: "BIO"
@@ -1050,7 +1050,7 @@
                 },
               ],
           }
-  effectiveTerm: 20253
+  effectiveTerm: 1008
   excludedMajors:
     [
       "Biology",
@@ -1217,7 +1217,7 @@
             - { type: COURSE, courseId: "POL 368" }
             - { type: COURSE, courseId: "POL 459" }
             - { type: COURSE, courseId: "POL 496" }
-  effectiveTerm: 20253
+  effectiveTerm: 1008
 - type: Minor
   name: "Political Science"
   programCode: "POL"
@@ -1263,7 +1263,7 @@
             minNumber: 300,
             exclusions: ["POL 475", "POL 476"],
           }
-  effectiveTerm: 20253
+  effectiveTerm: 1008
   excludedMajors: []
   excludedMinors: []
 - type: Major
@@ -1351,4 +1351,4 @@
               children:
                 - { type: COURSE, courseId: "ECO 487" }
                 - { type: COURSE, courseId: "ECO 459" }
-  effectiveTerm: 20253
+  effectiveTerm: 1008

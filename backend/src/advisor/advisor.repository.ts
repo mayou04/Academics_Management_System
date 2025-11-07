@@ -1,5 +1,6 @@
 import type { ProgramDeclarationRequest } from "@app-types";
 import { RequestStatus, ProgramType, CollegeType, LogAction } from "@app-types/enums";
+import { Types } from "mongoose";
 import { AcademicAdvisorModel } from "../db/user.schema";
 import {
   ProgramDeclarationRequestModel,
@@ -7,7 +8,6 @@ import {
   AcademicRecordModel,
   LogEntryModel,
 } from "../db/academic.schema";
-import type { Types } from "mongoose";
 import dateService from "@/date/date.service";
 
 /**
@@ -16,12 +16,17 @@ import dateService from "@/date/date.service";
 export type AdvisorRequest = ProgramDeclarationRequest & { requestType: "programDeclaration" };
 
 interface PopulatedProgram {
-  _id: Types.ObjectId | string;
-  name: string;
+  _id: string;
   type: ProgramType;
-  effectiveTerm: number;
-  college: CollegeType;
+  name: string;
   programCode?: string;
+  admissionRequisite?: unknown;
+  degreeRequisite: unknown;
+  effectiveSemester: number;
+  waivers?: unknown[];
+  createdAt?: Date;
+  updatedAt?: Date;
+  college: CollegeType;
 }
 
 /**
@@ -58,11 +63,9 @@ export async function getAdvisorRequests(advisorId: string): Promise<AdvisorRequ
 
     requests.push(
       ...programRequests.map((req) => {
-        const programObj = typeof req.program === "object" && req.program !== null ? req.program : null;
         // Convert Map to plain object for approvals
         const approvalsObj: Record<string, boolean> = {};
         if (req.approvals && typeof req.approvals === "object") {
-          // Handle both Map and plain object cases from .lean()
           if (req.approvals instanceof Map) {
             req.approvals.forEach((value, key) => {
               approvalsObj[key] = value;
@@ -72,23 +75,31 @@ export async function getAdvisorRequests(advisorId: string): Promise<AdvisorRequ
           }
         }
 
-        // Type guard for populated program
-        const populatedProgram = programObj as unknown as PopulatedProgram;
+        let programField: string | PopulatedProgram;
+        function isPopulatedProgram(obj: any): obj is PopulatedProgram {
+          return (
+            obj &&
+            typeof obj === "object" &&
+            typeof obj._id === "string" &&
+            typeof obj.name === "string" &&
+            typeof obj.type === "string" &&
+            typeof obj.effectiveSemester === "number" &&
+            typeof obj.college === "string"
+          );
+        }
+        if (typeof req.program === "string" || req.program instanceof Types.ObjectId) {
+          programField = req.program.toString();
+        } else if (isPopulatedProgram(req.program)) {
+          programField = req.program;
+        } else {
+          programField = "";
+        }
 
         return {
           _id: req._id.toString(),
           student: typeof req.student === "object" && req.student ? req.student._id?.toString() : undefined,
-          program: programObj
-            ? {
-                _id: populatedProgram._id.toString(),
-                name: populatedProgram.name,
-                type: populatedProgram.type as ProgramType,
-                effectiveTerm: populatedProgram.effectiveTerm,
-                college: populatedProgram.college as CollegeType,
-                programCode: populatedProgram.programCode,
-              }
-            : undefined,
-          effectiveTerm: req.effectiveTerm,
+          program: programField,
+          effectiveSemester: req.effectiveSemester,
           isApproved: req.isApproved,
           approvals: approvalsObj,
           status: (req.status || "Pending") as RequestStatus,
@@ -279,7 +290,8 @@ async function finalizeDeclaration(request: {
   // Add program reference to programs array
   const programId = typeof request.program === "string" ? request.program : request.program.toString();
   if (!academicRecord.programs.some((p) => p.toString() === programId)) {
-    academicRecord.programs.push(request.program as Types.ObjectId);
+    // TODO: not sure if the below line is correct - Wilson
+    academicRecord.programs.push(programId);
   }
 
   // Remove the declaration request from the academic record since it's now approved

@@ -2,7 +2,6 @@ import { Schema, model } from "mongoose";
 import { RequisiteSchema } from "@/db/requisite.schema";
 import {
   Standing,
-  ProgramType,
   HoldType,
   LogAction,
   WaiverType,
@@ -11,18 +10,33 @@ import {
   RequestStatus,
 } from "@app-types/enums";
 import { GradeSymbols } from "@shared/grades";
+import { ProgramType } from "@shared/enrollment";
+
+// subdocument of AcademicRecordSchema
+const rawProgram = new Schema(
+  {
+    type: { type: String, enum: Object.values(ProgramType) },
+    code: { type: String }, // 3-letter code, e.g., CSE
+    degree: { type: String }, // 2-letter code, e.g., BS
+    requirementVersion: { type: Number }, // semester ID
+  },
+  { _id: false },
+);
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
 // SECONDARY INDICES: programs, standing (recommended for queries)
 const AcademicRecordSchema = new Schema(
   {
     programs: [{ type: Schema.Types.ObjectId, ref: "Program" }], // Declared majors/minors
+    _programs: [rawProgram],
+    plannedPrograms: [{ type: Schema.Types.ObjectId, ref: "Program" }], // Planned majors/minors
+    _plannedPrograms: [rawProgram],
     completedSemesters: [{ type: Schema.Types.ObjectId, ref: "StudentSemester" }],
+    plannedSchedules: [{ type: Schema.Types.ObjectId, ref: "StudentSemester" }],
     cumulativeAttemptedCredits: { type: Number, default: 0 },
     cumulativeEarnedCredits: { type: Number, default: 0 },
     cumulativeGpa: { type: Number, default: 0 },
-    graduationTerm: { type: Number, ref: "Semester" },
-    plannedSchedules: [{ type: Schema.Types.ObjectId, ref: "StudentSemester" }],
+    graduationSemester: { type: Number }, // semesterId (number)
     standing: { type: String, enum: Object.values(Standing) },
     accountHolds: [{ type: Schema.Types.ObjectId, ref: "AccountHold" }],
     auditLog: [
@@ -40,20 +54,10 @@ const AcademicRecordSchema = new Schema(
     degreeRequirementWaivers: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
     programDeclarationRequests: [{ type: Schema.Types.ObjectId, ref: "ProgramDeclarationRequest" }],
     waivedTimeConflicts: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
-    universityEntry: { type: Object, required: false }, // { semester, year }
-    declaredMajors: [{ type: String }],
-    declaredMinors: [{ type: String }],
-    plannedMajors: [{ type: String }],
-    plannedMinors: [{ type: String }],
+    universityEntry: { type: Number }, // semesterId (number)
     AOI: { type: String },
     directAdmit: { type: String },
     college: { type: String, enum: Object.values(CollegeType) },
-    degrees: [{ type: String }],
-    plannedDegrees: [{ type: String }],
-    majorRequirementVersions: [{ type: Object }],
-    minorRequirementVersions: [{ type: Object }],
-    plannedMajorRequirementVersions: [{ type: Object }],
-    plannedMinorRequirementVersions: [{ type: Object }],
     createdAt: { type: Date, required: false },
     updatedAt: { type: Date, required: false },
   },
@@ -79,6 +83,17 @@ AcademicRecordSchema.pre("save", async function (next) {
   this.cumulativeAttemptedCredits = cumulativeAttemptedCredits;
   this.cumulativeEarnedCredits = cumulativeEarnedCredits;
   this.cumulativeGpa = totalGpaCredits ? cumulativeGpa / totalGpaCredits : 0;
+
+  // compute standing too!
+  // let standing = student.standing;
+  // if (!standing) {
+  //   // Use cumulative credits to determine standing (U1: <24, U2: 24-56, U3: 57-84, U4: 85+)
+  //   if (runningCredits < 24) standing = "U1";
+  //   else if (runningCredits < 57) standing = "U2";
+  //   else if (runningCredits < 85) standing = "U3";
+  //   else standing = "U4";
+  // }
+
   next();
 });
 
@@ -98,19 +113,19 @@ const UniversityRequirementSchema = new Schema(
 // SECONDARY INDICES: (type, name), effectiveTerm (for program queries)
 const ProgramSchema = new Schema(
   {
-    type: { type: String, enum: Object.values(ProgramType), required: true },
+    type: { type: String, enum: Object.values(ProgramType), required: true }, // e.g. Major, Minor
     name: { type: String, required: true },
-    programCode: { type: String, required: false }, //  Can't find the code for some
-    degree: { type: String, required: false }, // e.g. "Bachelor of Science"
+    programCode: { type: String }, // e.g. "CSE"
+    degree: { type: String }, // e.g. "BS"
     admissionRequisite: { type: RequisiteSchema },
     degreeRequisite: { type: RequisiteSchema, required: true },
-    effectiveTerm: { type: Number, ref: "Semester", required: true },
+    effectiveSemester: { type: Number, required: true }, // semesterId (number)
     waivers: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
-    createdAt: { type: Date, required: false }, // for type safety
-    updatedAt: { type: Date, required: false }, // for type safety
     excludedMajors: { type: [String], default: [] }, // e.g. ["CSE", "ISE"]
     excludedMinors: { type: [String], default: [] }, // e.g. ["CSE", "ISE"]
     college: { type: String, enum: Object.values(CollegeType), required: true },
+    createdAt: { type: Date }, // for type safety
+    updatedAt: { type: Date }, // for type safety
   },
   { timestamps: true },
 );
@@ -120,7 +135,7 @@ const ProgramDeclarationRequestSchema = new Schema(
   {
     student: { type: Schema.Types.ObjectId, ref: "User", required: true },
     program: { type: Schema.Types.ObjectId, ref: "Program", required: true },
-    effectiveTerm: { type: Number, ref: "Semester", required: true },
+    effectiveSemester: { type: Number, required: true }, // semesterId (number)
     isApproved: { type: Boolean, default: false },
     approvals: { type: Map, of: Boolean, default: {} },
     status: {
@@ -140,23 +155,20 @@ const ProgramDeclarationRequestSchema = new Schema(
 const StudentSemesterEntrySchema = new Schema(
   {
     // courseSection may not be available for historical/imported records.
-    // Make this optional so imports that can't map to a CourseSection still succeed.
-    courseSection: { type: Schema.Types.ObjectId, ref: "CourseSection", required: false },
-    status: { type: String, enum: Object.values(EnrollmentStatus), required: true },
-    gradeSymbol: { type: String, enum: GradeSymbols },
-    workload: Number,
-    waitlistPosition: Number,
+    courseSection: { type: Schema.Types.ObjectId, ref: "CourseSection" },
+    status: { type: String, enum: Object.values(EnrollmentStatus) },
+    workload: { type: Number },
+    waitlistPosition: { type: Number },
     waivers: [{ type: Schema.Types.ObjectId, ref: "Waiver" }],
     timeConflictRequest: { type: Schema.Types.ObjectId, ref: "CoursePermission" },
-    class_id: { type: Number, required: false },
-    department: { type: String, required: false },
-    course_num: { type: Number, required: false },
-    section: { type: String, required: false },
-    semester: { type: String, required: false },
-    year: { type: Number, required: false },
-    credits: { type: Number, required: false },
-    GPNC: { type: String, required: false },
-    grade: { type: String, required: false },
+    attemptedCredits: { type: Number, default: 0 },
+    earnedCredits: { type: Number, default: 0 },
+    GPNC: { type: String, enum: GradeSymbols },
+    gradeSymbol: { type: String, enum: GradeSymbols },
+    _classNumber: { type: Number }, // OR (_department, _courseNumber, _sectionNumber) <= uniquely identifies a course section
+    _department: { type: String },
+    _courseNumber: { type: Number },
+    _sectionNumber: { type: String },
     createdAt: { type: Date, required: false }, // for type safety
     updatedAt: { type: Date, required: false }, // for type safety
   },
@@ -169,11 +181,11 @@ const StudentSemesterSchema = new Schema(
   {
     termGpa: { type: Number, default: 0 },
     credits: { type: Number, default: 0 },
-    courses: [{ type: Schema.Types.ObjectId, ref: "StudentSemesterEntry" }],
-    semester: { type: Number, ref: "Semester", required: true },
-    permissions: [{ type: Schema.Types.ObjectId, ref: "CoursePermission" }],
     attemptedCredits: { type: Number, default: 0 },
     earnedCredits: { type: Number, default: 0 },
+    courses: [{ type: Schema.Types.ObjectId, ref: "StudentSemesterEntry" }],
+    semester: { type: String, required: true },
+    permissions: [{ type: Schema.Types.ObjectId, ref: "CoursePermission" }],
     gpa: { type: Number, default: 0 },
     createdAt: { type: Date, required: false }, // for type safety
     updatedAt: { type: Date, required: false }, // for type safety
@@ -181,6 +193,8 @@ const StudentSemesterSchema = new Schema(
   { timestamps: true },
 );
 
+// TP: GPT-4.1
+// TODO: this currently doesn't work
 // Post-save middleware: When a StudentSemester is saved, update parent AcademicRecord cumulative fields
 StudentSemesterSchema.post("save", async function (doc) {
   // Find the parent AcademicRecord containing this semester

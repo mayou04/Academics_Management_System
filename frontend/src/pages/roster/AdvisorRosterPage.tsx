@@ -15,7 +15,7 @@ import { useAutoApiResource } from "@/hooks/api";
 // ============================================================================
 
 interface SemesterOption {
-  sem_id: number;
+  semesterId: number;
   term: string;
   year: number;
 }
@@ -65,7 +65,7 @@ const AdvisorRosterPage = () => {
   // Search state
   const [department, setDepartment] = useState("");
   const [courseNumber, setCourseNumber] = useState("");
-  const [sectionCode, setSectionCode] = useState("");
+  const [sectionNumber, setSectionNumber] = useState("");
   const [classNbr, setClassNbr] = useState("");
   const [term, setTerm] = useState("");
 
@@ -161,10 +161,11 @@ const AdvisorRosterPage = () => {
       } else {
         if (department.trim()) params.set("course.department", department.trim().toUpperCase());
         if (courseNumber.trim()) params.set("course.number", courseNumber.trim());
-        if (sectionCode.trim()) params.set("sectionNumber", sectionCode.trim());
+        if (sectionNumber.trim()) params.set("sectionNumber", sectionNumber.trim());
+        if (sectionNumber.trim()) params.set("sectionNumber", sectionNumber.trim());
       }
 
-      if (term.trim()) params.set("sem_id", term.trim());
+      if (term.trim()) params.set("semesterId", term.trim());
 
       // Request all results (set high page size since roster search should show all matches)
       params.set("pageSize", "1000");
@@ -175,9 +176,9 @@ const AdvisorRosterPage = () => {
       let catalogSections: ApiCourseSectionCatalog[] = [];
 
       if (response && typeof response === "object" && "type" in response) {
-        const apiResponse = response as any;
+        const apiResponse = response as ApiResponse<ApiCourseSectionCatalog[]>;
         if (apiResponse.type === "paginated" && apiResponse.success && Array.isArray(apiResponse.data)) {
-          catalogSections = apiResponse.data;
+          catalogSections = apiResponse.data.flat();
         } else if (apiResponse.type === "simple" && apiResponse.success) {
           // Handle simple response (shouldn't happen for this endpoint, but just in case)
           catalogSections = Array.isArray(apiResponse.data) ? apiResponse.data : [apiResponse.data];
@@ -308,8 +309,8 @@ const AdvisorRosterPage = () => {
               />
               <Input
                 placeholder="Section (e.g., 01, R01)"
-                value={sectionCode}
-                onChange={(e) => setSectionCode(e.target.value)}
+                value={sectionNumber}
+                onChange={(e) => setSectionNumber(e.target.value)}
               />
             </div>
           </div>
@@ -323,8 +324,8 @@ const AdvisorRosterPage = () => {
               <SelectContent>
                 {semesters.map((semester) => (
                   <SelectItem
-                    key={semester.sem_id}
-                    value={String(semester.sem_id)}
+                    key={semester.semesterId}
+                    value={String(semester.semesterId)}
                     className="hover:bg-gray-200 cursor-pointer"
                   >
                     {capitalizeFirst(semester.term)} {semester.year}

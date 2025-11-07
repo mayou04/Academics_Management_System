@@ -17,7 +17,8 @@ const CourseSchema = new Schema(
   {
     courseCode: { type: String, required: true }, // Using course code like "CSE300" as the ID
     department: { type: String, required: true },
-    term: { type: String, required: true },
+    firstOfferedSemesterId: { type: Number, required: true, default: 1001 },
+    lastOfferedSemesterId: { type: Number, required: true, default: 9998 },
     number: { type: Number, required: true },
     credits: { type: Number, required: true },
     requisite: { type: RequisiteSchema, required: true },
@@ -29,10 +30,10 @@ const CourseSchema = new Schema(
     prerequisites: { type: String },
     corequisites: { type: String },
     advisoryPrerequisites: { type: String },
-    createdAt: { type: Date, required: false }, // for type safety
-    updatedAt: { type: Date, required: false }, // for type safety
     grading: { type: String },
     notes: { type: String },
+    createdAt: { type: Date, required: false }, // for type safety
+    updatedAt: { type: Date, required: false }, // for type safety
   },
   { timestamps: true },
 );
@@ -42,11 +43,10 @@ const CourseSchema = new Schema(
 // FOREIGN KEY INDICES: instructors, courseStatus, waitlist
 const CourseSectionSchema = new Schema(
   {
-    classNbr: { type: Number, required: true }, // The 5-digit class number (not unique across semesters)
-    // NOTE: This might be a 6-digit for next semester. 5-digit no more guaranteeed
-    semester: { type: Schema.Types.ObjectId, ref: "Semester", required: true },
+    classNumber: { type: Number, required: true }, // The 5/6 digit class number, not unique globally
+    semesterId: { type: Number, required: true },
     course: { type: Schema.Types.ObjectId, ref: "Course", required: true },
-    sectionNumber: { type: Number, required: true },
+    sectionNumber: { type: String, required: true }, // Section code (e.g., "01", "R01", "L01"), unique within a course for a semester
     type: { type: String, enum: Object.values(CourseSectionType), required: true },
     gradeEntries: [{ type: Schema.Types.ObjectId, ref: "GradeEntry" }],
     meetingTimes: [MeetingTimeSchema],
@@ -63,8 +63,10 @@ const CourseSectionSchema = new Schema(
   { timestamps: true },
 );
 
-// Create composite index for (semester, classNbr) uniqueness
-CourseSectionSchema.index({ semester: 1, classNbr: 1 }, { unique: true });
+// Unique constraint: (semester, course, sectionNumber) must be unique
+CourseSectionSchema.index({ semesterId: 1, course: 1, sectionNumber: 1 }, { unique: true });
+// For SIS/PeopleSoft lookups, (semester, classNumber) is also indexed but not unique
+CourseSectionSchema.index({ semesterId: 1, classNumber: 1 });
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
 // SECONDARY INDICES: student, studentSemesterEntry, (student, studentSemesterEntry)

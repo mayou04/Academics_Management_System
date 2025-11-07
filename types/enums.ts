@@ -14,7 +14,10 @@ export enum UserRole {
   AcademicAdvisor = "AcademicAdvisor",
 }
 
-/** Types of academic programs */
+/**
+ * @deprecated Use the one in shared types
+ * Types of academic programs
+ * */
 export enum ProgramType {
   Major = "Major",
   Minor = "Minor",
@@ -60,7 +63,10 @@ export enum CourseStatus {
   CLOSED = "closed",
 }
 
-/** Defines a student's status within a specific course for a given semester */
+/**
+ * @deprecated Use the enum in shared/enrollment
+ * Defines a student's status within a specific course for a given semester
+ * */
 export enum EnrollmentStatus {
   PLANNED = "Planned",
   ENROLLED = "Enrolled",
