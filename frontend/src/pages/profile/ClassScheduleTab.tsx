@@ -438,19 +438,6 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
           )}
         </CardContent>
       </Card>
-
-      {/* Weekly Schedule Grid */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Weekly Schedule</CardTitle>
-          <CardDescription>Visual representation of class times</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="text-center py-8 text-muted-foreground">
-            <p>Weekly schedule grid coming soon</p>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 };

@@ -5,6 +5,7 @@ import { ProgramType, UserRole } from "../../../types/enums";
 import * as programService from "./programs.service";
 import * as programRepo from "./programs.repository";
 import { isWithinDeclarationPeriod } from "./programs.validation";
+import { getStudentDegreeStatus } from "./degree-status.service";
 
 const programRouter = express.Router();
 
@@ -292,5 +293,24 @@ programRouter.delete(
     }
   },
 );
+
+/**
+ * GET /programs/degree-status
+ * Get detailed degree requirement status for the authenticated student
+ * Returns admission and degree requirement status for all declared programs
+ */
+programRouter.get("/degree-status", requireRole(UserRole.Student), async (req: Request, res: Response) => {
+  try {
+    const student = req.user as Student;
+
+    // Get detailed degree status
+    const degreeStatus = await getStudentDegreeStatus(student);
+
+    return res.status(200).json(ApiResponse.success("Degree status retrieved successfully", degreeStatus, 200));
+  } catch (error) {
+    console.error("Error getting degree status:", error);
+    return res.status(500).json(ApiResponse.fail("Failed to retrieve degree status", 500));
+  }
+});
 
 export default programRouter;

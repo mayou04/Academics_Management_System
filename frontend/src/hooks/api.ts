@@ -1,5 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { apiFetch } from "@/lib/utils";
+import type { ProgramStatus } from "@/types/degreeStatus";
+import type { ApiResponse } from "@app-types";
 
 // Helper to get token from localStorage
 function getAuthToken(): string | null {
@@ -119,4 +121,12 @@ export function useManualApiResource<T = unknown>(): ManualApiResourceReturn<T> 
   );
 
   return { data, loading, error, fetchNow };
+}
+
+/**
+ * Hook to fetch degree status for the current student
+ * Returns admission and degree requirement status for all programs
+ */
+export function useDegreeStatus() {
+  return useAutoApiResource<ApiResponse<ProgramStatus[]>>("/programs/degree-status");
 }
