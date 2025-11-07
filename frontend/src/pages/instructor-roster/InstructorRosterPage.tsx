@@ -413,9 +413,9 @@ const InstructorRosterPage = () => {
   //   }
   // };
 
-  // Navigate to student profile
-  const handleViewProfile = (studentId: string) => {
-    navigate(`/profile/${studentId}`);
+  // Navigate to student profile using SBU_ID (not MongoDB _id)
+  const handleViewProfile = (sbuId: number) => {
+    navigate(`/profile/${sbuId}`);
   };
 
   const selectedSection = sections.find((s) => String(s.classNumber) === selectedSectionId);
@@ -474,7 +474,9 @@ const InstructorRosterPage = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div className="md:col-span-3">
-          {selectedSection && <SectionDetailsCard section={selectedSection} enrollmentCount={enrollmentCount} />}
+          {selectedSection && (
+            <SectionDetailsCard section={selectedSection} enrollmentCount={enrollmentCount} students={students} />
+          )}
         </div>
         <div className="md:col-span-1 flex items-start">
           <InstructorInfoCard instructor={user} />
@@ -634,7 +636,7 @@ const InstructorRosterPage = () => {
                               variant="outline"
                               className="border border-indigo-900 bg-indigo-100 text-indigo-950 hover:bg-indigo-700 hover:text-white transition duration-100 hover:shadow-md"
                               size="sm"
-                              onClick={() => handleViewProfile(student._id)}
+                              onClick={() => handleViewProfile(student.SBU_ID)}
                             >
                               VIEW PROFILE
                             </Button>
@@ -732,9 +734,11 @@ const InstructorRosterPage = () => {
 function SectionDetailsCard({
   section,
   enrollmentCount,
+  students,
 }: {
   section: ApiCourseSectionRoster;
   enrollmentCount: number;
+  students: RosterStudent[];
 }) {
   // Map weekdays to abbreviations
   const dayAbbreviations: Record<string, string> = {
@@ -848,7 +852,9 @@ function SectionDetailsCard({
         </div>
         <div>
           <p className="font-bold">Not Submitted Grade</p>
-          <p className="text-red-600">0/{enrollmentCount || 0}</p>
+          <p className="text-red-600">
+            {students.filter((s) => !s.gradeSymbol || s.gradeSymbol === "I").length}/{enrollmentCount || 0}
+          </p>
         </div>
       </div>
     </div>

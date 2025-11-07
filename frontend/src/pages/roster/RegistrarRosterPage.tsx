@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -68,6 +69,7 @@ function capitalizeFirst(str: string): string {
 }
 
 const RegistrarRosterPage = () => {
+  const navigate = useNavigate();
   // Search state
   const [department, setDepartment] = useState("");
   const [courseNumber, setCourseNumber] = useState("");
@@ -117,6 +119,11 @@ const RegistrarRosterPage = () => {
     currentCapacity: 0,
     newCapacity: "",
   });
+
+  // Navigate to student profile using SBU_ID
+  const handleViewProfile = (sbuId: number) => {
+    navigate(`/profile/${sbuId}`);
+  };
 
   // Show error toast if semesters fail to load
   useEffect(() => {
@@ -434,12 +441,13 @@ const RegistrarRosterPage = () => {
                                   <TableHead>Student</TableHead>
                                   <TableHead>ID</TableHead>
                                   <TableHead className="w-[120px]">Grade</TableHead>
+                                  <TableHead>Actions</TableHead>
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
                                 {roster.length === 0 ? (
                                   <TableRow>
-                                    <TableCell colSpan={3} className="text-center text-gray-500 italic">
+                                    <TableCell colSpan={4} className="text-center text-gray-500 italic">
                                       No students enrolled
                                     </TableCell>
                                   </TableRow>
@@ -457,6 +465,16 @@ const RegistrarRosterPage = () => {
                                         <div className="px-3 py-1 text-center border rounded-md bg-gray-50 text-gray-700">
                                           {student.gradeSymbol || "-"}
                                         </div>
+                                      </TableCell>
+                                      <TableCell>
+                                        <Button
+                                          variant="outline"
+                                          className="border border-indigo-900 bg-indigo-100 text-indigo-950 hover:bg-indigo-700 hover:text-white transition duration-100 hover:shadow-md"
+                                          size="sm"
+                                          onClick={() => handleViewProfile(student.SBU_ID)}
+                                        >
+                                          VIEW PROFILE
+                                        </Button>
                                       </TableCell>
                                     </TableRow>
                                   ))
