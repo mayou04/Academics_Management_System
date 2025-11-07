@@ -429,8 +429,7 @@ export async function mapParsedSectionToDocument(
   // Build document update
   const data: Record<string, unknown> = {
     classNumber, // The 5-digit class number (or synthetic ID for header sections)
-    semester: semesterId,
-    course: courseCode, // always a string
+    semesterId,
     sectionNumber,
     type,
     capacity: maxCapacity,

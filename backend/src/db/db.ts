@@ -121,12 +121,12 @@ const degreeYamlFiles = {
 } as const;
 
 const courseYamlFiles = {
-  ams_degree: "courses/ams-f25-courses.yaml",
-  bio_degree: "courses/bio-f25-courses.yaml",
-  cse_degree: "courses/cse-f25-courses.yaml",
-  eco_degree: "courses/eco-f25-courses.yaml",
-  pol_degree: "courses/pol-f25-courses.yaml",
-  psy_degree: "courses/psy-f25-courses.yaml",
+  ams: "courses/ams-f25-courses.yaml",
+  bio: "courses/bio-f25-courses.yaml",
+  cse: "courses/cse-f25-courses.yaml",
+  eco: "courses/eco-f25-courses.yaml",
+  pol: "courses/pol-f25-courses.yaml",
+  psy: "courses/psy-f25-courses.yaml",
 } as const;
 
 export type SetupDBOptions = {

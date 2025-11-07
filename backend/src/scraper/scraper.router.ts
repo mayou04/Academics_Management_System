@@ -6,6 +6,8 @@ import { z } from "zod";
 import { spawn } from "child_process";
 import { fileURLToPath } from "url";
 import { CourseModel } from "@/db/course.schema";
+import { detectSemesterFromPdfHeader } from "@/scraper/parser-pdfjs";
+import { getSemesterId } from "@shared/semesterTerm";
 import { validateRequest } from "@/utils/httpHandlers";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -32,10 +34,38 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
   }
 
   const { term, subject } = req.body;
-  const termToUse = term;
-  if (!termToUse) {
-    console.error("[API] Missing term for scrape request");
-    return res.status(400).json({ success: false, message: "term is required to run a scrape" });
+  let semesterId: number | undefined;
+  let detectedLabel = "";
+  try {
+    // Detect semester from PDF header (simulate with a dummy buffer for now)
+    // In real usage, you would pass the actual PDF buffer
+    // For now, fallback to term string if PDF not available
+    // TODO: Replace with actual PDF buffer from request if available
+    const pdfPath = path.join(__dirname, "../../data/courses-scraped.pdf");
+    if (fs.existsSync(pdfPath)) {
+      const pdfBuffer = fs.readFileSync(pdfPath);
+      const detected = await detectSemesterFromPdfHeader(pdfBuffer);
+      semesterId = getSemesterId(detected.year, detected.term);
+      detectedLabel = detected.label;
+      console.log(`[API] Detected semester from PDF: ${detectedLabel} (semesterId=${semesterId})`);
+    } else {
+      // Fallback: try to parse term string
+      const termParts = term.split(" ");
+      if (termParts.length === 2) {
+        const [termStr, yearStr] = termParts;
+        semesterId = getSemesterId(yearStr, termStr);
+        detectedLabel = term;
+      } else {
+        throw new Error("Could not detect semester from PDF or term string");
+      }
+    }
+  } catch (err) {
+    console.error("[API] Failed to detect semester from PDF or term string:", err);
+    return res.status(400).json({ success: false, message: "Failed to detect semester from PDF or term string" });
+  }
+
+  if (!semesterId) {
+    return res.status(400).json({ success: false, message: "semesterId could not be determined" });
   }
 
   // Check whether any of the requested subjects already have a catalog.
@@ -46,12 +76,12 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
 
   for (const subj of subjectsToCheck) {
     try {
-      const exists = await CourseModel.exists({ department: subj, term: termToUse });
+      const exists = await CourseModel.exists({ department: subj, semesterId });
       if (exists) {
-        console.log(`[API] Catalog already exists for subject=${subj} term=${termToUse}`);
+        console.log(`[API] Catalog already exists for subject=${subj} semesterId=${semesterId}`);
         return res
           .status(409)
-          .json({ success: false, message: `Catalog already exists for subject ${subj} in ${termToUse}` });
+          .json({ success: false, message: `Catalog already exists for subject ${subj} in semesterId ${semesterId}` });
       }
     } catch (err) {
       console.error(`[API] Error checking existing catalog for ${subj}:`, err);
@@ -73,7 +103,7 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
       const nodeCmd = process.execPath;
       let runnerCmd = nodeCmd;
 
-      let runnerArgs: string[] = ["--import=tsx", scriptPath, "--subject", subj, "--term", termToUse];
+      let runnerArgs: string[] = ["--import=tsx", scriptPath, "--subject", subj, "--semesterId", String(semesterId)];
 
       console.log(`[API] Spawning process: ${runnerCmd} ${runnerArgs.join(" ")}`);
       const proc = spawn(runnerCmd, runnerArgs);
@@ -138,8 +168,9 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
                         .filter(Boolean);
                     }
 
+                    // TODO: update semesterId here; read from the pdf parser
                     // Upsert to avoid duplicates: use department + course number + term as unique key for catalog records
-                    const filter = { department, number, term: termToUse };
+                    const filter = { department, number, semesterId };
                     const update = {
                       $set: {
                         // core catalog fields mapped to CourseSchema names
@@ -158,7 +189,7 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
                         grading: c.grading || "",
                         notes: c.notes || "",
                         subject: subj,
-                        term: termToUse,
+                        semesterId,
                         preOrCorequisite: String(c.preOrCorequisite || c.preOrCore || ""),
                       },
                       $setOnInsert: { createdAt: new Date() },

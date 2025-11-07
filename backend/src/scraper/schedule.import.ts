@@ -214,15 +214,14 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
           );
           const courseId = courseDoc._id;
 
-          // Upsert section using composite index (semester, classNbr)
-          // classNbr is no longer unique across semesters, so we query by both
-          // Set semester and course as ObjectIds
+          // Upsert section using composite index (semesterId, classNbr)
+
           const updateResult = await CourseSectionModel.updateOne(
-            { semester: semester._id, classNbr },
+            { semesterId, course: courseId, sectionNumber: data.sectionNumber },
             {
               $set: {
                 ...dataWithoutAssociations,
-                semester: semester._id,
+                semesterId,
                 course: courseId,
               },
             },
@@ -258,8 +257,8 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
           const associatedObjectIds: unknown[] = [];
           for (const assocClassNbr of section.associatedSections) {
             const assocSection = await CourseSectionModel.findOne({
-              semester: semester._id,
-              classNbr: Number(assocClassNbr),
+              semesterId,
+              classNumber: Number(assocClassNbr),
             }).exec();
 
             if (assocSection) {
@@ -272,7 +271,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
           // Update the section with resolved ObjectId references
           if (associatedObjectIds.length > 0) {
             await CourseSectionModel.updateOne(
-              { semester: semester._id, classNbr },
+              { semesterId, classNumber: classNbr },
               { $set: { associatedSections: associatedObjectIds } },
             ).exec();
           }
@@ -310,9 +309,9 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
 
         // Fetch all sections for this semester with their instructors
         const allSemesterSections = await CourseSectionModel.find({
-          semester: semester._id,
+          semesterId,
         })
-          .select("classNbr instructors course")
+          .select("classNumber instructors course")
           .lean()
           .exec();
 
@@ -401,9 +400,9 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
         // FULL IMPORT: Replace entire semester schedules
         // Fetch all imported sections with their instructor references
         const allImportedSections = await CourseSectionModel.find({
-          semester: semester._id,
+          semesterId,
         })
-          .select("classNbr instructors")
+          .select("classNumber instructors")
           .lean()
           .exec();
 

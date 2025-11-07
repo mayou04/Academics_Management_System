@@ -31,6 +31,7 @@ import programRouter from "@/programs/programs.router";
 import advisorRouter from "@/advisor/advisor.route";
 import holdRouter from "@/holds/hold.router";
 import semesterRouter from "@/semester/semester.router";
+import { importFall2025ScheduleTest, testCourseSectionCreation } from "./schedule/schedule.service";
 
 const app: Express = express();
 const router = Router(); // root router - routed under the BASE env var
@@ -46,13 +47,15 @@ app.use(cookieParser());
 app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addRequestId]);
 
 await initMongoose();
-await setupDB({
-  users: ["default", "student_full_1"],
-  rooms: ["default"],
-  academicCalendars: ["default"],
-  degrees: ["all", "graduation_requirements"],
-  courses: ["cse_degree", "ams_degree", "bio_degree", "eco_degree", "pol_degree", "psy_degree"],
-});
+// await setupDB({
+//   users: ["default", "student_full_1"],
+//   rooms: ["default"],
+//   academicCalendars: ["default"],
+//   degrees: ["all", "graduation_requirements"],
+//   courses: ["cse", "ams", "bio", "eco", "pol", "psy"],
+// });
+await importFall2025ScheduleTest();
+// await testCourseSectionCreation();
 
 // --- Routes ---
 const api = Router();
