@@ -29,6 +29,15 @@ students:
         credits: 3
         GPNC: null
         grade: A
+      - class_id: 88888
+        department: CSE
+        course_num: 114
+        section: 01
+        semester: Fall
+        year: 2025
+        credits: 3
+        GPNC: null
+        grade: A
     course_plan: []
     account_holds:
       - type: Financial Hold

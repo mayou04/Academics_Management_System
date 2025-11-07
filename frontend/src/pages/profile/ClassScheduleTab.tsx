@@ -26,9 +26,9 @@ interface ClassScheduleEntry {
 }
 
 // Helper to convert semester code (e.g., 1238) to 'Fall 2023'
-function formatSemesterCode(semId?: number): string {
+function formatSemesterCode(semId?: number | string): string {
   if (!semId) return "Unknown Term";
-  const semStr = semId.toString();
+  const semStr = String(semId);
   // New scheme: 1XXY (XX=last two digits of year, Y=term)
   if (semStr.length === 4 && semStr.startsWith("1")) {
     const year = `20${semStr.substring(1, 3)}`;
@@ -52,37 +52,49 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
     isStudent && user.academicRecord && typeof user.academicRecord !== "string" ? user.academicRecord : null;
   console.log("[ClassScheduleTab] academicRecord:", academicRecord);
   // Find all semesters from completedSemesters and plannedSchedules
-  const allSemesters = [...(academicRecord?.completedSemesters || []), ...(academicRecord?.plannedSchedules || [])];
+  // Filter out unpopulated references (strings) - only keep populated semester objects
+  const allSemesters = [
+    ...(academicRecord?.completedSemesters || []),
+    ...(academicRecord?.plannedSchedules || []),
+  ].filter((sem) => typeof sem === "object" && sem !== null && "semester" in sem);
   console.log("[ClassScheduleTab] allSemesters:", allSemesters);
+  console.log(
+    "[ClassScheduleTab] allSemesters semester IDs:",
+    allSemesters.map((s) => s.semester),
+  );
 
   // Get unique semester IDs and sort descending (most recent first)
+  // Handle both string and number semester IDs from database
   const semesterOptions = Array.from(
     new Set(
-      allSemesters.map((sem) =>
-        typeof sem === "object" && sem !== null && "semester" in sem ? sem.semester : undefined,
-      ),
+      allSemesters.map((sem) => {
+        const semId = sem.semester;
+        // Convert to number if it's a string
+        return typeof semId === "string" ? parseInt(semId, 10) : semId;
+      }),
     ),
   )
-    .filter((id): id is number => typeof id === "number")
+    .filter((id): id is number => typeof id === "number" && !isNaN(id))
     .sort((a, b) => b - a);
+
+  console.log("[ClassScheduleTab] semesterOptions:", semesterOptions);
 
   // State for selected semester
   const [selectedSemesterId, setSelectedSemesterId] = React.useState<number | undefined>(semesterOptions[0]);
 
-  // Find the selected semester object
-  const isSemesterObject = (s: unknown): s is { semester: number; courses?: unknown[] } =>
-    !!s && typeof s === "object" && "semester" in (s as object);
-  const selectedSemester =
-    (allSemesters.find((sem) => isSemesterObject(sem) && sem.semester === selectedSemesterId) as
-      | ((typeof allSemesters)[number] & { semester: number; courses?: unknown[] })
-      | undefined) || undefined;
+  // Find the selected semester object (compare both string and number formats)
+  const selectedSemester = allSemesters.find((sem) => {
+    const semId = sem.semester;
+    const normalizedSemId = typeof semId === "string" ? parseInt(semId, 10) : semId;
+    return normalizedSemId === selectedSemesterId;
+  });
 
   // Extract schedule from selected semester, fetch section data from backend for each course
   const [schedule, setSchedule] = React.useState<ClassScheduleEntry[]>([]);
 
   React.useEffect(() => {
     async function fetchSchedule() {
-      if (!(selectedSemester && isSemesterObject(selectedSemester) && Array.isArray(selectedSemester.courses))) {
+      if (!(selectedSemester && Array.isArray(selectedSemester.courses))) {
         setSchedule([]);
         return;
       }
@@ -90,15 +102,23 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
       const entries: ClassScheduleEntry[] = [];
 
       for (const rawEntry of selectedSemester.courses) {
-        // Only support the most recent format: { course: {...}, section: {...} }
+        // Handle both old format ({ course: {...}, section: {...} }) and new format (flat fields)
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const entry = rawEntry as any;
 
-        const department = entry.course.department || (entry.course.code ? entry.course.code.slice(0, 3) : undefined);
-        const courseNumber = entry.course.number || (entry.course.code ? parseInt(entry.course.code.slice(3)) : undefined);
-  const sectionNumber = entry.section.code || entry.section.section;
+        // Try both formats: nested (entry.course.department) and flat (entry._department)
+        const department =
+          entry.course?.department ||
+          entry._department ||
+          (entry.course?.code ? entry.course.code.slice(0, 3) : undefined);
+        const courseNumber =
+          entry.course?.number ||
+          entry._courseNumber ||
+          (entry.course?.code ? parseInt(entry.course.code.slice(3)) : undefined);
+        const sectionNumber = entry.section?.code || entry.section?.section || entry._sectionNumber;
         const enrollmentStatus = entry.enrollment?.status || entry.status;
-        const enrollmentCredits = entry.course.credits ?? entry.section.credits ?? entry.credits;
+        const enrollmentCredits =
+          entry.course?.credits ?? entry.section?.credits ?? entry.credits ?? entry.workload ?? entry.attemptedCredits;
 
         // Always fetch full section details from backend
         let sectionData: ICourseSection | null = null;
@@ -203,10 +223,10 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
 
         // Build the schedule entry
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const apiSection = sectionData as any;
-    const courseDept = apiSection?.course?.department || department || "Unknown";
-    const courseNumberFinal = apiSection?.course?.number || courseNumber || 0;
-    const sectionNumberFinal = apiSection?.section?.code || sectionNumber || "01";
+        const apiSection = sectionData as any;
+        const courseDept = apiSection?.course?.department || department || "Unknown";
+        const courseNumberFinal = apiSection?.course?.number || courseNumber || 0;
+        const sectionNumberFinal = apiSection?.section?.code || sectionNumber || "01";
         const credits = apiSection?.course?.credits ?? enrollmentCredits ?? 3;
         const status = enrollmentStatus ?? apiSection?.enrollment?.status ?? "";
 
@@ -217,6 +237,11 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
         let building: string | undefined = undefined;
         let room: string | undefined = undefined;
         let instructor: string | undefined = undefined;
+
+        // If section data not found but we have basic course info, don't show error for completed courses
+        if (!sectionData && status === "Completed") {
+          errorMsg = undefined; // Clear error for completed courses - we have enough info to display
+        }
 
         if (apiSection) {
           // The API response has meeting data at the top level
@@ -371,7 +396,7 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
                         </h3>
                         <Badge variant="outline">{course.credits} credits</Badge>
                         {course.status && (
-                          <Badge variant={course.status === "COMPLETED" ? "default" : "secondary"}>
+                          <Badge variant={course.status === "Completed" ? "default" : "secondary"}>
                             {course.status}
                           </Badge>
                         )}
@@ -382,7 +407,8 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
                         )}
                       </div>
 
-                      {!course.error && (
+                      {/* Show schedule details if available, otherwise show basic info */}
+                      {!course.error ? (
                         <>
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                             <div>
@@ -406,11 +432,9 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
                             </div>
                           )}
                         </>
-                      )}
-
-                      {course.error && (
+                      ) : (
                         <div className="text-sm text-muted-foreground">
-                          <p>Section details not available in schedule of classes for this term.</p>
+                          <p>Detailed section information not available for this term.</p>
                         </div>
                       )}
                     </div>

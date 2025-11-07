@@ -11,7 +11,16 @@ const DegreeStatusTab = () => {
   const { data: apiResponse, loading, error } = useDegreeStatus();
 
   // Extract the actual data from the API response
-  const degreeStatusData = (apiResponse?.success && apiResponse.data) || null;
+  // Handle both simple (data: ProgramStatus[]) and paginated (data: ProgramStatus[][]) responses
+  let degreeStatusData: ProgramStatus[] = [];
+  if (apiResponse?.success && apiResponse.data) {
+    if (apiResponse.type === "simple") {
+      degreeStatusData = apiResponse.data;
+    } else if (apiResponse.type === "paginated") {
+      // Flatten paginated response
+      degreeStatusData = apiResponse.data.flat();
+    }
+  }
 
   // Helper functions
   const getStatusIcon = (satisfied: boolean, waived: boolean) => {
@@ -46,11 +55,13 @@ const DegreeStatusTab = () => {
     );
   };
 
-  const renderRequisiteNode = (result: RequisiteEvaluationResult, depth: number = 0) => {
+  const renderRequisiteNode = (result: RequisiteEvaluationResult, depth: number = 0, index: number = 0) => {
     const indent = depth * 24; // 24px per level
+    // Generate unique key using depth, index, and requisite type
+    const uniqueKey = `${result.requisite?.type || "unknown"}-${depth}-${index}-${result.description?.substring(0, 20) || ""}`;
 
     return (
-      <div key={`${result.description}-${depth}`} className="space-y-2">
+      <div key={uniqueKey} className="space-y-2">
         <div className="flex items-center justify-between" style={{ marginLeft: `${indent}px` }}>
           <div className="flex items-center gap-3">
             {getStatusIcon(result.satisfied, result.waived)}
@@ -91,7 +102,9 @@ const DegreeStatusTab = () => {
 
         {/* Recursively render children */}
         {result.children && result.children.length > 0 && (
-          <div className="space-y-2">{result.children.map((child) => renderRequisiteNode(child, depth + 1))}</div>
+          <div className="space-y-2">
+            {result.children.map((child, childIndex) => renderRequisiteNode(child, depth + 1, childIndex))}
+          </div>
         )}
       </div>
     );
@@ -174,7 +187,7 @@ const DegreeStatusTab = () => {
                 Admission Requirements
               </h3>
               {programStatus.admissionStatus.details ? (
-                <div className="space-y-2 ml-2">{renderRequisiteNode(programStatus.admissionStatus.details)}</div>
+                <div className="space-y-2 ml-2">{renderRequisiteNode(programStatus.admissionStatus.details, 0, 0)}</div>
               ) : (
                 <p className="text-sm text-muted-foreground ml-8">No admission requirements specified</p>
               )}
@@ -187,7 +200,7 @@ const DegreeStatusTab = () => {
                 Degree Requirements
               </h3>
               {programStatus.degreeStatus.details ? (
-                <div className="space-y-2 ml-2">{renderRequisiteNode(programStatus.degreeStatus.details)}</div>
+                <div className="space-y-2 ml-2">{renderRequisiteNode(programStatus.degreeStatus.details, 0, 0)}</div>
               ) : (
                 <p className="text-sm text-muted-foreground ml-8">No degree requirements specified</p>
               )}

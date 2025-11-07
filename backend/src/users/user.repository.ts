@@ -342,6 +342,24 @@ export async function getUsers(
     },
     {
       $lookup: {
+        from: "studentsemesters",
+        localField: "academicRecord.plannedSchedules",
+        foreignField: "_id",
+        as: "academicRecord.plannedSchedules",
+        pipeline: [
+          {
+            $lookup: {
+              from: "studentsemesterentries",
+              localField: "courses",
+              foreignField: "_id",
+              as: "courses",
+            },
+          },
+        ],
+      },
+    },
+    {
+      $lookup: {
         from: "logentries",
         localField: "academicRecord.auditLog",
         foreignField: "_id",

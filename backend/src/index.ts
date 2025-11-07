@@ -54,7 +54,7 @@ await initMongoose();
 //   degrees: ["all", "graduation_requirements"],
 //   courses: ["cse", "ams", "bio", "eco", "pol", "psy"],
 // });
-await importFall2025ScheduleTest();
+// await importFall2025ScheduleTest();
 // await testCourseSectionCreation();
 
 // --- Routes ---

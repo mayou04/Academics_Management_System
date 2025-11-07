@@ -27,9 +27,9 @@ interface CourseRecord {
 
 const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
   // Helper to convert semester code (e.g., 1238 or 1258) to 'Fall 2023' or new scheme
-  function formatSemesterCode(semId: number | null | undefined): string {
+  function formatSemesterCode(semId: number | string | null | undefined): string {
     if (semId == null) return "Unknown Term";
-    const semStr = semId.toString();
+    const semStr = String(semId);
     // New scheme: 1XXY (XX=last two digits of year, Y=term)
     if (semStr.length === 4 && semStr.startsWith("1")) {
       const year = `20${semStr.substring(1, 3)}`;
@@ -125,16 +125,22 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
 
     for (const entry of entries) {
       const e = entry as Record<string, unknown>;
-      // Try to extract fields directly from StudentSemesterEntry
-      const department = (e.department as string) || (e.course_dept as string) || "Unknown";
+      // Try to extract fields - handle both direct and underscore-prefixed fields
+      const department =
+        (e.department as string) || (e._department as string) || (e.course_dept as string) || "Unknown";
       const courseNumber =
-        (e.courseNumber as number) || (typeof e.courseNumber === "number" ? e.courseNumber : undefined) || 0;
+        (e.courseNumber as number) ||
+        (e._courseNumber as number) ||
+        (typeof e.courseNumber === "number" ? e.courseNumber : undefined) ||
+        0;
       const credits =
         typeof e.credits === "number"
           ? (e.credits as number)
           : typeof e.workload === "number"
             ? (e.workload as number)
-            : Number(e.credits) || Number(e.workload) || 3;
+            : typeof e.attemptedCredits === "number"
+              ? (e.attemptedCredits as number)
+              : Number(e.credits) || Number(e.workload) || Number(e.attemptedCredits) || 3;
       const grade = (e.grade as string) || (e.gradeSymbol as string) || "IP";
       const gpnc = Boolean(e.GPNC) || false;
 
