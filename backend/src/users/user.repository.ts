@@ -572,6 +572,14 @@ export async function getUsers(
         as: "academicRecord.programs",
       },
     },
+    {
+      $lookup: {
+        from: "programs",
+        localField: "academicRecord.plannedPrograms",
+        foreignField: "_id",
+        as: "academicRecord.plannedPrograms",
+      },
+    },
     // Add more lookups as needed for other referenced fields
     { $match: match },
     ...(options?.skip ? [{ $skip: options.skip }] : []),

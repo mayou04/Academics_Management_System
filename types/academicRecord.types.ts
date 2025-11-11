@@ -113,9 +113,11 @@ export const StudentSemesterZodSchema = z.object({
 export const AcademicRecordZodSchema = z.object({
   _id: z.string(), // ObjectId
   programs: z.array(z.union([z.lazy(() => ProgramZodSchema), z.string()])).optional(),
+  plannedPrograms: z.array(z.union([z.lazy(() => ProgramZodSchema), z.string()])).optional(),
   completedSemesters: z.array(z.union([z.lazy(() => StudentSemesterZodSchema), z.string()])).optional(),
   cumulativeGpa: z.number(),
   cumulativeCredits: z.number(),
+  college: z.string().optional(),
   graduationTerm: z.number(), // Reference to Semester
   plannedSchedules: z.array(z.union([z.lazy(() => StudentSemesterZodSchema), z.string()])).optional(),
   standing: z.nativeEnum(Standing),
@@ -127,6 +129,9 @@ export const AcademicRecordZodSchema = z.object({
     .optional(),
   waivedTimeConflicts: z.array(z.union([z.lazy(() => WaiverZodSchema), z.string()])).optional(),
   // Import support fields
+  universityEntry: z.number(), // semesterId (number)
+  AOI: z.string(),
+  directAdmit: z.string(),
   declaredMajors: z.array(z.string()).optional(),
   declaredMinors: z.array(z.string()).optional(),
   plannedMajors: z.array(z.string()).optional(),
