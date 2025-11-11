@@ -260,14 +260,14 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
           if (Array.isArray(student?.transfer_courses)) {
             for (const _class of student.transfer_courses as ImportTransferClass[]) {
               allEntries.push({
-                _classNumber: undefined,
                 _department: _class.department,
                 _courseNumber: _class.course_num,
-                _sectionNumber: undefined,
                 _semester: SemesterTerm.Transfer,
                 credits: _class.credits,
                 GPNC: undefined,
                 grade: _class.grade ? parseGradeString(_class.grade) : undefined,
+                class: _class.class ?? undefined,
+                university: _class.university ?? undefined,
               });
             }
           }
@@ -375,6 +375,16 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             _plannedPrograms: plannedPrograms,
             completedSemesters: completedStudentSemesterIds,
             plannedSchedules: plannedStudentSemesterIds,
+            transferCourses: Array.isArray(student.transfer_courses)
+              ? student.transfer_courses.map((tc: any) => ({
+                  class: tc.class,
+                  university: tc.university,
+                  credits: tc.credits,
+                  department: tc.department,
+                  course_num: tc.course_num,
+                  grade: tc.grade,
+                }))
+              : [],
             graduationSemester: student.graduation ?? null,
             accountHolds: accountHoldIds,
             waivedTimeConflicts: waiverIds,

@@ -169,14 +169,16 @@ export interface ImportTransferClass {
 }
 
 export interface ImportStudentSemesterEntry {
-  _classNumber: number | undefined; // transfered class has it undefined
+  _classNumber?: number; // transfered class has it undefined
   _department: string;
   _courseNumber: number;
-  _sectionNumber: string | undefined; // transfered class has it undefined
+  _sectionNumber?: string; // transfered class has it undefined
   _semester: number;
+  class?: string;
   credits: number;
-  GPNC: GradeSymbol | undefined;
+  GPNC?: GradeSymbol;
   grade: GradeSymbol | undefined;
+  university?: string;
 }
 
 // Planned course entry for future semesters

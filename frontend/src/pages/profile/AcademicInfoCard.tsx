@@ -39,9 +39,6 @@ const AcademicInfoCard = ({ user }: AcademicInfoCardProps) => {
           <span className="font-bold text-[#990000]">Planned Minors:</span>{" "}
           {plannedMinors.length > 0 ? plannedMinors.join(", ") : "None"}
         </li>
-        <li>
-          <span className="font-bold text-[#990000]">Class Standing:</span> {academicRecord?.standing || "N/A"}
-        </li>
         {waivedConflicts.length > 0 && (
           <li>
             <span className="font-bold text-[#990000]">Waived Time Conflicts:</span>

@@ -26,6 +26,13 @@ export async function createStudentSemestersFromEntries(
         _department: _class._department,
         _courseNumber: _class._courseNumber,
         _sectionNumber: _class._sectionNumber,
+        class: typeof _class.class === "string" ? _class.class : _class.class ? String(_class.class) : undefined,
+        university:
+          typeof _class.university === "string"
+            ? _class.university
+            : _class.university
+              ? String(_class.university)
+              : undefined,
       });
       await entry.save();
       entryIds.push(entry._id);

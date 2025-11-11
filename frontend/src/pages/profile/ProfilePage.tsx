@@ -37,7 +37,7 @@ const ProfilePage = () => {
     return <div className="p-6">Loading profile...</div>;
   }
 
-  if (error) {
+  if (error || !user) {
     return (
       <div className="p-6 max-w-2xl mx-auto">
         <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
@@ -51,19 +51,7 @@ const ProfilePage = () => {
     );
   }
 
-  if (!user) {
-    return (
-      <div className="p-6 max-w-2xl mx-auto">
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
-          <h2 className="text-xl font-semibold text-yellow-900 mb-2">Profile Not Found</h2>
-          <p className="text-yellow-700 mb-4">Your account has not been imported into the system yet.</p>
-          <p className="text-sm text-yellow-600">
-            Please contact a registrar to import your student data, or use the import feature if you have access.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  console.log(user);
 
   // Export user YAML by SBU ID
   const handleExport = async () => {

@@ -161,6 +161,8 @@ const StudentSemesterEntrySchema = new Schema(
     _department: { type: String },
     _courseNumber: { type: Number },
     _sectionNumber: { type: String },
+    university: { type: String },
+    class: { type: String },
     createdAt: { type: Date, required: false }, // for type safety
     updatedAt: { type: Date, required: false }, // for type safety
   },
@@ -176,7 +178,7 @@ const StudentSemesterSchema = new Schema(
     attemptedCredits: { type: Number, default: 0 },
     earnedCredits: { type: Number, default: 0 },
     courses: [{ type: Schema.Types.ObjectId, ref: "StudentSemesterEntry" }],
-    semester: { type: String, required: true },
+    semester: { type: Number, required: true },
     permissions: [{ type: Schema.Types.ObjectId, ref: "CoursePermission" }],
     gpa: { type: Number, default: 0 },
     createdAt: { type: Date, required: false }, // for type safety

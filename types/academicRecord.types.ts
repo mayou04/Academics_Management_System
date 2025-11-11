@@ -89,6 +89,8 @@ export const StudentSemesterEntryZodSchema = z.object({
   waitlistPosition: z.number().optional(),
   waivers: z.array(z.union([z.lazy(() => WaiverZodSchema), z.string()])).optional(),
   timeConflictRequest: z.string().optional(), // ObjectId reference to CoursePermission
+  class: z.string().optional(),
+  university: z.string().optional(),
   createdAt: z.date().optional(),
   updatedAt: z.date().optional(),
 });
