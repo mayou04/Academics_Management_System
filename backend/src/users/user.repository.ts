@@ -78,23 +78,63 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
       }
 
       // Programs (majors/minors)
-      let majors: string[] = Array.isArray(ar.declaredMajors) ? ar.declaredMajors : [];
-      let minors: string[] = Array.isArray(ar.declaredMinors) ? ar.declaredMinors : [];
-      let plannedMajors: string[] = Array.isArray(ar.plannedMajors) ? ar.plannedMajors : [];
-      let plannedMinors: string[] = Array.isArray(ar.plannedMinors) ? ar.plannedMinors : [];
-      // degrees is now handled directly in the export object below
-      let plannedDegrees: string[] = Array.isArray(ar.plannedDegrees) ? ar.plannedDegrees : [];
-      let majorRequirementVersions = Array.isArray(ar.majorRequirementVersions) ? ar.majorRequirementVersions : [];
-      let minorRequirementVersions = Array.isArray(ar.minorRequirementVersions) ? ar.minorRequirementVersions : [];
-      let plannedMajorRequirementVersions = Array.isArray(ar.plannedMajorRequirementVersions)
-        ? ar.plannedMajorRequirementVersions
-        : [];
-      let plannedMinorRequirementVersions = Array.isArray(ar.plannedMinorRequirementVersions)
-        ? ar.plannedMinorRequirementVersions
-        : [];
+      // Map majors, degrees, major/minor req versions from _programs
+      let majors: string[] = [];
+      let degrees: string[] = [];
+      let majorRequirementVersions: { semester: string; year: number }[] = [];
+      let minors: string[] = [];
+      let minorRequirementVersions: { semester: string; year: number }[] = [];
+      type ProgramObj = { type: string; code: string; degree: string; requirementVersion?: number };
+      if (Array.isArray(ar._programs)) {
+        for (const prog of ar._programs as ProgramObj[]) {
+          if (prog.type === "Major") {
+            majors.push(prog.code);
+            degrees.push(prog.degree);
+            if (prog.requirementVersion) {
+              const { year, term } = getYearAndTermFromSemesterId(prog.requirementVersion);
+              majorRequirementVersions.push({ semester: getTermName(term), year });
+            }
+          } else if (prog.type === "Minor") {
+            minors.push(prog.code);
+            if (prog.requirementVersion) {
+              const { year, term } = getYearAndTermFromSemesterId(prog.requirementVersion);
+              minorRequirementVersions.push({ semester: getTermName(term), year });
+            }
+          }
+        }
+      }
+
+      // Map planned majors/minors, degrees, req versions from _plannedPrograms
+      let plannedMajors: string[] = [];
+      let plannedDegrees: string[] = [];
+      let plannedMajorRequirementVersions: { semester: string; year: number }[] = [];
+      let plannedMinors: string[] = [];
+      let plannedMinorRequirementVersions: { semester: string; year: number }[] = [];
+      if (Array.isArray(ar._plannedPrograms)) {
+        for (const prog of ar._plannedPrograms as ProgramObj[]) {
+          if (prog.type === "Major") {
+            plannedMajors.push(prog.code);
+            plannedDegrees.push(prog.degree);
+            if (prog.requirementVersion) {
+              const { year, term } = getYearAndTermFromSemesterId(prog.requirementVersion);
+              plannedMajorRequirementVersions.push({ semester: getTermName(term), year });
+            }
+          } else if (prog.type === "Minor") {
+            plannedMinors.push(prog.code);
+            if (prog.requirementVersion) {
+              const { year, term } = getYearAndTermFromSemesterId(prog.requirementVersion);
+              plannedMinorRequirementVersions.push({ semester: getTermName(term), year });
+            }
+          }
+        }
+      }
 
       // university_entry
-      let universityEntry = ar.universityEntry ?? null;
+      let universityEntry = null;
+      if (ar.universityEntry && typeof ar.universityEntry === "number") {
+        const { year, term } = getYearAndTermFromSemesterId(ar.universityEntry);
+        universityEntry = { semester: getTermName(term), year };
+      }
 
       // completedSemesters: populate and flatten classes, reconstruct original fields
       type ExportedClass = {
@@ -107,8 +147,11 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
         credits: number | null;
         GPNC: string | null;
         grade: string | null;
+        class: string | null;
+        university: string | null;
       };
       let classes: ExportedClass[] = [];
+      let transferCourseEntries: ExportedClass[] = [];
       if (Array.isArray(ar.completedSemesters)) {
         for (const semId of ar.completedSemesters) {
           const sem = await StudentSemesterModel.findById(semId).lean();
@@ -116,7 +159,6 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
             for (const entryId of sem.courses) {
               const entry = await StudentSemesterEntryModel.findById(entryId).lean();
               if (entry) {
-                // Use direct fields for export
                 let semester: string | null = null;
                 let year: number | null = null;
                 if (sem && typeof sem.semester === "number") {
@@ -124,17 +166,36 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
                   semester = getTermName(term);
                   year = y;
                 }
-                classes.push({
-                  class_id: entry._classNumber ?? null,
-                  department: entry._department ?? null,
-                  courseNumber: entry._courseNumber ?? null,
-                  section: entry._sectionNumber ?? null,
-                  semester,
-                  year,
-                  credits: entry.attemptedCredits ?? null,
-                  GPNC: entry.GPNC ?? null,
-                  grade: entry.gradeSymbol ?? null,
-                });
+                // If semester is 67 (Transfer), treat as transfer course
+                if (sem.semester === 67 || semester === "Transfer") {
+                  transferCourseEntries.push({
+                    class_id: entry._classNumber ?? null,
+                    department: entry._department ?? null,
+                    courseNumber: entry._courseNumber ?? null,
+                    section: entry._sectionNumber ?? null,
+                    semester,
+                    year,
+                    credits: entry.attemptedCredits ?? null,
+                    GPNC: entry.GPNC ?? null,
+                    grade: entry.gradeSymbol ?? null,
+                    class: entry.class ?? null,
+                    university: entry.university ?? null,
+                  });
+                } else {
+                  classes.push({
+                    class_id: entry._classNumber ?? null,
+                    department: entry._department ?? null,
+                    courseNumber: entry._courseNumber ?? null,
+                    section: entry._sectionNumber ?? null,
+                    semester,
+                    year,
+                    credits: entry.attemptedCredits ?? null,
+                    GPNC: entry.GPNC ?? null,
+                    grade: entry.gradeSymbol ?? null,
+                    class: entry.class ?? null,
+                    university: entry.university ?? null,
+                  });
+                }
               }
             }
           }
@@ -154,69 +215,187 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
       let transferCourses = Array.isArray(ar.transferCourses) ? ar.transferCourses : [];
 
       yamlObj.students = [
-        {
-          SBU_ID: user.SBU_ID,
-          first_name: user.name?.split(" ")[0] || "",
-          last_name: user.name?.split(" ").slice(1).join(" ") || "",
-          email: user.email,
-          university_entry: universityEntry,
-          direct_admit: ar.directAdmit ?? null,
-          AOI: ar.AOI ?? null,
-          college: ar.college ?? null,
-          majors,
-          degrees: Array.isArray(ar.degrees) ? ar.degrees : [],
-          major_requirement_versions: majorRequirementVersions,
-          minors,
-          minor_requirement_versions: minorRequirementVersions,
-          planned_majors: plannedMajors,
-          planned_major_requirement_versions: plannedMajorRequirementVersions,
-          planned_degrees: plannedDegrees,
-          planned_minors: plannedMinors,
-          planned_minor_requirement_versions: plannedMinorRequirementVersions,
-          graduation,
-          transfer_courses: transferCourses,
-          classes,
-          account_holds: Array.isArray(ar.accountHolds)
-            ? await Promise.all(
-                (ar.accountHolds as (string | Types.ObjectId)[]).map(async (holdId) => {
-                  const hold = await AccountHoldModel.findById(holdId).lean();
-                  if (!hold) return null;
-                  return {
-                    type: hold.type,
-                    description: hold.description,
-                    placedAt: hold.placedAt,
-                    placedByUser: hold.placedByUser,
-                    department: hold.department,
-                    note: hold.note || "",
-                  };
-                }),
-              ).then((arr) => arr.filter(Boolean))
-            : [],
-          waived_time_conflicts: Array.isArray(ar.waivedTimeConflicts)
-            ? await Promise.all(
-                (ar.waivedTimeConflicts as (string | Types.ObjectId)[]).map(async (waiverId) => {
-                  const waiver = await WaiverModel.findById(waiverId).lean();
-                  if (!waiver) return null;
-                  return {
-                    type: waiver.type,
-                    description: waiver.description,
-                    grantedAt: waiver.grantedAt,
-                    grantedByUser: waiver.grantedByUser,
-                    note: waiver.note || "",
-                    ...(waiver.target && typeof waiver.target === "object" ? waiver.target : {}),
-                  };
-                }),
-              ).then((arr) => arr.filter(Boolean))
-            : [],
-          auditLog: Array.isArray(ar.auditLog)
-            ? (ar.auditLog as Record<string, unknown>[]).map((entry) => {
-                if (!entry || typeof entry !== "object") return entry;
-                const copy = { ...entry };
-                delete (copy as Record<string, unknown>)._id;
-                return copy;
+        Object.assign(
+          {
+            SBU_ID: user.SBU_ID,
+            first_name: user.name?.split(" ")[0] || "",
+            last_name: user.name?.split(" ").slice(1).join(" ") || "",
+            email: user.email,
+            university_entry: universityEntry,
+            direct_admit: ar.directAdmit ?? null,
+            AOI: ar.AOI ?? null,
+            college: ar.college ?? null,
+            majors,
+            degrees,
+            major_requirement_versions: majorRequirementVersions,
+            minors,
+            minor_requirement_versions: minorRequirementVersions,
+            planned_majors: plannedMajors,
+            planned_major_requirement_versions: plannedMajorRequirementVersions,
+            planned_degrees: plannedDegrees,
+            planned_minors: plannedMinors,
+            planned_minor_requirement_versions: plannedMinorRequirementVersions,
+            graduation,
+            transfer_courses: transferCourses
+              .map((tc) => {
+                return {
+                  class: tc.class ?? undefined,
+                  university: tc.university ?? undefined,
+                  credits: tc.credits ?? undefined,
+                  department: tc.department ?? null,
+                  course_num: tc.course_num ?? null,
+                  grade: tc.grade ?? null,
+                };
               })
-            : [],
-        },
+              .concat(
+                transferCourseEntries.map((tc) => {
+                  return {
+                    class: tc.class ?? undefined,
+                    university: tc.university ?? undefined,
+                    credits: tc.credits ?? undefined,
+                    department: tc.department ?? null,
+                    course_num: tc.courseNumber ?? null,
+                    grade: tc.grade ?? null,
+                  };
+                }),
+              ),
+            classes: classes.map((c) => {
+              // Format section as string (01, 02, R01, etc.)
+              let section: string | null = null;
+              if (c.section != null) {
+                if (/^\d+$/.test(c.section)) {
+                  section = c.section.padStart(2, "0");
+                } else {
+                  section = c.section;
+                }
+              }
+              // Fix semester values (e.g., SummerI)
+              let semester = c.semester;
+              return {
+                class_id: c.class_id ?? undefined,
+                department: c.department ?? null,
+                course_num: c.courseNumber ?? null,
+                section: section,
+                semester: semester ?? undefined,
+                year: c.year ?? undefined,
+                credits: c.credits ?? undefined,
+                GPNC: c.GPNC ?? null,
+                grade: c.grade ?? null,
+              };
+            }),
+            course_plan: (() => {
+              // Helper to clean up null/undefined fields
+              type CoursePlanEntry = {
+                department?: string | number | null | undefined;
+                course_num?: string | number | null | undefined;
+                semester?: string | number | null | undefined;
+                year?: string | number | null | undefined;
+                credits?: string | number | null | undefined;
+              };
+              const clean = (obj: CoursePlanEntry): CoursePlanEntry => {
+                const out: CoursePlanEntry = {};
+                for (const k of Object.keys(obj) as (keyof CoursePlanEntry)[]) {
+                  if (obj[k] !== null && obj[k] !== undefined && obj[k] !== "") out[k] = obj[k];
+                }
+                return out;
+              };
+              let plan: CoursePlanEntry[] = [];
+              if (Array.isArray(ar.coursePlan)) {
+                plan = plan.concat(
+                  ar.coursePlan.map((cp) =>
+                    clean({
+                      department: cp.department,
+                      course_num: cp.course_num,
+                      semester: cp.semester,
+                      year: cp.year,
+                      credits: cp.credits,
+                    }),
+                  ),
+                );
+              }
+              // Merge in plannedSchedules if present (flatten courses)
+              if (Array.isArray(ar.plannedSchedules)) {
+                for (const sched of ar.plannedSchedules) {
+                  let semesterName: string | undefined = undefined;
+                  let yearValue: number | undefined = undefined;
+                  if (sched.semester && typeof sched.semester === "number") {
+                    const { year, term } = getYearAndTermFromSemesterId(sched.semester);
+                    semesterName = getTermName(term);
+                    yearValue = year;
+                  } else {
+                    semesterName = sched.semester ?? undefined;
+                    yearValue = sched.year ?? undefined;
+                  }
+                  if (Array.isArray(sched.courses)) {
+                    for (const entry of sched.courses) {
+                      plan.push(
+                        clean({
+                          department: entry.department ?? entry._department ?? undefined,
+                          course_num: entry.course_num ?? entry._courseNumber ?? undefined,
+                          semester: semesterName,
+                          year: yearValue,
+                          credits: entry.credits ?? entry.attemptedCredits ?? undefined,
+                        }),
+                      );
+                    }
+                  }
+                }
+              }
+              return plan;
+            })(),
+          },
+          // Only include if non-empty
+          Array.isArray(ar.accountHolds) && ar.accountHolds.length > 0
+            ? {
+                account_holds: (
+                  await Promise.all(
+                    (ar.accountHolds as (string | Types.ObjectId)[]).map(async (holdId) => {
+                      const hold = await AccountHoldModel.findById(holdId).lean();
+                      if (!hold) return null;
+                      return {
+                        type: hold.type,
+                        description: hold.description,
+                        placedAt: hold.placedAt,
+                        placedByUser: hold.placedByUser,
+                        department: hold.department,
+                        note: hold.note || "",
+                      };
+                    }),
+                  )
+                ).filter(Boolean),
+              }
+            : {},
+          Array.isArray(ar.waivedTimeConflicts) && ar.waivedTimeConflicts.length > 0
+            ? {
+                waived_time_conflicts: (
+                  await Promise.all(
+                    (ar.waivedTimeConflicts as (string | Types.ObjectId)[]).map(async (waiverId) => {
+                      const waiver = await WaiverModel.findById(waiverId).lean();
+                      if (!waiver) return null;
+                      return {
+                        type: waiver.type,
+                        description: waiver.description,
+                        grantedAt: waiver.grantedAt,
+                        grantedByUser: waiver.grantedByUser,
+                        note: waiver.note || "",
+                        ...(waiver.target && typeof waiver.target === "object" ? waiver.target : {}),
+                      };
+                    }),
+                  )
+                ).filter(Boolean),
+              }
+            : {},
+          Array.isArray(ar.auditLog) && ar.auditLog.length > 0
+            ? {
+                auditLog: (ar.auditLog as Record<string, unknown>[]).map((entry) => {
+                  if (!entry || typeof entry !== "object") return entry;
+                  const copy = { ...entry };
+                  delete (copy as Record<string, unknown>)._id;
+                  return copy;
+                }),
+              }
+            : {},
+        ),
       ];
       break;
     }
