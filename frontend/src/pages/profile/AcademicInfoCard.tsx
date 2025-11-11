@@ -16,13 +16,9 @@ interface AcademicInfoCardProps {
   user: IUser;
 }
 
+// TP: ChatGPT 4.1
 const AcademicInfoCard = ({ user }: AcademicInfoCardProps) => {
   const isStudent = user.role === UserRole.Student;
-  type SemYear = { semester?: string; year?: number };
-  const formatSemYear = (obj: SemYear | undefined) =>
-    obj && obj.semester && obj.year ? `${obj.semester} ${obj.year}` : "";
-
-  // ...existing code...
 
   // Only access student-specific fields if user is Student
   const studentUser: Student | undefined = isStudent ? (user as Student) : undefined;
