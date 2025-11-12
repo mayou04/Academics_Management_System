@@ -48,11 +48,19 @@ app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addReques
 
 await initMongoose();
 // await setupDB({
-//   users: ["default", "student_full_1"],
+//   users: ["default"],
 //   rooms: ["default"],
 //   academicCalendars: ["default"],
 //   degrees: ["all", "graduation_requirements"],
 //   courses: ["cse", "ams", "bio", "eco", "pol", "psy"],
+//   courseSections: [
+//     {
+//       key: "fall2025",
+//       semesterId: 1258, // Fall 2025
+//       subjects: ["CSE"],
+//       replaceExisting: true,
+//     },
+//   ],
 // });
 // await importFall2025ScheduleTest();
 // await testCourseSectionCreation();

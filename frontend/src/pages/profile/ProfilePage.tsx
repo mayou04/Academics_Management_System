@@ -51,8 +51,6 @@ const ProfilePage = () => {
     );
   }
 
-  console.log(user);
-
   // Export user YAML by SBU ID
   const handleExport = async () => {
     try {

@@ -129,12 +129,22 @@ const courseYamlFiles = {
   psy: "courses/psy-f25-courses.yaml",
 } as const;
 
+const courseSectionPdfFiles = {
+  fall2025: "course_sections/Fall 2025 UGRD.pdf",
+} as const;
+
 export type SetupDBOptions = {
   users?: Array<keyof typeof userYamlFiles>;
   rooms?: Array<keyof typeof roomYamlFiles>;
   academicCalendars?: Array<keyof typeof academicCalendarYamlFiles>;
   degrees?: Array<keyof typeof degreeYamlFiles>;
   courses?: Array<keyof typeof courseYamlFiles>;
+  courseSections?: Array<{
+    key: keyof typeof courseSectionPdfFiles;
+    semesterId: number;
+    subjects?: string[];
+    replaceExisting?: boolean;
+  }>;
 };
 
 async function importYamlBatch<T extends Record<string, string>>(
@@ -147,6 +157,46 @@ async function importYamlBatch<T extends Record<string, string>>(
     const yamlPath = path.resolve(__dirname, dataFolder + mapping[key]);
     const yamlContent = fs.readFileSync(yamlPath, "utf8");
     await importFn(yamlContent);
+  }
+}
+
+async function importCourseSectionBatch(
+  mapping: typeof courseSectionPdfFiles,
+  selected:
+    | Array<{
+        key: keyof typeof courseSectionPdfFiles;
+        semesterId: number;
+        subjects?: string[];
+        replaceExisting?: boolean;
+      }>
+    | undefined,
+) {
+  if (!selected) return;
+  const { importScheduleFromPdfFile } = await import("@/schedule/schedule.service");
+
+  for (const config of selected) {
+    const pdfPath = path.resolve(__dirname, dataFolder + mapping[config.key]);
+    logger.info(
+      { pdfPath, semesterId: config.semesterId, subjects: config.subjects },
+      "Importing course sections from PDF",
+    );
+    const result = await importScheduleFromPdfFile({
+      semesterId: config.semesterId,
+      pdfPath,
+      subjects: config.subjects,
+      replaceExisting: config.replaceExisting ?? true,
+    });
+    logger.info(
+      {
+        total: result.total,
+        upserted: result.upserted,
+        updated: result.updated,
+        skipped: result.skipped,
+        errors: result.errors.length,
+        warnings: result.warnings.length,
+      },
+      "Course section import completed",
+    );
   }
 }
 
@@ -173,7 +223,7 @@ export async function setupDB(options: SetupDBOptions, dropExisting: boolean = t
   await importYamlBatch(roomYamlFiles, options.rooms, importRooms);
   await importYamlBatch(userYamlFiles, options.users, importUsers);
   await importYamlBatch(courseYamlFiles, options.courses, importCourses);
-  // TODO: import course sections
+  await importCourseSectionBatch(courseSectionPdfFiles, options.courseSections);
 
   // link (previously decoupled) references
   await linkAcademicRecordPrograms();
