@@ -221,10 +221,10 @@ export async function setupDB(options: SetupDBOptions, dropExisting: boolean = t
   await importYamlBatch(degreeYamlFiles, options.degrees, importGraduationRequirements);
   await importYamlBatch(academicCalendarYamlFiles, options.academicCalendars, importAcademicCalendar);
   await importYamlBatch(roomYamlFiles, options.rooms, importRooms);
-  await importYamlBatch(userYamlFiles, options.users, importUsers);
   await importYamlBatch(courseYamlFiles, options.courses, importCourses);
   await importCourseSectionBatch(courseSectionPdfFiles, options.courseSections);
-
+  await importYamlBatch(userYamlFiles, options.users, importUsers);
+  await linkStudentEntriesToCourseSections();
   // link (previously decoupled) references
   await linkAcademicRecordPrograms();
 }

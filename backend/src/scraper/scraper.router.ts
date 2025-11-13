@@ -60,10 +60,10 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
     try {
       const exists = await CourseModel.exists({ department: subj, semesterId });
       if (exists) {
-        console.log(`[API] Catalog already exists for subject=${subj} semesterId=${semesterId}`);
+        console.log(`[API] Catalog already exists for subject=${subj} term=${term}`);
         return res
           .status(409)
-          .json({ success: false, message: `Catalog already exists for subject ${subj} in semesterId ${semesterId}` });
+          .json({ success: false, message: `Catalog already exists for subject ${subj} in term ${term}` });
       }
     } catch (err) {
       console.error(`[API] Error checking existing catalog for ${subj}:`, err);
@@ -85,7 +85,16 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
       const nodeCmd = process.execPath;
       let runnerCmd = nodeCmd;
 
-      let runnerArgs: string[] = ["--import=tsx", scriptPath, "--subject", subj, "--semesterId", String(semesterId)];
+      let runnerArgs: string[] = [
+        "--import=tsx",
+        scriptPath,
+        "--subject",
+        subj,
+        "--term",
+        term,
+        "--semesterId",
+        String(semesterId),
+      ];
 
       console.log(`[API] Spawning process: ${runnerCmd} ${runnerArgs.join(" ")}`);
       const proc = spawn(runnerCmd, runnerArgs);

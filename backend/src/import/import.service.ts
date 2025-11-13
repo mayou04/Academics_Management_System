@@ -35,6 +35,20 @@ import {
 import { RawProgram } from "./import.types";
 
 /**
+ * Normalize section number to match PDF import format
+ * Converts numeric sections to zero-padded strings (e.g., 1 -> "01", 2 -> "02")
+ * Leaves non-numeric sections unchanged (e.g., "R01", "L02")
+ */
+export function normalizeSectionNumber(section: string | number): string {
+  const sectionStr = String(section);
+  // If it's purely numeric and less than 2 digits, pad with zero
+  if (/^\d+$/.test(sectionStr) && sectionStr.length < 2) {
+    return sectionStr.padStart(2, "0");
+  }
+  return sectionStr;
+}
+
+/**
  * Import courses from YAML content
  * Upserts each course using department, number, and term as unique key
  */
@@ -249,7 +263,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
                 _classNumber: _class.class_id,
                 _department: _class.department,
                 _courseNumber: _class.course_num,
-                _sectionNumber: _class.section,
+                _sectionNumber: normalizeSectionNumber(_class.section), // Normalize to match PDF format
                 _semester: getSemesterIdFromObj(_class),
                 credits: _class.credits,
                 GPNC: _class.GPNC ? parseGradeString(_class.GPNC) : undefined,
@@ -376,7 +390,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             completedSemesters: completedStudentSemesterIds,
             plannedSchedules: plannedStudentSemesterIds,
             transferCourses: Array.isArray(student.transfer_courses)
-              ? student.transfer_courses.map((tc: any) => ({
+              ? student.transfer_courses.map((tc: ImportTransferClass) => ({
                   class: tc.class,
                   university: tc.university,
                   credits: tc.credits,

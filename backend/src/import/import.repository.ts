@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 import { StudentSemesterEntryModel, StudentSemesterModel, AccountHoldModel, WaiverModel } from "@/db/models";
 import { ImportStudentSemesterEntry, ImportPlannedClass, ImportAccountHold, ImportWaiver } from "./import.types";
 import { EnrollmentStatus } from "@shared/enrollment";
+import { normalizeSectionNumber } from "./import.service";
 
 export async function createStudentSemestersFromEntries(
   entries: ImportStudentSemesterEntry[],
@@ -25,7 +26,7 @@ export async function createStudentSemestersFromEntries(
         _classNumber: _class._classNumber,
         _department: _class._department,
         _courseNumber: _class._courseNumber,
-        _sectionNumber: _class._sectionNumber,
+        _sectionNumber: _class._sectionNumber ? normalizeSectionNumber(_class._sectionNumber) : undefined,
         class: typeof _class.class === "string" ? _class.class : _class.class ? String(_class.class) : undefined,
         university:
           typeof _class.university === "string"
