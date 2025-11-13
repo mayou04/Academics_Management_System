@@ -1,3 +1,4 @@
+// TP: ChatGPT 4.1
 import { chromium } from "playwright";
 import fs from "fs";
 import path from "path";
@@ -162,13 +163,10 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
 
     // Push courses into allPageCourses
     if (courseData.length > 0) {
-      // Add semesterId to each course object in Node context
+      // Do not add semesterId to course objects
       const courseDataArr = courseData as Record<string, unknown>[];
-      const courseDataWithSemester = semesterId
-        ? courseDataArr.map((course) => ({ ...course, semesterId }))
-        : courseDataArr;
-      allPageCourses.push(...courseDataWithSemester);
-      console.log(`Page ${pageNum}: added ${courseDataWithSemester.length} courses`);
+      allPageCourses.push(...courseDataArr);
+      console.log(`Page ${pageNum}: added ${courseDataArr.length} courses`);
       allCourses.push(...allPageCourses);
     } else {
       console.log(`Page ${pageNum}: no courses found`);
