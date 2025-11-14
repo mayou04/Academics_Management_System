@@ -57,7 +57,7 @@ await initMongoose();
 //     {
 //       key: "fall2025",
 //       semesterId: 1258, // Fall 2025
-//       subjects: ["CSE"],
+//       subjects: ["CSE", "AMS"],
 //       replaceExisting: true,
 //     },
 //   ],

@@ -6,7 +6,7 @@
     use modern equipment and techniques to illustrate core concepts which class
     discussions relate to health, society, and public policy. Not for Biology
     major credit.
-  credits: "3"
+  credits: '3'
   prerequisites: null
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -16,13 +16,14 @@
     - SNW
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 113
   title: General Ecology
   description: >-
     A survey of the principles of ecology in the context of finding solutions to
     local, national, and global environmental problems. Not for Biology major
     credit.
-  credits: "3"
+  credits: '3'
   prerequisites: null
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -32,6 +33,7 @@
     - SNW
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 114
   title: Dinosaur Paleontology
   description: >-
@@ -44,7 +46,7 @@
     vehicle, students will be exposed to the scientific method of inquiry and
     will leave this course with a better understanding on how to evaluate
     science in the real world. Not for Biology major credit.
-  credits: "3"
+  credits: '3'
   prerequisites: null
   preOrCorequisite: null
   advisoryPrerequisites: Entry level biology
@@ -54,6 +56,7 @@
     - SNW
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 115
   title: Evolution and Society
   description: >-
@@ -68,7 +71,7 @@
     perspective and its implications for the development of humans and other
     social systems, the advent of agriculture, and its integral role in human
     health are considered. Not for Biology major credit.
-  credits: "3"
+  credits: '3'
   prerequisites: null
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -78,8 +81,9 @@
     - SNW
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 201
-  title: "Fundamentals of Biology: Organisms to Ecosystems"
+  title: 'Fundamentals of Biology: Organisms to Ecosystems'
   description: >-
     An introduction to the major concepts in evolution, ecology, and
     biodiversity at the genetic, organismal, community, and ecosystem levels.
@@ -88,7 +92,7 @@
     This course has been designated as a High Demand/Controlled Access (HD/CA)
     course. Students registering for HD/CA courses for the first time will have
     priority to do so.
-  credits: "3"
+  credits: '3'
   prerequisites: Level 4 or higher on the mathematics placement examination or
   preOrCorequisite: null
   advisoryPrerequisites: High School Biology
@@ -98,8 +102,9 @@
     - SNW
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 202
-  title: "Fundamentals of Biology: Molecular and Cellular Biology"
+  title: 'Fundamentals of Biology: Molecular and Cellular Biology'
   description: >-
     The fundamentals of cell biology, biochemistry, and genetics. The
     biochemical and molecular bases of cell structure, energy metabolism, gene
@@ -107,7 +112,7 @@
     man are discussed. This course has been designated as a High
     Demand/Controlled Access (HD/CA) course. Students registering for HD/CA
     courses for the first time will have priority to do so.
-  credits: "3"
+  credits: '3'
   prerequisites: "C or higher in CHE 129\_or CHE 131\_or"
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -117,8 +122,9 @@
     - STEM
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 203
-  title: "Fundamentals of Biology: Cellular and Organ Physiology"
+  title: 'Fundamentals of Biology: Cellular and Organ Physiology'
   description: >-
     The fundamentals of cell and organ physiology in mammalian and non-mammalian
     organisms. The structure and function of cell membranes and the physiology
@@ -127,7 +133,7 @@
     vertebrates and invertebrates. This course has been designated as a High
     Demand/Controlled Access (HD/CA) course. Students registering for HD/CA
     courses for the first time will have priority to do so.
-  credits: "3"
+  credits: '3'
   prerequisites: "C or higher in CHE 129\_or CHE 131\_or"
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -137,10 +143,11 @@
     - STEM
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 204
   title: Fundamentals of Scientific Inquiry in the Biological Sciences I
   description: "First course in the foundational laboratory sequence for all biology students\_and students in related fields. Students will experience the laboratory process, research process, a wide range of laboratory tools, methods, skills, learn to read and write scientific presentations, and collaborate in formal inquiry. This course has been designated as a High Demand/Controlled Access (HD/CA) course. Students registering for HD/CA courses for the first time will have priority to do so."
-  credits: "2"
+  credits: '2'
   prerequisites: C or higher in CHE 129, CHE 131, or
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -150,6 +157,7 @@
     - objective SPK if co
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 205
   title: Fundamentals of Scientific Inquiry in the Biological Sciences IIA
   description: >-
@@ -161,7 +169,7 @@
     Demand/Controlled Access (HD/CA) course. Students registering for HD/CA
     courses for the first time will have priority to do so. Not for credit in
     addition to BIO 207.
-  credits: "2"
+  credits: '2'
   prerequisites: C or higher in BIO 204
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -170,6 +178,7 @@
   sbcs: []
   grading: null
   notes: Not for credit in addition to BIO 207.
+  semesterId: 1258
 - code: BIO 207
   title: Fundamentals of Scientific Inquiry in the Biological Sciences IIB
   description: >-
@@ -182,7 +191,7 @@
     This course has been designated as a High Demand/Controlled Access (HD/CA)
     course. Students registering for HD/CA courses for the first time will have
     priority to do so. Not for credit in addition to BIO 205.
-  credits: "2"
+  credits: '2'
   prerequisites: C or higher in BIO 204
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -191,6 +200,7 @@
   sbcs: []
   grading: null
   notes: Not for credit in addition to BIO 205.
+  semesterId: 1258
 - code: BIO 208
   title: Cells, Brains, Minds
   description: >-
@@ -198,7 +208,7 @@
     will present biological, anthropological and philosophical perspectives on
     how nervous systems work and how brains evolve, develop and give rise to
     human and other minds. Not for Biology major credit.
-  credits: "3"
+  credits: '3'
   prerequisites: null
   preOrCorequisite: null
   advisoryPrerequisites: High school chemistry
@@ -208,6 +218,7 @@
     - STAS
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 209
   title: Fundamentals of Scientific Inquiry in the Biological Sciences IIC
   description: >-
@@ -222,7 +233,7 @@
     a High Demand/Controlled Access (HD/CA) course. Students registering for
     HD/CA courses for the first time will have priority to do so. Not for credit
     in addition to BIO 205 or BIO 207.
-  credits: "2"
+  credits: '2'
   prerequisites: BIO 201
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -231,8 +242,9 @@
   sbcs: []
   grading: null
   notes: Not for credit in addition to BIO 205 or BIO 207.
+  semesterId: 1258
 - code: BIO 211
-  title: "Statistics and Data Analysis: A Conceptual Approach"
+  title: 'Statistics and Data Analysis: A Conceptual Approach'
   description: >-
     A conceptually-focused introduction to probability and data analysis
     emphasizing statistical literacy and critical thinking. Topics will include
@@ -243,7 +255,7 @@
     activities, discuss papers from the primary literature, and gain experience
     with data analysis. May not be taken by students with credit for AMS 110,
     AMS 310, AMS 311, AMS 412, EBH 230, or ECO 320.
-  credits: "4"
+  credits: '4'
   prerequisites: null
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -253,8 +265,9 @@
     - STEM
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 231
-  title: "Cannabis: History, Culture, Science & Medicinal Uses"
+  title: 'Cannabis: History, Culture, Science & Medicinal Uses'
   description: >-
     Provides a sound background in all aspects of cannabis, including the
     history of use worldwide, cannabis plant biology, the chemistry of
@@ -262,7 +275,7 @@
     and racism issues throughout history to the present. The purpose of this
     broad familiarization is to prepare students to contribute knowledgeably to
     the discussion and debate regarding the present and future uses of cannabis.
-  credits: "3"
+  credits: '3'
   prerequisites: null
   preOrCorequisite: null
   advisoryPrerequisites: BIO 202
@@ -272,6 +285,7 @@
     - STAS
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 299
   title: Advanced Microbiology for Nursing and Allied Health
   description: >-
@@ -288,7 +302,7 @@
     associated fee. Please see www.stonybrook.edu/coursefees for more
     information. Formerly offered as BIO 266; not for credit in addition to BIO
     266.
-  credits: "4"
+  credits: '4'
   prerequisites: "C or higher in BIO 202\_and C or higher in BIO 204"
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -297,13 +311,14 @@
   sbcs: []
   grading: null
   notes: not for credit in addition to BIO 266.
+  semesterId: 1258
 - code: BIO 310
   title: Cell Biology
   description: >-
     The cell is studied as the unit of structure, biochemical activity, genetic
     control, and differentiation. The principles of biochemistry and genetics
     are applied to an understanding of nutrition, growth, and development.
-  credits: "3"
+  credits: '3'
   prerequisites: >-
     C or higher in BIO 202; and C or higher in BIO 203; and CHE 321 or CHE 331
     or CHE 341
@@ -314,10 +329,11 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 312
   title: Bioinformatics and Computational Biology
   description: "This course uses computational methods to analyze current problems and solutions in molecular biology research. Students are exposed to algorithms and tools available for both single gene and larger scale genome research. Emphasis is on practical application. Laboratories allow students to apply their knowledge to real-life molecular biology problems. This course routinely offers an opportunity to satisfy the Stony Brook Curriculum WRTD and Upper Division Writing Requirements for the Biology and Biochemistry majors. Students who intend to use the writing assignment in this course to satisfy these requirements must register for BIO 459\_when they register for BIO 312."
-  credits: "3"
+  credits: '3'
   prerequisites: "C or higher in BIO 202; and C or higher in BIO 204; and MAT 125\_or higher or AMS 151\_or higher"
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -328,6 +344,7 @@
     - TECH
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 314
   title: Cancer Biology
   description: >-
@@ -336,7 +353,7 @@
     cell growth and death, differentiation, cell-cell recognition, signaling and
     homeostasis that are frequently disrupted in cancer. Recent advances in
     diagnosis and therapy will also be discussed.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 202
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -345,6 +362,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 315
   title: Microbiology
   description: >-
@@ -354,7 +372,7 @@
     course has been designated as a High Demand/Controlled Access (HD/CA)
     course. Students registering for HD/CA courses for the first time will have
     priority to do so.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 202
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -366,13 +384,14 @@
     Not for credit in addition to HBM 320. This course has been designated as a
     High Demand/Controlled Access (HD/CA) course. Students registering for HD/CA
     courses for the first time will have priority to do so.
+  semesterId: 1258
 - code: BIO 316
   title: Molecular Immunology
   description: >-
     Structure, function, and organization of the immune response at the
     molecular and cellular levels. Molecular mechanisms of immunological
     responses to microorganisms and various disease states are explored.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 202 and C or higher in BIO 203
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -381,6 +400,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 317
   title: Principles of Cellular Signaling
   description: >-
@@ -390,7 +410,7 @@
     pathways and gene regulation in controlling diverse mammalian systems such
     as sensory physiology, organic metabolism, growth control, and neuronal
     development are discussed.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 202
   preOrCorequisite: null
   advisoryPrerequisites: BIO 203
@@ -399,6 +419,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 319
   title: Landscape Ecology Laboratory
   description: >-
@@ -411,7 +432,7 @@
     a variety of spatial approaches addressing problems in environmental
     protection, ecotoxicology, natural resource management, conservation
     biology, and wildlife management.
-  credits: "3"
+  credits: '3'
   prerequisites: null
   preOrCorequisite: null
   advisoryPrerequisites: AMS 110 or BIO 211; and BIO 351
@@ -421,10 +442,11 @@
     - ESI
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 320
   title: General Genetics
   description: "Integrates classical and molecular approaches to the transmission and expression of biological information. Topics include: Mendelian and non-Mendelian inheritance; linkage analysis; population genetics; DNA replication, mutation and recombination; gene expression and its regulation; current genetic technology; developmental and cancer genetics, quantitative and complex traits, and relevant ethical issues. Cannot be taken for major credit with BIO 321\_(applies to Biology majors Only). This course routinely offers an opportunity to satisfy the Stony Brook Curriculum WRTD and Upper Division Writing Requirements for the Biology and Biochemistry majors. Students who intend to use the writing assignment in this course to satisfy these requirements must register for BIO 459\_when they register for BIO 320."
-  credits: "3"
+  credits: '3'
   prerequisites: "C or higher in BIO 202; and C or higher in MAT 125\_or AMS 151, or completion of MAT 126\_or higher, or MPE score of 6+"
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -433,6 +455,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 321
   title: Ecological Genetics
   description: >-
@@ -451,7 +474,7 @@
     majors. Students who intend to use the writing assignment in this course to
     satisfy these requirements must register for BIO 459 when they register for
     BIO 321.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 201 and C or higher in BIO 202
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -460,10 +483,11 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 325
   title: Animal Development
   description: "An overview of animal embryonic development, emphasizing molecular mechanisms regulating embryonic growth and differentiation. General areas to be discussed include the\_molecular basis of human birth defects, stem cells, identification of developmental genes, establishing polarity in Drosophila and vertebrates, regulation of cell differentiation, morphogenesis and organ development, and the development of cancer."
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 202
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -472,10 +496,11 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 327
   title: Developmental Genetics Laboratory
   description: "Exploration of the fundamental concepts in developmental biology and genetics through a combination of classical and modern molecular genetic approaches. Experiments are conducted using Drosophila and Nematostella, two important animal models for research in developmental biology and genetics. Students gain hands-on experience with the approaches used to investigate processes that control embryonic development on these two model systems, including the use of modern molecular methods for examining the regulation of gene expression during development. Exposure to the genetic approaches that are available in the Drosophila system will include participation in a genetic screen. This course includes assignments that can be used to satisfy the SBC: objective SPK if co-registered for BIO 458. This course routinely offers an opportunity to satisfy the Stony Brook Curriculum WRTD and Upper Division Writing Requirements for the Biology and Biochemistry majors. Students who intend to use the writing assignment in this course to satisfy these requirements must register for BIO 459\_when they register for BIO 327."
-  credits: "3"
+  credits: '3'
   prerequisites: "C or higher in BIO 325; and C or higher in BIO 205\_or BIO 207"
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -485,6 +510,7 @@
     - objective SPK if co
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 328
   title: Mammalian Physiology
   description: >-
@@ -496,7 +522,7 @@
     treatment of selected topics in endocrine, cardiac, respiratory, renal and
     nervous system physiology. The focus is on mammals in general and humans
     more particularly. May not be taken for credit in addition to HBY 350.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 203 and C or higher in CHE 132 or CHE 152 or CHE 331
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -505,6 +531,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 332
   title: Computational Modeling of Physiological Systems
   description: >-
@@ -518,7 +545,7 @@
     cellular physiology, while the remaining half will focus on the development
     of higher-level models of a particular physiological system (for example,
     the neurobiological systems underlying learning).
-  credits: "3"
+  credits: '3'
   prerequisites: "MAT 127\_or MAT 132\_or AMS 161\_or MPE level 9 and any one of the following: BIO 202\_or BIO 203\_or CHE 132\_or CHE 331\_or PHY 127\_or PHY 132"
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -527,6 +554,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 333
   title: Neurotechnology
   description: >-
@@ -535,7 +563,7 @@
     lectures, and discussions, students will gain a critical understanding of
     the theoretical foundations, practical applications, and limitations of
     various methodologies used to study the nervous system at all levels.
-  credits: "3"
+  credits: '3'
   prerequisites: C or better inBIO 203
   preOrCorequisite: null
   advisoryPrerequisites: BIO 202
@@ -544,13 +572,14 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 334
   title: Principles of Neurobiology
   description: >-
     The ionic basis of nerve potentials, the physiology of synapses, sense
     organs and effectors, and the integrative action of the nervous system are
     discussed.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 203
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -559,10 +588,11 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 335
   title: Neurobiology Laboratory
   description: "A laboratory course in physiology with a focus on neuromuscular function. Topics include acquisition and analysis of electrophysiological data; ion channels, electrical excitability and action potentials; synaptic transmission and muscular contraction; development of physiological functions; central control of movement; sensory function and behavior; cardiac function and regulation; and ethical and political issues of physiological relevance. This course routinely offers an opportunity to satisfy the Stony Brook Curriculum WRTD and Upper Division Writing Requirements for the Biology and Biochemistry majors. Students who intend to use the writing assignment in this course to satisfy these requirements must register for BIO 459\_when they register for BIO 335."
-  credits: "3"
+  credits: '3'
   prerequisites: "C or higher in BIO 203; and C or higher in BIO 205\_or BIO 207; and C or higher in PHY 122\_or\_PHY 127\_or\_PHY 132"
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -575,6 +605,7 @@
       Fees This course has an associated fee
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 336
   title: Conservation Biology
   description: >-
@@ -594,7 +625,7 @@
     the Biology and Biochemistry majors. Students who intend to use the writing
     assignment in this course to satisfy these requirements must register for
     BIO 459 when they register for BIO 336.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 201
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -604,8 +635,9 @@
     - STAS
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 337
-  title: "Neurotransmission and Neuromodulation: Implications for Brain Function"
+  title: 'Neurotransmission and Neuromodulation: Implications for Brain Function'
   description: >-
     Exploration of fundamental concepts of neurotransmission and neuromodulation
     of synaptic transmission. The subject matter includes an overview of the
@@ -614,7 +646,7 @@
     disorders is emphasized. We will discuss how specific neurological disorders
     can be investigated experimentally and how experimental results can
     contribute to understanding and treating these disorders.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 203
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -623,8 +655,9 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 338
-  title: "From Synapse to Circuit: Self-organization of the Brain"
+  title: 'From Synapse to Circuit: Self-organization of the Brain'
   description: >-
     Exploration of basic neural and synaptic mechanisms and the operation of
     representative brain circuits, using both theoretical approaches and
@@ -633,7 +666,7 @@
     limits. A solid background in a mathematical, physical, or biological
     science is desirable, but most relevant background material is covered in
     the course.
-  credits: "3"
+  credits: '3'
   prerequisites: "Instructor permission and BIO 203\_or CHE 132\_or CHE 331\_or PHY 122"
   preOrCorequisite: null
   advisoryPrerequisites: BIO 334
@@ -642,6 +675,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 339
   title: Neurobiology of Disease
   description: >-
@@ -652,7 +686,7 @@
     neuro-immune disorders (e.g. Multiple sclerosis). Molecular and genetic
     approaches for the study of these disorders as well as therapeutic
     approaches and ethical aspects are discussed.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 202 or C or higher in BIO 203
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -661,11 +695,12 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 341
   title: Plant Diversity
   description: "An introduction to the study of plants, especially green plants, including the origin and evolution of land plants. Topics include cellular structure and function, photosynthesis and respiration, gross anatomy, taxonomy and the diversity of organisms, plant ecology and\_agriculture. Three hours of lecture and one three-hour laboratory per week."
-  credits: "4"
-  prerequisites: "C or higher in the following: BIO 201; and BIO 202; and BIO 204"
+  credits: '4'
+  prerequisites: 'C or higher in the following: BIO 201; and BIO 202; and BIO 204'
   preOrCorequisite: null
   advisoryPrerequisites: null
   corequisites: null
@@ -673,6 +708,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 342
   title: Invertebrate Zoology
   description: >-
@@ -680,7 +716,7 @@
     history, evolution, and water-land transitions of invertebrate animals.
     Three hours of lecture per week. Must be taken concurrently with the
     Invertebrate Zoology Laboratory, BIO 343.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 201 or MAR 104
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -690,6 +726,7 @@
     - STEM
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 343
   title: Invertebrate Zoology Laboratory
   description: >-
@@ -697,7 +734,7 @@
     history, evolution, and water-land transitions of invertebrate animals. One
     three-and-one-half hour laboratory per week plus a recitation. Must be taken
     concurrently with the Invertebrate Zoology lecture, BIO 342.
-  credits: "2"
+  credits: '2'
   prerequisites: "C or higher in BIO 201\_or MAR 104"
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -706,10 +743,11 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 344
   title: Chordate Zoology
   description: "Introduction to the diversity, natural history, and evolution of chordates, emphasizing the living vertebrates. Three hours of lecture or discussion and one three-hour laboratory per week. This course routinely offers an opportunity to satisfy the Stony Brook Curriculum WRTD and Upper Division Writing Requirements for the Biology and Biochemistry majors. Students who intend to use the writing assignment in this course to satisfy these requirements must register for BIO 459\_when they register for BIO 344."
-  credits: "4"
+  credits: '4'
   prerequisites: C or higher in BIO 201
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -718,6 +756,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 347
   title: Introduction to Neural Computation
   description: >-
@@ -730,7 +769,7 @@
     Students will learn through in-class demonstrations and activities, as well
     as homework assignments that give students the opportunity to analyze real
     neural recordings relevant to each of the topic modules.
-  credits: "3"
+  credits: '3'
   prerequisites: >-
     MAT 126, MAT 132, AMS 161, or higher; and BIO 211, or AMS 110, or AMS 310;
     and any one of BIO 202, BIO 203, CHE 132, CHE 331, PHY 127 or PHY 132. It is
@@ -743,6 +782,7 @@
     - STEM
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 348
   title: Herpetology
   description: >-
@@ -757,7 +797,7 @@
     computational data analysis in R, allowing students to gain practical
     understanding of key distinguishing characteristics of major groups and
     engage in hands-on research applications.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 201
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -766,6 +806,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 351
   title: Ecology
   description: >-
@@ -775,7 +816,7 @@
     communities, the evolution of organisms and their interactions, spatial
     relationships and scale, and patterns and explanations for biodiversity and
     its loss.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 201
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -785,10 +826,11 @@
     - STEM
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 352
   title: Ecology Laboratory
   description: "Stresses the collection, analysis, and interpretation of ecological data, mostly in terrestrial settings. Laboratory and field exercises demonstrate the operation of general ecological principles in specific populations and communities. One lecture, one three-hour field trip or laboratory, and one hour of recitation per week. This course routinely offers an opportunity to satisfy the Stony Brook Curriculum WRTD and Upper Division Writing Requirements for the Biology major. Students who intend to use the writing assignment in this course to satisfy these requirements must register for BIO 459\_when they register for BIO 352."
-  credits: "3"
+  credits: '3'
   prerequisites: "C or higher in BIO 205\_or BIO 207"
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -801,6 +843,7 @@
       Fees This course has an associated fee
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 353
   title: Marine Ecology
   description: >-
@@ -814,7 +857,7 @@
     Biochemistry majors. Students who intend to use the writing assignment in
     this course to satisfy these requirements must register for BIO 459 when
     they register for BIO 353.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 201 or MAR 104
   preOrCorequisite: null
   advisoryPrerequisites: BIO 343
@@ -824,6 +867,7 @@
     - STEM
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 354
   title: Evolution
   description: >-
@@ -834,7 +878,7 @@
     Writing Requirements for the Biology and Biochemistry majors. Students who
     intend to use the writing assignment in this course to satisfy these
     requirements must register for BIO 459 when they register for BIO 354.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 201 and C or higher in BIO 202
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -843,6 +887,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 356
   title: Population and Community Ecology Computer Laboratory
   description: >-
@@ -850,7 +895,7 @@
     are applied to real-world datasets and simulated data. Laboratories are
     based on free interactive software. Techniques for data wrangling and
     computer simulation of ecological models are emphasized.
-  credits: "2"
+  credits: '2'
   prerequisites: >-
     C or higher in BIO 201, or C or higher in BIO 202, or C or higher in BIO
     203; and C or higher in BIO 204; and MAT 126 or higher
@@ -862,6 +907,7 @@
     - STEM
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 358
   title: Biology and Human Social and Sexual Behavior
   description: >-
@@ -872,7 +918,7 @@
     considered. This course has been designated as a High Demand/Controlled
     Access (HD/CA) course. Students registering for HD/CA courses for the first
     time will have priority to do so.
-  credits: "3"
+  credits: '3'
   prerequisites: >-
     U3 or U4 standing; and one of the following: ANT 101, BIO 115, BIO 201, BIO
     202, or BIO 203
@@ -885,6 +931,7 @@
     - STAS
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 361
   title: Biochemistry I
   description: >-
@@ -892,7 +939,7 @@
     constituents of the cell, including carbohydrates, lipids, and proteins.
     Emphasis is on enzyme structure, enzyme kinetics, reaction mechanisms, and
     metabolic pathways.
-  credits: "3"
+  credits: '3'
   prerequisites: "C or higher in BIO 202\_and C or higher in CHE 322\_or CHE 332\_or 326"
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -901,6 +948,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 362
   title: Biochemistry II
   description: >-
@@ -910,7 +958,7 @@
     regulation of prokaryotic and eukaryotic protein synthesis is also covered,
     including amino acid activation; transfer RNA; ribosomes; the genetic code;
     and peptide chain initiation, elongation, and termination.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 361 or CHE 346
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -919,10 +967,11 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 364
   title: Laboratory Techniques in Cancer Biology
   description: "This course will introduce contemporary concepts of cancer initiation, progression, metastasis and therapy. The lectures and recitations will include discussions of appropriate review articles, textbook readings and research articles. In the laboratory, students will be introduced to and recapitulate key techniques used in the selected research articles. This course will require significant work on computers outside of class time (more than 3 hours per week). This course routinely offers an opportunity to satisfy the Stony Brook Curriculum WRTD and Upper Division Writing Requirements for the Biology and Biochemistry majors. Students who intend to use the writing assignment in this course to satisfy these requirements must register for BIO 459\_when they register for BIO 364."
-  credits: "3"
+  credits: '3'
   prerequisites: "C or higher in BIO 205\_or BIO 207"
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -931,10 +980,11 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 365
   title: Biochemistry Laboratory
   description: "This course consists of lecture and laboratory components. In the lecture portion of the course, students are introduced to modern technologies used to study proteins, nucleic acids, and other macromolecules as well as the application of these methods in contemporary research. Scientists at Stony Brook University will be invited to present and discuss with students the application of these methods in their current research and in assigned primary publications. The laboratory component is divided into four modules designed to teach basic biochemistry techniques as well as develop the skills of problem solving and analytical thinking. The laboratory modules include: (1) classical biochemistry techniques to extract and quantify cellular constituents such as chlorophyll, DNA, RNA and proteins from Euglena gracilis, (2) characterize bovine catalase enzyme kinetics and design experiments to measure student’s blood catalase levels, (3) purification of a His-tagged protein and the evaluation of its purity using SDS gel electrophoresis and western blot analysis, and (4) students will amplify and sequence their mitochondrial control region DNA and compare their sequence to known sequences dating back to the earliest hominids. For each set of experiments the students will need to write a lab report describing their own work and discuss their results in the light of previously published research. This course routinely offers an opportunity to satisfy the Stony Brook Curriculum WRTD and Upper Division Writing Requirements for the Biology and Biochemistry majors. Students who intend to use the writing assignment in this course to satisfy these requirements must register for BIO 459\_when they register for BIO 365."
-  credits: "3"
+  credits: '3'
   prerequisites: "C or higher in BIO 205\_or BIO 207"
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -947,10 +997,11 @@
       Fees This course has an associated fee
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 366
   title: Molecular Microbiology Laboratory
   description: "This course will include both lectures as well laboratory sessions focused on conventional and contemporary Molecular Microbiological techniques. The lectures will cover a variety of microorganisms; Bacteria, Fungi, Viruses, and Protozoans based on textbook readings and current research articles. In the laboratory, students will learn fundamental and applied microbiological methods, biochemical and DNA profiling of microorganisms, and the molecular basis of physiological processes used for the identification of unknown bacteria. This course will serve as an upper-division elective for BIO majors. This course routinely offers an opportunity to satisfy the Stony Brook Curriculum WRTD and Upper Division Writing Requirements for the Biology and Biochemistry majors. Students who intend to use the writing assignment in this course to satisfy these requirements must register for BIO 459\_when they register for BIO 366. The course has an associated fee. Please see www.stonybrook.edu/coursefees for more information."
-  credits: "4"
+  credits: '4'
   prerequisites: "BIO major; and C or higher in BIO 205\_or BIO 207; and C or higher in BIO 315"
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -959,10 +1010,11 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 367
   title: Molecular Diversity Laboratory
   description: "Hands-on experience with methods to detect and analyze molecular (DNA, RNA, protein) variation to study ecology, adaptation, and evolutionary history using natural populations of Drosophila, plankton, and other locally available species. This course routinely offers an opportunity to satisfy the Stony Brook Curriculum WRTD and Upper Division Writing Requirements for the Biology and Biochemistry majors. Students who intend to use the writing assignment in this course to satisfy these requirements must register for BIO 459\_when they register for BIO 367."
-  credits: "3"
+  credits: '3'
   prerequisites: "C or higher in BIO 201; and C or higher in BIO 202; and C or higher in BIO 205\_or BIO 207"
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -971,6 +1023,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 368
   title: Food Microbiology
   description: >-
@@ -982,7 +1035,7 @@
     current research articles and cover in depth the role of foodborne
     microorganisms in illness as well health promotion. This course will serve
     as an upper-division elective for BIO majors.
-  credits: "2"
+  credits: '2'
   prerequisites: C or higher in BIO 315
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -991,6 +1044,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 369
   title: Animal Nutrition
   description: >-
@@ -1001,7 +1055,7 @@
     requirements. Finally, laws, labeling, and marketing of animal feed will be
     examined. This course satisfies the prerequisite of an upper division animal
     nutrition course for AVMA-accredited veterinary schools.
-  credits: "3"
+  credits: '3'
   prerequisites: C or better in BIO 201 and BIO 202
   preOrCorequisite: null
   advisoryPrerequisites: CHE 132 or CHE 152
@@ -1010,6 +1064,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 371
   title: Restoration of Aquatic Ecosystems
   description: >-
@@ -1021,7 +1076,7 @@
     assessment, aquatic community structure in restored and adjacent systems,
     and long-term evolutionary effects on aquatic pollutants. Other restoration
     systems will be compared.
-  credits: "4"
+  credits: '4'
   prerequisites: >-
     C or higher in BIO 201; and C or higher in BIO 202; and C or higher in BIO
     204
@@ -1036,6 +1091,7 @@
       Fees This course has an associated fee
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 383
   title: Paleobiology
   description: >-
@@ -1055,7 +1111,7 @@
     Brook University, where researchers play an important role in understanding
     the evolution and paleoecology of East African ecosystems, including that of
     our own ancestors.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 201
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -1066,6 +1122,7 @@
     - Fees This course has an associated fee
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 384
   title: Intermediate Statistics
   description: >-
@@ -1081,7 +1138,7 @@
     quantitative data, exploratory data analysis, and critical evaluation of
     published statistical analyses. Students will use R software throughout the
     course to develop their coding skills.
-  credits: "3"
+  credits: '3'
   prerequisites: BIO 211, AMS 110, or EBH 230; and BIO 201, BIO 202, or BIO 203
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -1091,6 +1148,7 @@
     - STEM
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 385
   title: Plant Ecology
   description: >-
@@ -1104,7 +1162,7 @@
     Writing Requirements for the Biology and Biochemistry majors. Students who
     intend to use the writing assignment in this course to satisfy these
     requirements must register for BIO 459 when they register for BIO 385.
-  credits: "3"
+  credits: '3'
   prerequisites: C or higher in BIO 201
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -1114,10 +1172,11 @@
     - STAS
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 386
   title: Ecosystem Ecology and the Global Environment
   description: "Ecosystem ecology with an emphasis on biogeochemical cycling in oceans and on land, as well as on biosphere-atmosphere interactions. Topics include earth system processes such as climate and atmospheric composition, the hydrological cycle, cycling of chemicals such as nutrients and metals in the oceans, the soil cycle, and the fate and transport of materials in the atmosphere. Natural and perturbed systems are discussed. This course routinely offers an opportunity to satisfy the Stony Brook Curriculum WRTD and Upper Division Writing Requirements for the Biology and Biochemistry majors. Students who intend to use the writing assignment in this course to satisfy these requirements must register for BIO 459\_when they register for BIO 386."
-  credits: "3"
+  credits: '3'
   prerequisites: "C or higher in BIO 201; and CHE 129\_or CHE 131\_or CHE 141 or CHE 152"
   preOrCorequisite: null
   advisoryPrerequisites: MAR 104
@@ -1127,6 +1186,7 @@
     - STAS
   grading: null
   notes: null
+  semesterId: 1258
 - code: BIO 444
   title: Experiential Learning
   description: >-
@@ -1138,7 +1198,7 @@
     feedback and synthesis. Beyond-the-classroom experiences that support
     experiential learning may include: service learning, mentored research,
     field work, or an internship.
-  credits: "0"
+  credits: '0'
   prerequisites: "WRT 102\_or equivalent; Permission of Instructor; Approval of the EXP contract (http://sb.cc.stonybrook.edu/bulletin/current/policiesandregulations/degree_requirements/EXPplus.php)"
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -1149,6 +1209,7 @@
     - Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: BIO 446
   title: Readings in Neurobiology and Physiology
   description: |-
@@ -1168,6 +1229,7 @@
       Repeatable
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: BIO 447
   title: Readings in Molecular, Cellular, and Developmental Biology
   description: |-
@@ -1187,6 +1249,7 @@
       Repeatable
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: BIO 449
   title: Readings in Ecology and Evolution
   description: |-
@@ -1206,13 +1269,14 @@
       Repeatable
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: BIO 458
   title: Speak Effectively Before an Audience
   description: >-
     A zero-credit course that may be taken in conjunction with any BIO course
     that provides an opportunity to achieve the learning outcomes of the Stony
     Brook Curriculum’s SPK learning objective.
-  credits: "0"
+  credits: '0'
   prerequisites: null
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -1225,6 +1289,7 @@
       Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: BIO 459
   title: Write Effectively in Biology
   description: >-
@@ -1234,7 +1299,7 @@
     information on approved co-requisite courses and the registration form for
     Biology and Biochemistry majors see:
     https://www.stonybrook.edu/commcms/biology/advising/BIO-459.php
-  credits: "0"
+  credits: '0'
   prerequisites: null
   preOrCorequisite: null
   advisoryPrerequisites: null
@@ -1249,6 +1314,7 @@
       Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: BIO 475
   title: Undergraduate Teaching Practicum in College Biology I
   description: >-
@@ -1270,6 +1336,7 @@
     - Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: BIO 476
   title: Undergraduate Teaching Practicum in College Biology II
   description: >-
@@ -1294,6 +1361,7 @@
     - Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: BIO 477
   title: Undergraduate Teaching Practicum in College Biology III
   description: >-
@@ -1320,6 +1388,7 @@
     - Repeatable
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: BIO 484
   title: Research in Biology and Society
   description: >-
@@ -1345,6 +1414,7 @@
     - objective SPK if co
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: BIO 486
   title: Research in Neurobiology and Physiology
   description: >-
@@ -1370,6 +1440,7 @@
     - objective SPK if co
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: BIO 487
   title: Research in Molecular, Cellular, and Developmental Biology
   description: >-
@@ -1395,6 +1466,7 @@
     - objective SPK if co
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: BIO 488
   title: Internship in Biological Sciences
   description: >-
@@ -1417,6 +1489,7 @@
     - Repeatable
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: BIO 489
   title: Research in Ecology and Evolution
   description: "Students work under the supervision of a faculty member in developing an individual project that makes use of the knowledge and techniques acquired in previous courses. The student reports on the project in a format agreed upon with their faculty sponsor that allows reflection on learning outcomes. With prior permission from the faculty sponsor, this course could include assignments that can be used to satisfy the SBC: objective SPK if co-registered for BIO 458\_and/or the SBC: objective WRTD if co-registered for BIO 459.\n\n0-"
@@ -1430,3 +1503,4 @@
     - objective SPK if co
   grading: S/U grading
   notes: null
+  semesterId: 1258

@@ -17,6 +17,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 102
   title: Introduction to American Government
   description: >-
@@ -36,6 +37,7 @@
     - USA
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 103
   title: Introduction to Comparative Politics
   description: >-
@@ -52,6 +54,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 201
   title: Introduction to Statistical Methods in Political Science
   description: >-
@@ -73,6 +76,7 @@
     - QPS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 214
   title: Modern Latin America
   description: >-
@@ -98,6 +102,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 216
   title: History of U.S.-Latin American Relations
   description: >-
@@ -116,6 +121,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 270
   title: Experiments in Political Science
   description: >-
@@ -135,6 +141,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 287
   title: Introductory Research in Political Science
   description: 0-
@@ -151,6 +158,7 @@
       Repeatable
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: POL 302
   title: Politics of Latin America
   description: >-
@@ -169,6 +177,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 303
   title: Gender and Politics in Global Perspective
   description: >-
@@ -197,6 +206,7 @@
     - GLO
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 304
   title: Comparative Political Institutions
   description: >-
@@ -222,6 +232,7 @@
     - GLO
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 305
   title: Government and Politics of the United Kingdom
   description: >-
@@ -238,6 +249,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 308
   title: Women Islam and Political Change in Africa
   description: >-
@@ -261,6 +273,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 309
   title: Politics in the European Union
   description: >-
@@ -276,6 +289,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 310
   title: Immigration and Refugee Politics
   description: >-
@@ -298,6 +312,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 311
   title: Introduction to International Law
   description: >-
@@ -314,6 +329,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 313
   title: Problems of International Relations
   description: >-
@@ -331,6 +347,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 317
   title: American Election Campaigns
   description: >-
@@ -349,6 +366,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 318
   title: Voters and Elections
   description: >-
@@ -369,6 +387,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 319
   title: Business Law
   description: >-
@@ -385,6 +404,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 320
   title: 'Constitutional Law and Politics: United States'
   description: >-
@@ -402,6 +422,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 322
   title: The Presidency in the American Political System
   description: >-
@@ -419,6 +440,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 323
   title: U.S. Congress
   description: >-
@@ -436,6 +458,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 324
   title: American Political Parties and Pressure Groups
   description: >-
@@ -455,6 +478,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 325
   title: Civil Liberties and Civil Rights
   description: >-
@@ -472,6 +496,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 327
   title: Urban Politics
   description: >-
@@ -495,6 +520,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 328
   title: Criminal Law
   description: >-
@@ -511,6 +537,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 330
   title: Gender Issues in the Law
   description: >-
@@ -533,6 +560,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 332
   title: Politics of Criminal Due Process
   description: >-
@@ -550,6 +578,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 333
   title: Environmental Law
   description: >-
@@ -566,6 +595,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 334
   title: Modern Terrorism
   description: >-
@@ -585,6 +615,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 336
   title: U.S. Foreign Policy
   description: >-
@@ -603,6 +634,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 337
   title: The Politics of Africa
   description: >-
@@ -619,6 +651,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 338
   title: 'Contemporary India: History, Politics, and Diplomacy'
   description: >-
@@ -639,6 +672,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 339
   title: 'Contemporary China: History, Politics, and Diplomacy'
   description: >-
@@ -658,6 +692,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 344
   title: American Political Ideology and Public Opinion
   description: >-
@@ -678,6 +713,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 346
   title: Political Psychology
   description: >-
@@ -695,6 +731,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 347
   title: Women and Politics
   description: >-
@@ -714,6 +751,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 348
   title: Political Beliefs and Judgments
   description: >-
@@ -730,6 +768,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 349
   title: Social Psychology and Law
   description: >-
@@ -749,6 +788,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 350
   title: Contemporary European Political Theory
   description: >-
@@ -766,6 +806,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 351
   title: Social Surveys in Contemporary Society
   description: >-
@@ -782,6 +823,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 352
   title: Current Political Events
   description: >-
@@ -801,6 +843,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 353
   title: Contemporary Race Relations in American Politics
   description: >-
@@ -821,6 +864,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 359
   title: Public Policy Analysis
   description: >-
@@ -838,6 +882,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 365
   title: Economy and Democracy
   description: >-
@@ -857,6 +902,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 366
   title: Press & the Presidency
   description: >-
@@ -877,6 +923,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 367
   title: Mass Media in American Politics
   description: >-
@@ -897,6 +944,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 368
   title: Social Networks and Politics
   description: >-
@@ -916,6 +964,7 @@
     - WRTD
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 369
   title: Introduction to Political Informatics
   description: >-
@@ -938,6 +987,7 @@
     - TECH
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 371
   title: Politics of Climate Change
   description: >-
@@ -957,6 +1007,7 @@
     - STAS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 373
   title: The Biology of Politics
   description: >-
@@ -983,6 +1034,7 @@
     - SNW
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 374
   title: Global Issues in the United Nations
   description: >-
@@ -1004,6 +1056,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 375
   title: The Political Animal
   description: >-
@@ -1028,6 +1081,7 @@
     - SNW
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 378
   title: Introduction to Torts
   description: >-
@@ -1052,6 +1106,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 379
   title: Federal Government Power
   description: >-
@@ -1080,6 +1135,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 380
   title: Government and Politics of the Middle East
   description: >-
@@ -1100,6 +1156,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 390
   title: Topics in Political Science
   description: ''
@@ -1112,6 +1169,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 401
   title: Seminar in Advanced Topics
   description: ''
@@ -1124,6 +1182,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 402
   title: Advanced Seminar in Political Psychology
   description: >-
@@ -1142,6 +1201,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 444
   title: Experiential Learning
   description: >-
@@ -1164,6 +1224,7 @@
     - Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: POL 447
   title: Directed Readings in Political Science
   description: |-
@@ -1181,6 +1242,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 458
   title: Speak Effectively Before an Audience
   description: >-
@@ -1200,6 +1262,7 @@
       Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: POL 459
   title: Write Effectively in Political Science
   description: >-
@@ -1220,6 +1283,7 @@
       Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: POL 475
   title: Undergraduate Teaching Practicum I
   description: >-
@@ -1239,6 +1303,7 @@
     - Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: POL 476
   title: Undergraduate Teaching Practicum II
   description: >-
@@ -1262,6 +1327,7 @@
     assistant must be different from the course in which he or she previously
     served. Not for major credit.
   notes: null
+  semesterId: 1258
 - code: POL 477
   title: Qualitative & Mixed Methods
   description: >-
@@ -1288,6 +1354,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 487
   title: Directed Research
   description: >-
@@ -1311,6 +1378,7 @@
     - Repeatable
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 488
   title: Internship
   description: >-
@@ -1334,6 +1402,7 @@
     - Repeatable
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: POL 489
   title: Washington or Albany Internship
   description: >-
@@ -1359,6 +1428,7 @@
     - Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: POL 490
   title: Washington or Albany Seminar
   description: >-
@@ -1383,6 +1453,7 @@
     - EXP
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 495
   title: Senior Honors Project in Political Science
   description: >-
@@ -1401,6 +1472,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: POL 496
   title: Senior Honors Project in Political Science
   description: >-
@@ -1421,3 +1493,4 @@
     - WRTD
   grading: null
   notes: null
+  semesterId: 1258

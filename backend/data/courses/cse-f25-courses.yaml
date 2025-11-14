@@ -11,6 +11,7 @@
     - TECH
   grading: null
   notes: "Not for credit in addition to CSE 103.\_May not be taken by students with credit for CSE 114\_or CSE 160."
+  semesterId: 1258
 - code: CSE 102
   title: Introduction to Web Design and Programming
   description: >-
@@ -33,6 +34,7 @@
     - TECH
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 103
   title: Data Science Principles
   description: "An introduction to the fundamental principles and practices of computer programming and data science. Students use modern computing technology to explore, analyze, and visualize real-world datasets chosen from a variety of sources. Includes weekly computer programming assignments and labs. Intended for students with no prior programming experience. Not for credit in addition to CSE 101. May not be taken by students with credit for CSE 114\_or\_CSE 160."
@@ -46,6 +48,7 @@
     - TECH
   grading: null
   notes: "Not for credit in addition to CSE 101. May not be taken by students with credit for CSE 114\_or\_CSE 160."
+  semesterId: 1258
 - code: CSE 110
   title: Introduction to Computer Science
   description: >-
@@ -68,6 +71,7 @@
     - TECH
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 113
   title: Foundations of Computer Science I
   description: >-
@@ -87,6 +91,7 @@
   sbcs: []
   grading: null
   notes: Not for credit in addition to CSE 215.
+  semesterId: 1258
 - code: CSE 114
   title: Introduction to Object-Oriented Programming
   description: >-
@@ -107,6 +112,7 @@
     - TECH
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 130
   title: Introduction to Programming in C
   description: >-
@@ -124,6 +130,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 150
   title: 'Foundations of Computer Science: Honors'
   description: >-
@@ -144,6 +151,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 160
   title: 'Computer Science A: Honors'
   description: >-
@@ -165,6 +173,7 @@
     - TECH
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 161
   title: 'Laboratory for Computer Science A: Honors'
   description: >-
@@ -181,6 +190,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 190
   title: Special Topics in Practice and Applications of Computer Science
   description: >-
@@ -199,6 +209,7 @@
       Repeatable
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 191
   title: Special Topics in Practice and Applications for Computer Science
   description: >-
@@ -217,6 +228,7 @@
       Repeatable
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 192
   title: Special Topics in Practice and Applications for Computer Science
   description: >-
@@ -235,6 +247,7 @@
       Repeatable
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 213
   title: Foundations of Computer Science II
   description: >-
@@ -250,6 +263,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 214
   title: Data Structures
   description: >-
@@ -268,6 +282,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 215
   title: Foundations of Computer Science
   description: >-
@@ -284,6 +299,7 @@
   sbcs: []
   grading: null
   notes: Not for credit in addition to CSE 113.
+  semesterId: 1258
 - code: CSE 216
   title: Programming Abstractions
   description: >-
@@ -302,6 +318,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 220
   title: Systems Fundamentals I
   description: >-
@@ -321,6 +338,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 230
   title: Intermediate Programming in C and C++
   description: >-
@@ -338,6 +356,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 260
   title: 'Computer Science B: Honors'
   description: >-
@@ -358,6 +377,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 261
   title: 'Laboratory for Computer Science B: Honors'
   description: >-
@@ -374,6 +394,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 300
   title: Technical Communications
   description: >-
@@ -394,6 +415,7 @@
     - WRTD
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 301
   title: History of Computing
   description: >-
@@ -416,6 +438,7 @@
     - STAS
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 303
   title: Introduction to the Theory of Computation
   description: >-
@@ -434,6 +457,7 @@
   sbcs: []
   grading: null
   notes: Not for credit in addition to CSE 350.
+  semesterId: 1258
 - code: CSE 304
   title: Compiler Design
   description: >-
@@ -451,6 +475,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 305
   title: Principles of Database Systems
   description: >-
@@ -468,6 +493,7 @@
     - Partially fulfills
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 306
   title: Operating Systems
   description: >-
@@ -488,6 +514,7 @@
     - Partially fulfills
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 307
   title: Principles of Programming Languages
   description: >-
@@ -509,6 +536,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 310
   title: Computer Networks
   description: >-
@@ -529,6 +557,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 311
   title: Systems Administration
   description: >-
@@ -550,6 +579,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 312
   title: Social, Legal, and Ethical Issues in Computing
   description: >-
@@ -570,6 +600,7 @@
     - STAS
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 316
   title: Fundamentals of Software Development
   description: >-
@@ -588,6 +619,7 @@
     - Partially fulfills
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 320
   title: Systems Fundamentals II
   description: >-
@@ -608,6 +640,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 323
   title: Human-Computer Interaction
   description: >-
@@ -626,6 +659,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 325
   title: Computers and Sculpture
   description: >-
@@ -648,6 +682,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 327
   title: Fundamentals of Computer Vision
   description: >-
@@ -664,6 +699,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 328
   title: Fundamentals of Computer Graphics
   description: >-
@@ -682,6 +718,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 331
   title: Computer Security Fundamentals
   description: >-
@@ -697,6 +734,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 332
   title: Introduction to Visualization
   description: >-
@@ -719,6 +757,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 333
   title: User Interface Development
   description: >-
@@ -737,6 +776,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 334
   title: Introduction to Multimedia Systems
   description: >-
@@ -756,6 +796,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 336
   title: Internet Programming
   description: >-
@@ -772,6 +813,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 337
   title: Scripting Languages
   description: >-
@@ -795,6 +837,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 350
   title: 'Theory of Computation: Honors'
   description: >-
@@ -816,6 +859,7 @@
   sbcs: []
   grading: null
   notes: Not for credit in addition to CSE 303.
+  semesterId: 1258
 - code: CSE 351
   title: Introduction to Data Science
   description: >-
@@ -837,6 +881,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 352
   title: Artificial Intelligence
   description: >-
@@ -854,6 +899,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 353
   title: Machine Learning
   description: >-
@@ -876,6 +922,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 354
   title: Natural Language Processing
   description: >-
@@ -894,6 +941,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 355
   title: Computational Geometry
   description: >-
@@ -911,6 +959,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 356
   title: Cloud Computing
   description: >-
@@ -933,6 +982,7 @@
     - Partially fulfills EXP
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 357
   title: Statistical Methods for Data Science
   description: >-
@@ -951,6 +1001,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 360
   title: Software Security
   description: >-
@@ -969,6 +1020,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 361
   title: Web Security
   description: >-
@@ -986,6 +1038,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 362
   title: Mobile Security
   description: >-
@@ -1005,6 +1058,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 363
   title: Offensive Security
   description: >-
@@ -1026,6 +1080,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 364
   title: Advanced Multimedia Techniques
   description: >-
@@ -1045,6 +1100,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 366
   title: Introduction to Virtual Reality
   description: >-
@@ -1064,6 +1120,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 370
   title: Wireless and Mobile Networking
   description: >-
@@ -1079,6 +1136,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 371
   title: Logic
   description: >-
@@ -1094,6 +1152,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 373
   title: Analysis of Algorithms
   description: >-
@@ -1111,6 +1170,7 @@
   sbcs: []
   grading: null
   notes: Not for credit in addition to CSE 385.
+  semesterId: 1258
 - code: CSE 376
   title: Advanced Systems Programming in UNIX/C
   description: >-
@@ -1128,6 +1188,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 377
   title: Introduction to Medical Imaging
   description: >-
@@ -1149,6 +1210,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 378
   title: Introduction to Robotics
   description: >-
@@ -1167,6 +1229,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 380
   title: 2D Game Programming
   description: >-
@@ -1182,6 +1245,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 381
   title: 3D Game Programming
   description: >-
@@ -1198,6 +1262,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 385
   title: 'Analysis of Algorithms: Honors'
   description: >-
@@ -1217,6 +1282,7 @@
   sbcs: []
   grading: null
   notes: Not for credit in addition to CSE 373/MAT 373.
+  semesterId: 1258
 - code: CSE 390
   title: Special Topics in Computer Science
   description: A lecture or seminar course on a current topic in computer science.
@@ -1229,6 +1295,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 416
   title: Software Engineering
   description: >-
@@ -1248,6 +1315,7 @@
     - Partially fulfills
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 475
   title: Undergraduate Teaching Practicum
   description: >-
@@ -1268,6 +1336,7 @@
     - Repeatable
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 487
   title: Research in Computer Science
   description: >-
@@ -1287,6 +1356,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 488
   title: Internship in Computer Science
   description: >-
@@ -1308,6 +1378,7 @@
     - Repeatable
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: CSE 495
   title: Senior Honors Research Project I
   description: >-
@@ -1326,6 +1397,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: CSE 496
   title: Senior Honors Research Project II
   description: >-
@@ -1342,3 +1414,4 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258

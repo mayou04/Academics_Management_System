@@ -22,6 +22,7 @@
     - QPS
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 103
   title: Applied Mathematics in Modern Technology
   description: >-
@@ -41,6 +42,7 @@
     - TECH
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 104
   title: Spreadsheet Technology and Applications
   description: >-
@@ -59,6 +61,7 @@
     - TECH
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 110
   title: Probability and Statistics in the Life Sciences
   description: >-
@@ -80,6 +83,7 @@
     - QPS
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 151
   title: Applied Calculus I
   description: "A review of functions and their applications; analytic methods of differentiation; interpretations and applications of differentiation; introduction to integration. Intended for CEAS majors. Not for credit in addition to MAT 125\_or MAT 126\_or MAT 131\_or 141 or 171. This course has been designated as a High Demand/Controlled Access (HD/CA) course. Students registering for HD/CA courses for the first time will have priority to do so."
@@ -93,6 +97,7 @@
     - QPS
   grading: null
   notes: "Not for credit in addition to MAT 125\_or MAT 126\_or MAT 131\_or 141 or 171. This course has been designated as a High Demand/Controlled Access (HD/CA) course. Students registering for HD/CA courses for the first time will have priority to do so."
+  semesterId: 1258
 - code: AMS 161
   title: Applied Calculus II
   description: >-
@@ -117,6 +122,7 @@
     course has been designated as a High Demand/Controlled Access (HD/CA)
     course. Students registering for HD/CA courses for the first time will have
     priority to do so.
+  semesterId: 1258
 - code: AMS 210
   title: Applied Linear Algebra
   description: >-
@@ -136,6 +142,7 @@
     - STEM
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 261
   title: Applied Calculus III
   description: "Vector algebra and analytic geometry in two and three dimensions; multivariable differential calculus and tangent planes; multivariable integral calculus; optimization and Lagrange multipliers; vector calculus including Green’s and Stokes’s theorems. May not be taken for credit in addition to MAT 203\_or 205."
@@ -149,6 +156,7 @@
     - STEM
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 300
   title: Writing in Applied Mathematics
   description: >-
@@ -168,6 +176,7 @@
       Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: AMS 301
   title: Finite Mathematical Structures
   description: >-
@@ -186,6 +195,7 @@
     - STEM
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 303
   title: Graph Theory
   description: >-
@@ -200,6 +210,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 310
   title: Survey of Probability and Statistics
   description: >-
@@ -221,6 +232,7 @@
     - STEM
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 311
   title: Probability Theory
   description: >-
@@ -236,6 +248,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 313
   title: Communicating with Data
   description: >-
@@ -259,6 +272,7 @@
     - WRTD
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 315
   title: Data Analysis
   description: >-
@@ -279,6 +293,7 @@
     - ESI
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 316
   title: Introduction to Time Series Analysis
   description: >-
@@ -296,6 +311,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 317
   title: Introduction to Linear Regression Analysis
   description: >-
@@ -316,6 +332,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 318
   title: Financial Mathematics
   description: >-
@@ -334,6 +351,7 @@
     - WRTD
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 320
   title: Introduction to Quantitative Finance
   description: >-
@@ -352,6 +370,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 325
   title: Computing and Programming Fundamentals in Applied Mathematics and Statistics
   description: >-
@@ -368,6 +387,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 326
   title: Numerical Analysis
   description: "Direct and indirect methods for the solution of linear and nonlinear equations. Computation of eigenvalues and eigenvectors of matrices. Quadrature, differentiation, and curve fitting. Numerical solution of ordinary and partial differential equations. May not be taken for credit in addition to CIV 350\_or MEC 320."
@@ -382,6 +402,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 332
   title: Computational Modeling of Physiological Systems
   description: >-
@@ -404,6 +425,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 333
   title: Mathematical Biology
   description: >-
@@ -424,6 +446,7 @@
     - WRTD
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 335
   title: Game Theory
   description: >-
@@ -442,6 +465,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 341
   title: 'Operations Research I: Deterministic Models'
   description: "Linear programming with a view toward its uses in economics and systems analysis. Linear algebra and geometric foundations of linear programming; simplex method and its variations; primal dual programs; formulation and interpretation of linear programming models, including practical problems in transportation and production control. Optional computer projects. AMS 341 and AMS 342\_may be taken in either order, though it is recommended that AMS 341 be taken first. Not for credit in addition to EST 342."
@@ -455,6 +479,7 @@
     - SBS
   grading: null
   notes: Not for credit in addition to EST 342.
+  semesterId: 1258
 - code: AMS 342
   title: 'Operations Research II: Stochastic Models'
   description: >-
@@ -472,6 +497,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 345
   title: Computational Geometry
   description: >-
@@ -489,6 +515,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 351
   title: Applied Algebra
   description: >-
@@ -504,6 +531,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 361
   title: 'Applied Calculus IV: Differential Equations'
   description: >-
@@ -521,6 +549,7 @@
     - STEM
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 380
   title: Data Mining
   description: >-
@@ -540,6 +569,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 394
   title: Statistical Laboratory
   description: >-
@@ -560,6 +590,7 @@
     - EXP
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 410
   title: Actuarial Mathematics
   description: >-
@@ -574,6 +605,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 412
   title: Mathematical Statistics
   description: >-
@@ -592,6 +624,7 @@
     - EXP
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 420
   title: Investment Science Foundations
   description: >-
@@ -610,6 +643,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 441
   title: Business Enterprise
   description: >-
@@ -626,6 +660,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 458
   title: Speak Effectively Before an Audience
   description: >-
@@ -645,6 +680,7 @@
       Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: AMS 459
   title: Write Effectively in Applied Mathematics
   description: >-
@@ -665,6 +701,7 @@
       Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: AMS 475
   title: Undergraduate Teaching Practicum
   description: >-
@@ -688,6 +725,7 @@
       Repeatable
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 476
   title: Undergraduate Teaching Practicum
   description: >-
@@ -711,6 +749,7 @@
       Repeatable
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 487
   title: Research in Applied Mathematics
   description: >-
@@ -734,6 +773,7 @@
       Repeatable
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 488
   title: Internship in Applied Mathematics and Statistics
   description: "Participation in local, state, national, or international private enterprise, public agencies, or nonprofit institutions. To obtain permission to register for the course, students are required to submit proof that the work is related to their studies. During the semester, the student will submit progress reports and a final report on their experience to the client and to the department.\_\n\n0-"
@@ -748,6 +788,7 @@
     - Repeatable
   grading: null
   notes: null
+  semesterId: 1258
 - code: AMS 492
   title: Topics in Applied Mathematics
   description: >-
@@ -765,3 +806,4 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258

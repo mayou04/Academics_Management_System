@@ -160,7 +160,7 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
                     }
 
                     // Upsert to avoid duplicates: use department + course number + semesterId as unique key for catalog records
-                    const filter = { department, number };
+                    const filter = { department, number, semesterId };
                     const update = {
                       $set: {
                         // core catalog fields mapped to CourseSchema names
@@ -179,6 +179,7 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
                         grading: c.grading || "",
                         notes: c.notes || "",
                         subject: subj,
+                        semesterId,
                         preOrCorequisite: String(c.preOrCorequisite || c.preOrCore || ""),
                       },
                       $setOnInsert: { createdAt: new Date() },
