@@ -16,6 +16,7 @@ import { normalizeSectionNumber } from "@/import/import.service";
 type CourseSectionFilter = {
   classNumber?: string;
   semester?: string; // ObjectId as string
+  semesterId?: string | number; // Direct semesterId field filter
   sectionNumber?: string;
   "semester.term"?: string;
   "semester.year"?: string;
@@ -77,6 +78,12 @@ export async function getCourseSections(
   const matchStage: Record<string, unknown> = {};
 
   if (filter) {
+    if (filter.semesterId) {
+      const semesterIdValue = typeof filter.semesterId === "string" ? Number(filter.semesterId) : filter.semesterId;
+      if (!isNaN(semesterIdValue)) {
+        matchStage.semesterId = semesterIdValue;
+      }
+    }
     if (filter.classNumber) {
       const classNumberValue = typeof filter.classNumber === "string" ? Number(filter.classNumber) : filter.classNumber;
       if (!isNaN(classNumberValue)) {
@@ -398,10 +405,13 @@ export async function getCourseSectionsGroupedByCourse(
         sections: [],
       };
     }
-    // Omit the course field from each section
+    // Omit the course field from each section but keep classNumber
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { course, ...sectionWithoutCourse } = section;
-    grouped[key].sections.push(sectionWithoutCourse);
+    grouped[key].sections.push({
+      ...sectionWithoutCourse,
+      classNumber: section.classNumber, // Ensure classNumber is included
+    });
   }
 
   // Paginate grouped courses
