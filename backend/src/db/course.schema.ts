@@ -17,6 +17,7 @@ const CourseSchema = new Schema(
   {
     courseCode: { type: String, required: true }, // Using course code like "CSE300" as the ID
     department: { type: String, required: true },
+    semesterId: { type: Number, required: true }, // Added for catalog upsert by term
     firstOfferedSemesterId: { type: Number, required: true, default: 1001 },
     lastOfferedSemesterId: { type: Number, required: true, default: 9998 },
     number: { type: Number, required: true },

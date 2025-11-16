@@ -16,6 +16,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 201
   title: Statistical Methods in Psychology
   description: >-
@@ -38,6 +39,7 @@
     - QPS
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 220
   title: Survey in Developmental Psychology
   description: >-
@@ -54,6 +56,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 230
   title: Survey in Abnormal and Clinical Psychology
   description: >-
@@ -69,6 +72,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 240
   title: Survey in Social Psychology
   description: >-
@@ -87,6 +91,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 250
   title: Survey in Biopsychology
   description: >-
@@ -103,6 +108,7 @@
     - STEM
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 260
   title: Survey in Cognition and Perception
   description: >-
@@ -120,6 +126,7 @@
     - STEM
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 273
   title: Supervised Research in Psychology
   description: >-
@@ -144,6 +151,7 @@
     - Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: PSY 283
   title: Applications and Community Service
   description: >-
@@ -165,6 +173,7 @@
     - Repeatable
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: PSY 301
   title: Advanced Statistics
   description: >-
@@ -179,6 +188,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 310
   title: Research and Writing in Psychology
   description: >-
@@ -210,6 +220,7 @@
     designated as a High Demand/Controlled Access (HD/CA) course. Students
     registering for HD/CA courses for the first time will have priority to do
     so.
+  semesterId: 1258
 - code: PSY 327
   title: Human Growth and Development in the Educational Context
   description: >-
@@ -228,6 +239,7 @@
   sbcs: []
   grading: null
   notes: Not for credit in addition to SSE 327 or SSI 327.
+  semesterId: 1258
 - code: PSY 333
   title: Mood Disorders
   description: >-
@@ -247,6 +259,7 @@
   sbcs: []
   grading: null
   notes: Not for credit in addition to PSY 339 with topic of “Mood Disorders.”
+  semesterId: 1258
 - code: PSY 334
   title: Autism Spectrum Disorders
   description: >-
@@ -267,6 +280,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 338
   title: Abnormal Child Psychology
   description: >-
@@ -282,6 +296,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 339
   title: Special Topics in Clinical Psychology
   description: ''
@@ -294,6 +309,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 341
   title: Psychology of Prejudice
   description: >-
@@ -313,6 +329,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 342
   title: Psychology of Women’s Health
   description: >-
@@ -330,6 +347,7 @@
     - DIV
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 345
   title: Theories of Personality
   description: >-
@@ -345,6 +363,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 346
   title: Health Psychology
   description: >-
@@ -361,6 +380,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 347
   title: Psychology of Women
   description: >-
@@ -380,6 +400,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 348
   title: Special Topics in Social Psychology
   description: ''
@@ -392,6 +413,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 349
   title: Special Topics in Social Psychology
   description: ''
@@ -404,6 +426,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 354
   title: Neurobiology of Learning and Memory
   description: >-
@@ -424,6 +447,7 @@
   sbcs: []
   grading: null
   notes: Not for credit in addition to PSY 358 with topic of “Learning and Memory.”
+  semesterId: 1258
 - code: PSY 355
   title: Human Brain Function
   description: >-
@@ -440,6 +464,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 356
   title: Physiological Psychology
   description: >-
@@ -457,6 +482,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 358
   title: Special Topics in Biopsychology
   description: ''
@@ -469,6 +495,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 359
   title: Special Topics in Biopsychology
   description: ''
@@ -481,6 +508,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 364
   title: Judgment and Decision Making
   description: >-
@@ -497,6 +525,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 365
   title: The Psychology of Language
   description: >-
@@ -512,6 +541,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 367
   title: Memory
   description: >-
@@ -526,6 +556,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 368
   title: Sensation and Perception
   description: >-
@@ -541,6 +572,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 369
   title: Special Topics in Cognition and Perception
   description: ''
@@ -553,6 +585,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 375
   title: History and Systems of Psychology
   description: >-
@@ -569,6 +602,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 380
   title: 'Research Lab: Human Cognition'
   description: >-
@@ -586,6 +620,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 382
   title: 'Research Lab: Social Psychology'
   description: >-
@@ -608,6 +643,7 @@
       Fees This course has an associated fee
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 444
   title: Experiential Learning
   description: >-
@@ -630,6 +666,7 @@
     - Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: PSY 447
   title: Readings in Psychology
   description: |-
@@ -645,6 +682,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 459
   title: Write Effectively in Psychology
   description: >-
@@ -666,6 +704,7 @@
       Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: PSY 475
   title: Undergraduate Teaching Practicum I
   description: >-
@@ -685,6 +724,7 @@
     - Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: PSY 476
   title: Undergraduate Teaching Practicum II
   description: >-
@@ -704,6 +744,7 @@
     - Graded S
   grading: . Students may not serve as teaching assistants in the same course twice.
   notes: null
+  semesterId: 1258
 - code: PSY 487
   title: Independent Research in Psychology
   description: >-
@@ -729,6 +770,7 @@
     - Repeatable
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 488
   title: Internship
   description: >-
@@ -749,6 +791,7 @@
     - Repeatable
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: PSY 495
   title: Senior Honors Seminar
   description: >-
@@ -769,6 +812,7 @@
     - WRTD
   grading: null
   notes: null
+  semesterId: 1258
 - code: PSY 496
   title: Senior Honors Seminar
   description: >-
@@ -789,3 +833,4 @@
     - WRTD
   grading: null
   notes: null
+  semesterId: 1258

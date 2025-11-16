@@ -431,21 +431,32 @@ export async function getUsers(
       case "email":
         match["email"] = { $regex: searchValue, $options: "i" };
         break;
+      case "role":
+        match["role"] = { $regex: searchValue, $options: "i" };
+        break;
       case "major":
-        match["academicRecord.declaredMajors"] = { $regex: searchValue, $options: "i" };
+        match["academicRecord.programs.type"] = { $regex: "Major", $options: "i" };
+        match["$or"] = [
+          { "academicRecord.programs.name": { $regex: searchValue, $options: "i" } },
+          { "academicRecord.programs.programCode": { $regex: searchValue, $options: "i" } },
+        ];
         break;
       case "minor":
-        match["academicRecord.declaredMinors"] = { $regex: searchValue, $options: "i" };
+        match["academicRecord.programs.type"] = { $regex: "Minor", $options: "i" };
+        match["$or"] = [
+          { "academicRecord.programs.name": { $regex: searchValue, $options: "i" } },
+          { "academicRecord.programs.programCode": { $regex: searchValue, $options: "i" } },
+        ];
         break;
       case "graduation":
       case "gradTerm":
         match["academicRecord.graduationTerm"] = { $regex: searchValue, $options: "i" };
         break;
       case "aoi":
-        match["AOI"] = { $regex: searchValue, $options: "i" };
+        match["academicRecord.AOI"] = { $regex: searchValue, $options: "i" };
         break;
       case "college":
-        match["college"] = { $regex: searchValue, $options: "i" };
+        match["academicRecord.college"] = { $regex: searchValue, $options: "i" };
         break;
       case "degree":
       case "degrees":

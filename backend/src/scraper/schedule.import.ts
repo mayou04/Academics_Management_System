@@ -204,9 +204,12 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { associatedSections, ...dataWithoutAssociations } = data;
 
+          // Construct the courseCode from subject and courseNumber (e.g., "AMS104")
+          const courseCode = `${section.subject}${section.courseNumber}`;
+
           // Use section.subject, section.courseNumber, semester.semesterId for course creation
           const courseDoc = await findOrCreateCourse(
-            String(data.course),
+            courseCode,
             section.subject,
             Number(section.courseNumber),
             String(semester.semesterId),

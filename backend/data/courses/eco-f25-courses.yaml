@@ -19,6 +19,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 110
   title: Introduction to Microeconomics
   description: >-
@@ -42,6 +43,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 111
   title: Introduction to Macroeconomics
   description: >-
@@ -64,6 +66,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 303
   title: Intermediate Microeconomic Theory
   description: >-
@@ -84,6 +87,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 305
   title: Intermediate Macroeconomic Theory
   description: >-
@@ -103,6 +107,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 310
   title: Basic Computational Methods in Economics
   description: >-
@@ -124,6 +129,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 320
   title: Mathematical Statistics
   description: >-
@@ -147,6 +153,7 @@
     Not for credit in addition to AMS 310. This course has been designated as a
     High Demand/Controlled Access (HD/CA) course. Students registering for HD/CA
     courses for the first time will have priority to do so.
+  semesterId: 1258
 - code: ECO 321
   title: Econometrics
   description: >-
@@ -163,6 +170,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 322
   title: Data Science and Machine Learning in Economics
   description: >-
@@ -177,6 +185,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 323
   title: Applied Microeconomics
   description: >-
@@ -200,6 +209,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 324
   title: Empirical Industrial Organization
   description: >-
@@ -219,6 +229,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 325
   title: International Trade
   description: >-
@@ -236,6 +247,7 @@
   sbcs: []
   grading: null
   notes: Not for credit in addition to ECO 325 International Economics.
+  semesterId: 1258
 - code: ECO 326
   title: Industrial Organization
   description: >-
@@ -253,6 +265,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 327
   title: Health Economics
   description: >-
@@ -270,6 +283,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 329
   title: Urban Economics
   description: >-
@@ -287,6 +301,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 334
   title: Demographic Economics of Developing Countries
   description: >-
@@ -305,6 +320,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 335
   title: Economic Development
   description: >-
@@ -322,6 +338,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 337
   title: Labor Theory
   description: >-
@@ -339,6 +356,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 348
   title: Analysis for Managerial Decision Making
   description: >-
@@ -357,6 +375,7 @@
   sbcs: []
   grading: null
   notes: Not for credit in addition to the discontinued BUS 349.
+  semesterId: 1258
 - code: ECO 351
   title: Special Topics in Economics
   description: ''
@@ -369,6 +388,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 352
   title: Special Topics in Economics
   description: ''
@@ -381,6 +401,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 354
   title: Special Topics in Economics
   description: ''
@@ -393,6 +414,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 355
   title: Game Theory
   description: >-
@@ -411,6 +433,7 @@
     - SBS
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 356
   title: Special Topics in Economics
   description: ''
@@ -423,6 +446,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 357
   title: Special Topics in Economics
   description: ''
@@ -435,6 +459,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 359
   title: Reading and Writing in Economics
   description: >-
@@ -454,6 +479,7 @@
       Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: ECO 360
   title: Money and Banking
   description: >-
@@ -468,6 +494,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 362
   title: Financial Economics
   description: >-
@@ -487,6 +514,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 364
   title: Thinking Strategically
   description: >-
@@ -504,6 +532,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 373
   title: Economics of Environment and Natural Resources
   description: >-
@@ -521,6 +550,7 @@
     - STAS
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 383
   title: Public Finance
   description: >-
@@ -538,6 +568,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 385
   title: U.S. Economic History
   description: >-
@@ -560,6 +591,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 386
   title: International Finance
   description: >-
@@ -575,6 +607,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 389
   title: Corporate Finance
   description: >-
@@ -593,6 +626,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 444
   title: Experiential Learning
   description: >-
@@ -615,6 +649,7 @@
     - Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: ECO 459
   title: Write Effectively in Economics
   description: >-
@@ -636,6 +671,7 @@
       Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: ECO 475
   title: Undergraduate Teaching Practicum I
   description: >-
@@ -655,6 +691,7 @@
     - Graded S
   grading: S/U grading
   notes: null
+  semesterId: 1258
 - code: ECO 476
   title: Undergraduate Teaching Practicum II
   description: >-
@@ -674,6 +711,7 @@
     - Graded S
   grading: . Students may not serve as teaching assistants in the same course twice.
   notes: null
+  semesterId: 1258
 - code: ECO 487
   title: Independent Research in Economics
   description: >-
@@ -694,6 +732,7 @@
   sbcs: []
   grading: null
   notes: null
+  semesterId: 1258
 - code: ECO 488
   title: Internship in Economics
   description: >-
@@ -717,3 +756,4 @@
     - Repeatable
   grading: S/U grading
   notes: null
+  semesterId: 1258

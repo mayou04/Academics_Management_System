@@ -8,7 +8,6 @@ type Program = {
   degree?: string;
 };
 // Type guard for Program objects
-// ...existing code...
 import type { User as IUser } from "@app-types";
 import { UserRole } from "@app-types/enums";
 
@@ -26,11 +25,6 @@ const AcademicInfoCard = ({ user }: AcademicInfoCardProps) => {
     isStudent && studentUser?.academicRecord && typeof studentUser.academicRecord !== "string"
       ? studentUser.academicRecord
       : undefined;
-
-  console.log(user);
-  // Debug: log academic record fields to check API population
-  console.log("academicRecord.programs:", academicRecord?.programs);
-  console.log("academicRecord.plannedPrograms:", academicRecord?.plannedPrograms);
 
   // Remove references to missing fields (e.g., universityEntry, plannedDegrees)
   const directAdmit = academicRecord?.directAdmit ?? null;

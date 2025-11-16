@@ -11,6 +11,7 @@ import { Term, CourseSectionType, InstructionMode, DayOfWeek, CourseStatus, User
 import { CourseSectionModel } from "@/db/course.schema";
 import { buildNumericQuery } from "@/utils/queryBuilder";
 import { filterCourseSectionsForAdvisor } from "@/utils/academicUnit.utils";
+import { normalizeSectionNumber } from "@/import/import.service";
 
 type CourseSectionFilter = {
   classNumber?: string;
@@ -81,6 +82,10 @@ export async function getCourseSections(
       if (!isNaN(classNumberValue)) {
         matchStage.classNbr = classNumberValue;
       }
+    }
+    if (filter.sectionNumber) {
+      // Normalize section number to ensure consistent matching (e.g., "1" -> "01")
+      matchStage.sectionNumber = normalizeSectionNumber(filter.sectionNumber);
     }
     if (filter["section.type"]) {
       matchStage.type = { $regex: filter["section.type"], $options: "i" };
@@ -375,8 +380,14 @@ export async function getCourseSectionsGroupedByCourse(
     };
   };
   for (const section of allSections.data as SectionWithMeta[]) {
-    const { code, department, number, description = "", sbcs = [] } = section.course;
-    const key = code;
+    // Defensive: fallback if course or code is missing
+    const courseObj = section.course || {};
+    const code = courseObj.code || `${courseObj.department || "UNKNOWN"}${courseObj.number || ""}`;
+    const department = courseObj.department || "UNKNOWN";
+    const number = courseObj.number || 0;
+    const description = courseObj.description || "";
+    const sbcs = courseObj.sbcs || [];
+    const key = code || "UNKNOWN";
     if (!grouped[key]) {
       grouped[key] = {
         courseCode: code,
