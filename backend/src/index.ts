@@ -47,7 +47,7 @@ app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addReques
 
 await initMongoose();
 await setupDatabase({
-  users: ["default", "student_full_1"],
+  users: ["default" /*, "student_full_1" */],
   rooms: ["default"],
   academicCalendars: ["default"],
   degrees: ["all", "graduation_requirements"],
@@ -56,7 +56,7 @@ await setupDatabase({
     {
       key: "fall2025",
       semesterId: 1258, // Fall 2025
-      subjects: ["CSE", "AMS"],
+      subjects: ["CSE", "AMS", "BIO", "ECO", "POL", "PSY"],
       replaceExisting: true,
     },
   ],

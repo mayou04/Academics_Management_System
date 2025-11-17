@@ -6,6 +6,7 @@ module.exports = {
   setupFilesAfterEnv: ["<rootDir>/src/tests/setupTests.ts"],
   testMatch: ["**/src/**/*.test.ts"],
   testTimeout: 10000,
+  maxWorkers: 1,
   transform: {
     "^.+\\.tsx?$": [
       "ts-jest",

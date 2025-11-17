@@ -5,7 +5,7 @@
 - [ ] User export service test (exportUserYamlBySbuId) <!-- src/users/user.repository.ts -->
 - [ ] Academic record service test (AcademicRecordModel, graduationTerm, holds, waivers) <!-- src/db/academic.schema.ts, src/users/user.repository.ts -->
 - [ ] Advisor assignment service test (assignDeclarationToAdvisors, findDepartmentAdvisors, findCollegeAdvisors) <!-- src/users/user.repository.ts -->
-- [ ] Program import/export service test (ProgramModel, plannedPrograms, programs) <!-- src/db/academic.schema.ts -->
+- [x] Program import/export service test (ProgramModel, plannedPrograms, programs) <!-- src/db/academic.schema.ts -->
 - [ ] Course section import/export service test (courseSectionRouter, importFall2025ScheduleTest, testCourseSectionCreation) <!-- src/course-sections/sections.router.ts, src/schedule/schedule.service.ts -->
 - [ ] Health endpoint integration test (healthRouter) <!-- src/health/health.router.ts -->
 - [ ] Auth endpoint integration test (authRouter) <!-- src/auth/auth.router.ts -->
