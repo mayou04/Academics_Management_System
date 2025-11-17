@@ -1,6 +1,11 @@
 module.exports = {
+  preset: "ts-jest",
   testEnvironment: "node",
+  globalSetup: "<rootDir>/src/tests/globalSetup.ts",
+  globalTeardown: "<rootDir>/src/tests/globalTeardown.ts",
+  setupFilesAfterEnv: ["<rootDir>/src/tests/setupTests.ts"],
   testMatch: ["**/src/**/*.test.ts"],
+  testTimeout: 10000,
   transform: {
     "^.+\\.tsx?$": [
       "ts-jest",

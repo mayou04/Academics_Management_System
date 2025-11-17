@@ -1,16 +1,12 @@
-// @ts-expect-error: No types for @jest/globals ESM import
-import { jest } from "@jest/globals";
 import { RegistrarModel, AcademicAdvisorModel, InstructorModel, StudentModel } from "../db/user.schema";
 import { AcademicRecordModel, ProgramModel } from "../db/academic.schema";
 import type { Student, AcademicRecord } from "../../../types";
-import { setupTestDB, teardownDB } from "../tests/setupTestDB";
-
-// jest.setTimeout(30000); // only needed for section import ...
+import { setupTestDatabase, clearDatabase } from "../tests/testHelpers";
 
 describe("importUsers integration (users1.yaml)", () => {
   beforeAll(
     async () =>
-      await setupTestDB({
+      await setupTestDatabase({
         users: ["default"],
         // rooms: ["default"],
         academicCalendars: ["default"],
@@ -27,7 +23,7 @@ describe("importUsers integration (users1.yaml)", () => {
       }),
   );
 
-  afterAll(async () => await teardownDB());
+  afterAll(async () => await clearDatabase());
 
   it("should import all users from users1.yaml without errors", async () => {
     // Registrars

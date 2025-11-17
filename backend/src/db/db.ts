@@ -62,6 +62,7 @@ const { DB_HOST, DB_PORT, DB_NAME } = env;
 const mongo_uri = `mongodb://${DB_HOST}:${DB_PORT}/${DB_NAME}`;
 
 // --- All Mongoose models used for import and initialization ---
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const models: Array<Model<any>> = [
   // Academic
   AcademicRecordModel,
@@ -214,7 +215,7 @@ async function importCourseSectionBatch(
 }
 
 // Drop all MongoDB collections (for clean re-import)
-export async function dropDBCollections() {
+export async function clearDatabase() {
   await Promise.all(
     models.map(async (m) => {
       try {
@@ -230,8 +231,8 @@ export async function dropDBCollections() {
 }
 
 // Main setup: Drop collections, import all data, and link academic records
-export async function setupDB(options: SetupDBOptions, dropExisting: boolean = true) {
-  if (dropExisting) await dropDBCollections();
+export async function setupDatabase(options: SetupDBOptions, dropExisting: boolean = true) {
+  if (dropExisting) await clearDatabase();
 
   // Import order: graduation requirements, academic calendar, rooms, courses, course sections, then users
   await importYamlBatch(degreeYamlFiles, options.degrees, importGraduationRequirements);

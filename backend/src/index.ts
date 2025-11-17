@@ -4,7 +4,7 @@ import express, { Router, type Express, type Request, type Response } from "expr
 import path from "path";
 
 // Utils / Middlewares
-import { initMongoose, setupDB } from "@/db/db";
+import { initMongoose, setupDatabase } from "@/db/db";
 import errorHandler from "@/utils/errorHandler";
 import {
   logger,
@@ -46,7 +46,7 @@ app.use(cookieParser());
 app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addRequestId]);
 
 await initMongoose();
-await setupDB({
+await setupDatabase({
   users: ["default", "student_full_1"],
   rooms: ["default"],
   academicCalendars: ["default"],

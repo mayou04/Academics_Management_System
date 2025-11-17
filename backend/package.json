@@ -15,7 +15,7 @@
     "clean": "rimraf dist coverage",
     "compile:parser": "nearleyc src/parser/course-parser/prereq.ne -o src/parser/course-parser/prereq.ts",
     "test:parser": "tsx src/parser/test-parser.ts",
-  "test": "cross-env NODE_OPTIONS=\"--experimental-vm-modules\" jest",
+    "test": "cross-env NODE_OPTIONS=\"--experimental-vm-modules\" NODE_NO_WARNINGS=1 jest",
     "scrape:courses": "tsx src/scraper/scrape-courses.ts",
     "mongo": "mongod --dbpath ./db_data"
   },

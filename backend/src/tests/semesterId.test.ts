@@ -1,4 +1,3 @@
-// Example semester objects
 const legacySemester = { term: "Fall", year: 2025 };
 const newSemester = { semesterId: 1258, displayName: "Fall 2025" };
 const mixedSemester = { semesterId: 1258, term: "Fall", year: 2025 };
