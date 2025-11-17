@@ -175,6 +175,10 @@ const AdvisorRosterPage = () => {
       // Request all results (set high page size since roster search should show all matches)
       params.set("pageSize", "1000");
 
+      // SHOW0
+      // Enable scope filtering for advisor roster search
+      params.set("scopeFilter", "true");
+
       const response = await apiFetch<ApiResponse<ApiCourseSectionCatalog[]>>(`/course-sections?${params.toString()}`);
 
       // Handle paginated response

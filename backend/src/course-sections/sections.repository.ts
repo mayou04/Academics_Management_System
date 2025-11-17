@@ -65,7 +65,7 @@ type PopulatedCourseSection = {
 
 export async function getCourseSections(
   options: QueryOptions<CourseSectionFilter>,
-  user?: User,
+  user?: User, // When provided, applies advisor scope filtering (for roster search mode)
 ): Promise<PaginatedResult<ApiCourseSectionCatalog>> {
   const { pagination, filter } = options;
 
@@ -290,7 +290,11 @@ export async function getCourseSections(
     };
   });
 
-  // TP: Claude Sonnet 4 - Filter results based on academic advisor scope
+  // TP: Claude Sonnet 4.5
+  //  Filter results based on academic advisor scope when user is provided
+  // Scope filtering is conditional:
+  // - Class Search: no user passed, no filtering (all courses visible)
+  // - Roster search: user passed, filtering applied (only in-scope sections visible)
   let finalData = data;
   if (user && user.role === UserRole.AcademicAdvisor) {
     const advisorLevel = user.level || "department";
@@ -300,7 +304,7 @@ export async function getCourseSections(
 
   return {
     data: finalData,
-    total: totalCount, // Use the count from aggregation pipeline
+    total: totalCount, // Use the count from aggregation pipeline (pre-filtering)
     page: pagination.page,
     pageSize: pagination.pageSize,
     totalPages: Math.ceil(totalCount / pagination.pageSize),
@@ -376,7 +380,7 @@ export async function getCourseSectionsByClassNumbers(classNumbers: number[]): P
 
 export async function getCourseSectionsGroupedByCourse(
   options: QueryOptions<CourseSectionFilter>,
-  user?: User,
+  user?: User, // When provided, applies advisor scope filtering (for roster search mode)
 ): Promise<PaginatedResult<ApiCourseSectionCatalogGroupedByCourse>> {
   // Get all matching sections (no pagination yet)
   const allSections = await getCourseSections(
@@ -384,7 +388,7 @@ export async function getCourseSectionsGroupedByCourse(
       ...options,
       pagination: { page: 1, pageSize: Number.MAX_SAFE_INTEGER },
     },
-    user, // Pass user for filtering
+    user, // Pass user for conditional filtering
   );
 
   // Group sections by course code

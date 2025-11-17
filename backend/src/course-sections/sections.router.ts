@@ -15,7 +15,11 @@ const courseSectionRouter: Router = express.Router();
 
 const handleCourseSectionsRequest = async (req: Request, res: Response, grouped: boolean = false) => {
   try {
-    const { page, pageSize, sort, semesterId, ...filterParams } = req.query;
+    const { page, pageSize, sort, semesterId, scopeFilter, ...filterParams } = req.query;
+
+    // scopeFilter=true means apply advisor scope filtering (for roster search)
+    // scopeFilter=false or undefined means no filtering (for course catalog browsing)
+    const applyScopeFilter = scopeFilter === "true";
 
     // Always filter by semesterId directly on CourseSection documents
     if (semesterId && typeof semesterId === "string") {
@@ -51,6 +55,9 @@ const handleCourseSectionsRequest = async (req: Request, res: Response, grouped:
 
     let result, response;
     // TP: Claude Sonnet 4 - Pass authenticated user for academic advisor scope filtering
+    // Only apply scope filter when scopeFilter=true (roster search mode)
+    const userForFiltering = applyScopeFilter ? req.user : undefined;
+
     if (grouped) {
       result = await getCourseSectionsGroupedByCourse(
         {
@@ -61,7 +68,7 @@ const handleCourseSectionsRequest = async (req: Request, res: Response, grouped:
           },
           filter: Object.keys(filter).length > 0 ? filter : undefined,
         },
-        req.user, // Pass user for advisor filtering
+        userForFiltering,
       );
       response = ApiResponse.fromPaginated(
         result.total ? "Found grouped course sections" : "No grouped course sections found",
@@ -77,7 +84,7 @@ const handleCourseSectionsRequest = async (req: Request, res: Response, grouped:
           },
           filter: Object.keys(filter).length > 0 ? filter : undefined,
         },
-        req.user, // Pass user for advisor filtering
+        userForFiltering,
       );
       response = ApiResponse.fromPaginated(result.total ? "Found course sections" : "No course sections found", result);
     }
@@ -90,8 +97,12 @@ const handleCourseSectionsRequest = async (req: Request, res: Response, grouped:
 };
 
 // TP: Claude Sonnet 4 - Use optional authentication for course browsing
-// Students and unauthenticated users can browse ALL courses
-// Academic advisors see filtered results based on their scope (university/college/department)
+// ALL users can browse ALL courses by default (scopeFilter not set)
+// For roster search: pass ?scopeFilter=true to enforce advisor scope
+// Academic advisor scope is enforced when:
+// 1. Searching for sections in roster view (scopeFilter=true)
+// 2. Viewing rosters (GET /roster/:classNbr)
+// 3. Placing/removing holds (hold.router.ts)
 courseSectionRouter.get("/", optionalAuthenticate, (req: Request, res: Response) =>
   handleCourseSectionsRequest(req, res, false),
 );
