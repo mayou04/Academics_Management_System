@@ -7,8 +7,6 @@ export async function linkStudentEntriesToCourseSections() {
 
   // Get all semesters with their entries
   const semesters = await StudentSemesterModel.find({}).populate("courses");
-  let linked = 0;
-  let notFound = 0;
 
   for (const semester of semesters) {
     const semesterId = semester.semester;
@@ -43,7 +41,6 @@ export async function linkStudentEntriesToCourseSections() {
       });
 
       if (!course) {
-        notFound++;
         continue;
       }
 
@@ -56,13 +53,9 @@ export async function linkStudentEntriesToCourseSections() {
 
       if (section) {
         await StudentSemesterEntryModel.updateOne({ _id: entry._id }, { $set: { courseSection: section._id } });
-        linked++;
-      } else {
-        notFound++;
       }
     }
   }
-  logger.info({ linked, notFound }, "Linked student entries to course sections");
 }
 import mongoose, { type Model } from "mongoose";
 import fs from "fs";

@@ -22,7 +22,8 @@ const ProfilePage = () => {
   const { userId } = useParams<{ userId: string }>();
   const { user: currentUser } = useAuth();
 
-  // Determine API endpoint based on whether we have a userId or should fetch by email
+  // Determine which user to fetch: route param (SBU_ID) or current user's email
+  // Backend supports both /users/:sbuId (numeric) and /users/email?email=...
   const apiEndpoint = userId
     ? `/users/${userId}`
     : currentUser?.email
@@ -30,7 +31,6 @@ const ProfilePage = () => {
       : null;
 
   const { data: apiResponse, loading, error } = useAutoApiResource<{ data: IUser } | null>(apiEndpoint);
-  // Only support ApiResponse envelope
   const user: IUser | null = apiResponse?.data ?? null;
 
   if (loading) {
@@ -140,7 +140,7 @@ const ProfilePage = () => {
             <AcademicHistoryTab user={user} />
           </TabsContent>
           <TabsContent value="degree" className="mt-4">
-            <DegreeStatusTab user={user} />
+            <DegreeStatusTab />
           </TabsContent>
           <TabsContent value="audit" className="mt-4">
             <AuditLogTab user={user} />
