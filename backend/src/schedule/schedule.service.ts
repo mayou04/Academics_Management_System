@@ -2,6 +2,7 @@ import { fileURLToPath } from "url";
 import path from "path";
 import fs from "fs";
 import { importScheduleFromPdf } from "@/scraper/schedule.import";
+import { linkStudentEntriesToCourseSections } from "@/db/db";
 
 import { CourseSectionModel } from "@/db/course.schema";
 import { InstructionMode, CourseStatus } from "@app-types/enums";
@@ -105,10 +106,13 @@ export async function importScheduleFromPdfFile({
   replaceExisting?: boolean;
 }) {
   const pdfBuffer = fs.readFileSync(pdfPath);
-  return await importScheduleFromPdf({
+  const result = await importScheduleFromPdf({
     semesterId,
     pdfBuffer,
     subjects,
     replaceExisting,
   });
+  // Link student semester entries to course sections after importing new sections
+  await linkStudentEntriesToCourseSections();
+  return result;
 }

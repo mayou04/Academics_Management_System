@@ -33,6 +33,8 @@ import {
   createWaiversFromEntries,
 } from "./import.repository";
 import { RawProgram } from "./import.types";
+import { relinkInstructorSchedules } from "../scraper/relink.service";
+import { linkStudentEntriesToCourseSections } from "@/db/db";
 
 /**
  * Normalize section number to match PDF import format
@@ -85,6 +87,8 @@ export async function importCourses(
         // TODO: Use DB defaults for firstOfferedSemesterId and lastOfferedSemesterId for now, until we keep multiple catalogs
         // const firstOfferedSemesterId = c.firstOfferedSemesterId ? Number(c.firstOfferedSemesterId) : 1001;
         // const lastOfferedSemesterId = c.lastOfferedSemesterId ? Number(c.lastOfferedSemesterId) : 9998;
+        // Read semesterId from YAML, fallback to undefined
+        const semesterId = c.semesterId ? Number(c.semesterId) : undefined;
         const filter = { department, number };
         const update = {
           $set: {
@@ -103,6 +107,7 @@ export async function importCourses(
             grading: c.grading || "",
             notes: c.notes || "",
             subject: department,
+            semesterId, // <-- set semesterId if present
             // firstOfferedSemesterId,
             // lastOfferedSemesterId,
             preOrCorequisite: String(c.preOrCorequisite || c.preOrCore || ""),
@@ -160,7 +165,6 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             skipped++;
             continue;
           }
-
           await RegistrarModel.create({
             SBU_ID: registrar.SBU_ID,
             name: `${registrar.first_name} ${registrar.last_name}`,
@@ -203,18 +207,39 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
       }
     }
 
-    // Import instructors
+    // Import instructors (SBU_ID strict, overwrite if other fields match)
     if (Array.isArray(data?.instructors)) {
       for (const instructor of data.instructors) {
         try {
-          // Check if user already exists by SBU_ID
-          const existing = await InstructorModel.findOne({ SBU_ID: instructor.SBU_ID });
-          if (existing) {
-            warnings.push(`User with SBU_ID ${instructor.SBU_ID} already exists - skipped`);
+          // Check for existing by SBU_ID first
+          const sbuMatch = await InstructorModel.findOne({ SBU_ID: instructor.SBU_ID });
+          if (sbuMatch) {
+            errors.push(
+              `Instructor with SBU_ID ${instructor.SBU_ID} already exists - import denied (${instructor.email})`,
+            );
             skipped++;
             continue;
           }
-
+          // Check for existing by email or name
+          const otherMatch = await InstructorModel.findOne({
+            $or: [{ email: instructor.email }, { name: `${instructor.first_name} ${instructor.last_name}` }],
+          });
+          if (otherMatch) {
+            // Overwrite all info except _id
+            await InstructorModel.updateOne(
+              { _id: otherMatch._id },
+              {
+                SBU_ID: instructor.SBU_ID,
+                name: `${instructor.first_name} ${instructor.last_name}`,
+                email: instructor.email,
+                role: UserRole.Instructor,
+              },
+              { upsert: false },
+            );
+            warnings.push(`Instructor overwritten (matched email/name, new SBU_ID: ${instructor.SBU_ID})`);
+            skipped++;
+            continue;
+          }
           await InstructorModel.create({
             SBU_ID: instructor.SBU_ID,
             name: `${instructor.first_name} ${instructor.last_name}`,
@@ -428,6 +453,18 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
         }
       }
     }
+
+    // After all user imports, relink instructor schedules
+    try {
+      const { warnings: relinkWarnings, errors: relinkErrors } = await relinkInstructorSchedules({});
+      warnings.push(...relinkWarnings.map((w: string) => `Relink: ${w}`));
+      errors.push(...relinkErrors.map((e: string) => `Relink: ${e}`));
+    } catch (err) {
+      errors.push(`Failed to relink instructor schedules: ${err instanceof Error ? err.message : String(err)}`);
+    }
+
+    // Link student semester entries to course sections
+    await linkStudentEntriesToCourseSections();
 
     const message =
       errors.length > 0 || warnings.length > 0
