@@ -30,6 +30,7 @@ export async function getCourses(options: QueryOptions<Partial<Course>>): Promis
     prerequisites: "string",
     corequisites: "string",
     advisoryPrerequisites: "string",
+    semesterId: "number", // numeric field for semester filtering
   } as const;
 
   const filterConditions: Record<string, unknown>[] = [];

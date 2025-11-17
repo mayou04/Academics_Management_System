@@ -4,21 +4,29 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 
-const CourseSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, string>) => void }) => {
+const initialAdvancedState = {
+  department: "",
+  number: "",
+  numberOp: "eq",
+  credits: "",
+  creditsOp: "eq",
+  sbcs: "any",
+  description: "",
+  corequisites: "",
+  antirequisites: "",
+  advisoryPrerequisites: "",
+};
+
+const CourseSearchForm = ({
+  onSearch,
+  onEnterSearch,
+}: {
+  onSearch: (filters: Record<string, string>) => void;
+  onEnterSearch?: () => void;
+}) => {
   const [search, setSearch] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [advanced, setAdvanced] = useState({
-    department: "",
-    number: "",
-    numberOp: "eq",
-    credits: "",
-    creditsOp: "eq",
-    sbcs: "any",
-    description: "",
-    corequisites: "",
-    antirequisites: "",
-    advisoryPrerequisites: "",
-  });
+  const [advanced, setAdvanced] = useState<typeof initialAdvancedState>(initialAdvancedState);
 
   const handleSearch = () => {
     const filters: Record<string, string> = {};
@@ -38,18 +46,7 @@ const CourseSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, str
 
   const handleClear = () => {
     setSearch("");
-    setAdvanced({
-      department: "",
-      number: "",
-      numberOp: "eq",
-      credits: "",
-      creditsOp: "eq",
-      sbcs: "any",
-      description: "",
-      corequisites: "",
-      antirequisites: "",
-      advisoryPrerequisites: "",
-    });
+    setAdvanced(initialAdvancedState);
     onSearch({});
   };
 
@@ -60,7 +57,12 @@ const CourseSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, str
           placeholder="Search across all fields..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              handleSearch();
+              onEnterSearch?.();
+            }
+          }}
           className="bg-background"
         />
       </div>
@@ -77,6 +79,8 @@ const CourseSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, str
 
       {showAdvanced && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 p-4 border rounded-lg">
+          {/* ...existing code... */}
+
           <div>
             <label className="text-sm font-medium mb-1 block">Department</label>
             <Input

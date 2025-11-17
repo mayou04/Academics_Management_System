@@ -19,15 +19,9 @@ const handleCourseSectionsRequest = async (req: Request, res: Response, grouped:
   try {
     const { page, pageSize, sort, semesterId, ...filterParams } = req.query;
 
-    // Handle semesterId separately - convert to semester ObjectId
+    // Always filter by semesterId directly on CourseSection documents
     if (semesterId && typeof semesterId === "string") {
-      const { SemesterModel } = await import("@/db/semester.schema");
-      const semester = await SemesterModel.findOne({ semesterId: Number(semesterId) })
-        .select("_id")
-        .lean();
-      if (semester) {
-        filterParams.semester = String(semester._id);
-      }
+      filterParams.semesterId = semesterId;
     }
 
     // Parse sort

@@ -8,6 +8,7 @@ import { InstructorModel } from "@/db/user.schema";
 import { mapParsedSectionToDocument, groupSectionsByClassNbr } from "@/scraper/schedule.mapper";
 import { type ParsedSection, parseSchedulePdf } from "@/scraper/parser-pdfjs";
 import { findOrCreateCourse } from "@/courses/course.repository";
+import { relinkAfterImport } from "@/scraper/relink.service";
 
 export interface ImportOptions {
   /** Semester ID to import into */
@@ -450,6 +451,18 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       result.errors.push(`Failed to update instructor schedules: ${msg}`);
+    }
+
+    // Step 7: Run post-import relinking to ensure all relationships are up-to-date
+    try {
+      const relinkResult = await relinkAfterImport({ semesterId, subjects });
+      result.warnings.push(...relinkResult.warnings);
+      if (relinkResult.errors.length > 0) {
+        result.errors.push(...relinkResult.errors);
+      }
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      result.warnings.push(`Post-import relinking encountered issues: ${msg}`);
     }
 
     return result;

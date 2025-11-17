@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { CourseSectionType, InstructionMode, CourseStatus, DayOfWeek, Term } from "@app-types/enums";
+import { CourseSectionType, InstructionMode, CourseStatus, DayOfWeek } from "@app-types/enums";
 
 const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, string>) => void }) => {
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -11,8 +11,6 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
     "course.department": "",
     "course.number": "",
     courseNumberOp: "eq",
-    "semester.term": "any",
-    "semester.year": "",
     "section.type": "any",
     "meeting.mode": "any",
     "enrollment.status": "any",
@@ -36,8 +34,6 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
     if (filters["course.sbcs"] !== "any") params["course.sbcs"] = filters["course.sbcs"];
 
     // Section-related filters
-    if (filters["semester.term"] !== "any") params["semester.term"] = filters["semester.term"];
-    if (filters["semester.year"].trim()) params["semester.year"] = filters["semester.year"].trim();
     if (filters["section.type"] !== "any") params["section.type"] = filters["section.type"];
     if (filters["meeting.mode"] !== "any") params["meeting.mode"] = filters["meeting.mode"];
     if (filters["enrollment.status"] !== "any") params["enrollment.status"] = filters["enrollment.status"];
@@ -56,8 +52,6 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
       "course.department": "",
       "course.number": "",
       courseNumberOp: "eq",
-      "semester.term": "any",
-      "semester.year": "",
       "section.type": "any",
       "meeting.mode": "any",
       "enrollment.status": "any",
@@ -83,6 +77,11 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
             placeholder="e.g., CSE"
             value={filters["course.department"]}
             onChange={(e) => setFilters({ ...filters, "course.department": e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                handleSearch();
+              }
+            }}
             className="bg-background"
           />
         </div>
@@ -106,6 +105,11 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
               placeholder="e.g., 214"
               value={filters["course.number"]}
               onChange={(e) => setFilters({ ...filters, "course.number": e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  handleSearch();
+                }
+              }}
               className="bg-background"
             />
           </div>
@@ -116,6 +120,11 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
             placeholder="e.g., Artificial Intelligence"
             value={filters["course.description"]}
             onChange={(e) => setFilters({ ...filters, "course.description": e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                handleSearch();
+              }
+            }}
             className="bg-background"
           />
         </div>
@@ -162,35 +171,7 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
       {/* Advanced Filters */}
       {showAdvanced && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 p-4 border rounded-lg">
-          <div>
-            <label className="text-sm font-medium mb-1 block">Semester Term</label>
-            <Select
-              value={filters["semester.term"]}
-              onValueChange={(v) => setFilters({ ...filters, "semester.term": v })}
-            >
-              <SelectTrigger className="bg-background">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="any">Any</SelectItem>
-                {Object.values(Term).map((term) => (
-                  <SelectItem key={term} value={term}>
-                    {term}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <label className="text-sm font-medium mb-1 block">Semester Year</label>
-            <Input
-              type="number"
-              placeholder="e.g., 2025"
-              value={filters["semester.year"]}
-              onChange={(e) => setFilters({ ...filters, "semester.year": e.target.value })}
-              className="bg-background"
-            />
-          </div>
+          {/* ...existing code... */}
           <div>
             <label className="text-sm font-medium mb-1 block">Section Type</label>
             <Select
@@ -254,6 +235,11 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
               placeholder="Instructor Name"
               value={filters["section.instructors"]}
               onChange={(e) => setFilters({ ...filters, "section.instructors": e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  handleSearch();
+                }
+              }}
               className="bg-background"
             />
           </div>
@@ -282,6 +268,11 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
               placeholder="e.g., Javits"
               value={filters["meeting.location.building"]}
               onChange={(e) => setFilters({ ...filters, "meeting.location.building": e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  handleSearch();
+                }
+              }}
               className="bg-background"
             />
           </div>
@@ -291,6 +282,11 @@ const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, stri
               placeholder="e.g., 100"
               value={filters["meeting.location.room"]}
               onChange={(e) => setFilters({ ...filters, "meeting.location.room": e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  handleSearch();
+                }
+              }}
               className="bg-background"
             />
           </div>

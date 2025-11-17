@@ -1,3 +1,69 @@
+/**
+ * Link StudentSemesterEntry.courseSection to CourseSection after import
+ */
+export async function linkStudentEntriesToCourseSections() {
+  const { StudentSemesterEntryModel, StudentSemesterModel, CourseModel } = await import("@/db/models");
+  const { CourseSectionModel } = await import("@/db/course.schema");
+
+  // Get all semesters with their entries
+  const semesters = await StudentSemesterModel.find({}).populate("courses");
+  let linked = 0;
+  let notFound = 0;
+
+  for (const semester of semesters) {
+    const semesterId = semester.semester;
+    if (!semesterId) continue;
+
+    for (const courseEntry of semester.courses) {
+      // Skip if courseEntry is just an ObjectId string
+      if (typeof courseEntry === "string" || !courseEntry) continue;
+
+      // Type assertion since mongoose populate returns mixed types
+      const entry = courseEntry as unknown as {
+        _id: unknown;
+        _department?: string;
+        _courseNumber?: number;
+        _sectionNumber?: string;
+        courseSection?: unknown;
+      };
+
+      // Skip if already linked
+      if (entry.courseSection) continue;
+
+      const dept = entry._department;
+      const num = entry._courseNumber;
+      const sec = entry._sectionNumber;
+
+      if (!dept || !num || !sec) continue;
+
+      // First, find the Course by department and number
+      const course = await CourseModel.findOne({
+        department: dept,
+        number: num,
+      });
+
+      if (!course) {
+        notFound++;
+        continue;
+      }
+
+      // Then find the CourseSection by course ObjectId, section, and semesterId
+      const section = await CourseSectionModel.findOne({
+        course: course._id,
+        sectionNumber: sec,
+        semesterId: semesterId,
+      });
+
+      if (section) {
+        await StudentSemesterEntryModel.updateOne({ _id: entry._id }, { $set: { courseSection: section._id } });
+        linked++;
+      } else {
+        notFound++;
+      }
+    }
+  }
+  logger.info({ linked, notFound }, "Linked student entries to course sections");
+}
 import mongoose, { type Model } from "mongoose";
 import fs from "fs";
 import path from "path";
