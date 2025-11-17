@@ -6,13 +6,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { CourseSectionType, InstructionMode, CourseStatus, DayOfWeek } from "@app-types/enums";
 
-const ClassSearchForm = ({
-  onSearch,
-  onEnterSearch,
-}: {
-  onSearch: (filters: Record<string, string>) => void;
-  onEnterSearch?: () => void;
-}) => {
+const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, string>) => void }) => {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [filters, setFilters] = useState({
     "course.department": "",
@@ -87,7 +81,6 @@ const ClassSearchForm = ({
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 handleSearch();
-                onEnterSearch?.();
               }
             }}
             className="bg-background"
@@ -116,7 +109,6 @@ const ClassSearchForm = ({
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   handleSearch();
-                  onEnterSearch?.();
                 }
               }}
               className="bg-background"
@@ -132,7 +124,6 @@ const ClassSearchForm = ({
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 handleSearch();
-                onEnterSearch?.();
               }
             }}
             className="bg-background"
@@ -248,7 +239,6 @@ const ClassSearchForm = ({
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   handleSearch();
-                  onEnterSearch?.();
                 }
               }}
               className="bg-background"
@@ -282,7 +272,6 @@ const ClassSearchForm = ({
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   handleSearch();
-                  onEnterSearch?.();
                 }
               }}
               className="bg-background"
@@ -297,7 +286,6 @@ const ClassSearchForm = ({
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   handleSearch();
-                  onEnterSearch?.();
                 }
               }}
               className="bg-background"

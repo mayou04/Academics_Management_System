@@ -59,11 +59,6 @@ const ClassSearchPage = () => {
     setPage(1);
   };
 
-  const handleEnterSearch = () => {
-    // Trigger search by updating filters (force re-render)
-    setFilters({ ...filters });
-  };
-
   return (
     <FullPageContainer>
       <div className="w-full max-w-6xl mx-auto">
@@ -93,7 +88,7 @@ const ClassSearchPage = () => {
           />
         </div>
         <div className="rounded-lg bg-background-card shadow-sm p-6 mb-6">
-          <ClassSearchForm onSearch={handleSearch} onEnterSearch={handleEnterSearch} />
+          <ClassSearchForm onSearch={handleSearch} />
         </div>
         <Pager page={page} pageSize={pageSize} total={total} loading={loading} onPage={setPage} className="mb-4" />
         {loading && <div className="mt-3 text-sm text-muted">Loading...</div>}
