@@ -34,7 +34,7 @@ import {
 } from "./import.repository";
 import { RawProgram } from "./import.types";
 import { relinkInstructorSchedules } from "../scraper/relink.service";
-import { linkStudentEntriesToCourseSections } from "@/db/db";
+import { linkStudentEntriesToCourseSections } from "@/db/referenceLinker";
 
 /**
  * Normalize section number to match PDF import format

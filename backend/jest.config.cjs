@@ -1,5 +1,4 @@
 module.exports = {
-  preset: "ts-jest",
   testEnvironment: "node",
   testMatch: ["**/src/**/*.test.ts"],
   transform: {
@@ -7,9 +6,11 @@ module.exports = {
       "ts-jest",
       {
         tsconfig: "tsconfig.test.json",
+        useESM: true,
       },
     ],
   },
+  extensionsToTreatAsEsm: [".ts"],
   moduleFileExtensions: ["ts", "tsx", "js", "jsx", "json", "node"],
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/src/$1",
@@ -17,9 +18,4 @@ module.exports = {
     "^@app-types/enums$": "<rootDir>/../types/enums.ts",
     "^@shared/(.*)$": "<rootDir>/../shared/$1",
   },
-  // globals: {
-  //   "ts-jest": {
-  //     tsconfig: "tsconfig.test.json",
-  //   },
-  // },
 };

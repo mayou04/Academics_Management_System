@@ -5,7 +5,7 @@
 
 import { CourseSectionModel, CourseModel } from "@/db/course.schema";
 import { InstructorModel, StudentModel } from "@/db/user.schema";
-import { linkStudentEntriesToCourseSections } from "@/db/db";
+import { linkStudentEntriesToCourseSections } from "@/db/referenceLinker";
 
 export interface RelinkOptions {
   /** Semester ID to relink */
