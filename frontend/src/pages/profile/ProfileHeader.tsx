@@ -12,15 +12,23 @@ const ProfileHeader = ({ user }: ProfileHeaderProps) => {
   const isAcademicRecordObject =
     academicRecord !== undefined && academicRecord !== null && typeof academicRecord !== "string";
 
-  const standing = isAcademicRecordObject ? (academicRecord.standing ?? "Unknown") : "Unknown";
+  const standing = isAcademicRecordObject ? (academicRecord.standing ?? "N/A") : "N/A";
+  // Calculate standing by summing all the stuff
   const cumulativeGpa =
     isAcademicRecordObject && typeof academicRecord.cumulativeGpa === "number"
       ? academicRecord.cumulativeGpa.toFixed(2)
       : "N/A";
-  const cumulativeCredits = isAcademicRecordObject ? (academicRecord.cumulativeCredits ?? 0) : 0;
+  // Fallback to cumulativeEarnedCredits if cumulativeCredits is missing
+  const cumulativeCredits = isAcademicRecordObject
+    ? typeof academicRecord.cumulativeCredits === "number"
+      ? academicRecord.cumulativeCredits
+      : typeof (academicRecord as any).cumulativeEarnedCredits === "number"
+        ? (academicRecord as any).cumulativeEarnedCredits
+        : 0
+    : 0;
 
   // Get most recent semester for term GPA
-  const completedSemesters = isAcademicRecordObject ? (academicRecord.completedSemesters ?? []) : [];
+  // removed unused completedSemesters variable
   const programs = isAcademicRecordObject ? (academicRecord.programs ?? []) : [];
 
   return (

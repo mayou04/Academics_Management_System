@@ -3,7 +3,7 @@ import { jest } from "@jest/globals";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 
-jest.setTimeout(30000); // allow up to 30s for MongoDB binary download
+jest.setTimeout(60000); // allow up to 60s for MongoDB binary download
 
 describe("MongoMemoryServer prerequisite", () => {
   it("should start and stop quickly", async () => {

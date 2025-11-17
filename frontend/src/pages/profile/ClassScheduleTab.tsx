@@ -144,18 +144,23 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
             // Fetch sections using backend filters (now properly working with aggregation)
             console.log(`[ClassScheduleTab] Semester ID: ${selectedSemesterId} → ${term} ${year}`);
 
+            // Normalize section number: pad numeric sections to 2 digits (e.g., "1" -> "01")
+            const sectionStr = String(sectionNumber);
+            let normalizedSectionNumber = sectionStr;
+            if (/^\d+$/.test(sectionStr) && sectionStr.length < 2) {
+              normalizedSectionNumber = sectionStr.padStart(2, "0");
+            }
+
             // Determine section type based on section number format
             // If section starts with "R" (like "R01"), it's a REC (recitation)
             // Otherwise it's a LEC (lecture)
-            const sectionStr = String(sectionNumber);
             const isRecitation = sectionStr.toUpperCase().startsWith("R");
             const expectedSectionType = isRecitation ? "REC" : "LEC";
 
-            const apiUrl = `/api/course-sections?semester.term=${encodeURIComponent(term || "")}&semester.year=${encodeURIComponent(String(year || ""))}&course.department=${encodeURIComponent(department)}&course.number=${encodeURIComponent(String(courseNumber))}&section.type=${encodeURIComponent(expectedSectionType)}`;
+            const apiUrl = `/api/course-sections?semester.term=${encodeURIComponent(term || "")}&semester.year=${encodeURIComponent(String(year || ""))}&course.department=${encodeURIComponent(department)}&course.number=${encodeURIComponent(String(courseNumber))}&sectionNumber=${encodeURIComponent(normalizedSectionNumber)}&section.type=${encodeURIComponent(expectedSectionType)}`;
             console.log(
-              `[ClassScheduleTab] Fetching sections for ${department} ${courseNumber} (${expectedSectionType}) in ${term} ${year}`,
+              `[ClassScheduleTab] Fetching sections for ${department} ${courseNumber} (${expectedSectionType}) section ${normalizedSectionNumber} in ${term} ${year}`,
             );
-            console.log(`[ClassScheduleTab] Looking for section: ${sectionNumber}`);
             const res = await fetch(apiUrl);
 
             if (res.ok) {
@@ -163,49 +168,17 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
               console.log(`[ClassScheduleTab] API response:`, apiData);
 
               const allSections = Array.isArray(apiData.data) ? apiData.data : [];
-              console.log(
-                `[ClassScheduleTab] Found ${allSections.length} ${expectedSectionType} sections for ${department} ${courseNumber}`,
-              );
 
-              // Match section by code (handle "1" vs "01" padding, and "R01" vs "01" for recitations)
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              const match = allSections.find((sec: any) => {
-                const sectionNumberApi = sec.section?.code;
-
-                // For recitations, strip the "R" prefix when comparing
-                let normalizedSectionNum = sectionStr;
-                let normalizedSectionNumberApi = String(sectionNumberApi);
-
-                if (isRecitation) {
-                  // Remove "R" prefix from student's section number
-                  normalizedSectionNum = sectionStr.replace(/^R/i, "");
-                }
-
-                // Try exact match, numeric match, and padded match
-                const sectionMatch =
-                  normalizedSectionNumberApi === normalizedSectionNum ||
-                  normalizedSectionNumberApi.padStart(2, "0") === normalizedSectionNum.padStart(2, "0") ||
-                  Number(normalizedSectionNumberApi) === Number(normalizedSectionNum);
-
-                if (sectionMatch) {
-                  console.log(
-                    `[ClassScheduleTab] ✅ Match found: ${sec.course?.department} ${sec.course?.number}.${sectionNumberApi} (${sec.section?.type})`,
-                  );
-                }
-
-                return sectionMatch;
-              });
-
-              if (match) {
-                sectionData = match;
+              // Backend now filters by sectionNumber, so we should get exactly one match or none
+              if (allSections.length > 0) {
+                sectionData = allSections[0];
                 console.log(
-                  `[ClassScheduleTab] ✅ Found complete section data for ${department} ${courseNumber}.${sectionNumber}`,
+                  `[ClassScheduleTab] ✅ Found section data for ${department} ${courseNumber}.${normalizedSectionNumber} (${expectedSectionType})`,
                 );
               } else {
                 errorMsg = "Section not found in schedule of classes";
-                console.warn(`[ClassScheduleTab] ❌ Section not found: ${department} ${courseNumber}.${sectionNumber}`);
                 console.warn(
-                  `[ClassScheduleTab] Found ${allSections.length} sections for ${department} ${courseNumber}, but none matched section ${sectionNumber}`,
+                  `[ClassScheduleTab] ❌ Section not found: ${department} ${courseNumber}.${normalizedSectionNumber}`,
                 );
               }
             } else {

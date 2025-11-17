@@ -27,6 +27,7 @@ const AcademicRecordSchema = new Schema(
     plannedSchedules: [{ type: Schema.Types.ObjectId, ref: "StudentSemester" }],
     cumulativeAttemptedCredits: { type: Number, default: 0 },
     cumulativeEarnedCredits: { type: Number, default: 0 },
+    cumulativeCredits: { type: Number, default: 0 }, // Alias for cumulativeEarnedCredits (for compatibility)
     cumulativeGpa: { type: Number, default: 0 },
     graduationSemester: { type: Number }, // semesterId (number)
     standing: { type: String, enum: Object.values(Standing) },
@@ -58,33 +59,50 @@ const AcademicRecordSchema = new Schema(
 
 // Pre-save middleware: Aggregate completedSemesters and update cumulative fields before saving AcademicRecord
 AcademicRecordSchema.pre("save", async function (next) {
-  if (!this.completedSemesters || this.completedSemesters.length === 0) return next();
+  if (!this.completedSemesters || this.completedSemesters.length === 0) {
+    return next();
+  }
   const semesters = await StudentSemesterModel.find({ _id: { $in: this.completedSemesters } });
+  // console.log(semesters);
   let cumulativeAttemptedCredits = 0;
   let cumulativeEarnedCredits = 0;
   let cumulativeGpa = 0;
   let totalGpaCredits = 0;
   semesters.forEach((sem) => {
+    const isTransferSemester = sem.semester === 67;
     cumulativeAttemptedCredits += sem.attemptedCredits || 0;
     cumulativeEarnedCredits += sem.earnedCredits || 0;
-    if (sem.gpa && sem.attemptedCredits) {
+    // Exclude transfer semester from GPA calculation per SBU rules
+    if (!isTransferSemester && sem.gpa && sem.attemptedCredits) {
       cumulativeGpa += sem.gpa * sem.attemptedCredits;
       totalGpaCredits += sem.attemptedCredits;
     }
   });
   this.cumulativeAttemptedCredits = cumulativeAttemptedCredits;
   this.cumulativeEarnedCredits = cumulativeEarnedCredits;
+  (this as unknown as Record<string, unknown>).cumulativeCredits = cumulativeEarnedCredits; // Set both fields for compatibility
   this.cumulativeGpa = totalGpaCredits ? cumulativeGpa / totalGpaCredits : 0;
+  // console.log("[AcademicRecordSchema.pre] Calculated cumulative:", {
+  //   cumulativeAttemptedCredits,
+  //   cumulativeEarnedCredits,
+  //   cumulativeGpa: this.cumulativeGpa,
+  //   totalGpaCredits,
+  // });
 
-  // compute standing too!
-  // let standing = student.standing;
-  // if (!standing) {
-  //   // Use cumulative credits to determine standing (U1: <24, U2: 24-56, U3: 57-84, U4: 85+)
-  //   if (runningCredits < 24) standing = "U1";
-  //   else if (runningCredits < 57) standing = "U2";
-  //   else if (runningCredits < 85) standing = "U3";
-  //   else standing = "U4";
-  // }
+  // Calculate standing based on cumulativeEarnedCredits
+  let standing = this.standing;
+  const earned = this.cumulativeEarnedCredits || 0;
+  if (!standing) {
+    // Use Standing enum values
+    if (earned < 24) standing = Standing.Freshman;
+    else if (earned < 57) standing = Standing.Sophomore;
+    else if (earned < 85) standing = Standing.Junior;
+    else standing = Standing.Senior;
+    this.standing = standing;
+    // console.log("[AcademicRecordSchema.pre] Calculated standing:", standing, "from earned credits:", earned);
+  } else {
+    // console.log("[AcademicRecordSchema.pre] Standing already set:", standing);
+  }
 
   next();
 });
@@ -187,31 +205,87 @@ const StudentSemesterSchema = new Schema(
   { timestamps: true },
 );
 
-// TP: GPT-4.1
-// TODO: this currently doesn't work
+// TP: GPT-4.1 + Claude Sonnet 4.5 (fixed GPA calculation per SBU rules)
 // Post-save middleware: When a StudentSemester is saved, update parent AcademicRecord cumulative fields
 StudentSemesterSchema.post("save", async function (doc) {
-  // Find the parent AcademicRecord containing this semester
+  // Import the official grades table from shared
+  const { gradesTable } = await import("@shared/grades");
+
+  // --- Step 1: Aggregate credits/GPA from all courses in this semester ---
+  const entries = await StudentSemesterEntryModel.find({ _id: { $in: doc.courses } });
+  let attemptedCredits = 0;
+  let earnedCredits = 0;
+  let gpaSum = 0;
+  let gpaCredits = 0;
+
+  for (const entry of entries) {
+    const credits = entry.attemptedCredits || 0;
+    attemptedCredits += credits;
+
+    const gradeSymbol = typeof entry.gradeSymbol === "string" ? entry.gradeSymbol.trim() : "";
+    const gradeInfo = gradesTable[gradeSymbol as keyof typeof gradesTable];
+
+    // SBU Rule: Earned credits = all passing grades (including P, S)
+    if (gradeInfo?.isPassing) {
+      earnedCredits += entry.earnedCredits || credits;
+    }
+
+    // SBU Rule: GPA calculation only includes letter grades (A-F), excludes P/NC/S/U/I/W
+    if (gradeInfo?.includeInGpa && credits > 0) {
+      gpaSum += gradeInfo.gpaValue * credits;
+      gpaCredits += credits;
+    }
+  }
+
+  // Only update if values have changed (avoid infinite loops)
+  const newGpa = gpaCredits > 0 ? gpaSum / gpaCredits : 0;
+  if (
+    doc.attemptedCredits !== attemptedCredits ||
+    doc.earnedCredits !== earnedCredits ||
+    Math.abs((doc.gpa || 0) - newGpa) > 0.001 // Use epsilon for float comparison
+  ) {
+    doc.attemptedCredits = attemptedCredits;
+    doc.earnedCredits = earnedCredits;
+    doc.gpa = newGpa;
+    await doc.save();
+  }
+
+  // --- Step 2: Update parent AcademicRecord cumulative fields ---
   const record = await AcademicRecordModel.findOne({ completedSemesters: doc._id });
   if (!record) return;
-  // Aggregate cumulative fields from all completed semesters
+
   const semesters = await StudentSemesterModel.find({ _id: { $in: record.completedSemesters } });
   let cumulativeAttemptedCredits = 0;
   let cumulativeEarnedCredits = 0;
-  let cumulativeGpa = 0;
-  let totalGpaCredits = 0;
-  semesters.forEach((sem) => {
+  let cumulativeGpaSum = 0;
+  let cumulativeGpaCredits = 0;
+
+  for (const sem of semesters) {
+    const isTransferSemester = sem.semester === 67;
     cumulativeAttemptedCredits += sem.attemptedCredits || 0;
     cumulativeEarnedCredits += sem.earnedCredits || 0;
-    if (sem.gpa && sem.attemptedCredits) {
-      cumulativeGpa += sem.gpa * sem.attemptedCredits;
-      totalGpaCredits += sem.attemptedCredits;
+
+    // Cumulative GPA is weighted average across all semesters (exclude transfer semester)
+    const semCredits = sem.attemptedCredits || 0;
+    if (!isTransferSemester && sem.gpa && semCredits > 0) {
+      cumulativeGpaSum += sem.gpa * semCredits;
+      cumulativeGpaCredits += semCredits;
     }
-  });
-  record.cumulativeAttemptedCredits = cumulativeAttemptedCredits;
-  record.cumulativeEarnedCredits = cumulativeEarnedCredits;
-  record.cumulativeGpa = totalGpaCredits ? cumulativeGpa / totalGpaCredits : 0;
-  await record.save();
+  }
+
+  const newCumulativeGpa = cumulativeGpaCredits > 0 ? cumulativeGpaSum / cumulativeGpaCredits : 0;
+
+  if (
+    record.cumulativeAttemptedCredits !== cumulativeAttemptedCredits ||
+    record.cumulativeEarnedCredits !== cumulativeEarnedCredits ||
+    Math.abs((record.cumulativeGpa || 0) - newCumulativeGpa) > 0.001
+  ) {
+    record.cumulativeAttemptedCredits = cumulativeAttemptedCredits;
+    record.cumulativeEarnedCredits = cumulativeEarnedCredits;
+    (record as unknown as Record<string, unknown>).cumulativeCredits = cumulativeEarnedCredits; // Set both fields for compatibility
+    record.cumulativeGpa = newCumulativeGpa;
+    await record.save();
+  }
 });
 
 // PRIMARY INDEX: _id (ObjectId) - auto-generated
