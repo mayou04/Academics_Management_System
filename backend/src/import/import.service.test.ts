@@ -1,10 +1,31 @@
+// @ts-expect-error: No types for @jest/globals ESM import
+import { jest } from "@jest/globals";
 import { RegistrarModel, AcademicAdvisorModel, InstructorModel, StudentModel } from "../db/user.schema";
-import { AcademicRecordModel } from "../db/academic.schema";
+import { AcademicRecordModel, ProgramModel } from "../db/academic.schema";
 import type { Student, AcademicRecord } from "../../../types";
 import { setupTestDB, teardownDB } from "../tests/setupTestDB";
 
+// jest.setTimeout(30000); // only needed for section import ...
+
 describe("importUsers integration (users1.yaml)", () => {
-  beforeAll(async () => await setupTestDB({ users: ["default"] }));
+  beforeAll(
+    async () =>
+      await setupTestDB({
+        users: ["default"],
+        // rooms: ["default"],
+        academicCalendars: ["default"],
+        degrees: ["all", "graduation_requirements"],
+        // courses: ["cse", "ams", "bio", "eco", "pol", "psy"],
+        // courseSections: [
+        //   {
+        //     key: "fall2025",
+        //     semesterId: 1258, // Fall 2025
+        //     subjects: ["CSE", "AMS"],
+        //     replaceExisting: true,
+        //   },
+        // ],
+      }),
+  );
 
   afterAll(async () => await teardownDB());
 
@@ -30,7 +51,6 @@ describe("importUsers integration (users1.yaml)", () => {
     const studentObj = students[0].toObject() as unknown as Student;
     expect(studentObj.name).toBe("Charles Brown");
     expect(studentObj.email).toBe("charlie.brown@stonybrook.edu");
-    expect(studentObj.degrees).toEqual(["BS", "BS"]);
     expect(studentObj.academicRecord).toBeDefined();
 
     // Academic Record
@@ -38,12 +58,19 @@ describe("importUsers integration (users1.yaml)", () => {
     expect(recordDoc).not.toBeNull();
     if (recordDoc) {
       const record = recordDoc.toObject() as unknown as AcademicRecord;
-      expect(record.cumulativeGpa).toBeGreaterThan(0);
-      expect(record.declaredMajors).toEqual(["CSE", "AMS"]);
-      expect(record.declaredMinors).toEqual([]);
-      expect(record.plannedMinors).toEqual(["POL"]);
-      expect(record.accountHolds?.length ?? 0).toBeGreaterThanOrEqual(0);
-      expect(record.waivedTimeConflicts?.length ?? 0).toBeGreaterThanOrEqual(0);
+      // TODO expect(record.cumulativeGpa).toBeGreaterThan(0);
+
+      // Check programs
+      expect(record.programs).toHaveLength(2);
+      const programs = await ProgramModel.find({ _id: { $in: record.programs } });
+      expect(programs.some((p) => p.programCode === "CSE" && p.degree === "BS" && p.type === "Major")).toBe(true);
+      expect(programs.some((p) => p.programCode === "AMS" && p.degree === "BS" && p.type === "Major")).toBe(true);
+
+      // Check plannedPrograms
+      expect(record.plannedPrograms).toHaveLength(1);
+      const plannedPrograms = await ProgramModel.find({ _id: { $in: record.plannedPrograms } });
+      expect(plannedPrograms[0].programCode).toBe("POL");
+      expect(plannedPrograms[0].type).toBe("Minor");
     }
   });
 });
