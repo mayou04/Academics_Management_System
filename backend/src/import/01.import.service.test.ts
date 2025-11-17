@@ -1,4 +1,3 @@
-/// <reference types="jest" />
 import { RegistrarModel, AcademicAdvisorModel, InstructorModel, StudentModel } from "../db/user.schema";
 import { AcademicRecordModel } from "../db/academic.schema";
 import type { Student, AcademicRecord } from "../../../types";

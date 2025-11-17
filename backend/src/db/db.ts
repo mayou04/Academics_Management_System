@@ -1,7 +1,6 @@
 import mongoose, { type Model } from "mongoose";
 import fs from "fs";
 import path from "path";
-import { fileURLToPath } from "url";
 import pino from "pino";
 import env from "@/utils/env";
 import { linkAcademicRecordPrograms } from "@/db/referenceLinker";
@@ -42,9 +41,7 @@ import {
   importCourses,
 } from "@/import/import.service";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const dataFolder = "../../data/";
+const dataFolder = path.join(__dirname, "../../data/");
 
 const logger = pino();
 

@@ -15,6 +15,7 @@ module.exports = {
     "^@/(.*)$": "<rootDir>/src/$1",
     "^@app-types$": "<rootDir>/../types/index.ts",
     "^@app-types/enums$": "<rootDir>/../types/enums.ts",
+    "^@shared/(.*)$": "<rootDir>/../shared/$1",
   },
   // globals: {
   //   "ts-jest": {

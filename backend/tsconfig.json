@@ -12,6 +12,8 @@
     ],
     "types": [
       "node",
+      "jest",
+      "@types/jest"
     ],
     /* Path Aliases */
     "rootDir": "../",
