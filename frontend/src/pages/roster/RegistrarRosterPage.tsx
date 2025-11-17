@@ -62,13 +62,17 @@ function formatSectionNameWithTerm(section: ApiCourseSectionRoster): string {
   };
 
   const prefix = prefixMap[section.section.type] ?? "";
-  const codeStr = `${prefix}${code}`;
+  // Avoid doubling the prefix when section.code already contains it (e.g., "L03")
+  const rawCode = String(code ?? "");
+  const hasPrefixAlready = prefix && rawCode.toUpperCase().startsWith(prefix.toUpperCase());
+  const codeStr = hasPrefixAlready ? rawCode : `${prefix}${rawCode}`;
 
   const baseName = name ? `${dept} ${num}.${codeStr}: ${name}` : `${dept} ${num}.${codeStr}`;
   return `${baseName} - ${displayName || semesterId}`;
 }
 
-function capitalizeFirst(str: string): string {
+function capitalizeFirst(str: string | undefined): string {
+  if (!str) return "";
   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 }
 
@@ -95,8 +99,7 @@ const RegistrarRosterPage = () => {
     Array.isArray(semestersResponse.data)
       ? semestersResponse.data.map((s: SemesterOption) => ({
           semesterId: s.semesterId,
-          displayName:
-            s.displayName ?? (s.term && s.year ? `${capitalizeFirst(s.term)} ${s.year}` : String(s.semesterId)),
+          displayName: s.term && s.year ? `${capitalizeFirst(s.term)} ${s.year}` : String(s.semesterId),
           term: s.term,
           year: s.year,
         }))
@@ -675,6 +678,7 @@ function SectionDetailsCard({
     (sem.term && sem.year ? `${capitalizeFirst(sem.term)} ${sem.year}` : semesterId ? String(semesterId) : "");
   const sectionType = section.section.type;
   const classNumber = section.classNumber;
+  const instructors = section.section.instructors || [];
 
   const formatInstructionMode = (mode: string) => {
     return mode
@@ -716,6 +720,10 @@ function SectionDetailsCard({
         <div>
           <p className="font-bold">Class Number</p>
           <p>{classNumber || "N/A"}</p>
+        </div>
+        <div>
+          <p className="font-bold">Instructor(s)</p>
+          <p>{instructors.length > 0 ? instructors.join(", ") : "N/A"}</p>
         </div>
       </div>
     </div>

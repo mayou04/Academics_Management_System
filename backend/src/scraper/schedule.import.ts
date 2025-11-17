@@ -87,7 +87,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
 
     // Step 3: NOW safe to delete old data (parsing succeeded and validated)
     if (replaceExisting) {
-      const deleteQuery: Record<string, unknown> = { semester: semester._id };
+      const deleteQuery: Record<string, unknown> = { semesterId: semesterId };
 
       // Track which instructors are affected by deletions for schedule cleanup
       const affectedInstructorIds: Set<string> = new Set();
@@ -191,8 +191,6 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
             result.warnings.push(`Section skipped: missing class number`);
             continue;
           }
-
-          const classNbr = Number(section.classNbr);
 
           // Map to document data
           const { data, warnings } = await mapParsedSectionToDocument(section, semesterId);

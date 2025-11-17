@@ -237,7 +237,11 @@ courseSectionRouter.put("/:classNbr/capacity", async (req: Request, res: Respons
     // TODO: Add authorization check - only registrars should be able to update capacity
 
     // Update the capacity
-    const updatedSection = await CourseSectionModel.findOneAndUpdate({ classNbr }, { capacity }, { new: true }).lean();
+    const updatedSection = await CourseSectionModel.findOneAndUpdate(
+      { classNumber: classNbr },
+      { capacity },
+      { new: true },
+    ).lean();
 
     if (!updatedSection) {
       res.status(404).json(ApiResponse.fail("Course section not found", 404));

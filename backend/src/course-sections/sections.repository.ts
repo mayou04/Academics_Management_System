@@ -7,6 +7,7 @@ import type {
 import { CourseSectionModel } from "@/db/models";
 import { filterCourseSectionsForAdvisor } from "@/utils/academicUnit.utils";
 import { normalizeSectionNumber } from "@/import/import.service";
+import { parseSemesterId } from "@/utils/semester.utils";
 
 import { Term } from "@shared/_legacy";
 import { CourseSectionType, InstructionMode, DayOfWeek, CourseStatus } from "@shared/course";
@@ -247,36 +248,6 @@ export async function getCourseSections(
   // Execute aggregation
   const results = (await CourseSectionModel.aggregate(pipeline)) as PopulatedCourseSection[];
 
-  // Helper function to convert semesterId back to term and year
-  const parseSemesterId = (semesterId: number): { year: number; term: Term } => {
-    const year = Math.floor(semesterId / 10) + 1900;
-    const termNum = semesterId % 10;
-
-    // Convert numeric term to Term enum string
-    let term: Term;
-    switch (termNum) {
-      case 1:
-        term = Term.WINTER;
-        break;
-      case 5:
-        term = Term.SPRING;
-        break;
-      case 6:
-        term = Term.SUMMER_I;
-        break;
-      case 7:
-        term = Term.SUMMER_II;
-        break;
-      case 8:
-        term = Term.FALL;
-        break;
-      default:
-        term = Term.FALL; // Fallback
-    }
-
-    return { year, term };
-  };
-
   // Map to API type
   const data: ApiCourseSectionCatalog[] = results.map((section: PopulatedCourseSection) => {
     const { year, term } = section.semesterId ? parseSemesterId(section.semesterId) : { year: 0, term: Term.FALL };
@@ -350,18 +321,21 @@ export async function getCourseSectionsByClassNumbers(classNumbers: number[]): P
   const sections = await CourseSectionModel.find({
     classNumber: { $in: classNumbers },
   })
-    .populate("semester")
     .populate("course")
+    .populate("instructors") // Populate instructor names
     .populate("meetingTimes.location") // Populate location references
     .lean<PopulatedCourseSection[]>();
 
   // Map to roster API format with enhanced details
-  return sections.map(
-    (section): ApiCourseSectionRoster => ({
+  return sections.map((section): ApiCourseSectionRoster => {
+    // Convert semesterId to term and year
+    const { year, term } = section.semesterId ? parseSemesterId(section.semesterId) : { year: 0, term: Term.FALL };
+
+    return {
       classNumber: section.classNumber,
       semester: {
-        term: section.semester?.term as Term,
-        year: Number(section.semester?.year),
+        term: term,
+        year: year,
       },
       course: {
         code: String(section.course?.courseCode),
@@ -396,8 +370,8 @@ export async function getCourseSectionsByClassNumbers(classNumbers: number[]): P
         waitlistCapacity: Number(section.waitlistCapacity) || 0,
         status: section.courseStatus as CourseStatus,
       },
-    }),
-  );
+    };
+  });
 }
 
 export async function getCourseSectionsGroupedByCourse(

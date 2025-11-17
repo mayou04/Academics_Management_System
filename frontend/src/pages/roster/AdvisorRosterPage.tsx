@@ -50,14 +50,18 @@ function formatSectionNameWithTerm(section: ApiCourseSectionRoster): string {
   };
 
   const prefix = prefixMap[section.section.type] ?? "";
-  const codeStr = `${prefix}${code}`;
+  // Avoid doubling the prefix when section.code already contains it (e.g., "L03")
+  const rawCode = String(code ?? "");
+  const hasPrefixAlready = prefix && rawCode.toUpperCase().startsWith(prefix.toUpperCase());
+  const codeStr = hasPrefixAlready ? rawCode : `${prefix}${rawCode}`;
 
   const baseName = name ? `${dept} ${num}.${codeStr}: ${name}` : `${dept} ${num}.${codeStr}`;
 
   return `${baseName} - ${capitalizeFirst(term)} ${year}`;
 }
 
-function capitalizeFirst(str: string): string {
+function capitalizeFirst(str: string | undefined): string {
+  if (!str) return "";
   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 }
 
@@ -320,7 +324,7 @@ const AdvisorRosterPage = () => {
             <label className="block text-sm font-medium mb-2">Term *</label>
             <Select value={term} onValueChange={setTerm} disabled={loadingSemesters}>
               <SelectTrigger>
-                <SelectValue placeholder={loadingSemesters ? "Loading semesters..." : "Select term"} />
+                <SelectValue placeholder={loadingSemesters ? "Loading semesters..." : "Select semester"} />
               </SelectTrigger>
               <SelectContent>
                 {semesters.map((semester) => (
@@ -547,6 +551,7 @@ function SectionDetailsCard({
   const semesterYear = section.semester.year;
   const sectionType = section.section.type;
   const classNumber = section.classNumber;
+  const instructors = section.section.instructors || [];
 
   const formatInstructionMode = (mode: string) => {
     return mode
@@ -588,6 +593,10 @@ function SectionDetailsCard({
         <div>
           <p className="font-bold">Class Number</p>
           <p>{classNumber || "N/A"}</p>
+        </div>
+        <div>
+          <p className="font-bold">Instructor(s)</p>
+          <p>{instructors.length > 0 ? instructors.join(", ") : "N/A"}</p>
         </div>
       </div>
     </div>

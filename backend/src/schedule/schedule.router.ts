@@ -111,8 +111,11 @@ scheduleRouter.post(
         return res.status(400).json({ success: false, message, data: null, statusCode: 400 });
       }
 
+      // Generate semester ID from detected term and year
+      const semesterId = generateSemesterId(detected.term as Term, detected.year);
+
       // Check if semester exists in DB, create dummy record if not
-      let found = await SemesterModel.findOne({ term: detected.term, year: detected.year }).lean();
+      let found = await SemesterModel.findOne({ semesterId }).lean();
       let warningMessage: string | undefined;
 
       // CRITICAL: Check if registration has already opened for this term
@@ -122,10 +125,8 @@ scheduleRouter.post(
 
       // Find the previous semester to check when registration for THIS semester opened
       const prev = getPreviousSemester(detected.term as Term, detected.year);
-      const previousSemester = await SemesterModel.findOne({
-        term: prev.term,
-        year: prev.year,
-      }).lean();
+      const prevSemesterId = generateSemesterId(prev.term, prev.year);
+      const previousSemester = await SemesterModel.findOne({ semesterId: prevSemesterId }).lean();
 
       if (previousSemester) {
         const currentDate = dateService.now();
@@ -151,14 +152,11 @@ scheduleRouter.post(
       }
 
       if (!found) {
-        // Generate semester ID and create dummy semester record with default JS date (Jan 1, 1970)
-        const semesterId = generateSemesterId(detected.term as Term, detected.year);
+        // Create dummy semester record with default JS date (Jan 1, 1970)
         const defaultDate = new Date(0); // Default JS date: Jan 1, 1970 UTC
 
         const dummySemester = new SemesterModel({
-          semesterId: semesterId, // Numeric semester ID (format: 1XXY, e.g., 1258 for Fall 2025)
-          term: detected.term,
-          year: detected.year,
+          semesterId, // Numeric semester ID (format: 1XXY, e.g., 1258 for Fall 2025)
           majorMinorChangeStart: defaultDate,
           majorMinorChangeEnd: defaultDate,
           semesterStart: defaultDate,
@@ -174,8 +172,6 @@ scheduleRouter.post(
         warningMessage = `Created dummy semester record for ${detected.label} (ID: ${semesterId}) with default dates (Jan 1, 1970). Please update with correct semester dates later.`;
         console.log(warningMessage);
       }
-
-      const semesterId: number = (found as unknown as { semesterId: number }).semesterId; // numeric ID like 1258
 
       const importResult = await importScheduleFromPdf({
         semesterId,
