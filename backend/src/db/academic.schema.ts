@@ -27,6 +27,7 @@ const AcademicRecordSchema = new Schema(
     plannedSchedules: [{ type: Schema.Types.ObjectId, ref: "StudentSemester" }],
     cumulativeAttemptedCredits: { type: Number, default: 0 },
     cumulativeEarnedCredits: { type: Number, default: 0 },
+    cumulativeCredits: { type: Number, default: 0 }, // Alias for cumulativeEarnedCredits (for compatibility)
     cumulativeGpa: { type: Number, default: 0 },
     graduationSemester: { type: Number }, // semesterId (number)
     standing: { type: String, enum: Object.values(Standing) },
@@ -68,15 +69,18 @@ AcademicRecordSchema.pre("save", async function (next) {
   let cumulativeGpa = 0;
   let totalGpaCredits = 0;
   semesters.forEach((sem) => {
+    const isTransferSemester = sem.semester === 67;
     cumulativeAttemptedCredits += sem.attemptedCredits || 0;
     cumulativeEarnedCredits += sem.earnedCredits || 0;
-    if (sem.gpa && sem.attemptedCredits) {
+    // Exclude transfer semester from GPA calculation per SBU rules
+    if (!isTransferSemester && sem.gpa && sem.attemptedCredits) {
       cumulativeGpa += sem.gpa * sem.attemptedCredits;
       totalGpaCredits += sem.attemptedCredits;
     }
   });
   this.cumulativeAttemptedCredits = cumulativeAttemptedCredits;
   this.cumulativeEarnedCredits = cumulativeEarnedCredits;
+  (this as unknown as Record<string, unknown>).cumulativeCredits = cumulativeEarnedCredits; // Set both fields for compatibility
   this.cumulativeGpa = totalGpaCredits ? cumulativeGpa / totalGpaCredits : 0;
   // console.log("[AcademicRecordSchema.pre] Calculated cumulative:", {
   //   cumulativeAttemptedCredits,
@@ -257,12 +261,13 @@ StudentSemesterSchema.post("save", async function (doc) {
   let cumulativeGpaCredits = 0;
 
   for (const sem of semesters) {
+    const isTransferSemester = sem.semester === 67;
     cumulativeAttemptedCredits += sem.attemptedCredits || 0;
     cumulativeEarnedCredits += sem.earnedCredits || 0;
 
-    // Cumulative GPA is weighted average across all semesters
+    // Cumulative GPA is weighted average across all semesters (exclude transfer semester)
     const semCredits = sem.attemptedCredits || 0;
-    if (sem.gpa && semCredits > 0) {
+    if (!isTransferSemester && sem.gpa && semCredits > 0) {
       cumulativeGpaSum += sem.gpa * semCredits;
       cumulativeGpaCredits += semCredits;
     }
@@ -277,6 +282,7 @@ StudentSemesterSchema.post("save", async function (doc) {
   ) {
     record.cumulativeAttemptedCredits = cumulativeAttemptedCredits;
     record.cumulativeEarnedCredits = cumulativeEarnedCredits;
+    (record as unknown as Record<string, unknown>).cumulativeCredits = cumulativeEarnedCredits; // Set both fields for compatibility
     record.cumulativeGpa = newCumulativeGpa;
     await record.save();
   }
