@@ -31,7 +31,7 @@ import programRouter from "@/programs/programs.router";
 import advisorRouter from "@/advisor/advisor.route";
 import holdRouter from "@/holds/hold.router";
 import semesterRouter from "@/semester/semester.router";
-import { importFall2025ScheduleTest, testCourseSectionCreation } from "./schedule/schedule.service";
+import { importFall2025ScheduleTest, testCourseSectionCreation } from "@/schedule/schedule.service";
 
 const app: Express = express();
 const router = Router(); // root router - routed under the BASE env var
