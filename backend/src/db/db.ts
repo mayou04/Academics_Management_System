@@ -1,3 +1,13 @@
+// --- DB Setup & Import Logic ---
+// This file defines all Mongoose models, import helpers, and orchestrates database initialization and data seeding.
+// Key functions:
+//   - initMongoose(): Connects to MongoDB and ensures collections exist.
+//   - setupDB(): Drops collections (if needed), imports data from YAML/JSON, and links academic records to programs.
+//   - importYamlBatch(): Helper to batch-import YAML files for each domain.
+//   - dropDBCollections(): Drops all collections for a clean slate.
+// Models, import mappings, and import functions are defined below.
+// See import.md for a high-level overview.
+
 import mongoose, { type Model } from "mongoose";
 import fs from "fs";
 import path from "path";
@@ -51,7 +61,7 @@ const logger = pino();
 const { DB_HOST, DB_PORT, DB_NAME } = env;
 const mongo_uri = `mongodb://${DB_HOST}:${DB_PORT}/${DB_NAME}`;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// --- All Mongoose models used for import and initialization ---
 const models: Array<Model<any>> = [
   // Academic
   AcademicRecordModel,
@@ -80,6 +90,7 @@ const models: Array<Model<any>> = [
   RequisiteModel,
 ];
 
+// Connect to MongoDB and ensure all collections exist
 export const initMongoose = async () => {
   try {
     await mongoose.connect(mongo_uri);
@@ -147,6 +158,7 @@ export type SetupDBOptions = {
   }>;
 };
 
+// Helper: Import a batch of YAML files for a given domain
 async function importYamlBatch<T extends Record<string, string>>(
   mapping: T,
   selected: Array<keyof T> | undefined,
@@ -160,6 +172,7 @@ async function importYamlBatch<T extends Record<string, string>>(
   }
 }
 
+// Helper: Import course sections from PDF files
 async function importCourseSectionBatch(
   mapping: typeof courseSectionPdfFiles,
   selected:
@@ -200,6 +213,7 @@ async function importCourseSectionBatch(
   }
 }
 
+// Drop all MongoDB collections (for clean re-import)
 export async function dropDBCollections() {
   await Promise.all(
     models.map(async (m) => {
@@ -215,6 +229,7 @@ export async function dropDBCollections() {
   logger.info("Dropped MongoDB collections");
 }
 
+// Main setup: Drop collections, import all data, and link academic records
 export async function setupDB(options: SetupDBOptions, dropExisting: boolean = true) {
   if (dropExisting) await dropDBCollections();
 

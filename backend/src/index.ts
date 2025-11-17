@@ -31,7 +31,6 @@ import programRouter from "@/programs/programs.router";
 import advisorRouter from "@/advisor/advisor.route";
 import holdRouter from "@/holds/hold.router";
 import semesterRouter from "@/semester/semester.router";
-import { importFall2025ScheduleTest, testCourseSectionCreation } from "@/schedule/schedule.service";
 
 const app: Express = express();
 const router = Router(); // root router - routed under the BASE env var
@@ -47,23 +46,21 @@ app.use(cookieParser());
 app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addRequestId]);
 
 await initMongoose();
-// await setupDB({
-//   users: ["default"],
-//   rooms: ["default"],
-//   academicCalendars: ["default"],
-//   degrees: ["all", "graduation_requirements"],
-//   courses: ["cse", "ams", "bio", "eco", "pol", "psy"],
-//   courseSections: [
-//     {
-//       key: "fall2025",
-//       semesterId: 1258, // Fall 2025
-//       subjects: ["CSE", "AMS"],
-//       replaceExisting: true,
-//     },
-//   ],
-// });
-// await importFall2025ScheduleTest();
-// await testCourseSectionCreation();
+await setupDB({
+  users: ["default", "student_full_1"],
+  rooms: ["default"],
+  academicCalendars: ["default"],
+  degrees: ["all", "graduation_requirements"],
+  courses: ["cse", "ams", "bio", "eco", "pol", "psy"],
+  courseSections: [
+    {
+      key: "fall2025",
+      semesterId: 1258, // Fall 2025
+      subjects: ["CSE", "AMS"],
+      replaceExisting: true,
+    },
+  ],
+});
 
 // --- Routes ---
 const api = Router();
