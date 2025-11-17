@@ -1,3 +1,4 @@
+// @ts-expect-error: No types for @jest/globals ESM import
 import { jest } from "@jest/globals";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
