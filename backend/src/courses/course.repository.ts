@@ -1,7 +1,8 @@
 import { CourseModel } from "@/db/models";
 import { applyFilters } from "@/utils/queryBuilder";
-import type { Course, PaginatedResult, QueryOptions } from "@app-types";
+import type { Course } from "@app-types";
 import { Term } from "@shared/_legacy";
+import { PaginatedResult, QueryOptions } from "@shared/apiRequest";
 
 /**
  * Converts a raw MongoDB document (from .lean()) to a Course type.

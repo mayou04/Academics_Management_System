@@ -1,4 +1,4 @@
-import type { NumericFilter, StringFilter } from "@app-types";
+import type { NumericFilter, StringFilter } from "@shared/apiRequest";
 
 // ============================================================================
 // MongoDB/Mongoose Query Builders

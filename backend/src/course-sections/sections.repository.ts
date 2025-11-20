@@ -2,17 +2,16 @@ import type {
   ApiCourseSectionCatalog,
   ApiCourseSectionCatalogGroupedByCourse,
   ApiCourseSectionRoster,
-  PaginatedResult,
-  QueryOptions,
-  NumericFilter,
   User,
 } from "@app-types";
 import { CourseSectionModel } from "@/db/models";
 import { filterCourseSectionsForAdvisor } from "@/utils/academicUnit.utils";
 import { normalizeSectionNumber } from "@/import/import.service";
+
 import { Term } from "@shared/_legacy";
 import { CourseSectionType, InstructionMode, DayOfWeek, CourseStatus } from "@shared/course";
 import { UserRole } from "@shared/user";
+import { PaginatedResult, QueryOptions, NumericFilter } from "@shared/apiRequest";
 
 type CourseSectionFilter = {
   classNumber?: string;

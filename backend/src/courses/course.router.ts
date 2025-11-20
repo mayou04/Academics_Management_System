@@ -1,7 +1,8 @@
 import express, { type Router, type Request, type Response } from "express";
-import { getCourses } from "@/courses/course.repository";
-import { type SortItem } from "@app-types";
+
+import { getCourses } from "./course.repository";
 import { ApiResponse } from "@shared/apiResponse";
+import { SortItem } from "@shared/apiRequest";
 
 const courseRouter: Router = express.Router();
 

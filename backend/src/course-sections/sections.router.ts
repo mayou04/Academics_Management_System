@@ -1,4 +1,5 @@
 import express, { type Router, type Request, type Response } from "express";
+import { CourseSectionModel } from "@/db/models";
 import { authenticate, optionalAuthenticate } from "@/middleware/auth.middleware";
 import {
   getCourseSections,
@@ -6,9 +7,9 @@ import {
   getCourseSectionsByClassNumbers,
 } from "./sections.repository";
 import { getSectionRoster, submitGrades, replaceIncompleteGrade, type GradeUpdate } from "./sections.service";
-import { CourseSectionModel } from "@/db/models";
-import { type SortItem } from "@app-types";
+
 import { ApiResponse } from "@shared/apiResponse";
+import { SortItem } from "@shared/apiRequest";
 
 const courseSectionRouter: Router = express.Router();
 
