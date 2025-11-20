@@ -1,5 +1,6 @@
-import { z } from "./zod-setup";
-import { CollegeType, UserRole } from "./enums";
+import { z } from "zod";
+import { CollegeType } from "@shared/academic";
+import { UserRole } from "../shared/user";
 import { AcademicRecordZodSchema } from "./academicRecord.types";
 
 /** Base schema for all users in the system */
@@ -10,8 +11,6 @@ export const BaseUserZodSchema = z.object({
   email: z.string().email(),
   picture: z.string(),
   role: z.nativeEnum(UserRole),
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
 });
 
 /** Student-specific fields */

@@ -1,4 +1,4 @@
-import { CollegeType } from "@app-types/enums";
+import { CollegeType } from "@shared/academic";
 
 /**
  * Map of subjects to their college affiliations

@@ -11,16 +11,10 @@ import type {
   Course,
   Waiver,
 } from "@app-types";
-import {
-  ComparisonOps,
-  Standing,
-  CourseSectionType,
-  InstructionMode,
-  CourseStatus,
-  CollegeType,
-  WaiverType,
-} from "@app-types/enums";
-import { EnrollmentStatus, ProgramType } from "@shared/enrollment";
+import { ComparisonOps } from "@shared/_legacy";
+import { WaiverType } from "@/requisites/requisite.types";
+import { CourseSectionType, InstructionMode, CourseStatus, EnrollmentStatus } from "@shared/course";
+import { Standing, ProgramType, CollegeType } from "@shared/academic";
 
 /**
  * Comprehensive tests for the requisite evaluation system.
@@ -164,18 +158,21 @@ function makeRecord(completedCourses: StudentSemesterEntry[] = []): AcademicReco
     cumulativeGpa: 3.5,
     cumulativeCredits: 60,
     standing: Standing.Junior,
-    graduationTerm: 1258, // Fall 2025 in new format (1XXY)
+    graduationTerm: 1258, // Fall 2025 (1XXY)
     accountHolds: [],
     completedSemesters: [
       {
         _id: "sem-1",
-        semester: 1248, // Fall 2024 in new format
+        semester: 1248, // Fall 2024
         courses: completedCourses,
         termGpa: 3.5,
         credits: 15,
       },
     ],
     programs: [],
+    AOI: "",
+    universityEntry: 0,
+    directAdmit: "",
   };
 }
 

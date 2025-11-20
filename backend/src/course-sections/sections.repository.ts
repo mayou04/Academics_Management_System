@@ -7,10 +7,12 @@ import type {
   NumericFilter,
   User,
 } from "@app-types";
-import { Term, CourseSectionType, InstructionMode, DayOfWeek, CourseStatus, UserRole } from "@app-types/enums";
-import { CourseSectionModel } from "@/db/course.schema";
+import { CourseSectionModel } from "@/db/models";
 import { filterCourseSectionsForAdvisor } from "@/utils/academicUnit.utils";
 import { normalizeSectionNumber } from "@/import/import.service";
+import { Term } from "@shared/_legacy";
+import { CourseSectionType, InstructionMode, DayOfWeek, CourseStatus } from "@shared/course";
+import { UserRole } from "@shared/user";
 
 type CourseSectionFilter = {
   classNumber?: string;

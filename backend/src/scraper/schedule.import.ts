@@ -2,9 +2,7 @@
  * Schedule import orchestrator
  * Handles: purge → parse → group/merge → upsert
  */
-import { CourseSectionModel } from "@/db/course.schema";
-import { SemesterModel } from "@/db/semester.schema";
-import { InstructorModel } from "@/db/user.schema";
+import { CourseSectionModel, SemesterModel, InstructorModel } from "@/db/models";
 import { mapParsedSectionToDocument, groupSectionsByClassNbr } from "@/scraper/schedule.mapper";
 import { type ParsedSection, parseSchedulePdf } from "@/scraper/parser-pdfjs";
 import { findOrCreateCourse } from "@/courses/course.repository";

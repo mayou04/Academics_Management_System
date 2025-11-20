@@ -5,7 +5,7 @@
 
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { TextItem } from "pdfjs-dist/types/src/display/api";
-import { Term } from "@app-types/enums";
+import { Term } from "@shared/_legacy";
 
 // Type definitions for parsed output
 //

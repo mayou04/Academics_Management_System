@@ -1,13 +1,11 @@
 import { Schema, model } from "mongoose";
-import { UserRole } from "@app-types/enums";
+import { UserRole } from "@shared/user";
 
-const defaultProfilePicture = "https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&s=200";
+const defaultProfilePicture = "https://www.gravatar.com/avatar/?d=mp&s=200";
 
 /**
  * Base schema for all users in the system.
  * Uses a discriminator key `role` to differentiate between user types.
- * PRIMARY INDEX: SBU_ID (unique numeric identifier) - THE primary identifier for all user operations
- * SECONDARY INDICES: _id (ObjectId) - MongoDB internal use only, email (unique), role (for discriminator queries)
  */
 const UserSchema = new Schema(
   {
@@ -15,36 +13,24 @@ const UserSchema = new Schema(
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true },
     picture: { type: String, default: defaultProfilePicture },
-    role: {
-      type: String,
-      enum: Object.values(UserRole),
-      required: true,
-    },
-    createdAt: { type: Date, required: false }, // for type safety
-    updatedAt: { type: Date, required: false }, // for type safety
+    role: { type: String, enum: Object.values(UserRole), required: true },
   },
-  { timestamps: true, discriminatorKey: "role" },
+  { discriminatorKey: "role" },
 );
 
 // --- Discriminators ---
-
-// PRIMARY INDEX: inherited from User (_id)
-// SECONDARY INDICES: academicRecord (for academic record lookups)
 const StudentSchema = new Schema({
   academicRecord: { type: Schema.Types.ObjectId, ref: "AcademicRecord" },
 });
 
-// PRIMARY INDEX: inherited from User (_id)
-// SECONDARY INDICES: permissionRequests, incompleteDeadlineRequests (for request management)
 const InstructorSchema = new Schema({
   // Key: Semester ID (as a string), Value: Array of CourseSection numeric IDs
+  // TODO: maybe link to the ObjectID instead?
   schedules: { type: Map, of: [Number] },
   permissionRequests: [{ type: Schema.Types.ObjectId, ref: "CoursePermission" }],
   incompleteDeadlineRequests: [{ type: Schema.Types.ObjectId, ref: "IncompleteDeadlineRequest" }],
 });
 
-// PRIMARY INDEX: inherited from User (_id)
-// SECONDARY INDICES: (level, academicUnit), permissionRequests, programDeclarationRequests
 const AcademicAdvisorSchema = new Schema({
   level: { type: String, enum: ["university", "college", "department"], required: true },
   academicUnit: { type: [String], required: true },
@@ -53,8 +39,6 @@ const AcademicAdvisorSchema = new Schema({
   programDeclarationRequests: [{ type: Schema.Types.ObjectId, ref: "ProgramDeclarationRequest" }],
 });
 
-// PRIMARY INDEX: inherited from User (_id)
-// SECONDARY INDICES: incompleteDeadlineRequests (for deadline request management)
 const RegistrarSchema = new Schema({
   incompleteDeadlineRequests: [{ type: Schema.Types.ObjectId, ref: "IncompleteDeadlineRequest" }],
 });

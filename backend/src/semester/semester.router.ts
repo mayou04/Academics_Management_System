@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
-import { SemesterModel } from "@/db/semester.schema";
-import { ApiResponse } from "@app-types";
+import { SemesterModel } from "@/db/models";
+import { ApiResponse } from "@shared/apiResponse";
 
 const router = Router();
 

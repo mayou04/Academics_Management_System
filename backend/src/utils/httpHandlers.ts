@@ -1,8 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import type { ZodError, ZodSchema } from "zod";
-
-import { ApiResponse } from "@app-types";
+import { ApiResponse } from "@shared/apiResponse";
 
 export const validateRequest = (schema: ZodSchema) => async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -20,7 +19,7 @@ export const validateRequest = (schema: ZodSchema) => async (req: Request, res: 
         : `Invalid input (${errors.length} errors): ${errors.join("; ")}`;
 
     const statusCode = StatusCodes.BAD_REQUEST;
-  const apiResponse = ApiResponse.fail(errorMessage, statusCode);
-  res.status(apiResponse.statusCode).send(apiResponse);
+    const apiResponse = ApiResponse.fail(errorMessage, statusCode);
+    res.status(apiResponse.statusCode).send(apiResponse);
   }
 };

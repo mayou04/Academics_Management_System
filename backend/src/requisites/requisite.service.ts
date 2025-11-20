@@ -1,19 +1,23 @@
-import { CourseModel } from "@/db/course.schema";
-import { getGradeBySymbol, isGradeSymbol } from "@shared/grades";
-import type {
-  AcademicRecord,
-  Student,
-  StudentSemester,
-  StudentSemesterEntry,
-  Requisite,
-  Waiver,
-  CourseSection,
-  Course,
-  ValidationResult,
+import { CourseModel } from "@/db/models";
+import {
+  type AcademicRecord,
+  type Student,
+  type StudentSemester,
+  type StudentSemesterEntry,
+  type Requisite,
+  type Waiver,
+  type CourseSection,
+  type Course,
+  StudentSemesterEntryZodSchema,
+  CourseSectionZodSchema,
+  CourseZodSchema,
 } from "@app-types";
-import { StudentSemesterEntryZodSchema, CourseSectionZodSchema, CourseZodSchema } from "@app-types";
-import { ComparisonOps, WaiverType, CourseSectionType, InstructionMode, CourseStatus } from "@app-types/enums";
-import { EnrollmentStatus, ProgramType } from "@shared/enrollment";
+import { WaiverType } from "@/requisites/requisite.types";
+import { ComparisonOps } from "@shared/_legacy";
+import { getGradeBySymbol, isGradeSymbol } from "@shared/grades";
+import { CourseSectionType, InstructionMode, CourseStatus, EnrollmentStatus } from "@shared/course";
+import { ProgramType } from "@shared/academic";
+import { ValidationResult } from "./requisite.types";
 
 // Type guard using Zod to check if StudentSemesterEntry has populated course data
 function hasPopulatedCourse(

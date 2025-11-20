@@ -19,7 +19,6 @@ import cookieParser from "cookie-parser";
 // Routers
 import healthRouter from "@/health/health.router";
 import userRouter from "@/users/user.router";
-import openapiRouter from "@/openapi/openapi.router";
 import scheduleRouter from "@/schedule/schedule.router";
 import importRouter from "@/import/import.router";
 import authRouter from "@/auth/auth.router";
@@ -52,14 +51,14 @@ await setupDatabase({
   academicCalendars: ["default"],
   degrees: ["all", "graduation_requirements"],
   courses: ["cse", "ams", "bio", "eco", "pol", "psy"],
-  courseSections: [
-    {
-      key: "fall2025",
-      semesterId: 1258, // Fall 2025
-      subjects: ["CSE", "AMS", "BIO", "ECO", "POL", "PSY"],
-      replaceExisting: true,
-    },
-  ],
+  // courseSections: [
+  //   {
+  //     key: "fall2025",
+  //     semesterId: 1258, // Fall 2025
+  //     subjects: ["CSE", "AMS", "BIO", "ECO", "POL", "PSY"],
+  //     replaceExisting: true,
+  //   },
+  // ],
 });
 
 // --- Routes ---
@@ -87,10 +86,6 @@ router.use(express.static(serveDir));
 router.get("/*splash", (_req: Request, res: Response) => {
   res.sendFile(indexHtml);
 });
-
-// Register OpenAPI after mounting static assets so the swagger UI doesn't hijack API paths
-// Swagger UI serves a static bundle at the root of its router which previously intercepted /api routes
-router.use("/openapi", openapiRouter);
 
 // error handling middleware - MUST be registered LAST
 app.use(errorHandler());

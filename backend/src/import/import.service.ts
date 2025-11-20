@@ -1,7 +1,6 @@
 import { StatusCodes } from "http-status-codes";
 import yaml from "yaml";
 
-import { parseGradeString } from "@shared/grades";
 import {
   CourseModel,
   AcademicRecordModel,
@@ -14,10 +13,15 @@ import {
   RegistrarModel,
   StudentModel,
 } from "@/db/models";
-import { ApiResponse, type Requisite } from "@app-types";
-import { ComparisonOps, Term, UserRole } from "@app-types/enums";
-import { ProgramType } from "@shared/enrollment";
+
+import { type Requisite } from "@app-types";
+import { ApiResponse } from "@shared/apiResponse";
+import { ComparisonOps, Term } from "@shared/_legacy";
+import { parseGradeString } from "@shared/grades";
+import { ProgramType } from "@shared/academic";
 import { SemesterTerm, getSemesterIdFromObj } from "@shared/semesterTerm";
+import { UserRole } from "@shared/user";
+
 import {
   ImportClass,
   ImportStudentSemesterEntry,
@@ -293,6 +297,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
                 credits: _class.credits,
                 GPNC: _class.GPNC ? parseGradeString(_class.GPNC) : undefined,
                 grade: _class.grade ? parseGradeString(_class.grade) : undefined,
+                isTransfer: false,
               });
             }
           }
@@ -307,6 +312,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
                 grade: _class.grade ? parseGradeString(_class.grade) : undefined,
                 class: _class.class ?? undefined,
                 university: _class.university ?? undefined,
+                isTransfer: true,
               });
             }
           }
@@ -414,16 +420,6 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             _plannedPrograms: plannedPrograms,
             completedSemesters: completedStudentSemesterIds,
             plannedSchedules: plannedStudentSemesterIds,
-            transferCourses: Array.isArray(student.transfer_courses)
-              ? student.transfer_courses.map((tc: ImportTransferClass) => ({
-                  class: tc.class,
-                  university: tc.university,
-                  credits: tc.credits,
-                  department: tc.department,
-                  course_num: tc.course_num,
-                  grade: tc.grade,
-                }))
-              : [],
             graduationSemester: student.graduation ?? null,
             accountHolds: accountHoldIds,
             waivedTimeConflicts: waiverIds,
@@ -462,9 +458,6 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
     } catch (err) {
       errors.push(`Failed to relink instructor schedules: ${err instanceof Error ? err.message : String(err)}`);
     }
-
-    // Link student semester entries to course sections
-    await linkStudentEntriesToCourseSections();
 
     const message =
       errors.length > 0 || warnings.length > 0

@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-import { ApiResponse, type User } from "@app-types";
 import axios from "axios";
+
+import { type User } from "@app-types";
+import { ApiResponse } from "@shared/apiResponse";
 
 interface AuthSession {
   user: User;

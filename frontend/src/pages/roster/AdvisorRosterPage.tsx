@@ -6,7 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ChevronDown, ChevronUp, Search } from "lucide-react";
 import { toast } from "sonner";
-import type { ApiCourseSectionRoster, ApiCourseSectionCatalog, ApiResponse } from "@app-types";
+import type { ApiCourseSectionRoster, ApiCourseSectionCatalog } from "@app-types";
+import { ApiResponse } from "@shared/apiResponse";
 import { apiFetch } from "@/lib/utils";
 import { useAutoApiResource } from "@/hooks/api";
 

@@ -1,6 +1,6 @@
-import { RequisiteModel } from "@/db/requisite.schema";
-import type { Requisite } from "@app-types";
 import type { Document, Schema } from "mongoose";
+import { RequisiteModel } from "@/db/models";
+import type { Requisite } from "@app-types";
 
 // Define the return type for saved requisite nodes
 type SavedRequisiteNode = Document & Requisite & { _id: string };

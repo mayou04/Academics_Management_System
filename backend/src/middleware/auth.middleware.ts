@@ -2,8 +2,9 @@ import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import env from "@/utils/env";
 import { getUsers } from "@/users/user.repository";
-import { ApiResponse, type User } from "@app-types";
-import type { UserRole } from "@app-types/enums";
+import { type User } from "@app-types";
+import { UserRole } from "@shared/user";
+import { ApiResponse } from "@shared/apiResponse";
 
 interface JwtPayload {
   userId: string;

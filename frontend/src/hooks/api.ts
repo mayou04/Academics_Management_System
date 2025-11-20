@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { apiFetch } from "@/lib/utils";
 import type { ProgramStatus } from "@/types/degreeStatus";
-import type { ApiResponse } from "@app-types";
+import { ApiResponse } from "@shared/apiResponse";
 
 // Helper to get token from localStorage
 function getAuthToken(): string | null {

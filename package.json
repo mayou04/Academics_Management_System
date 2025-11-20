@@ -5,17 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm -r --parallel dev",
-    "dev:debug": "pnpm -r --parallel dev:debug",
     "build": "pnpm -r build",
     "start": "pnpm -r start",
     "type-check": "pnpm -r type-check",
     "lint": "pnpm -r lint",
-    "lint:fix": "pnpm -r lint:fix",
-    "format": "pnpm -r format",
-    "clean": "pnpm -r clean"
+    "format": "pnpm -r format"
   },
   "dependencies": {
-    "@asteasolutions/zod-to-openapi": "7.3.4",
     "zod": "^3.25.76"
   },
   "devDependencies": {

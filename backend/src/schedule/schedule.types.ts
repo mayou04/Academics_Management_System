@@ -1,8 +1,4 @@
-import { z } from "../../../types/zod-setup";
-import { OpenAPIRegistry } from "@asteasolutions/zod-to-openapi";
-import { createApiResponse } from "@/openapi/openapi.types";
-
-export const scheduleRegistry = new OpenAPIRegistry();
+import { z } from "zod";
 
 export const ImportScheduleResponseSchema = z.object({
   success: z.boolean(),
@@ -16,14 +12,4 @@ export const ImportScheduleResponseSchema = z.object({
     })
     .optional(),
   statusCode: z.number(),
-});
-
-scheduleRegistry.registerPath({
-  method: "post",
-  path: "/schedule/import",
-  tags: ["Schedule"],
-  request: {
-    query: z.object({ semester: z.coerce.number() }),
-  },
-  responses: createApiResponse(ImportScheduleResponseSchema, "Import result"),
 });

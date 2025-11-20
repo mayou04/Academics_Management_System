@@ -5,9 +5,10 @@ import * as userRepo from "@/users/user.repository";
 import * as programRepo from "./programs.repository";
 import type { DeclareProgramBody } from "./programs.router";
 
-import { ProgramType } from "@shared/enrollment";
+import { ProgramType, CollegeType } from "@shared/academic";
 import type { AcademicAdvisor, Program, ProgramDeclarationRequest, Student } from "@app-types";
-import { CollegeType, LogAction, RequestStatus } from "@app-types/enums";
+import { LogAction } from "@/audit-log/log.types";
+import { RequestStatus } from "@shared/request";
 
 interface DeclareProgramRequest extends DeclareProgramBody {
   type: ProgramType;

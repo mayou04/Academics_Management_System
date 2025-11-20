@@ -1,19 +1,20 @@
-import { AcademicAdvisorModel, UserModel } from "@/db/user.schema";
-import { getYearAndTermFromSemesterId, getTermName } from "@shared/semesterTerm";
-import type { AcademicAdvisor, BaseUser, User } from "@app-types";
-import { AdvisorLevel, CollegeType, UserRole } from "@app-types/enums";
+import YAML from "yaml";
 import { Types, type Model, type UpdateQuery } from "mongoose";
-
-// MongoDB-based operations
 import {
+  AcademicAdvisorModel,
+  UserModel,
   AcademicRecordModel,
   AccountHoldModel,
   StudentSemesterEntryModel,
   StudentSemesterModel,
   WaiverModel,
-} from "@/db/academic.schema";
-import { SemesterModel } from "@/db/semester.schema";
-import YAML from "yaml";
+  SemesterModel,
+} from "@/db/models";
+
+import type { AcademicAdvisor, BaseUser, User } from "@app-types";
+import { UserRole, AdvisorLevel } from "@shared/user";
+import { getYearAndTermFromSemesterId, getTermName } from "@shared/semesterTerm";
+import { CollegeType } from "@shared/academic";
 
 /**
  * Export a user as YAML by SBU_ID (works for any user type).
@@ -178,8 +179,8 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
                     credits: entry.attemptedCredits ?? null,
                     GPNC: entry.GPNC ?? null,
                     grade: entry.gradeSymbol ?? null,
-                    class: entry.class ?? null,
-                    university: entry.university ?? null,
+                    class: entry?.transfer?.class ?? null,
+                    university: entry?.transfer?.university ?? null,
                   });
                 } else {
                   classes.push({
@@ -192,8 +193,8 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
                     credits: entry.attemptedCredits ?? null,
                     GPNC: entry.GPNC ?? null,
                     grade: entry.gradeSymbol ?? null,
-                    class: entry.class ?? null,
-                    university: entry.university ?? null,
+                    class: null,
+                    university: null,
                   });
                 }
               }
@@ -615,8 +616,6 @@ export async function getUsers(
       email: u.email,
       picture: u.picture ?? "/images/default-avatar.png",
       role: u.role as UserRole,
-      createdAt: u.createdAt as Date,
-      updatedAt: u.updatedAt as Date,
       ...u,
     };
 
@@ -659,8 +658,6 @@ export async function createUser(user: Partial<User>): Promise<User> {
         email: newUserDoc.email,
         picture: newUserDoc.picture ?? "/images/default-avatar.png",
         role: UserRole.Student,
-        createdAt: newUserDoc.createdAt as Date,
-        updatedAt: newUserDoc.updatedAt as Date,
         // academicRecord will be undefined on creation
       };
     case UserRole.Instructor:
@@ -671,8 +668,6 @@ export async function createUser(user: Partial<User>): Promise<User> {
         email: newUserDoc.email,
         picture: newUserDoc.picture ?? "/images/default-avatar.png",
         role: UserRole.Instructor,
-        createdAt: newUserDoc.createdAt as Date,
-        updatedAt: newUserDoc.updatedAt as Date,
         schedules: {},
         permissionRequests: [],
       };
@@ -684,8 +679,6 @@ export async function createUser(user: Partial<User>): Promise<User> {
         email: newUserDoc.email,
         picture: newUserDoc.picture ?? "/images/default-avatar.png",
         role: UserRole.Registrar,
-        createdAt: newUserDoc.createdAt as Date,
-        updatedAt: newUserDoc.updatedAt as Date,
       };
     case UserRole.AcademicAdvisor:
       return {
@@ -695,8 +688,6 @@ export async function createUser(user: Partial<User>): Promise<User> {
         email: newUserDoc.email,
         picture: newUserDoc.picture ?? "/images/default-avatar.png",
         role: UserRole.AcademicAdvisor,
-        createdAt: newUserDoc.createdAt as Date,
-        updatedAt: newUserDoc.updatedAt as Date,
         level: "department", // default, update as needed
         academicUnit: [""],
         permissionRequests: [],
@@ -719,9 +710,6 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
         email: updated.email,
         picture: updated.picture ?? "/images/default-avatar.png",
         role: UserRole.Student,
-        createdAt: updated.createdAt as Date,
-        updatedAt: updated.updatedAt as Date,
-        // academicRecord not included here
       };
     case UserRole.Instructor:
       return {
@@ -731,8 +719,6 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
         email: updated.email,
         picture: updated.picture ?? "/images/default-avatar.png",
         role: UserRole.Instructor,
-        createdAt: updated.createdAt as Date,
-        updatedAt: updated.updatedAt as Date,
         schedules: {},
         permissionRequests: [],
       };
@@ -744,8 +730,6 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
         email: updated.email,
         picture: updated.picture ?? "/images/default-avatar.png",
         role: UserRole.Registrar,
-        createdAt: updated.createdAt as Date,
-        updatedAt: updated.updatedAt as Date,
       };
     case UserRole.AcademicAdvisor:
       return {
@@ -755,8 +739,6 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
         email: updated.email,
         picture: updated.picture ?? "/images/default-avatar.png",
         role: UserRole.AcademicAdvisor,
-        createdAt: updated.createdAt as Date,
-        updatedAt: updated.updatedAt as Date,
         level: "department", // default, update as needed
         academicUnit: [""],
         permissionRequests: [],
@@ -779,8 +761,6 @@ export async function deleteUser(id: string): Promise<User | null> {
         email: deleted.email,
         picture: deleted.picture ?? "/images/default-avatar.png",
         role: UserRole.Student,
-        createdAt: deleted.createdAt as Date,
-        updatedAt: deleted.updatedAt as Date,
       };
     case UserRole.Instructor:
       return {
@@ -790,8 +770,6 @@ export async function deleteUser(id: string): Promise<User | null> {
         email: deleted.email,
         picture: deleted.picture ?? "/images/default-avatar.png",
         role: UserRole.Instructor,
-        createdAt: deleted.createdAt as Date,
-        updatedAt: deleted.updatedAt as Date,
         schedules: {},
         permissionRequests: [],
       };
@@ -803,8 +781,6 @@ export async function deleteUser(id: string): Promise<User | null> {
         email: deleted.email,
         picture: deleted.picture ?? "/images/default-avatar.png",
         role: UserRole.Registrar,
-        createdAt: deleted.createdAt as Date,
-        updatedAt: deleted.updatedAt as Date,
       };
     case UserRole.AcademicAdvisor:
       return {
@@ -814,9 +790,7 @@ export async function deleteUser(id: string): Promise<User | null> {
         email: deleted.email,
         picture: deleted.picture ?? "/images/default-avatar.png",
         role: UserRole.AcademicAdvisor,
-        createdAt: deleted.createdAt as Date,
-        updatedAt: deleted.updatedAt as Date,
-        level: "department", // default, update as needed
+        level: "department",
         academicUnit: [""],
         permissionRequests: [],
       };

@@ -1,11 +1,11 @@
 import express, { type Router, type Request, type Response } from "express";
 import multer from "multer";
 import { z } from "zod";
-import { validateRequest } from "@/utils/httpHandlers";
+import { SemesterModel } from "@/db/models";
 import { importScheduleFromPdf } from "@/scraper/schedule.import";
 import { detectSemesterFromPdfHeader } from "@/scraper/parser-pdfjs";
-import { SemesterModel } from "@/db/semester.schema";
-import { Term } from "@app-types/enums";
+import { validateRequest } from "@/utils/httpHandlers";
+import { Term } from "@shared/_legacy";
 import dateService from "@/date/date.service";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });

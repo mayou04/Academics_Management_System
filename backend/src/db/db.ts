@@ -13,7 +13,8 @@ import fs from "fs";
 import path from "path";
 import pino from "pino";
 import env from "@/utils/env";
-import { linkAcademicRecordPrograms } from "@/db/referenceLinker";
+import { linkAcademicRecordPrograms, linkStudentEntriesToCourseSections } from "@/db/referenceLinker";
+import { importScheduleFromPdfFile } from "@/schedule/schedule.service";
 import { fileURLToPath } from "url";
 
 import {
@@ -186,7 +187,6 @@ async function importCourseSectionBatch(
     | undefined,
 ) {
   if (!selected) return;
-  const { importScheduleFromPdfFile } = await import("@/schedule/schedule.service");
 
   for (const config of selected) {
     const pdfPath = path.resolve(__dirname, dataFolder + mapping[config.key]);
@@ -245,6 +245,6 @@ export async function setupDatabase(options: SetupDBOptions, dropExisting: boole
 
   await importYamlBatch(userYamlFiles, options.users, importUsers);
 
-  // await linkStudentEntriesToCourseSections();
+  await linkStudentEntriesToCourseSections();
   await linkAcademicRecordPrograms();
 }

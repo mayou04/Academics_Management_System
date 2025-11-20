@@ -3,8 +3,7 @@
  * Ensures all relationships between imported objects are up-to-date
  */
 
-import { CourseSectionModel, CourseModel } from "@/db/course.schema";
-import { InstructorModel, StudentModel } from "@/db/user.schema";
+import { CourseSectionModel, CourseModel, InstructorModel, StudentModel } from "@/db/models";
 import { linkStudentEntriesToCourseSections } from "@/db/referenceLinker";
 
 export interface RelinkOptions {

@@ -1,6 +1,5 @@
 import express, { type Request, type Response, type Router } from "express";
-import { ApiResponse } from "@app-types";
-
+import { ApiResponse } from "@shared/apiResponse";
 const healthRouter: Router = express.Router();
 
 healthRouter.get("/", (_req: Request, res: Response) => {

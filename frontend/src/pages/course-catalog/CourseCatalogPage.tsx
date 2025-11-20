@@ -1,11 +1,12 @@
 import { useState, useMemo } from "react";
 import { useAutoApiResource } from "@/hooks/api";
-import FullPageContainer from "@/components/FullPageContainer";
 import CourseSearchForm from "@/pages/course-catalog/CourseSearchForm";
 import CourseResults from "@/pages/course-catalog/CourseResults";
+import FullPageContainer from "@/components/FullPageContainer";
 import Pager from "@/components/Pager";
-import type { Course, ApiResponse } from "@app-types";
-import { getSemesterId, SemesterTerm } from "../../../../shared/semesterTerm";
+import type { Course } from "@app-types";
+import { ApiResponse } from "@shared/apiResponse";
+import { getSemesterId, SemesterTerm } from "@shared/semesterTerm";
 
 const SEMESTERS = [
   { label: "Spring", value: SemesterTerm.Spring },

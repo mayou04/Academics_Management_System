@@ -1,7 +1,7 @@
 import { z } from "zod";
 import express, { type Router, type Request, type Response } from "express";
 import { validateRequest } from "@/utils/httpHandlers";
-import { ApiResponse } from "@app-types";
+import { ApiResponse } from "@shared/apiResponse";
 import { getUsers, createUser, deleteUser } from "@/users/user.repository";
 import { exportUserYamlBySbuId } from "@/users/user.repository";
 import { BaseUserZodSchema } from "@app-types";

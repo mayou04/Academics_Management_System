@@ -4,8 +4,8 @@ import fs from "fs";
 import { importScheduleFromPdf } from "@/scraper/schedule.import";
 import { linkStudentEntriesToCourseSections } from "@/db/referenceLinker";
 
-import { CourseSectionModel } from "@/db/course.schema";
-import { InstructionMode, CourseStatus } from "@app-types/enums";
+import { CourseSectionModel } from "@/db/models";
+import { InstructionMode, CourseStatus } from "@shared/course";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

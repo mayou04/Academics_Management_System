@@ -1,6 +1,6 @@
 import type { Semester } from "@app-types";
 import dateService from "@/date/date.service";
-import { SemesterModel } from "@/db/semester.schema";
+import { SemesterModel } from "@/db/models";
 
 export function toSemester(doc: Record<string, unknown> | null): Semester | null {
   if (!doc) return null;

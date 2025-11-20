@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { CourseSectionType, InstructionMode, CourseStatus, DayOfWeek } from "@app-types/enums";
+import { CourseSectionType, InstructionMode, CourseStatus, DayOfWeek } from "@shared/course";
 
 const ClassSearchForm = ({ onSearch }: { onSearch: (filters: Record<string, string>) => void }) => {
   const [showAdvanced, setShowAdvanced] = useState(false);

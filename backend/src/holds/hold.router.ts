@@ -1,12 +1,15 @@
 import { z } from "zod";
 import express, { type Router, type Request, type Response } from "express";
 import { validateRequest } from "@/utils/httpHandlers";
-import { ApiResponse } from "@app-types";
-import { HoldType, LogAction, UserRole, AdvisorLevel } from "@app-types/enums";
-import { AccountHoldModel, AcademicRecordModel, LogEntryModel } from "@/db/academic.schema";
-import { UserModel } from "@/db/user.schema";
-import type { AcademicAdvisor } from "@app-types";
+
+import { AccountHoldModel, AcademicRecordModel, LogEntryModel, UserModel } from "@/db/models"; // TODO: refactor to repo
 import { authenticate } from "@/middleware/auth.middleware";
+
+import { HoldType } from "./hold.types";
+import { AcademicAdvisor } from "@app-types";
+import { ApiResponse } from "@shared/apiResponse";
+import { LogAction } from "@/audit-log/log.types";
+import { UserRole, AdvisorLevel } from "@shared/user";
 
 export const requestSchemas = {
   placeHold: z.object({

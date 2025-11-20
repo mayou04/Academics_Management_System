@@ -1,15 +1,17 @@
-import type { ProgramDeclarationRequest } from "@app-types";
-import { RequestStatus, CollegeType, LogAction } from "@app-types/enums";
 import { Types } from "mongoose";
-import { AcademicAdvisorModel } from "../db/user.schema";
 import {
+  AcademicAdvisorModel,
   ProgramDeclarationRequestModel,
   ProgramModel,
   AcademicRecordModel,
   LogEntryModel,
-} from "../db/academic.schema";
+} from "@/db/models";
 import dateService from "@/date/date.service";
-import { ProgramType } from "@shared/enrollment";
+
+import { ProgramType, CollegeType } from "@shared/academic";
+import { RequestStatus } from "@shared/request";
+import type { ProgramDeclarationRequest } from "@app-types";
+import { LogAction } from "@/audit-log/log.types";
 
 /**
  * Type for advisor requests (currently only program declarations)

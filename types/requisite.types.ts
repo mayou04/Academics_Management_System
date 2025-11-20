@@ -1,5 +1,5 @@
-import { z } from "./zod-setup";
-import { ComparisonOps } from "./enums";
+import { z } from "zod";
+import { ComparisonOps } from "@shared/_legacy";
 
 // Base requisite schema
 const BaseRequisiteZodSchema = z.object({

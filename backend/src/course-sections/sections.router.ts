@@ -1,17 +1,14 @@
 import express, { type Router, type Request, type Response } from "express";
+import { authenticate, optionalAuthenticate } from "@/middleware/auth.middleware";
 import {
   getCourseSections,
   getCourseSectionsGroupedByCourse,
   getCourseSectionsByClassNumbers,
-} from "@/course-sections/sections.repository";
-import {
-  getSectionRoster,
-  submitGrades,
-  replaceIncompleteGrade,
-  type GradeUpdate,
-} from "@/course-sections/sections.service";
-import { ApiResponse, type SortItem } from "@app-types";
-import { authenticate, optionalAuthenticate } from "@/middleware/auth.middleware";
+} from "./sections.repository";
+import { getSectionRoster, submitGrades, replaceIncompleteGrade, type GradeUpdate } from "./sections.service";
+import { CourseSectionModel } from "@/db/models";
+import { type SortItem } from "@app-types";
+import { ApiResponse } from "@shared/apiResponse";
 
 const courseSectionRouter: Router = express.Router();
 
@@ -237,9 +234,6 @@ courseSectionRouter.put("/:classNbr/capacity", async (req: Request, res: Respons
     }
 
     // TODO: Add authorization check - only registrars should be able to update capacity
-
-    // Import the CourseSection model
-    const { CourseSectionModel } = await import("@/db/course.schema");
 
     // Update the capacity
     const updatedSection = await CourseSectionModel.findOneAndUpdate({ classNbr }, { capacity }, { new: true }).lean();

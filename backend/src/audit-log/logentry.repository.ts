@@ -1,6 +1,6 @@
-import { AcademicRecordModel, LogEntryModel } from "@/db/academic.schema";
+import { AcademicRecordModel, LogEntryModel } from "@/db/models";
 import type { LogEntry, Student } from "@app-types";
-import { LogAction } from "@app-types/enums";
+import { LogAction } from "./log.types";
 
 export async function addLogEntry(student: Student, entry: Partial<LogEntry>) {
   if (!student.academicRecord) {

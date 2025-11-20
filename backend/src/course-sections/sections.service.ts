@@ -1,8 +1,8 @@
-import { CourseSectionModel, GradeEntryModel } from "@/db/course.schema";
-import { StudentSemesterEntryModel } from "@/db/academic.schema";
-import type { ApiResponse, ApiRosterStudent, User } from "@app-types";
-import { UserRole } from "@app-types/enums";
+import { CourseSectionModel, GradeEntryModel, StudentSemesterEntryModel } from "@/db/models";
 import { hasAdvisorAccessToCourse } from "@/utils/academicUnit.utils";
+import type { ApiRosterStudent, User } from "@app-types";
+import { ApiResponse } from "@shared/apiResponse";
+import { UserRole } from "@shared/user";
 
 // Re-export for backwards compatibility
 export type RosterStudent = ApiRosterStudent;

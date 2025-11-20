@@ -1,8 +1,8 @@
 import { Types } from "mongoose";
 import { StudentSemesterEntryModel, StudentSemesterModel, AccountHoldModel, WaiverModel } from "@/db/models";
-import { ImportStudentSemesterEntry, ImportPlannedClass, ImportAccountHold, ImportWaiver } from "./import.types";
-import { EnrollmentStatus } from "@shared/enrollment";
 import { normalizeSectionNumber } from "./import.service";
+import { ImportStudentSemesterEntry, ImportPlannedClass, ImportAccountHold, ImportWaiver } from "./import.types";
+import { EnrollmentStatus } from "@shared/course";
 
 export async function createStudentSemestersFromEntries(
   entries: ImportStudentSemesterEntry[],
@@ -17,24 +17,35 @@ export async function createStudentSemestersFromEntries(
   for (const [semesterKey, classes] of grouped.entries()) {
     const entryIds: Types.ObjectId[] = [];
     for (const _class of classes) {
-      const entry = new StudentSemesterEntryModel({
-        status: _class.grade ? EnrollmentStatus.COMPLETED : EnrollmentStatus.ENROLLED,
-        workload: _class.credits,
-        attemptedCredits: _class.credits,
-        earnedCredits: _class.credits,
-        gradeSymbol: _class.grade,
-        _classNumber: _class._classNumber,
-        _department: _class._department,
-        _courseNumber: _class._courseNumber,
-        _sectionNumber: _class._sectionNumber ? normalizeSectionNumber(_class._sectionNumber) : undefined,
-        class: typeof _class.class === "string" ? _class.class : _class.class ? String(_class.class) : undefined,
-        university:
-          typeof _class.university === "string"
-            ? _class.university
-            : _class.university
-              ? String(_class.university)
-              : undefined,
-      });
+      let entry;
+      if (_class.isTransfer) {
+        entry = new StudentSemesterEntryModel({
+          status: EnrollmentStatus.COMPLETED,
+          workload: _class.credits,
+          attemptedCredits: _class.credits,
+          // earnedCredits: _class.credits, this is set in the middleware instead
+          gradeSymbol: _class.grade,
+          _classNumber: _class._classNumber,
+          _department: _class._department,
+          _courseNumber: _class._courseNumber,
+          _sectionNumber: _class._sectionNumber ? normalizeSectionNumber(_class._sectionNumber) : undefined,
+          transfer: {
+            university: _class.university,
+            class: _class.class,
+          },
+        });
+      } else {
+        entry = new StudentSemesterEntryModel({
+          status: _class.grade ? EnrollmentStatus.COMPLETED : EnrollmentStatus.ENROLLED,
+          workload: _class.credits,
+          attemptedCredits: _class.credits,
+          gradeSymbol: _class.grade,
+          _classNumber: _class._classNumber,
+          _department: _class._department,
+          _courseNumber: _class._courseNumber,
+          _sectionNumber: _class._sectionNumber ? normalizeSectionNumber(_class._sectionNumber) : undefined,
+        });
+      }
       await entry.save();
       entryIds.push(entry._id);
     }
@@ -63,10 +74,10 @@ export async function createPlannedStudentSemestersFromEntries(
     const entryIds: Types.ObjectId[] = [];
     for (const planned of classes) {
       const entry = new StudentSemesterEntryModel({
-        status: EnrollmentStatus.ENROLLED,
+        status: EnrollmentStatus.PLANNED,
         workload: planned.credits,
         attemptedCredits: planned.credits,
-        earnedCredits: 0,
+        // earnedCredits: 0, // this is set in the middleware instead
         gradeSymbol: undefined,
         _classNumber: undefined,
         _department: planned._department,

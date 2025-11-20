@@ -1,13 +1,14 @@
+import express, { type Router, type Request, type Response } from "express";
 import path from "path";
 import fs from "fs";
 import yaml from "js-yaml";
-import express, { type Router, type Request, type Response } from "express";
-import { getSemesterId } from "@shared/semesterTerm";
 import { z } from "zod";
 import { spawn } from "child_process";
 import { fileURLToPath } from "url";
-import { CourseModel } from "@/db/course.schema";
+
+import { CourseModel } from "@/db/models";
 import { validateRequest } from "@/utils/httpHandlers";
+import { getSemesterId } from "@shared/semesterTerm";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -182,7 +183,6 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
                         semesterId,
                         preOrCorequisite: String(c.preOrCorequisite || c.preOrCore || ""),
                       },
-                      $setOnInsert: { createdAt: new Date() },
                     };
 
                     await CourseModel.findOneAndUpdate(filter, update, {

@@ -1,9 +1,9 @@
 import type { Types } from "mongoose";
+import { AcademicRecordModel, ProgramDeclarationRequestModel, ProgramModel, AcademicAdvisorModel } from "@/db/models";
 import { currentSemester } from "@/semester/semester.repository";
 import type { AcademicRecord, Program } from "@app-types";
-import { RequestStatus } from "@app-types/enums";
-import { ProgramType } from "@shared/enrollment";
-import { AcademicRecordModel, ProgramDeclarationRequestModel, ProgramModel, AcademicAdvisorModel } from "@/db/models";
+import { RequestStatus } from "@shared/request";
+import { ProgramType } from "@shared/academic";
 
 // 4.22 Declare majors and minors. Students can declare up to 2 majors and 3 minors, consistent with the
 // policies in the Undergraduate Bulletin, especially the Selecting an Academic Program section. Requests
