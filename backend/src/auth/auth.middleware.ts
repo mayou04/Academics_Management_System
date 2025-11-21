@@ -78,11 +78,10 @@ export const requireRole = (...roles: UserRole[]) => {
     if (!req.user) {
       return res.status(401).json(ApiResponse.fail("Not authenticated", 401));
     }
-
-    if (!roles.includes(req.user.role)) {
+    const user = req.user as { role: UserRole };
+    if (!roles.includes(user.role)) {
       return res.status(403).json(ApiResponse.fail("Insufficient permissions", 403));
     }
-
     return next();
   };
 };

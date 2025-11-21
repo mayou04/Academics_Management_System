@@ -47,10 +47,18 @@ import { ProgramType } from "@shared/academic";
 
 export function toProgram(doc: Record<string, unknown> | null): Program | null {
   if (!doc) return null;
+  // Only return the fields defined in Program, no _id
+  const { type, name, programCode, admissionRequisite, degreeRequisite, effectiveSemester, waivers, college } = doc as any;
   return {
-    ...doc,
-    _id: doc._id?.toString() ?? "",
-  } as Program;
+    type,
+    name,
+    programCode,
+    admissionRequisite,
+    degreeRequisite,
+    effectiveSemester,
+    waivers,
+    college,
+  };
 }
 
 /**
@@ -122,10 +130,18 @@ export async function findLatestProgram(
  */
 export async function getProgramDeclarations(studentId: string | Types.ObjectId) {
   const declarations = await ProgramDeclarationRequestModel.find({ student: studentId })
-    .populate<{ program: Program }>("program")
+    .populate<{ program: Program | null }>("program")
     .lean()
     .exec();
 
+  // Ensure every declaration has a fully populated program object
+  for (const decl of declarations) {
+    if (typeof decl.program === "string" || !decl.program) {
+      // If not populated, fetch and populate
+      const programObj = await ProgramModel.findById(decl.program).lean();
+      decl.program = programObj ? toProgram(programObj) : null;
+    }
+  }
   return declarations;
 }
 
@@ -133,8 +149,9 @@ export async function getProgramDeclarations(studentId: string | Types.ObjectId)
  * Get all approved programs for a student from their academic record
  */
 export async function getApprovedPrograms(academicRecordId: string | AcademicRecord): Promise<Program[]> {
+  // Only use string IDs, never expect _id on AcademicRecord
   if (typeof academicRecordId !== "string") {
-    academicRecordId = academicRecordId._id;
+    throw new Error("academicRecordId must be a string");
   }
 
   const academicRecord = await AcademicRecordModel.findById(academicRecordId)
@@ -204,7 +221,7 @@ export async function addDeclarationToAcademicRecord(
   declarationId: string | Types.ObjectId,
 ): Promise<void> {
   if (typeof academicRecordId !== "string") {
-    academicRecordId = academicRecordId._id;
+    throw new Error("academicRecordId must be a string");
   }
 
   await AcademicRecordModel.findByIdAndUpdate(academicRecordId, {
@@ -220,7 +237,7 @@ export async function removeProgramFromAcademicRecord(
   programId: string | Types.ObjectId,
 ): Promise<void> {
   if (typeof academicRecordId !== "string") {
-    academicRecordId = academicRecordId._id;
+    throw new Error("academicRecordId must be a string");
   }
 
   await AcademicRecordModel.findByIdAndUpdate(academicRecordId, {
@@ -236,7 +253,7 @@ export async function findProgramInAcademicRecord(
   programId: string | Types.ObjectId,
 ): Promise<Program | null> {
   if (typeof academicRecordId !== "string") {
-    academicRecordId = academicRecordId._id;
+    throw new Error("academicRecordId must be a string");
   }
 
   const academicRecord = await AcademicRecordModel.findById(academicRecordId)
@@ -248,7 +265,11 @@ export async function findProgramInAcademicRecord(
     return null;
   }
 
-  const program = academicRecord.programs.find((p) => p._id.toString() === programId.toString());
+  // Find by matching programCode or name, since _id is not available
+  const program = academicRecord.programs.find((p) => {
+    // If programId is a string, match by programCode or name
+    return p.programCode === programId || p.name === programId;
+  });
 
   return program || null;
 }

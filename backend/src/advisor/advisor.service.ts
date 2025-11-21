@@ -21,3 +21,4 @@ export async function handleRequestApproval(
   }
   await updateProgramDeclarationApproval(requestId, advisorId, approved);
 }
+// AdvisorRequest now uses clean DTOs (no _id, no union types)

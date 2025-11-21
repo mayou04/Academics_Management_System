@@ -1,6 +1,7 @@
 import { OAuth2Client } from "google-auth-library";
 import env from "@/utils/env";
 import { createUser, getUsers } from "@/users/user.repository";
+import { UserRole } from "@shared/user";
 import type { BaseUser } from "@app-types";
 import jwt from "jsonwebtoken";
 const client = new OAuth2Client({ clientId: env.GOOGLE_CLIENT_ID });
@@ -48,7 +49,11 @@ export class AuthService {
   }
 
   generateToken(user: BaseUser): string {
-    return jwt.sign({ userId: user._id, email: user.email, role: user.role }, env.JWT_SECRET, { expiresIn: "7d" });
+    let userId = "";
+    if ("id" in user && typeof (user as unknown as { id: string }).id === "string") {
+      userId = (user as { id: string }).id;
+    }
+    return jwt.sign({ userId, email: user.email, role: user.role }, env.JWT_SECRET, { expiresIn: "7d" });
   }
 
   async loginWithGoogle(credential: string): Promise<LoginPayload> {
@@ -61,11 +66,20 @@ export class AuthService {
     let [user] = await getUsers({ email: googleUser.email });
 
     if (!user) {
-      user = await createUser({
+      const created = await createUser({
         email: googleUser.email,
         name: googleUser.name,
         picture: googleUser.picture,
+        role: UserRole.Student,
       });
+      user = {
+        id: created._id,
+        SBU_ID: created.SBU_ID,
+        name: created.name,
+        email: created.email,
+        picture: created.picture,
+        role: created.role,
+      };
     }
 
     const token = this.generateToken(user);

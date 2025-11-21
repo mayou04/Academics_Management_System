@@ -1,3 +1,17 @@
+/** Backend persistence type for User (includes _id) */
+export interface UserPersistence extends Omit<User, "id"> {
+  _id: string;
+}
+
+/** Frontend DTO type for User (includes id, no _id) */
+export interface UserDTO extends Omit<User, "_id"> {
+  id: string;
+  schedules?: Record<string, number[]>;
+  level?: "university" | "college" | "department";
+  academicUnit?: string[];
+  permissionRequests?: string[];
+  academicRecord?: import("./academicRecord.types").AcademicRecord; // Allow academicRecord for Student DTOs
+}
 import { z } from "zod";
 import { CollegeType } from "../shared/academic";
 import { UserRole } from "../shared/user";
@@ -70,7 +84,7 @@ export const UserZodSchema = z.discriminatedUnion("role", [
 ]);
 
 export type BaseUser = z.infer<typeof BaseUserZodSchema>;
-export type User = z.infer<typeof UserZodSchema>;
+export type User = z.infer<typeof UserZodSchema> & { id: string };
 export type Student = z.infer<typeof StudentZodSchema>;
 export type Instructor = z.infer<typeof InstructorZodSchema>;
 export type AcademicAdvisor = z.infer<typeof AcademicAdvisorZodSchema>;

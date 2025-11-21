@@ -11,7 +11,8 @@ const router = Router();
  */
 router.get("/requests", authenticate, requireRole(UserRole.AcademicAdvisor, UserRole.Registrar), async (req, res) => {
   try {
-    const advisorId = req.user!._id.toString();
+    const user = req.user as { _id: string };
+    const advisorId = user._id.toString();
     const requests = await fetchAdvisorRequests(advisorId);
     res.json(requests);
   } catch (error) {
@@ -31,7 +32,8 @@ router.post(
   async (req, res) => {
     try {
       const { requestId } = req.params;
-      const advisorId = req.user!._id.toString();
+  const user = req.user as { _id: string };
+  const advisorId = user._id.toString();
 
       await handleRequestApproval(requestId, "programDeclaration", advisorId, true);
       res.json({ success: true, message: "Request approved" });
@@ -53,7 +55,8 @@ router.post(
   async (req, res) => {
     try {
       const { requestId } = req.params;
-      const advisorId = req.user!._id.toString();
+  const user = req.user as { _id: string };
+  const advisorId = user._id.toString();
 
       await handleRequestApproval(requestId, "programDeclaration", advisorId, false);
       res.json({ success: true, message: "Request rejected" });

@@ -16,11 +16,18 @@ export async function addLogEntry(student: Student, entry: Partial<LogEntry>) {
   });
 
   // 5. Add log entry to student's audit log
-  const academicRecordId =
-    typeof student.academicRecord === "string" ? student.academicRecord : student.academicRecord._id;
+  let academicRecordId: string | undefined;
+  if (typeof student.academicRecord === "string") {
+    academicRecordId = student.academicRecord;
+  } else if (typeof student.academicRecord === "object" && student.academicRecord !== null) {
+    const record = student.academicRecord as { academicRecordId?: string; id?: string };
+    academicRecordId = record.academicRecordId ?? record.id;
+  }
 
-  await AcademicRecordModel.findByIdAndUpdate(academicRecordId, {
-    $addToSet: { auditLog: logEntry._id },
-  });
+  if (academicRecordId) {
+    await AcademicRecordModel.findByIdAndUpdate(academicRecordId, {
+      $addToSet: { auditLog: logEntry._id },
+    });
+  }
   return { success: true, message: "Log entry added successfully" };
 }

@@ -18,17 +18,15 @@ import { LogAction } from "@/audit-log/log.types";
  */
 export type AdvisorRequest = ProgramDeclarationRequest & { requestType: "programDeclaration" };
 
-interface PopulatedProgram {
-  _id: string;
+// Clean DTO for program (no _id, no backend types)
+interface ProgramDTO {
   type: ProgramType;
   name: string;
   programCode?: string;
-  admissionRequisite?: unknown;
-  degreeRequisite: unknown;
+  admissionRequisite?: import("@app-types").Requisite;
+  degreeRequisite: import("@app-types").Requisite;
   effectiveSemester: number;
-  waivers?: unknown[];
-  createdAt?: Date;
-  updatedAt?: Date;
+  waivers?: import("@app-types").Waiver[];
   college: CollegeType;
 }
 
@@ -78,30 +76,35 @@ export async function getAdvisorRequests(advisorId: string): Promise<AdvisorRequ
           }
         }
 
-        let programField: string | PopulatedProgram;
-        function isPopulatedProgram(obj: unknown): obj is PopulatedProgram {
-          if (!obj || typeof obj !== "object") return false;
-          const o = obj as Record<string, unknown>;
-          return (
-            typeof o._id === "string" &&
-            typeof o.name === "string" &&
-            typeof o.type === "string" &&
-            typeof o.effectiveSemester === "number" &&
-            typeof o.college === "string"
-          );
-        }
-        if (typeof req.program === "string" || req.program instanceof Types.ObjectId) {
-          programField = req.program.toString();
-        } else if (isPopulatedProgram(req.program)) {
-          programField = req.program;
-        } else {
-          programField = "";
+        // Always return clean DTO for program
+        let programDTO: ProgramDTO = {
+          type: ProgramType.Major, // fallback
+          name: "",
+          programCode: undefined,
+          admissionRequisite: undefined,
+          degreeRequisite: { type: "AND", children: [] },
+          effectiveSemester: 0,
+          waivers: [],
+          college: CollegeType.CEAS,
+        };
+        if (req.program && typeof req.program === "object" && !(req.program instanceof Types.ObjectId)) {
+          const p = req.program as Record<string, unknown>;
+          programDTO = {
+            type: p.type as ProgramType,
+            name: p.name as string,
+            programCode: p.programCode as string,
+            admissionRequisite: p.admissionRequisite as import("@app-types").Requisite,
+            degreeRequisite: (p.degreeRequisite as import("@app-types").Requisite) ?? { type: "AND", children: [] },
+            effectiveSemester: p.effectiveSemester as number,
+            waivers: Array.isArray(p.waivers) ? (p.waivers as import("@app-types").Waiver[]) : [],
+            college: p.college as CollegeType,
+          };
         }
 
         return {
-          _id: req._id.toString(),
+          // No _id in DTO
           student: typeof req.student === "object" && req.student ? req.student._id?.toString() : undefined,
-          program: programField,
+          program: programDTO,
           effectiveSemester: req.effectiveSemester,
           isApproved: req.isApproved,
           approvals: approvalsObj,
@@ -150,7 +153,31 @@ export async function updateProgramDeclarationApproval(
 
   // Determine which approval field this advisor can fulfill
   let approvalKey: string | null = null;
-  const program = request.program as unknown as PopulatedProgram;
+  let program: ProgramDTO;
+  if (request.program && typeof request.program === "object" && !(request.program instanceof Types.ObjectId)) {
+    const p = request.program as Record<string, unknown>;
+    program = {
+      type: p.type as ProgramType,
+      name: p.name as string,
+      programCode: p.programCode as string,
+      admissionRequisite: p.admissionRequisite as import("@app-types").Requisite,
+      degreeRequisite: (p.degreeRequisite as import("@app-types").Requisite) ?? { type: "AND", children: [] },
+      effectiveSemester: p.effectiveSemester as number,
+      waivers: Array.isArray(p.waivers) ? (p.waivers as import("@app-types").Waiver[]) : [],
+      college: p.college as CollegeType,
+    };
+  } else {
+    program = {
+      type: ProgramType.Major,
+      name: "",
+      programCode: undefined,
+      admissionRequisite: undefined,
+      degreeRequisite: { type: "AND", children: [] },
+      effectiveSemester: 0,
+      waivers: [],
+      college: CollegeType.CEAS,
+    };
+  }
 
   // Check department advisor
   const programCode = program?.programCode || program?.name;
