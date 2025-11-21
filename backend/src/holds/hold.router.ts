@@ -3,7 +3,7 @@ import express, { type Router, type Request, type Response } from "express";
 import { validateRequest } from "@/utils/httpHandlers";
 
 import { AccountHoldModel, AcademicRecordModel, LogEntryModel, UserModel } from "@/db/models"; // TODO: refactor to repo
-import { authenticate } from "@/middleware/auth.middleware";
+import { authenticate } from "@/auth/auth.middleware";
 
 import { HoldType } from "./hold.types";
 import { AcademicAdvisor } from "@app-types";

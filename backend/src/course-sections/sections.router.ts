@@ -1,6 +1,6 @@
 import express, { type Router, type Request, type Response } from "express";
 import { CourseSectionModel } from "@/db/models";
-import { authenticate, optionalAuthenticate } from "@/middleware/auth.middleware";
+import { authenticate, optionalAuthenticate } from "@/auth/auth.middleware";
 import {
   getCourseSections,
   getCourseSectionsGroupedByCourse,

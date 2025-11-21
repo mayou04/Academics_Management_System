@@ -1,6 +1,6 @@
 import express, { type Request, type Response, type Router } from "express";
 import { authService } from "@/auth/auth.service";
-import { authenticate } from "@/middleware/auth.middleware";
+import { authenticate } from "@/auth/auth.middleware";
 import { ApiResponse } from "@shared/apiResponse";
 
 const authRouter: Router = express.Router();

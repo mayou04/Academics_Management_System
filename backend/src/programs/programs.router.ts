@@ -1,5 +1,5 @@
 import express, { type Request, type Response } from "express";
-import { authenticate, requireRole } from "@/middleware/auth.middleware";
+import { authenticate, requireRole } from "@/auth/auth.middleware";
 
 import * as programService from "./programs.service";
 import * as programRepo from "./programs.repository";
