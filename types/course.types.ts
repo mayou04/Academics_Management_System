@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { RequisiteZodSchema } from "./requisite.types";
-import { Term } from "@shared/_legacy";
-import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus } from "@shared/course";
+import { Term } from "../shared/_legacy";
+import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus } from "../shared/course";
 
 /** Represents a course entry in the university's official catalog */
 export const CourseZodSchema = z.object({

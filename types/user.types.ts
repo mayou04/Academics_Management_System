@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CollegeType } from "@shared/academic";
+import { CollegeType } from "../shared/academic";
 import { UserRole } from "../shared/user";
 import { AcademicRecordZodSchema } from "./academicRecord.types";
 

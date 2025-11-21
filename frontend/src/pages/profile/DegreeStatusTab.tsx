@@ -3,12 +3,17 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 
 import { CheckCircle2, Circle, ShieldCheck } from "lucide-react";
-import { useDegreeStatus } from "@/hooks/api";
+import { useAutoApiResource } from "@/hooks/api";
 import type { RequisiteEvaluationResult, ProgramStatus } from "@/types/degreeStatus";
+import { ApiResponse } from "@shared/apiResponse";
 
 const DegreeStatusTab = () => {
   // Fetch detailed degree status from API
-  const { data: apiResponse, loading, error } = useDegreeStatus();
+  const {
+    data: apiResponse,
+    loading,
+    error,
+  } = useAutoApiResource<ApiResponse<ProgramStatus[]>>("/programs/degree-status");
 
   // Extract the actual data from the API response
   // Handle both simple (data: ProgramStatus[]) and paginated (data: ProgramStatus[][]) responses
