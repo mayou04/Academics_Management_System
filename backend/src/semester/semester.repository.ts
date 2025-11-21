@@ -1,4 +1,4 @@
-import type { Semester } from "@app-types";
+import type { Semester } from "./semester.types";
 import dateService from "@/date/date.service";
 import { SemesterModel } from "@/db/models";
 
