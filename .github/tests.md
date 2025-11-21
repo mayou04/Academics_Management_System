@@ -1,0 +1,17 @@
+- [x] Import Users integration test (users1.yaml)  <!-- src/import/import.service.test.ts -->
+- [x] MongoDB setup/teardown integration test      <!-- src/tests/00.mongo.test.ts -->
+- [x] Semester ID logic/service test               <!-- src/tests/semesterId.test.ts -->
+- [ ] User creation service test (createUser, updateUser, deleteUser, batch import) <!-- src/users/user.repository.ts -->
+- [ ] User export service test (exportUserYamlBySbuId) <!-- src/users/user.repository.ts -->
+- [ ] Academic record service test (AcademicRecordModel, graduationTerm, holds, waivers) <!-- src/db/academic.schema.ts, src/users/user.repository.ts -->
+- [ ] Advisor assignment service test (assignDeclarationToAdvisors, findDepartmentAdvisors, findCollegeAdvisors) <!-- src/users/user.repository.ts -->
+- [x] Program import/export service test (ProgramModel, plannedPrograms, programs) <!-- src/db/academic.schema.ts -->
+- [ ] Course section import/export service test (courseSectionRouter, importFall2025ScheduleTest, testCourseSectionCreation) <!-- src/course-sections/sections.router.ts, src/schedule/schedule.service.ts -->
+- [ ] Health endpoint integration test (healthRouter) <!-- src/health/health.router.ts -->
+- [ ] Auth endpoint integration test (authRouter) <!-- src/auth/auth.router.ts -->
+- [ ] Scraper endpoint integration test (scraperRouter) <!-- src/scraper/scraper.router.ts -->
+- [ ] Semester endpoint/service test (semesterRouter, SemesterModel) <!-- src/semester/semester.router.ts, src/db/semester.schema.ts -->
+- [ ] Program endpoint/service test (programRouter) <!-- src/programs/programs.router.ts -->
+- [ ] Hold endpoint/service test (holdRouter, AccountHoldModel) <!-- src/holds/hold.router.ts, src/db/academic.schema.ts -->
+- [ ] Date endpoint/service test (dateRouter) <!-- src/date/date.routes.ts -->
+- [ ] ServiceResponse utility test (ServiceResponse, ServiceResponseSchema) <!-- src/utils/serviceResponse.ts -->

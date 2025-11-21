@@ -1,18 +1,20 @@
-import { AcademicAdvisorModel, UserModel } from "@/db/user.schema";
-import type { AcademicAdvisor, BaseUser, User } from "@app-types";
-import { AdvisorLevel, CollegeType, UserRole } from "@app-types/enums";
-import { Types } from "mongoose";
-// MongoDB-based operations
+import YAML from "yaml";
+import { Types, type Model, type UpdateQuery } from "mongoose";
 import {
+  AcademicAdvisorModel,
+  UserModel,
   AcademicRecordModel,
   AccountHoldModel,
   StudentSemesterEntryModel,
   StudentSemesterModel,
   WaiverModel,
-} from "@/db/academic.schema";
-import { SemesterModel } from "@/db/semester.schema";
-import YAML from "yaml";
-import type { Model, UpdateQuery } from "mongoose";
+  SemesterModel,
+} from "@/db/models";
+
+import type { AcademicAdvisor, BaseUser, User } from "@app-types";
+import { UserRole, AdvisorLevel } from "@shared/user";
+import { getYearAndTermFromSemesterId, getTermName } from "@shared/semesterTerm";
+import { CollegeType } from "@shared/academic";
 
 /**
  * Export a user as YAML by SBU_ID (works for any user type).
@@ -23,7 +25,7 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
   if (!users || users.length === 0) return null;
   const user = users[0];
 
-  let yamlObj: Record<string, any> = {};
+  let yamlObj: Record<string, unknown> = {};
   switch (user.role) {
     case UserRole.Registrar:
       yamlObj.registrars = [
@@ -59,7 +61,7 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
       break;
     case UserRole.Student: {
       // Populate all referenced fields for student export
-      let ar: any | null = user.academicRecord;
+      let ar: Record<string, unknown> | null = user.academicRecord as Record<string, unknown> | null;
       if (typeof ar === "string") {
         const fetched = await AcademicRecordModel.findById(ar).lean();
         ar = fetched ?? null;
@@ -77,37 +79,80 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
       }
 
       // Programs (majors/minors)
-      let majors: string[] = Array.isArray(ar.declaredMajors) ? ar.declaredMajors : [];
-      let minors: string[] = Array.isArray(ar.declaredMinors) ? ar.declaredMinors : [];
-      let plannedMajors: string[] = Array.isArray(ar.plannedMajors) ? ar.plannedMajors : [];
-      let plannedMinors: string[] = Array.isArray(ar.plannedMinors) ? ar.plannedMinors : [];
-      let degrees: string[] = Array.isArray(ar.degrees) ? ar.degrees : [];
-      let plannedDegrees: string[] = Array.isArray(ar.plannedDegrees) ? ar.plannedDegrees : [];
-      let majorRequirementVersions = Array.isArray(ar.majorRequirementVersions) ? ar.majorRequirementVersions : [];
-      let minorRequirementVersions = Array.isArray(ar.minorRequirementVersions) ? ar.minorRequirementVersions : [];
-      let plannedMajorRequirementVersions = Array.isArray(ar.plannedMajorRequirementVersions)
-        ? ar.plannedMajorRequirementVersions
-        : [];
-      let plannedMinorRequirementVersions = Array.isArray(ar.plannedMinorRequirementVersions)
-        ? ar.plannedMinorRequirementVersions
-        : [];
+      // Map majors, degrees, major/minor req versions from _programs
+      let majors: string[] = [];
+      let degrees: string[] = [];
+      let majorRequirementVersions: { semester: string; year: number }[] = [];
+      let minors: string[] = [];
+      let minorRequirementVersions: { semester: string; year: number }[] = [];
+      type ProgramObj = { type: string; code: string; degree: string; requirementVersion?: number };
+      if (Array.isArray(ar._programs)) {
+        for (const prog of ar._programs as ProgramObj[]) {
+          if (prog.type === "Major") {
+            majors.push(prog.code);
+            degrees.push(prog.degree);
+            if (prog.requirementVersion) {
+              const { year, term } = getYearAndTermFromSemesterId(prog.requirementVersion);
+              majorRequirementVersions.push({ semester: getTermName(term), year });
+            }
+          } else if (prog.type === "Minor") {
+            minors.push(prog.code);
+            if (prog.requirementVersion) {
+              const { year, term } = getYearAndTermFromSemesterId(prog.requirementVersion);
+              minorRequirementVersions.push({ semester: getTermName(term), year });
+            }
+          }
+        }
+      }
+
+      // Map planned majors/minors, degrees, req versions from _plannedPrograms
+      let plannedMajors: string[] = [];
+      let plannedDegrees: string[] = [];
+      let plannedMajorRequirementVersions: { semester: string; year: number }[] = [];
+      let plannedMinors: string[] = [];
+      let plannedMinorRequirementVersions: { semester: string; year: number }[] = [];
+      if (Array.isArray(ar._plannedPrograms)) {
+        for (const prog of ar._plannedPrograms as ProgramObj[]) {
+          if (prog.type === "Major") {
+            plannedMajors.push(prog.code);
+            plannedDegrees.push(prog.degree);
+            if (prog.requirementVersion) {
+              const { year, term } = getYearAndTermFromSemesterId(prog.requirementVersion);
+              plannedMajorRequirementVersions.push({ semester: getTermName(term), year });
+            }
+          } else if (prog.type === "Minor") {
+            plannedMinors.push(prog.code);
+            if (prog.requirementVersion) {
+              const { year, term } = getYearAndTermFromSemesterId(prog.requirementVersion);
+              plannedMinorRequirementVersions.push({ semester: getTermName(term), year });
+            }
+          }
+        }
+      }
 
       // university_entry
-      let universityEntry = ar.universityEntry ?? null;
+      let universityEntry = null;
+      if (ar.universityEntry && typeof ar.universityEntry === "number") {
+        const { year, term } = getYearAndTermFromSemesterId(ar.universityEntry);
+        universityEntry = { semester: getTermName(term), year };
+      }
 
       // completedSemesters: populate and flatten classes, reconstruct original fields
       type ExportedClass = {
         class_id: number | null;
         department: string | null;
-        course_num: number | null;
+        courseNumber: number | null;
         section: string | null;
         semester: string | null;
         year: number | null;
         credits: number | null;
         GPNC: string | null;
         grade: string | null;
+        class: string | null;
+        university: string | null;
       };
       let classes: ExportedClass[] = [];
+      let transferCourseEntries: ExportedClass[] = [];
       if (Array.isArray(ar.completedSemesters)) {
         for (const semId of ar.completedSemesters) {
           const sem = await StudentSemesterModel.findById(semId).lean();
@@ -115,18 +160,43 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
             for (const entryId of sem.courses) {
               const entry = await StudentSemesterEntryModel.findById(entryId).lean();
               if (entry) {
-                // Use direct fields for export
-                classes.push({
-                  class_id: entry.class_id ?? null,
-                  department: entry.department ?? null,
-                  course_num: entry.course_num ?? null,
-                  section: entry.section ?? null,
-                  semester: entry.semester ?? null,
-                  year: entry.year ?? null,
-                  credits: entry.credits ?? entry.workload ?? null,
-                  GPNC: entry.GPNC ?? null,
-                  grade: entry.grade ?? entry.gradeSymbol ?? null,
-                });
+                let semester: string | null = null;
+                let year: number | null = null;
+                if (sem && typeof sem.semester === "number") {
+                  const { year: y, term } = getYearAndTermFromSemesterId(sem.semester);
+                  semester = getTermName(term);
+                  year = y;
+                }
+                // If semester is 67 (Transfer), treat as transfer course
+                if (sem.semester === 67 || semester === "Transfer") {
+                  transferCourseEntries.push({
+                    class_id: entry._classNumber ?? null,
+                    department: entry._department ?? null,
+                    courseNumber: entry._courseNumber ?? null,
+                    section: entry._sectionNumber ?? null,
+                    semester,
+                    year,
+                    credits: entry.attemptedCredits ?? null,
+                    GPNC: entry.GPNC ?? null,
+                    grade: entry.gradeSymbol ?? null,
+                    class: entry?.transfer?.class ?? null,
+                    university: entry?.transfer?.university ?? null,
+                  });
+                } else {
+                  classes.push({
+                    class_id: entry._classNumber ?? null,
+                    department: entry._department ?? null,
+                    courseNumber: entry._courseNumber ?? null,
+                    section: entry._sectionNumber ?? null,
+                    semester,
+                    year,
+                    credits: entry.attemptedCredits ?? null,
+                    GPNC: entry.GPNC ?? null,
+                    grade: entry.gradeSymbol ?? null,
+                    class: null,
+                    university: null,
+                  });
+                }
               }
             }
           }
@@ -136,83 +206,197 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
       // graduationTerm: populate semester info if possible
       let graduation = null;
       if (ar.graduationTerm) {
-        const sem = await SemesterModel.findOne({ sem_id: ar.graduationTerm }).lean();
+        const sem = await SemesterModel.findById(ar.graduationTerm).lean();
         if (sem) {
-          graduation = { semester: sem.term, year: sem.year };
+          graduation = { semester: sem._id };
         }
       }
 
       // transfer_courses
       let transferCourses = Array.isArray(ar.transferCourses) ? ar.transferCourses : [];
 
-      // course_plan
-      let coursePlan = Array.isArray(ar.coursePlan) ? ar.coursePlan : [];
-
       yamlObj.students = [
-        {
-          SBU_ID: user.SBU_ID,
-          first_name: user.name?.split(" ")[0] || "",
-          last_name: user.name?.split(" ").slice(1).join(" ") || "",
-          email: user.email,
-          university_entry: universityEntry,
-          direct_admit: user.directAdmit ?? null,
-          AOI: user.AOI ?? null,
-          college: user.college ?? null,
-          majors,
-          degrees,
-          major_requirement_versions: majorRequirementVersions,
-          minors,
-          minor_requirement_versions: minorRequirementVersions,
-          planned_majors: plannedMajors,
-          planned_major_requirement_versions: plannedMajorRequirementVersions,
-          planned_degrees: plannedDegrees,
-          planned_minors: plannedMinors,
-          planned_minor_requirement_versions: plannedMinorRequirementVersions,
-          graduation,
-          transfer_courses: transferCourses,
-          classes,
-          course_plan: coursePlan,
-          account_holds: Array.isArray(ar.accountHolds)
-            ? await Promise.all(
-                ar.accountHolds.map(async (holdId: any) => {
-                  const hold = await AccountHoldModel.findById(holdId).lean();
-                  if (!hold) return null;
-                  return {
-                    type: hold.type,
-                    description: hold.description,
-                    placedAt: hold.placedAt,
-                    placedByUser: hold.placedByUser,
-                    department: hold.department,
-                    note: hold.note || "",
-                  };
-                }),
-              ).then((arr) => arr.filter(Boolean))
-            : [],
-          waived_time_conflicts: Array.isArray(ar.waivedTimeConflicts)
-            ? await Promise.all(
-                ar.waivedTimeConflicts.map(async (waiverId: any) => {
-                  const waiver = await WaiverModel.findById(waiverId).lean();
-                  if (!waiver) return null;
-                  return {
-                    type: waiver.type,
-                    description: waiver.description,
-                    grantedAt: waiver.grantedAt,
-                    grantedByUser: waiver.grantedByUser,
-                    note: waiver.note || "",
-                    ...(waiver.target && typeof waiver.target === "object" ? waiver.target : {}),
-                  };
-                }),
-              ).then((arr) => arr.filter(Boolean))
-            : [],
-          auditLog: Array.isArray(user.auditLog)
-            ? user.auditLog.map((entry: any) => {
-                if (!entry || typeof entry !== "object") return entry;
-                const copy: any = { ...entry };
-                delete copy._id;
-                return copy;
+        Object.assign(
+          {
+            SBU_ID: user.SBU_ID,
+            first_name: user.name?.split(" ")[0] || "",
+            last_name: user.name?.split(" ").slice(1).join(" ") || "",
+            email: user.email,
+            university_entry: universityEntry,
+            direct_admit: ar.directAdmit ?? null,
+            AOI: ar.AOI ?? null,
+            college: ar.college ?? null,
+            majors,
+            degrees,
+            major_requirement_versions: majorRequirementVersions,
+            minors,
+            minor_requirement_versions: minorRequirementVersions,
+            planned_majors: plannedMajors,
+            planned_major_requirement_versions: plannedMajorRequirementVersions,
+            planned_degrees: plannedDegrees,
+            planned_minors: plannedMinors,
+            planned_minor_requirement_versions: plannedMinorRequirementVersions,
+            graduation,
+            transfer_courses: transferCourses
+              .map((tc) => {
+                return {
+                  class: tc.class ?? undefined,
+                  university: tc.university ?? undefined,
+                  credits: tc.credits ?? undefined,
+                  department: tc.department ?? null,
+                  course_num: tc.course_num ?? null,
+                  grade: tc.grade ?? null,
+                };
               })
-            : [],
-        },
+              .concat(
+                transferCourseEntries.map((tc) => {
+                  return {
+                    class: tc.class ?? undefined,
+                    university: tc.university ?? undefined,
+                    credits: tc.credits ?? undefined,
+                    department: tc.department ?? null,
+                    course_num: tc.courseNumber ?? null,
+                    grade: tc.grade ?? null,
+                  };
+                }),
+              ),
+            classes: classes.map((c) => {
+              // Format section as string (01, 02, R01, etc.)
+              let section: string | null = null;
+              if (c.section != null) {
+                if (/^\d+$/.test(c.section)) {
+                  section = c.section.padStart(2, "0");
+                } else {
+                  section = c.section;
+                }
+              }
+              // Fix semester values (e.g., SummerI)
+              let semester = c.semester;
+              return {
+                class_id: c.class_id ?? undefined,
+                department: c.department ?? null,
+                course_num: c.courseNumber ?? null,
+                section: section,
+                semester: semester ?? undefined,
+                year: c.year ?? undefined,
+                credits: c.credits ?? undefined,
+                GPNC: c.GPNC ?? null,
+                grade: c.grade ?? null,
+              };
+            }),
+            course_plan: (() => {
+              // Helper to clean up null/undefined fields
+              type CoursePlanEntry = {
+                department?: string | number | null | undefined;
+                course_num?: string | number | null | undefined;
+                semester?: string | number | null | undefined;
+                year?: string | number | null | undefined;
+                credits?: string | number | null | undefined;
+              };
+              const clean = (obj: CoursePlanEntry): CoursePlanEntry => {
+                const out: CoursePlanEntry = {};
+                for (const k of Object.keys(obj) as (keyof CoursePlanEntry)[]) {
+                  if (obj[k] !== null && obj[k] !== undefined && obj[k] !== "") out[k] = obj[k];
+                }
+                return out;
+              };
+              let plan: CoursePlanEntry[] = [];
+              if (Array.isArray(ar.coursePlan)) {
+                plan = plan.concat(
+                  ar.coursePlan.map((cp) =>
+                    clean({
+                      department: cp.department,
+                      course_num: cp.course_num,
+                      semester: cp.semester,
+                      year: cp.year,
+                      credits: cp.credits,
+                    }),
+                  ),
+                );
+              }
+              // Merge in plannedSchedules if present (flatten courses)
+              if (Array.isArray(ar.plannedSchedules)) {
+                for (const sched of ar.plannedSchedules) {
+                  let semesterName: string | undefined = undefined;
+                  let yearValue: number | undefined = undefined;
+                  if (sched.semester && typeof sched.semester === "number") {
+                    const { year, term } = getYearAndTermFromSemesterId(sched.semester);
+                    semesterName = getTermName(term);
+                    yearValue = year;
+                  } else {
+                    semesterName = sched.semester ?? undefined;
+                    yearValue = sched.year ?? undefined;
+                  }
+                  if (Array.isArray(sched.courses)) {
+                    for (const entry of sched.courses) {
+                      plan.push(
+                        clean({
+                          department: entry.department ?? entry._department ?? undefined,
+                          course_num: entry.course_num ?? entry._courseNumber ?? undefined,
+                          semester: semesterName,
+                          year: yearValue,
+                          credits: entry.credits ?? entry.attemptedCredits ?? undefined,
+                        }),
+                      );
+                    }
+                  }
+                }
+              }
+              return plan;
+            })(),
+          },
+          // Only include if non-empty
+          Array.isArray(ar.accountHolds) && ar.accountHolds.length > 0
+            ? {
+                account_holds: (
+                  await Promise.all(
+                    (ar.accountHolds as (string | Types.ObjectId)[]).map(async (holdId) => {
+                      const hold = await AccountHoldModel.findById(holdId).lean();
+                      if (!hold) return null;
+                      return {
+                        type: hold.type,
+                        description: hold.description,
+                        placedAt: hold.placedAt,
+                        placedByUser: hold.placedByUser,
+                        department: hold.department,
+                        note: hold.note || "",
+                      };
+                    }),
+                  )
+                ).filter(Boolean),
+              }
+            : {},
+          Array.isArray(ar.waivedTimeConflicts) && ar.waivedTimeConflicts.length > 0
+            ? {
+                waived_time_conflicts: (
+                  await Promise.all(
+                    (ar.waivedTimeConflicts as (string | Types.ObjectId)[]).map(async (waiverId) => {
+                      const waiver = await WaiverModel.findById(waiverId).lean();
+                      if (!waiver) return null;
+                      return {
+                        type: waiver.type,
+                        description: waiver.description,
+                        grantedAt: waiver.grantedAt,
+                        grantedByUser: waiver.grantedByUser,
+                        note: waiver.note || "",
+                        ...(waiver.target && typeof waiver.target === "object" ? waiver.target : {}),
+                      };
+                    }),
+                  )
+                ).filter(Boolean),
+              }
+            : {},
+          Array.isArray(ar.auditLog) && ar.auditLog.length > 0
+            ? {
+                auditLog: (ar.auditLog as Record<string, unknown>[]).map((entry) => {
+                  if (!entry || typeof entry !== "object") return entry;
+                  const copy = { ...entry };
+                  delete (copy as Record<string, unknown>)._id;
+                  return copy;
+                }),
+              }
+            : {},
+        ),
       ];
       break;
     }
@@ -248,21 +432,32 @@ export async function getUsers(
       case "email":
         match["email"] = { $regex: searchValue, $options: "i" };
         break;
+      case "role":
+        match["role"] = { $regex: searchValue, $options: "i" };
+        break;
       case "major":
-        match["academicRecord.declaredMajors"] = { $regex: searchValue, $options: "i" };
+        match["academicRecord.programs.type"] = { $regex: "Major", $options: "i" };
+        match["$or"] = [
+          { "academicRecord.programs.name": { $regex: searchValue, $options: "i" } },
+          { "academicRecord.programs.programCode": { $regex: searchValue, $options: "i" } },
+        ];
         break;
       case "minor":
-        match["academicRecord.declaredMinors"] = { $regex: searchValue, $options: "i" };
+        match["academicRecord.programs.type"] = { $regex: "Minor", $options: "i" };
+        match["$or"] = [
+          { "academicRecord.programs.name": { $regex: searchValue, $options: "i" } },
+          { "academicRecord.programs.programCode": { $regex: searchValue, $options: "i" } },
+        ];
         break;
       case "graduation":
       case "gradTerm":
         match["academicRecord.graduationTerm"] = { $regex: searchValue, $options: "i" };
         break;
       case "aoi":
-        match["AOI"] = { $regex: searchValue, $options: "i" };
+        match["academicRecord.AOI"] = { $regex: searchValue, $options: "i" };
         break;
       case "college":
-        match["college"] = { $regex: searchValue, $options: "i" };
+        match["academicRecord.college"] = { $regex: searchValue, $options: "i" };
         break;
       case "degree":
       case "degrees":
@@ -338,6 +533,24 @@ export async function getUsers(
     },
     {
       $lookup: {
+        from: "studentsemesters",
+        localField: "academicRecord.plannedSchedules",
+        foreignField: "_id",
+        as: "academicRecord.plannedSchedules",
+        pipeline: [
+          {
+            $lookup: {
+              from: "studentsemesterentries",
+              localField: "courses",
+              foreignField: "_id",
+              as: "courses",
+            },
+          },
+        ],
+      },
+    },
+    {
+      $lookup: {
         from: "logentries",
         localField: "academicRecord.auditLog",
         foreignField: "_id",
@@ -371,6 +584,14 @@ export async function getUsers(
         as: "academicRecord.programs",
       },
     },
+    {
+      $lookup: {
+        from: "programs",
+        localField: "academicRecord.plannedPrograms",
+        foreignField: "_id",
+        as: "academicRecord.plannedPrograms",
+      },
+    },
     // Add more lookups as needed for other referenced fields
     { $match: match },
     ...(options?.skip ? [{ $skip: options.skip }] : []),
@@ -395,8 +616,6 @@ export async function getUsers(
       email: u.email,
       picture: u.picture ?? "/images/default-avatar.png",
       role: u.role as UserRole,
-      createdAt: u.createdAt as Date,
-      updatedAt: u.updatedAt as Date,
       ...u,
     };
 
@@ -439,8 +658,6 @@ export async function createUser(user: Partial<User>): Promise<User> {
         email: newUserDoc.email,
         picture: newUserDoc.picture ?? "/images/default-avatar.png",
         role: UserRole.Student,
-        createdAt: newUserDoc.createdAt as Date,
-        updatedAt: newUserDoc.updatedAt as Date,
         // academicRecord will be undefined on creation
       };
     case UserRole.Instructor:
@@ -451,8 +668,6 @@ export async function createUser(user: Partial<User>): Promise<User> {
         email: newUserDoc.email,
         picture: newUserDoc.picture ?? "/images/default-avatar.png",
         role: UserRole.Instructor,
-        createdAt: newUserDoc.createdAt as Date,
-        updatedAt: newUserDoc.updatedAt as Date,
         schedules: {},
         permissionRequests: [],
       };
@@ -464,8 +679,6 @@ export async function createUser(user: Partial<User>): Promise<User> {
         email: newUserDoc.email,
         picture: newUserDoc.picture ?? "/images/default-avatar.png",
         role: UserRole.Registrar,
-        createdAt: newUserDoc.createdAt as Date,
-        updatedAt: newUserDoc.updatedAt as Date,
       };
     case UserRole.AcademicAdvisor:
       return {
@@ -475,8 +688,6 @@ export async function createUser(user: Partial<User>): Promise<User> {
         email: newUserDoc.email,
         picture: newUserDoc.picture ?? "/images/default-avatar.png",
         role: UserRole.AcademicAdvisor,
-        createdAt: newUserDoc.createdAt as Date,
-        updatedAt: newUserDoc.updatedAt as Date,
         level: "department", // default, update as needed
         academicUnit: [""],
         permissionRequests: [],
@@ -499,9 +710,6 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
         email: updated.email,
         picture: updated.picture ?? "/images/default-avatar.png",
         role: UserRole.Student,
-        createdAt: updated.createdAt as Date,
-        updatedAt: updated.updatedAt as Date,
-        // academicRecord not included here
       };
     case UserRole.Instructor:
       return {
@@ -511,8 +719,6 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
         email: updated.email,
         picture: updated.picture ?? "/images/default-avatar.png",
         role: UserRole.Instructor,
-        createdAt: updated.createdAt as Date,
-        updatedAt: updated.updatedAt as Date,
         schedules: {},
         permissionRequests: [],
       };
@@ -524,8 +730,6 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
         email: updated.email,
         picture: updated.picture ?? "/images/default-avatar.png",
         role: UserRole.Registrar,
-        createdAt: updated.createdAt as Date,
-        updatedAt: updated.updatedAt as Date,
       };
     case UserRole.AcademicAdvisor:
       return {
@@ -535,8 +739,6 @@ export async function updateUser(id: string, updates: Partial<User>): Promise<Us
         email: updated.email,
         picture: updated.picture ?? "/images/default-avatar.png",
         role: UserRole.AcademicAdvisor,
-        createdAt: updated.createdAt as Date,
-        updatedAt: updated.updatedAt as Date,
         level: "department", // default, update as needed
         academicUnit: [""],
         permissionRequests: [],
@@ -559,8 +761,6 @@ export async function deleteUser(id: string): Promise<User | null> {
         email: deleted.email,
         picture: deleted.picture ?? "/images/default-avatar.png",
         role: UserRole.Student,
-        createdAt: deleted.createdAt as Date,
-        updatedAt: deleted.updatedAt as Date,
       };
     case UserRole.Instructor:
       return {
@@ -570,8 +770,6 @@ export async function deleteUser(id: string): Promise<User | null> {
         email: deleted.email,
         picture: deleted.picture ?? "/images/default-avatar.png",
         role: UserRole.Instructor,
-        createdAt: deleted.createdAt as Date,
-        updatedAt: deleted.updatedAt as Date,
         schedules: {},
         permissionRequests: [],
       };
@@ -583,8 +781,6 @@ export async function deleteUser(id: string): Promise<User | null> {
         email: deleted.email,
         picture: deleted.picture ?? "/images/default-avatar.png",
         role: UserRole.Registrar,
-        createdAt: deleted.createdAt as Date,
-        updatedAt: deleted.updatedAt as Date,
       };
     case UserRole.AcademicAdvisor:
       return {
@@ -594,9 +790,7 @@ export async function deleteUser(id: string): Promise<User | null> {
         email: deleted.email,
         picture: deleted.picture ?? "/images/default-avatar.png",
         role: UserRole.AcademicAdvisor,
-        createdAt: deleted.createdAt as Date,
-        updatedAt: deleted.updatedAt as Date,
-        level: "department", // default, update as needed
+        level: "department",
         academicUnit: [""],
         permissionRequests: [],
       };

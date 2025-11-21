@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { authenticate, requireRole } from "@/middleware/auth.middleware";
+import { authenticate, requireRole } from "@/auth/auth.middleware";
 import { fetchAdvisorRequests, handleRequestApproval } from "./advisor.service";
-import { UserRole } from "@app-types/enums";
+import { UserRole } from "@shared/user";
 
 const router = Router();
 

@@ -5,7 +5,10 @@ import pino from "pino";
 const logger = pino();
 
 // Parse NODE_ENV first (should be set by the shell rather than .env files)
-const nodeEnvParse = z.enum(["development", "production"]).default("development").safeParse(process.env.NODE_ENV);
+const nodeEnvParse = z
+  .enum(["development", "production", "test"])
+  .default("development")
+  .safeParse(process.env.NODE_ENV);
 if (!nodeEnvParse.success) {
   logger.fatal({ err: nodeEnvParse.error.errors }, "failed to parse NODE_ENV");
   process.exit(1);

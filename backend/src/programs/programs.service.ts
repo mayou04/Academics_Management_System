@@ -1,10 +1,14 @@
-import * as userRepo from "@/users/user.repository";
-import type { AcademicAdvisor, Program, ProgramDeclarationRequest, Student } from "@app-types";
-import { CollegeType, ProgramType, LogAction, RequestStatus } from "@app-types/enums";
-import * as programRepo from "./programs.repository";
-import type { DeclareProgramBody } from "./programs.router";
 import { evaluate } from "@/requisites/requisite.service";
 import { addLogEntry } from "@/audit-log/logentry.repository";
+
+import * as userRepo from "@/users/user.repository";
+import * as programRepo from "./programs.repository";
+import type { DeclareProgramBody } from "./programs.router";
+
+import { ProgramType, CollegeType } from "@shared/academic";
+import type { AcademicAdvisor, Program, ProgramDeclarationRequest, Student } from "@app-types";
+import { LogAction } from "@/audit-log/log.types";
+import { RequestStatus } from "@shared/request";
 
 interface DeclareProgramRequest extends DeclareProgramBody {
   type: ProgramType;
@@ -198,7 +202,7 @@ export async function declareProgram(student: Student, request: DeclareProgramRe
   const declaration = await programRepo.createProgramDeclaration(
     student._id,
     program._id,
-    program.effectiveTerm,
+    program.effectiveSemester.toString(),
     approvals,
   );
 
@@ -224,12 +228,12 @@ export async function declareProgram(student: Student, request: DeclareProgramRe
         _id: program._id,
         name: program.name,
         programCode: program.programCode,
-        effectiveTerm: program.effectiveTerm,
+        effectiveSemester: program.effectiveSemester,
         type: program.type,
         college: program.college,
       },
       approvals: decApprovals,
-      effectiveTerm: program.effectiveTerm,
+      effectiveSemester: program.effectiveSemester,
       isApproved: false,
       status: declaration.status as RequestStatus,
       createdAt: declaration.createdAt,

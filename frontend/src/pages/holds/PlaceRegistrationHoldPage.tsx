@@ -1,12 +1,8 @@
-/*
- * Allows academic advisors and registrars to place and remove holds on students.
- */
-
 import { useState } from "react";
 import { useManualApiResource } from "@/hooks/api";
 import { useAuth } from "@/contexts/AuthContext";
 import type { User as IUser } from "@app-types";
-import { UserRole } from "@app-types/enums";
+import { UserRole } from "@shared/user";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
@@ -15,6 +11,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 const ManageHoldsPage = () => {
+  /*
+   * Allows academic advisors and registrars to place and remove holds on students.
+   */
+
   const { user: currentUser } = useAuth();
   const [searchValue, setSearchValue] = useState("");
   const [hasSearched, setHasSearched] = useState(false);

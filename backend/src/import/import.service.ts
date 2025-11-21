@@ -1,21 +1,140 @@
-import {
-  AcademicRecordModel,
-  AccountHoldModel,
-  ProgramModel,
-  StudentSemesterEntryModel,
-  StudentSemesterModel,
-  UniversityRequirementModel,
-  WaiverModel,
-} from "@/db/academic.schema";
-import { LocationModel } from "@/db/course.schema";
-import { SemesterModel } from "@/db/semester.schema";
-import { AcademicAdvisorModel, InstructorModel, RegistrarModel, StudentModel } from "@/db/user.schema";
-import type { Requisite } from "@app-types";
-import { ApiResponse } from "@app-types";
-import { ComparisonOps, EnrollmentStatus, ProgramType, Term, UserRole } from "@app-types/enums";
 import { StatusCodes } from "http-status-codes";
-import { Types } from "mongoose";
 import yaml from "yaml";
+
+import {
+  CourseModel,
+  AcademicRecordModel,
+  ProgramModel,
+  UniversityRequirementModel,
+  LocationModel,
+  SemesterModel,
+  AcademicAdvisorModel,
+  InstructorModel,
+  RegistrarModel,
+  StudentModel,
+} from "@/db/models";
+
+import { type Requisite } from "@app-types";
+import { ApiResponse } from "@shared/apiResponse";
+import { ComparisonOps, Term } from "@shared/_legacy";
+import { parseGradeString } from "@shared/grades";
+import { ProgramType } from "@shared/academic";
+import { SemesterTerm, getSemesterIdFromObj } from "@shared/semesterTerm";
+import { UserRole } from "@shared/user";
+
+import {
+  ImportClass,
+  ImportStudentSemesterEntry,
+  ImportTransferClass,
+  ImportPlannedClass,
+  ImportAccountHold,
+  ImportWaiver,
+} from "./import.types";
+import {
+  createStudentSemestersFromEntries,
+  createPlannedStudentSemestersFromEntries,
+  createAccountHoldsFromEntries,
+  createWaiversFromEntries,
+} from "./import.repository";
+import { RawProgram } from "./import.types";
+import { relinkInstructorSchedules } from "../scraper/relink.service";
+import { linkStudentEntriesToCourseSections } from "@/db/referenceLinker";
+
+/**
+ * Normalize section number to match PDF import format
+ * Converts numeric sections to zero-padded strings (e.g., 1 -> "01", 2 -> "02")
+ * Leaves non-numeric sections unchanged (e.g., "R01", "L02")
+ */
+export function normalizeSectionNumber(section: string | number): string {
+  const sectionStr = String(section);
+  // If it's purely numeric and less than 2 digits, pad with zero
+  if (/^\d+$/.test(sectionStr) && sectionStr.length < 2) {
+    return sectionStr.padStart(2, "0");
+  }
+  return sectionStr;
+}
+
+/**
+ * Import courses from YAML content
+ * Upserts each course using department, number, and term as unique key
+ */
+export async function importCourses(
+  yamlContent: string,
+): Promise<{ success: boolean; imported: number; errors: string[] }> {
+  try {
+    const parsed: unknown = yaml.parse(yamlContent);
+    const courses: unknown[] = Array.isArray(parsed) ? parsed : parsed ? [parsed] : [];
+    let imported = 0;
+    const errors: string[] = [];
+    for (const c of courses as Record<string, unknown>[]) {
+      try {
+        const rawCode = String(c.code || "");
+        const norm = rawCode.replace(/\s+/g, "");
+        const m = norm.match(/^([A-Z]+)(\d+)$/i);
+        const codeStr = String(c.code || "");
+        const department = (m && m[1].toUpperCase()) || codeStr.split(" ")[0] || "";
+        const number = m ? parseInt(m[2], 10) : parseInt(codeStr.replace(/[^0-9]/g, "")) || 0;
+        const credits = parseInt(String(c.credits || "").match(/\d+/)?.[0] || "0", 10);
+
+        // TODO: sbcs should be an array regardless
+        // Use sbcs array if present, fallback to c.sbc string
+        let sbcs: string[] = [];
+        if (Array.isArray(c.sbcs)) {
+          sbcs = c.sbcs.map((s: string) => s.trim()).filter(Boolean);
+        } else if (c.sbc) {
+          sbcs = String(c.sbc)
+            .split(/[,+]/)
+            .map((s: string) => (s || "").trim())
+            .filter(Boolean);
+        }
+
+        // TODO: Use DB defaults for firstOfferedSemesterId and lastOfferedSemesterId for now, until we keep multiple catalogs
+        // const firstOfferedSemesterId = c.firstOfferedSemesterId ? Number(c.firstOfferedSemesterId) : 1001;
+        // const lastOfferedSemesterId = c.lastOfferedSemesterId ? Number(c.lastOfferedSemesterId) : 9998;
+        // Read semesterId from YAML, fallback to undefined
+        const semesterId = c.semesterId ? Number(c.semesterId) : undefined;
+        const filter = { department, number };
+        const update = {
+          $set: {
+            courseCode: department + number,
+            department,
+            number,
+            credits,
+            requisite: {},
+            sbcs,
+            name: c.title || norm,
+            description: c.description || "",
+            antirequisites: String(c.antirequisites || ""),
+            prerequisites: c.prerequisites || "",
+            corequisites: c.corequisites || "",
+            advisoryPrerequisites: String(c.advisoryPrerequisites || ""),
+            grading: c.grading || "",
+            notes: c.notes || "",
+            subject: department,
+            semesterId, // <-- set semesterId if present
+            // firstOfferedSemesterId,
+            // lastOfferedSemesterId,
+            preOrCorequisite: String(c.preOrCorequisite || c.preOrCore || ""),
+          },
+        };
+
+        await CourseModel.findOneAndUpdate(filter, update, {
+          upsert: true,
+          new: true,
+          setDefaultsOnInsert: true,
+        });
+        imported++;
+      } catch (err) {
+        errors.push(
+          `Failed to persist course ${JSON.stringify(c.code)}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+    return { success: true, imported, errors };
+  } catch (err) {
+    return { success: false, imported: 0, errors: [err instanceof Error ? err.message : String(err)] };
+  }
+}
 
 interface ImportResult {
   success: boolean;
@@ -40,7 +159,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
     const warnings: string[] = [];
 
     // Import registrars
-    if (data.registrars && Array.isArray(data.registrars)) {
+    if (Array.isArray(data?.registrars)) {
       for (const registrar of data.registrars) {
         try {
           // Check if user already exists by SBU_ID
@@ -50,7 +169,6 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             skipped++;
             continue;
           }
-
           await RegistrarModel.create({
             SBU_ID: registrar.SBU_ID,
             name: `${registrar.first_name} ${registrar.last_name}`,
@@ -67,7 +185,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
     }
 
     // Import academic advisors
-    if (data.academic_advisors && Array.isArray(data.academic_advisors)) {
+    if (Array.isArray(data?.academic_advisors)) {
       for (const advisor of data.academic_advisors) {
         try {
           // Use findOneAndUpdate with upsert to update existing or create new
@@ -93,23 +211,43 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
       }
     }
 
-    // Import instructors
-    if (data.instructors && Array.isArray(data.instructors)) {
+    // Import instructors (SBU_ID strict, overwrite if other fields match)
+    if (Array.isArray(data?.instructors)) {
       for (const instructor of data.instructors) {
         try {
-          // Check if user already exists by SBU_ID
-          const existing = await InstructorModel.findOne({ SBU_ID: instructor.SBU_ID });
-          if (existing) {
-            warnings.push(`User with SBU_ID ${instructor.SBU_ID} already exists - skipped`);
+          // Check for existing by SBU_ID first
+          const sbuMatch = await InstructorModel.findOne({ SBU_ID: instructor.SBU_ID });
+          if (sbuMatch) {
+            errors.push(
+              `Instructor with SBU_ID ${instructor.SBU_ID} already exists - import denied (${instructor.email})`,
+            );
             skipped++;
             continue;
           }
-
+          // Check for existing by email or name
+          const otherMatch = await InstructorModel.findOne({
+            $or: [{ email: instructor.email }, { name: `${instructor.first_name} ${instructor.last_name}` }],
+          });
+          if (otherMatch) {
+            // Overwrite all info except _id
+            await InstructorModel.updateOne(
+              { _id: otherMatch._id },
+              {
+                SBU_ID: instructor.SBU_ID,
+                name: `${instructor.first_name} ${instructor.last_name}`,
+                email: instructor.email,
+                role: UserRole.Instructor,
+              },
+              { upsert: false },
+            );
+            warnings.push(`Instructor overwritten (matched email/name, new SBU_ID: ${instructor.SBU_ID})`);
+            skipped++;
+            continue;
+          }
           await InstructorModel.create({
             SBU_ID: instructor.SBU_ID,
             name: `${instructor.first_name} ${instructor.last_name}`,
             email: instructor.email,
-            picture: "https://via.placeholder.com/150?text=No+Picture", // Placeholder for YAML-imported instructors
             role: UserRole.Instructor,
           });
           imported++;
@@ -122,7 +260,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
     }
 
     // Import students (more complex with academic records)
-    if (data.students && Array.isArray(data.students)) {
+    if (Array.isArray(data?.students)) {
       for (const student of data.students) {
         try {
           // Check if user already exists by SBU_ID
@@ -133,322 +271,163 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             continue;
           }
 
-          // Calculate GPA and credits from classes
-          const completedClasses =
-            student.classes?.filter((c: { grade: string | null }) => c.grade && c.grade !== null) || [];
-          const gradePoints: Record<string, number> = {
-            A: 4.0,
-            "A-": 3.67,
-            "B+": 3.33,
-            B: 3.0,
-            "B-": 2.67,
-            "C+": 2.33,
-            C: 2.0,
-            "C-": 1.67,
-            "D+": 1.33,
-            D: 1.0,
-            F: 0.0,
-            P: 0.0, // Pass doesn't count toward GPA
-          };
-
-          let totalCredits = 0;
-          let totalGradePoints = 0;
-          let gpaCourseCount = 0;
-
-          for (const cls of completedClasses) {
-            if (cls.grade === "P" || cls.GPNC) {
-              // Pass/No Credit courses don't affect GPA
-              totalCredits += cls.credits || 0;
-            } else if (gradePoints[cls.grade] !== undefined) {
-              const credits = cls.credits || 0;
-              totalCredits += credits;
-              totalGradePoints += gradePoints[cls.grade] * credits;
-              gpaCourseCount++;
-            }
-          }
-
-          // Add transfer credits
-          if (student.transfer_courses && Array.isArray(student.transfer_courses)) {
-            for (const transfer of student.transfer_courses) {
-              totalCredits += transfer.credits || 0;
-              // Transfer courses typically don't affect GPA at the new institution
-            }
-          }
-
-          const cumulativeGpa = gpaCourseCount > 0 ? totalGradePoints / totalCredits : 0.0;
-
-          // --- Create StudentSemester documents grouped by term ---
-          const semesterMap = new Map<
-            number,
-            Array<{
-              class_id: number | null;
-              department: string | null;
-              course_num: number | null;
-              section: string | null;
-              semester: string | null;
-              year: number | null;
-              credits: number | null;
-              grade: string | null;
-              GPNC?: boolean;
-            }>
-          >();
-
-          // Helper function to convert semester name + year to semester ID (new format: 1XXY)
-          // Format: 1000 + (year % 100) * 10 + termCode
-          // Example: Fall 2025 → 1000 + 25*10 + 8 = 1258
-          const getSemesterId = (semester: string, year: number): number => {
-            let semesterCode = 8; // Default to Fall
-            if (/^spring$/i.test(semester)) semesterCode = 5;
-            else if (/^summer ?i$/i.test(semester)) semesterCode = 6;
-            else if (/^summer ?ii$/i.test(semester)) semesterCode = 7;
-            else if (/^winter$/i.test(semester)) semesterCode = 1;
-            else if (/^fall$/i.test(semester)) semesterCode = 8;
-            const yearLastTwo = year % 100;
-            return 1000 + yearLastTwo * 10 + semesterCode;
-          };
-
-          // Group classes by semester
-          if (student.classes && Array.isArray(student.classes)) {
-            for (const cls of student.classes) {
-              // Store all original fields for export and DB
-              const fullClass = {
-                ...cls,
-                class_id: cls.class_id ?? null,
-                department: cls.department ?? null,
-                course_num: cls.course_num ?? null,
-                section: cls.section,
-                semester: cls.semester ?? null,
-                year: cls.year ?? null,
-                credits: cls.credits ?? null,
-                GPNC: cls.GPNC ?? null,
-                grade: cls.grade ?? null,
-              };
-              const semesterId = getSemesterId(cls.semester, cls.year);
-              if (!semesterMap.has(semesterId)) {
-                semesterMap.set(semesterId, []);
-              }
-              semesterMap.get(semesterId)!.push(fullClass);
-            }
-          }
-
-          // Create StudentSemester documents for each term, and track cumulative credits/GPA as of each term
-          const studentSemesterIds: Types.ObjectId[] = [];
-          let runningCredits = 0;
-          let runningGradePoints = 0;
-          let runningGpaCourseCount = 0;
-          for (const [semesterId, classes] of semesterMap.entries()) {
-            // Calculate term GPA and credits
-            let termCredits = 0;
-            let termGradePoints = 0;
-            let termGpaCourseCount = 0;
-
-            const courseEntryIds: Types.ObjectId[] = [];
-
-            for (const cls of classes) {
-              // Create StudentSemesterEntry for each course
-              const entry = new StudentSemesterEntryModel({
-                // don't set courseSection when we don't have a matching CourseSection object.
-                // Previously this used the number 0 which caused Mongoose to try casting to ObjectId and fail.
-                status: cls.grade ? EnrollmentStatus.COMPLETED : EnrollmentStatus.ENROLLED,
-                gradeSymbol: cls.grade || undefined,
-                workload: cls.credits,
-                class_id: cls.class_id ?? null,
-                department: cls.department ?? null,
-                course_num: cls.course_num ?? null,
-                section: cls.section,
-                semester: cls.semester ?? null,
-                year: cls.year ?? null,
-                credits: cls.credits ?? null,
-                GPNC: cls.GPNC ?? null,
-                grade: cls.grade ?? null,
+          // Map course_plan YAML array to ImportPlannedClass[]
+          const plannedEntries: ImportPlannedClass[] = [];
+          if (Array.isArray(student?.course_plan)) {
+            for (const planned of student.course_plan) {
+              plannedEntries.push({
+                _department: planned.department,
+                _courseNumber: planned.course_num,
+                _semester: getSemesterIdFromObj(planned),
+                credits: planned.credits,
               });
-              await entry.save();
-              courseEntryIds.push(entry._id);
-
-              // Calculate term GPA
-              if (cls.grade && cls.grade !== "P" && !cls.GPNC) {
-                const grade = cls.grade;
-                if (gradePoints[grade] !== undefined) {
-                  const credits = cls.credits || 0;
-                  termCredits += credits;
-                  termGradePoints += gradePoints[grade] * credits;
-                  termGpaCourseCount++;
-                }
-              } else if (cls.grade === "P" || cls.GPNC) {
-                termCredits += cls.credits || 0;
-              }
             }
-
-            // Update running totals for cumulative GPA/credits as of this term
-            runningCredits += termCredits;
-            runningGradePoints += termGradePoints;
-            runningGpaCourseCount += termGpaCourseCount;
-            const termGpa = termGpaCourseCount > 0 ? termGradePoints / termCredits : 0.0;
-            const cumulativeGpa = runningGpaCourseCount > 0 ? runningGradePoints / runningCredits : 0.0;
-
-            // Create StudentSemester document
-            const studentSemester = new StudentSemesterModel({
-              termGpa: parseFloat(termGpa.toFixed(2)),
-              credits: termCredits,
-              courses: courseEntryIds,
-              semester: semesterId,
-              cumulativeGpa: parseFloat(cumulativeGpa.toFixed(2)),
-              cumulativeCredits: runningCredits,
-            });
-            await studentSemester.save();
-            studentSemesterIds.push(studentSemester._id);
           }
 
-          // --- Create AccountHold documents ---
-          const accountHoldIds: Types.ObjectId[] = [];
-          if (student.account_holds && Array.isArray(student.account_holds)) {
+          // Group classes by semester; map YAML to ImportStudentSemesterEntry[]
+          const allEntries: ImportStudentSemesterEntry[] = [];
+          if (Array.isArray(student?.classes)) {
+            for (const _class of student.classes as ImportClass[]) {
+              allEntries.push({
+                _classNumber: _class.class_id,
+                _department: _class.department,
+                _courseNumber: _class.course_num,
+                _sectionNumber: normalizeSectionNumber(_class.section), // Normalize to match PDF format
+                _semester: getSemesterIdFromObj(_class),
+                credits: _class.credits,
+                GPNC: _class.GPNC ? parseGradeString(_class.GPNC) : undefined,
+                grade: _class.grade ? parseGradeString(_class.grade) : undefined,
+                isTransfer: false,
+              });
+            }
+          }
+          if (Array.isArray(student?.transfer_courses)) {
+            for (const _class of student.transfer_courses as ImportTransferClass[]) {
+              allEntries.push({
+                _department: _class.department,
+                _courseNumber: _class.course_num,
+                _semester: SemesterTerm.Transfer,
+                credits: _class.credits,
+                GPNC: undefined,
+                grade: _class.grade ? parseGradeString(_class.grade) : undefined,
+                class: _class.class ?? undefined,
+                university: _class.university ?? undefined,
+                isTransfer: true,
+              });
+            }
+          }
+
+          const plannedStudentSemesterIds = await createPlannedStudentSemestersFromEntries(plannedEntries);
+          const completedStudentSemesterIds = await createStudentSemestersFromEntries(allEntries);
+
+          // Map account_holds YAML array to ImportAccountHold[]
+          const accountHoldEntries: ImportAccountHold[] = [];
+          if (Array.isArray(student?.account_holds)) {
             for (const hold of student.account_holds) {
-              // Map YAML fields to schema camelCase only
-              const mappedHold: any = {
+              accountHoldEntries.push({
                 type: hold.type,
                 description: hold.description,
                 department: hold.department,
-                note: hold.note || "",
-                placedAt: hold.placedAt ? new Date(hold.placedAt) : undefined,
-                placedByUser: hold.placedByUser || undefined,
-              };
-              // Remove undefined fields
-              Object.keys(mappedHold).forEach((k) => mappedHold[k] === undefined && delete mappedHold[k]);
-              try {
-                const created = await AccountHoldModel.create(mappedHold);
-                accountHoldIds.push(created._id);
-              } catch (err) {
-                errors.push(
-                  `Failed to import account hold for student ${student.SBU_ID}: ${err instanceof Error ? err.message : String(err)}`,
-                );
-              }
+                note: hold.note,
+                placedAt: hold.placedAt,
+                placedByUser: hold.placedByUser,
+              });
             }
           }
+          const accountHoldIds = await createAccountHoldsFromEntries(accountHoldEntries);
 
-          // --- Create Waiver documents for time conflicts ---
-          const waiverIds: Types.ObjectId[] = [];
-          if (student.waived_time_conflicts && Array.isArray(student.waived_time_conflicts)) {
+          // Map waived_time_conflicts YAML array to ImportWaiver[]
+          const waiverEntries: ImportWaiver[] = [];
+          if (Array.isArray(student?.waived_time_conflicts)) {
             for (const waiver of student.waived_time_conflicts) {
-              // Map YAML fields to schema
-              const mappedWaiver: any = {
+              waiverEntries.push({
                 type: waiver.type,
-                description: waiver.description || waiver.reason,
-                grantedAt: waiver.grantedAt ? new Date(waiver.grantedAt) : undefined,
-                grantedByUser: waiver.grantedByUser || undefined,
-                note: waiver.note || "",
+                description: waiver.description,
+                reason: waiver.reason,
+                grantedAt: waiver.grantedAt,
+                grantedByUser: waiver.grantedByUser,
+                note: waiver.note,
                 target:
                   waiver.course1 && waiver.course2 ? { course1: waiver.course1, course2: waiver.course2 } : undefined,
-              };
-              // Remove undefined fields
-              Object.keys(mappedWaiver).forEach((k) => mappedWaiver[k] === undefined && delete mappedWaiver[k]);
-              try {
-                const created = await WaiverModel.create(mappedWaiver);
-                waiverIds.push(created._id);
-              } catch (err) {
-                errors.push(
-                  `Failed to import waiver for student ${student.SBU_ID}: ${err instanceof Error ? err.message : String(err)}`,
-                );
-              }
+              });
             }
           }
 
-          // --- Link to existing Program documents ---
-          const programIds: Types.ObjectId[] = [];
-          const plannedProgramIds: Types.ObjectId[] = [];
+          // Create waivers and get their ObjectIds
+          const waiverIds = await createWaiversFromEntries(waiverEntries);
 
-          // Helper to find program by code or name
-          async function findProgramByCodeOrName(codeOrName: string, type: string) {
-            return await ProgramModel.findOne({
-              $or: [
-                { name: { $regex: codeOrName, $options: "i" } },
-                { programCode: { $regex: codeOrName, $options: "i" } },
-              ],
-              type,
-            });
-          }
+          const programs: RawProgram[] = [];
+          const plannedPrograms: RawProgram[] = [];
 
-          // Handle declared majors (array of codes or objects)
-          if (student.majors && Array.isArray(student.majors)) {
-            for (const major of student.majors) {
-              const code = typeof major === "string" ? major : major.code || major.name;
-              if (code) {
-                const program = await findProgramByCodeOrName(code, "MAJOR");
-                if (program) programIds.push(program._id);
-              }
-            }
-          }
-          // Handle declared minors
-          if (student.minors && Array.isArray(student.minors)) {
-            for (const minor of student.minors) {
-              const code = typeof minor === "string" ? minor : minor.code || minor.name;
-              if (code) {
-                const program = await findProgramByCodeOrName(code, "MINOR");
-                if (program) programIds.push(program._id);
-              }
-            }
-          }
-          // Handle planned majors
-          if (student.planned_majors && Array.isArray(student.planned_majors)) {
-            for (const major of student.planned_majors) {
-              const code = typeof major === "string" ? major : major.code || major.name;
-              if (code) {
-                const program = await findProgramByCodeOrName(code, "MAJOR");
-                if (program) plannedProgramIds.push(program._id);
-              }
-            }
-          }
-          // Handle planned minors
-          if (student.planned_minors && Array.isArray(student.planned_minors)) {
-            for (const minor of student.planned_minors) {
-              const code = typeof minor === "string" ? minor : minor.code || minor.name;
-              if (code) {
-                const program = await findProgramByCodeOrName(code, "MINOR");
-                if (program) plannedProgramIds.push(program._id);
-              }
-            }
-          }
+          [
+            {
+              type: ProgramType.Major,
+              codes: student.majors,
+              degrees: student.degrees,
+              requirementVersions: student.major_requirement_versions,
+              out: programs,
+            },
+            {
+              type: ProgramType.Minor,
+              codes: student.minors,
+              degrees: undefined,
+              requirementVersions: student.minor_requirement_versions,
+              out: programs,
+            },
+            {
+              type: ProgramType.Major,
+              codes: student.planned_majors,
+              degrees: student.planned_degrees,
+              requirementVersions: student.planned_major_requirement_versions,
+              out: plannedPrograms,
+            },
+            {
+              type: ProgramType.Minor,
+              codes: student.planned_minors,
+              degrees: undefined,
+              requirementVersions: student.planned_minor_requirement_versions,
+              out: plannedPrograms,
+            },
+          ].forEach(({ type, codes, degrees, requirementVersions, out }) => {
+            [...Array(codes.length).keys()].forEach((i) =>
+              out.push({
+                type,
+                code: codes[i],
+                degree: degrees?.[i] || "",
+                requirementVersion: getSemesterIdFromObj(requirementVersions[i]),
+              }),
+            );
+          });
 
           // --- Create academic record with all populated data ---
           // Calculate standing if not provided
-          let standing = student.standing;
-          if (!standing) {
-            // Use cumulative credits to determine standing (U1: <24, U2: 24-56, U3: 57-84, U4: 85+)
-            if (runningCredits < 24) standing = "U1";
-            else if (runningCredits < 57) standing = "U2";
-            else if (runningCredits < 85) standing = "U3";
-            else standing = "U4";
-          }
+          // delegate to mongoose middlewares
 
           // Ensure all planned fields and requirement_versions are arrays
+          let parsedAuditLog: unknown[] = [];
+          if (Array.isArray(student.auditLog)) {
+            parsedAuditLog = student.auditLog;
+          } else if (typeof student.auditLog === "string") {
+            try {
+              parsedAuditLog = JSON.parse(student.auditLog);
+              if (!Array.isArray(parsedAuditLog)) parsedAuditLog = [];
+            } catch {
+              parsedAuditLog = [];
+            }
+          }
           const academicRecord = new AcademicRecordModel({
-            cumulativeGpa: parseFloat(cumulativeGpa.toFixed(2)),
-            cumulativeCredits: totalCredits,
-            completedSemesters: studentSemesterIds,
-            programs: programIds,
-            standing,
-            graduationTerm: student.graduation ?? null,
+            _programs: programs,
+            _plannedPrograms: plannedPrograms,
+            completedSemesters: completedStudentSemesterIds,
+            plannedSchedules: plannedStudentSemesterIds,
+            graduationSemester: student.graduation ?? null,
             accountHolds: accountHoldIds,
             waivedTimeConflicts: waiverIds,
-            declaredMajors: Array.isArray(student.majors) ? student.majors : [],
-            declaredMinors: Array.isArray(student.minors) ? student.minors : [],
-            plannedMajors: Array.isArray(student.planned_majors) ? student.planned_majors : [],
-            plannedMinors: Array.isArray(student.planned_minors) ? student.planned_minors : [],
-            degrees: Array.isArray(student.degrees) ? student.degrees : [],
-            majorRequirementVersions: Array.isArray(student.major_requirement_versions)
-              ? student.major_requirement_versions
-              : [],
-            minorRequirementVersions: Array.isArray(student.minor_requirement_versions)
-              ? student.minor_requirement_versions
-              : [],
-            plannedMajorRequirementVersions: Array.isArray(student.planned_major_requirement_versions)
-              ? student.planned_major_requirement_versions
-              : [],
-            plannedMinorRequirementVersions: Array.isArray(student.planned_minor_requirement_versions)
-              ? student.planned_minor_requirement_versions
-              : [],
-            transferCourses: Array.isArray(student.transfer_courses) ? student.transfer_courses : [],
-            universityEntry: student.university_entry ?? null,
-            coursePlan: Array.isArray(student.course_plan) ? student.course_plan : [],
+            universityEntry: student?.university_entry ? getSemesterIdFromObj(student.university_entry) : undefined,
+            AOI: student.AOI,
+            directAdmit: student.direct_admit,
+            college: student.college,
+            auditLog: parsedAuditLog,
           });
           await academicRecord.save();
 
@@ -457,20 +436,27 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             SBU_ID: student.SBU_ID,
             name: `${student.first_name} ${student.last_name}`,
             email: student.email,
-            picture: "https://via.placeholder.com/150?text=No+Picture", // Placeholder for YAML-imported students
+            picture: "https://via.placeholder.com/150?text=No+Picture",
             role: UserRole.Student,
             academicRecord: academicRecord._id,
-            AOI: student.AOI,
-            directAdmit: student.direct_admit,
-            college: student.college,
-            degrees: student.degrees || [],
-            auditLog: Array.isArray(student.auditLog) ? student.auditLog : [],
           });
           imported++;
-        } catch (err: unknown) {
+        } catch (err) {
+          console.error(
+            `[importUsers] Error importing student SBU_ID: ${student.SBU_ID} - ${err instanceof Error ? err.message : String(err)}`,
+          );
           errors.push(`Failed to import student ${student.email}: ${err instanceof Error ? err.message : String(err)}`);
         }
       }
+    }
+
+    // After all user imports, relink instructor schedules
+    try {
+      const { warnings: relinkWarnings, errors: relinkErrors } = await relinkInstructorSchedules({});
+      warnings.push(...relinkWarnings.map((w: string) => `Relink: ${w}`));
+      errors.push(...relinkErrors.map((e: string) => `Relink: ${e}`));
+    } catch (err) {
+      errors.push(`Failed to relink instructor schedules: ${err instanceof Error ? err.message : String(err)}`);
     }
 
     const message =
@@ -591,15 +577,13 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Retur
 
     // Build update object only with provided/non-null dates
     const updateObj: Record<string, unknown> = {
-      sem_id: semId,
-      term: term,
-      year: year,
+      semesterId: semId,
     };
     for (const [k, v] of Object.entries(mappedDates)) {
       if (v) updateObj[k] = v;
     }
 
-    await SemesterModel.findOneAndUpdate({ sem_id: semId }, updateObj, { upsert: true, new: true });
+    await SemesterModel.findOneAndUpdate({ semesterId: semId }, updateObj, { upsert: true, new: true });
 
     return ApiResponse.success(
       "Successfully imported academic calendar",
@@ -705,14 +689,16 @@ export async function importGraduationRequirements(yamlContent: string): Promise
           const query = {
             type: programData.type,
             name: programData.name,
-            effectiveTerm: programData.effectiveTerm,
+            effectiveSemester: programData.effectiveSemester ?? programData.effectiveTerm,
           };
 
           const existingProgram = await ProgramModel.findOne(query);
 
           if (existingProgram) {
             importResult.skipped += 1;
-            warnings.push(`Program ${programData.name} for term ${programData.effectiveTerm} already exists - skipped`);
+            warnings.push(
+              `Program ${programData.name} for semester ${programData.effectiveSemester ?? programData.effectiveTerm} already exists - skipped`,
+            );
             continue;
           }
 
@@ -726,7 +712,7 @@ export async function importGraduationRequirements(yamlContent: string): Promise
             degree: programData.degree || "",
             admissionRequisite: admissionReq || null,
             degreeRequisite: degreeReq,
-            effectiveTerm: programData.effectiveTerm,
+            effectiveSemester: programData.effectiveSemester ?? programData.effectiveTerm,
             excludedMajors: programData.excludedMajors || [],
             excludedMinors: programData.excludedMinors || [],
             college: programData.college,

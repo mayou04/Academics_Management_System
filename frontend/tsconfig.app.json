@@ -1,5 +1,5 @@
 {
-  "extends": "../tsconfig.json",
+  "extends": "../tsconfig.base.json",
   "compilerOptions": {
     /* Build Info */
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
@@ -25,12 +25,16 @@
       ],
       "@app-types/enums": [
         "../types/enums.ts"
+      ],
+      "@shared/*": [
+        "../shared/*"
       ]
     }
   },
   "include": [
     "src/**/*",
     "vite-env.d.ts",
-    "../types/**/*"
+    "../types/**/*",
+    "../shared/apiResponse.ts"
   ]
 }

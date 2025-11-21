@@ -1,6 +1,6 @@
 import { Router } from "express";
 import dateService from "@/date/date.service";
-import type { DateMode } from "@app-types";
+import { DateMode } from "@shared/dateChange";
 
 const router = Router();
 

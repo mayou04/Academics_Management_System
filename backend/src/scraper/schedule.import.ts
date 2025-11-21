@@ -2,12 +2,11 @@
  * Schedule import orchestrator
  * Handles: purge → parse → group/merge → upsert
  */
-import { CourseSectionModel } from "@/db/course.schema";
-import { SemesterModel } from "@/db/semester.schema";
-import { InstructorModel } from "@/db/user.schema";
+import { CourseSectionModel, SemesterModel, InstructorModel } from "@/db/models";
 import { mapParsedSectionToDocument, groupSectionsByClassNbr } from "@/scraper/schedule.mapper";
 import { type ParsedSection, parseSchedulePdf } from "@/scraper/parser-pdfjs";
 import { findOrCreateCourse } from "@/courses/course.repository";
+import { relinkAfterImport } from "@/scraper/relink.service";
 
 export interface ImportOptions {
   /** Semester ID to import into */
@@ -53,7 +52,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
 
   try {
     // Step 0: Fetch semester once for this import (one PDF = one semester)
-    const semester = await SemesterModel.findOne({ sem_id: semesterId }).exec();
+    const semester = await SemesterModel.findOne({ semesterId: semesterId }).exec();
     if (!semester) {
       throw new Error(`Semester ${semesterId} not found in database`);
     }
@@ -92,7 +91,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
 
       // Track which instructors are affected by deletions for schedule cleanup
       const affectedInstructorIds: Set<string> = new Set();
-      const deletedClassNbrs: Set<number> = new Set();
+      const deletedClassNumbers: Set<number> = new Set();
 
       if (subjects && subjects.length > 0) {
         // PARTIAL IMPORT: Delete only sections for filtered subjects
@@ -109,10 +108,13 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
 
       // CRITICAL: Before deletion, fetch sections to track affected instructors
       // This applies to BOTH partial and full imports
-      const sectionsToDelete = await CourseSectionModel.find(deleteQuery).select("classNbr instructors").lean().exec();
+      const sectionsToDelete = await CourseSectionModel.find(deleteQuery)
+        .select("classNumber instructors")
+        .lean()
+        .exec();
 
       for (const section of sectionsToDelete) {
-        deletedClassNbrs.add(section.classNbr);
+        deletedClassNumbers.add(section.classNumber);
         if (section.instructors) {
           section.instructors.forEach((id) => affectedInstructorIds.add(id.toString()));
         }
@@ -133,13 +135,15 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
 
             // Get existing classNbrs for this semester as plain object
             const schedulesObj = instructor.schedules as Record<string, number[]> | undefined;
-            const existingClassNbrs = schedulesObj?.[semesterIdStr] || [];
+            const existingClassNumbers = schedulesObj?.[semesterIdStr] || [];
 
-            // Remove deleted classNbrs
-            const remainingClassNbrs = existingClassNbrs.filter((classNbr) => !deletedClassNbrs.has(classNbr));
+            // Remove deleted classNumbers
+            const remainingClassNumbers = existingClassNumbers.filter(
+              (classNumber) => !deletedClassNumbers.has(classNumber),
+            );
 
             // Update instructor schedules
-            if (remainingClassNbrs.length === 0) {
+            if (remainingClassNumbers.length === 0) {
               // Remove the semester key entirely if no sections remain
               await InstructorModel.updateOne(
                 { _id: instructorId },
@@ -149,7 +153,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
               // Update with remaining sections
               await InstructorModel.updateOne(
                 { _id: instructorId },
-                { $set: { [`schedules.${semesterIdStr}`]: remainingClassNbrs } },
+                { $set: { [`schedules.${semesterIdStr}`]: remainingClassNumbers } },
               ).exec();
             }
           } catch (error) {
@@ -199,25 +203,27 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { associatedSections, ...dataWithoutAssociations } = data;
 
-          // Use section.subject, section.courseNumber, semester.term, semester.year for course creation
+          // Construct the courseCode from subject and courseNumber (e.g., "AMS104")
+          const courseCode = `${section.subject}${section.courseNumber}`;
+
+          // Use section.subject, section.courseNumber, semester.semesterId for course creation
           const courseDoc = await findOrCreateCourse(
-            String(data.course),
+            courseCode,
             section.subject,
             Number(section.courseNumber),
-            semester.term,
-            semester.year,
+            String(semester.semesterId),
+            0,
           );
           const courseId = courseDoc._id;
 
-          // Upsert section using composite index (semester, classNbr)
-          // classNbr is no longer unique across semesters, so we query by both
-          // Set semester and course as ObjectIds
+          // Upsert section using composite index (semesterId, classNbr)
+
           const updateResult = await CourseSectionModel.updateOne(
-            { semester: semester._id, classNbr },
+            { semesterId, course: courseId, sectionNumber: data.sectionNumber },
             {
               $set: {
                 ...dataWithoutAssociations,
-                semester: semester._id,
+                semesterId,
                 course: courseId,
               },
             },
@@ -253,8 +259,8 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
           const associatedObjectIds: unknown[] = [];
           for (const assocClassNbr of section.associatedSections) {
             const assocSection = await CourseSectionModel.findOne({
-              semester: semester._id,
-              classNbr: Number(assocClassNbr),
+              semesterId,
+              classNumber: Number(assocClassNbr),
             }).exec();
 
             if (assocSection) {
@@ -267,7 +273,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
           // Update the section with resolved ObjectId references
           if (associatedObjectIds.length > 0) {
             await CourseSectionModel.updateOne(
-              { semester: semester._id, classNbr },
+              { semesterId, classNumber: classNbr },
               { $set: { associatedSections: associatedObjectIds } },
             ).exec();
           }
@@ -305,9 +311,9 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
 
         // Fetch all sections for this semester with their instructors
         const allSemesterSections = await CourseSectionModel.find({
-          semester: semester._id,
+          semesterId,
         })
-          .select("classNbr instructors course")
+          .select("classNumber instructors course")
           .lean()
           .exec();
 
@@ -330,7 +336,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
             if (!instructorScheduleMap.has(instructorIdStr)) {
               instructorScheduleMap.set(instructorIdStr, new Set());
             }
-            instructorScheduleMap.get(instructorIdStr)!.add(section.classNbr);
+            instructorScheduleMap.get(instructorIdStr)!.add(section.classNumber);
           }
         }
 
@@ -338,7 +344,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
         // Use bulkWrite for better performance
         const bulkOps = [];
 
-        for (const [instructorId, newClassNbrSet] of instructorScheduleMap.entries()) {
+        for (const [instructorId, newClassNumberSet] of instructorScheduleMap.entries()) {
           try {
             // Fetch current schedules for this instructor
             const instructor = await InstructorModel.findById(instructorId).select("schedules").lean().exec();
@@ -350,31 +356,31 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
 
             // .lean() returns plain object, not Map
             const schedulesObj = instructor.schedules as Record<string, number[]> | undefined;
-            const existingClassNbrs = schedulesObj?.[semesterIdStr] || [];
+            const existingClassNumbers = schedulesObj?.[semesterIdStr] || [];
 
-            // Remove classNbrs from filtered subjects (those being replaced)
-            const keptClassNbrs = [];
-            for (const classNbr of existingClassNbrs) {
-              // Check if this classNbr belongs to a filtered subject
-              const section = allSemesterSections.find((s) => s.classNbr === classNbr);
+            // Remove classNumbers from filtered subjects (those being replaced)
+            const keptClassNumbers = [];
+            for (const classNumber of existingClassNumbers) {
+              // Check if this classNumber belongs to a filtered subject
+              const section = allSemesterSections.find((s) => s.classNumber === classNumber);
               if (section) {
                 const isFilteredSubject = filteredCourseIds.some((id) => id.equals(section.course));
                 if (!isFilteredSubject) {
                   // Keep sections from non-filtered subjects
-                  keptClassNbrs.push(classNbr);
+                  keptClassNumbers.push(classNumber);
                 }
               }
               // Section not found in current semester - skip it (don't keep it)
             }
 
             // Merge: kept sections + new sections from import
-            const mergedClassNbrs = [...new Set([...keptClassNbrs, ...Array.from(newClassNbrSet)])];
-            mergedClassNbrs.sort((a, b) => a - b);
+            const mergedClassNumbers = [...new Set([...keptClassNumbers, ...Array.from(newClassNumberSet)])];
+            mergedClassNumbers.sort((a, b) => a - b);
 
             bulkOps.push({
               updateOne: {
                 filter: { _id: instructorId },
-                update: { $set: { [`schedules.${semesterIdStr}`]: mergedClassNbrs } },
+                update: { $set: { [`schedules.${semesterIdStr}`]: mergedClassNumbers } },
               },
             });
           } catch (error) {
@@ -396,9 +402,9 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
         // FULL IMPORT: Replace entire semester schedules
         // Fetch all imported sections with their instructor references
         const allImportedSections = await CourseSectionModel.find({
-          semester: semester._id,
+          semesterId,
         })
-          .select("classNbr instructors")
+          .select("classNumber instructors")
           .lean()
           .exec();
 
@@ -415,17 +421,17 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
             if (!instructorScheduleMap.has(instructorIdStr)) {
               instructorScheduleMap.set(instructorIdStr, new Set());
             }
-            instructorScheduleMap.get(instructorIdStr)!.add(section.classNbr);
+            instructorScheduleMap.get(instructorIdStr)!.add(section.classNumber);
           }
         }
 
         // Use bulkWrite for better performance
-        const bulkOps = Array.from(instructorScheduleMap.entries()).map(([instructorId, classNbrSet]) => {
-          const classNbrs = Array.from(classNbrSet).sort((a, b) => a - b);
+        const bulkOps = Array.from(instructorScheduleMap.entries()).map(([instructorId, classNumberSet]) => {
+          const classNumbers = Array.from(classNumberSet).sort((a, b) => a - b);
           return {
             updateOne: {
               filter: { _id: instructorId },
-              update: { $set: { [`schedules.${semesterIdStr}`]: classNbrs } },
+              update: { $set: { [`schedules.${semesterIdStr}`]: classNumbers } },
             },
           };
         });
@@ -443,6 +449,18 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       result.errors.push(`Failed to update instructor schedules: ${msg}`);
+    }
+
+    // Step 7: Run post-import relinking to ensure all relationships are up-to-date
+    try {
+      const relinkResult = await relinkAfterImport({ semesterId, subjects });
+      result.warnings.push(...relinkResult.warnings);
+      if (relinkResult.errors.length > 0) {
+        result.errors.push(...relinkResult.errors);
+      }
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      result.warnings.push(`Post-import relinking encountered issues: ${msg}`);
     }
 
     return result;

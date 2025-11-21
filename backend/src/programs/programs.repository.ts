@@ -1,9 +1,10 @@
+import type { Types } from "mongoose";
+import { AcademicRecordModel, ProgramDeclarationRequestModel, ProgramModel, AcademicAdvisorModel } from "@/db/models";
 import { currentSemester } from "@/semester/semester.repository";
 import type { AcademicRecord, Program } from "@app-types";
-import { ProgramType, RequestStatus } from "@app-types/enums";
-import type { Types } from "mongoose";
-import { AcademicRecordModel, ProgramDeclarationRequestModel, ProgramModel } from "../db/academic.schema";
-import { AcademicAdvisorModel } from "@/db/user.schema";
+import { RequestStatus } from "@shared/request";
+import { ProgramType } from "@shared/academic";
+
 // 4.22 Declare majors and minors. Students can declare up to 2 majors and 3 minors, consistent with the
 // policies in the Undergraduate Bulletin, especially the Selecting an Academic Program section. Requests
 // to declare a major or minor effective in a particular term can be submitted between the dates specified
@@ -63,7 +64,7 @@ export async function findProgramByName(type: ProgramType, programName: string):
     type,
     name: programName,
   })
-    .sort({ effectiveTerm: -1 })
+    .sort({ effectiveSemester: -1 })
     .lean();
 
   return toProgram(program);
@@ -72,12 +73,12 @@ export async function findProgramByName(type: ProgramType, programName: string):
 export async function findSpecificProgramByName(
   type: ProgramType,
   programName: string,
-  effectiveTerm: number,
+  effectiveSemester: string,
 ): Promise<Program | null> {
   const program = await ProgramModel.findOne({
     type,
     name: programName,
-    effectiveTerm,
+    effectiveSemester,
   }).lean();
 
   return toProgram(program);
@@ -96,7 +97,7 @@ export async function findLatestProgram(
     name: { $regex: RegExp };
     type: ProgramType;
     programCode?: string;
-    effectiveTerm?: { $lte: string };
+    effectiveSemester?: { $lte: string };
   } = {
     name: { $regex: new RegExp(`^${name}$`, "i") },
     type: type,
@@ -109,7 +110,7 @@ export async function findLatestProgram(
 
   const semester = await currentSemester();
   if (semester) {
-    query.effectiveTerm = { $lte: semester._id };
+    query.effectiveSemester = { $lte: semester._id };
   }
 
   const program = await ProgramModel.findOne(query).sort({ effectiveTerm: -1 }).lean();
@@ -181,13 +182,13 @@ export async function hasExistingDeclaration(
 export async function createProgramDeclaration(
   studentId: string | Types.ObjectId,
   programId: string | Types.ObjectId,
-  effectiveTerm: number,
+  effectiveSemester: string | Types.ObjectId,
   approvals: Map<string, boolean>,
 ) {
   const declaration = await ProgramDeclarationRequestModel.create({
     student: studentId,
     program: programId,
-    effectiveTerm,
+    effectiveSemester,
     isApproved: false,
     approvals,
   });

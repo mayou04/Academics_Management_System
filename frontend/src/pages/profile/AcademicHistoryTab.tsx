@@ -1,7 +1,15 @@
+// All GPA and credit calculations are done in backend middleware (see StudentSemesterSchema.post('save')).
+// Definitions:
+// - credits: total credits for the semester (may be earned or attempted, depending on context)
+// - attemptedCredits: credits for all courses attempted in the semester
+// - earnedCredits: credits for courses passed (per SBU rules, includes P/S grades)
+// - termGpa: GPA for that semester, calculated by backend using only GPA-eligible grades
+// - cumulativeGpa: weighted average GPA across all semesters, calculated by backend
+// - cumulativeCredits: sum of all earned credits across semesters (plus transfer credits if you want)
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { User as IUser, CourseSection as ICourseSection } from "@app-types";
-import { UserRole } from "@app-types/enums";
+import type { User as IUser } from "@app-types";
+import { UserRole } from "@shared/user";
 
 interface AcademicHistoryTabProps {
   user: IUser;
@@ -9,17 +17,19 @@ interface AcademicHistoryTabProps {
 
 interface SemesterRecord {
   semester: string;
-  year: number;
-  courses: CourseRecord[];
   termGpa: number;
   termCredits: number;
   cumulativeGpa: number;
   cumulativeCredits: number;
+  courses: CourseRecord[];
+  courseCount: number;
+  attemptedCredits: number;
+  earnedCredits: number;
 }
 
 interface CourseRecord {
   department: string;
-  courseNum: number;
+  courseNumber: number;
   credits: number;
   grade: string;
   gpnc: boolean;
@@ -27,9 +37,9 @@ interface CourseRecord {
 
 const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
   // Helper to convert semester code (e.g., 1238 or 1258) to 'Fall 2023' or new scheme
-  function formatSemesterCode(semId: number | null | undefined): string {
+  function formatSemesterCode(semId: number | string | null | undefined): string {
     if (semId == null) return "Unknown Term";
-    const semStr = semId.toString();
+    const semStr = String(semId);
     // New scheme: 1XXY (XX=last two digits of year, Y=term)
     if (semStr.length === 4 && semStr.startsWith("1")) {
       const year = `20${semStr.substring(1, 3)}`;
@@ -56,162 +66,98 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
     return semStr;
   }
 
-  // Narrow to Student and build semester records from academic record
+  // Use backend-calculated values only
   const isStudent = user.role === UserRole.Student;
   const academicRecord =
     isStudent && user.academicRecord && typeof user.academicRecord !== "string" ? user.academicRecord : null;
-  const semesters: SemesterRecord[] = [];
   const completedSemesters = academicRecord?.completedSemesters || [];
-  const transferCourses = (user as unknown as { transfer_courses?: unknown }).transfer_courses || [];
 
-  let runningGradePoints = 0;
-  let runningCredits = 0;
-
-  type SemObject = {
-    semester?: number;
-    courses?: unknown[];
-    termGpa?: number;
-    credits?: number;
-    cumulativeGpa?: number;
+  // Build semester records using backend-calculated fields
+  // StudentSemester shape from backend (populated with courses)
+  type RawSemesterEntry = {
+    _id: string;
+    status?: string;
+    workload?: number;
+    attemptedCredits?: number;
+    earnedCredits?: number;
+    GPNC?: string;
+    gradeSymbol?: string;
+    _department?: string;
+    _courseNumber?: number;
+    _sectionNumber?: string;
+    class?: string;
+    university?: string;
   };
 
-  for (const sem of completedSemesters) {
-    // sem can be either a string (semester id) or an object with a semester property.
-    let semId: number | null = null;
-    let semObj: SemObject | null = null;
+  type RawSemester = {
+    _id: string;
+    semester: number;
+    termGpa?: number;
+    gpa?: number; // Calculated GPA for the semester
+    credits?: number;
+    attemptedCredits?: number;
+    earnedCredits?: number;
+    courses?: RawSemesterEntry[];
+  };
 
-    // Normalize sem into semObj when possible
-    if (typeof sem === "string" || typeof sem === "number") {
-      const parsed = parseInt(String(sem), 10);
-      semId = isNaN(parsed) ? null : parsed;
-    } else if (sem && typeof sem === "object") {
-      semObj = sem as SemObject;
+  const validSemesters = completedSemesters.filter(
+    (sem) => typeof sem === "object" && sem !== null && "semester" in sem,
+  ) as unknown as RawSemester[];
 
-      let candidate: unknown = semObj.semester;
-      if ((candidate === undefined || candidate === null) && typeof semObj === "object") {
-        const s = semObj as Record<string, unknown>;
-        if (s.term !== undefined) candidate = s.term;
-        else if (s._id !== undefined) candidate = s._id;
-      }
-      if (typeof candidate === "number" && candidate > 1000) {
-        semId = candidate as number;
-      } else if (typeof candidate === "string") {
-        const parsed = parseInt(candidate, 10);
-        semId = isNaN(parsed) ? null : parsed;
-      }
-      // If still null, but semObj has a courses array and no semester id, we'll still render using placeholder
+  // Calculate cumulative GPA and credits as we iterate through semesters
+  // Exclude transfer semester (67) from GPA calculation per SBU rules
+  let cumulativeGpaSum = 0;
+  let cumulativeGpaCredits = 0;
+  let cumulativeEarnedCredits = 0;
+
+  const semesters: SemesterRecord[] = validSemesters.map((sem) => {
+    const semId = sem.semester;
+    const formattedTerm = semId === 67 ? "Transfer Semester" : formatSemesterCode(semId);
+    const isTransferSemester = semId === 67;
+
+    // Extract course data from StudentSemesterEntry objects
+    const courses: CourseRecord[] = Array.isArray(sem.courses)
+      ? sem.courses
+          .filter((entry): entry is RawSemesterEntry => typeof entry === "object" && entry !== null)
+          .map((entry) => ({
+            department: entry._department || entry.class || "Unknown",
+            courseNumber: entry._courseNumber || 0,
+            credits: entry.attemptedCredits || entry.workload || 0,
+            grade: entry.gradeSymbol || "IP",
+            gpnc: Boolean(entry.GPNC),
+          }))
+      : [];
+
+    // Use backend-calculated values (gpa is the calculated semester GPA)
+    const termGpa = typeof sem.gpa === "number" ? sem.gpa : typeof sem.termGpa === "number" ? sem.termGpa : 0;
+    const termCredits = typeof sem.earnedCredits === "number" ? sem.earnedCredits : 0;
+    const attemptedCredits = typeof sem.attemptedCredits === "number" ? sem.attemptedCredits : 0;
+    const earnedCredits = typeof sem.earnedCredits === "number" ? sem.earnedCredits : 0;
+
+    // Update cumulative totals (exclude transfer semester from GPA calculation)
+    if (!isTransferSemester && termGpa > 0 && attemptedCredits > 0) {
+      cumulativeGpaSum += termGpa * attemptedCredits;
+      cumulativeGpaCredits += attemptedCredits;
     }
+    cumulativeEarnedCredits += earnedCredits;
 
-    // Skip entries we can't interpret
-    if (semId == null) {
-      // If we have a semObj without numeric id, try to still render using placeholder but ensure course list is present
-      if (!semObj) continue;
-    }
+    const cumulativeGpa = cumulativeGpaCredits > 0 ? cumulativeGpaSum / cumulativeGpaCredits : 0;
 
-    const formattedTerm = formatSemesterCode(semId);
-    let courses: CourseRecord[] = [];
-    let termGradePoints = 0;
-    let termCredits = 0;
-
-    // Extract course data
-    let entries: unknown[] = [];
-    if (semObj && Array.isArray(semObj.courses)) {
-      entries = semObj.courses as unknown[];
-    } else if (semObj && Array.isArray((semObj as any).courses)) {
-      entries = (semObj as any).courses as unknown[];
-    } else if (Array.isArray((sem as any).courses)) {
-      entries = (sem as any).courses as unknown[];
-    }
-
-    for (const entry of entries) {
-      const e = entry as Record<string, unknown>;
-      // Try to extract fields directly from StudentSemesterEntry
-      const department = (e.department as string) || (e.course_dept as string) || "Unknown";
-      const courseNum = (e.course_num as number) || (typeof e.courseNum === "number" ? e.courseNum : undefined) || 0;
-      const credits =
-        typeof e.credits === "number"
-          ? (e.credits as number)
-          : typeof e.workload === "number"
-            ? (e.workload as number)
-            : Number(e.credits) || Number(e.workload) || 3;
-      const grade = (e.grade as string) || (e.gradeSymbol as string) || "IP";
-      const gpnc = Boolean(e.GPNC) || false;
-
-      courses.push({
-        department,
-        courseNum,
-        credits,
-        grade,
-        gpnc,
-      });
-
-      // Always count credits for any completed course (including P)
-      if (grade && grade !== "IP" && grade !== "W" && grade !== "I") {
-        termCredits += credits;
-      }
-      // Only count completed courses with a grade for GPA
-      if (grade && grade !== "IP" && grade !== "W" && grade !== "I" && grade !== "P") {
-        // GPA scale: A=4, A-=3.7, B+=3.3, B=3, B-=2.7, C+=2.3, C=2, C-=1.7, D+=1.3, D=1, F=0
-        const gradeMap: Record<string, number> = {
-          A: 4.0,
-          "A-": 3.7,
-          "B+": 3.3,
-          B: 3.0,
-          "B-": 2.7,
-          "C+": 2.3,
-          C: 2.0,
-          "C-": 1.7,
-          "D+": 1.3,
-          D: 1.0,
-          F: 0.0,
-        };
-        if (grade && gradeMap[grade] !== undefined) {
-          termGradePoints += gradeMap[grade] * credits;
-        }
-      }
-    }
-
-    // Compute term GPA using provided value if available, otherwise calculate from graded courses
-    const computedTermGpa = termCredits > 0 ? termGradePoints / termCredits : 0;
-    const termGpa = typeof semObj?.termGpa === "number" && semObj.termGpa > 0 ? semObj.termGpa : computedTermGpa;
-
-    runningGradePoints += termGradePoints;
-    runningCredits += termCredits;
-    // Prefer provided cumulativeGpa, fall back to running computation
-    const cumulativeGpa =
-      typeof semObj?.cumulativeGpa === "number" && semObj.cumulativeGpa > 0
-        ? semObj.cumulativeGpa
-        : runningCredits > 0
-          ? runningGradePoints / runningCredits
-          : 0;
-
-    // console.log(termCredits);
-
-    // Use the original number of course entries for the count when available
-    const courseCount = Array.isArray(semObj?.courses)
-      ? (semObj!.courses as unknown[]).length
-      : Array.isArray((sem as any).courses)
-        ? (sem as any).courses.length
-        : courses.length;
-
-    semesters.push({
+    return {
       semester: formattedTerm,
-      termGpa: termGpa,
-      // Use summed credits if sem.credits is missing or 0
-      termCredits: semObj?.credits && semObj.credits > 0 ? semObj.credits : termCredits,
+      termGpa: isTransferSemester ? 0 : termGpa, // Don't show GPA for transfer semester
+      termCredits,
       cumulativeGpa,
-      cumulativeCredits: runningCredits,
+      cumulativeCredits: cumulativeEarnedCredits,
       courses,
-      courseCount,
-    } as SemesterRecord & { courseCount: number });
-  }
-
-  // Calculate total cumulative credits including transfer courses
-  const completedCredits = academicRecord?.cumulativeCredits || 0;
-  const transferCredits = Array.isArray(transferCourses)
-    ? transferCourses.reduce((sum, c) => sum + (c.credits || 0), 0)
-    : 0;
-  const totalCumulativeCredits = completedCredits + transferCredits;
+      courseCount: courses.length,
+      attemptedCredits,
+      earnedCredits,
+    };
+  }); // Get final cumulative GPA and credits from backend (academicRecord level)
+  // These are calculated by the backend middleware and include all semesters with proper SBU rules
+  const finalCumulativeGpa = academicRecord?.cumulativeGpa || 0;
+  const finalCumulativeCredits = academicRecord?.cumulativeCredits || 0;
 
   const getGradeColor = (grade: string) => {
     if (grade === "A" || grade === "A-") return "bg-green-100 text-green-800 border-green-300";
@@ -242,24 +188,26 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle>{semester.semester}</CardTitle>
-                <CardDescription>
-                  {String("courseCount" in semester ? semester.courseCount : semester.courses.length)} courses
-                </CardDescription>
+                <CardDescription>{semester.courseCount} courses</CardDescription>
               </div>
               <div className="text-right space-y-1">
                 <div>
                   <span className="text-sm text-muted-foreground">Term GPA: </span>
-                  <span className="text-lg font-bold text-primary">{semester.termGpa.toFixed(2)}</span>
+                  <span className="text-lg font-bold text-primary">{(semester.termGpa ?? 0).toFixed(2)}</span>
                 </div>
                 <div>
                   <span className="text-sm text-muted-foreground">Cumulative GPA: </span>
-                  <span className="text-lg font-bold">{semester.cumulativeGpa.toFixed(2)}</span>
+                  <span className="text-lg font-bold">{(semester.cumulativeGpa ?? 0).toFixed(2)}</span>
                 </div>
                 <div>
-                  <span className="text-sm text-muted-foreground">Credits: </span>
+                  <span className="text-sm text-muted-foreground">Credits (earned/attempted): </span>
                   <span className="font-semibold">
-                    {semester.termCredits} / {semester.cumulativeCredits} total
+                    {semester.earnedCredits} / {semester.attemptedCredits}
                   </span>
+                </div>
+                <div>
+                  <span className="text-sm text-muted-foreground">Term Credits: </span>
+                  <span className="font-semibold">{semester.termCredits}</span>
                 </div>
               </div>
             </div>
@@ -273,7 +221,7 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
                 >
                   <div className="flex items-center gap-4">
                     <span className="font-semibold min-w-[100px]">
-                      {course.department} {course.courseNum}
+                      {course.department} {course.courseNumber}
                     </span>
                     <Badge variant="outline">{course.credits} credits</Badge>
                     {course.gpnc && (
@@ -298,10 +246,14 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
           <CardTitle>Academic Summary</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-col items-center justify-center gap-2">
-            <div>
-              <span className="text-3xl font-bold text-primary">{totalCumulativeCredits}</span>
-              <span className="text-sm text-muted-foreground ml-2">Cumulative Credits (including transfer)</span>
+          <div className="flex flex-col items-center justify-center gap-4">
+            <div className="text-center">
+              <span className="text-4xl font-bold text-primary">{finalCumulativeGpa.toFixed(2)}</span>
+              <p className="text-sm text-muted-foreground mt-1">Cumulative GPA</p>
+            </div>
+            <div className="text-center">
+              <span className="text-3xl font-bold text-primary">{finalCumulativeCredits}</span>
+              <p className="text-sm text-muted-foreground mt-1">Total Credits Earned</p>
             </div>
           </div>
         </CardContent>

@@ -1,7 +1,6 @@
 import { AlertTriangle } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import type { User as IUser, AccountHold } from "@app-types";
-import { UserRole } from "@app-types/enums";
+import { UserRole } from "@shared/user";
 
 interface HoldsCardProps {
   user: IUser;

@@ -5,13 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:debug": "vite --debug",
     "build": "vite build",
     "start": "vite preview",
     "type-check": "tsc --noEmit",
     "lint": "eslint .",
-    "format": "prettier --write .",
-    "clean": "rimraf dist coverage"
+    "format": "prettier --write ."
   },
   "dependencies": {
     "@radix-ui/react-accordion": "^1.2.12",

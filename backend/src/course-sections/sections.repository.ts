@@ -2,22 +2,21 @@ import type {
   ApiCourseSectionCatalog,
   ApiCourseSectionCatalogGroupedByCourse,
   ApiCourseSectionRoster,
-  PaginatedResult,
-  QueryOptions,
-  NumericFilter,
   User,
 } from "@app-types";
-import { Term, CourseSectionType, InstructionMode, DayOfWeek, CourseStatus, UserRole } from "@app-types/enums";
-import { CourseSectionModel } from "@/db/course.schema";
-import { buildNumericQuery } from "@/utils/queryBuilder";
+import { CourseSectionModel } from "@/db/models";
 import { filterCourseSectionsForAdvisor } from "@/utils/academicUnit.utils";
+import { normalizeSectionNumber } from "@/import/import.service";
+
+import { Term } from "@shared/_legacy";
+import { CourseSectionType, InstructionMode, DayOfWeek, CourseStatus } from "@shared/course";
+import { UserRole } from "@shared/user";
+import { PaginatedResult, QueryOptions, NumericFilter } from "@shared/apiRequest";
 
 type CourseSectionFilter = {
   classNumber?: string;
-  semester?: string; // ObjectId as string
+  semesterId?: string | number; // Direct semesterId field filter
   sectionNumber?: string;
-  "semester.term"?: string;
-  "semester.year"?: string;
   "course.code"?: string;
   "course.department"?: string;
   "course.number"?: NumericFilter;
@@ -34,8 +33,9 @@ type CourseSectionFilter = {
 
 // Type for populated fields after .populate().lean()
 type PopulatedCourseSection = {
-  classNbr: number;
-  semester?: { term: string; year: number };
+  classNumber: number;
+  semesterId?: number;
+  semester?: { term: string; year: number }; // Keep for functions that still populate semester
   course?: {
     courseCode: string;
     department: string;
@@ -68,193 +68,256 @@ export async function getCourseSections(
 ): Promise<PaginatedResult<ApiCourseSectionCatalog>> {
   const { pagination, filter } = options;
 
-  const mongoFilter: Record<string, unknown> = {};
+  // Build aggregation pipeline for filtering on populated fields
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const pipeline: any[] = [];
+
+  // Stage 1: Match on direct fields (non-populated)
+  const matchStage: Record<string, unknown> = {};
 
   if (filter) {
-    // Semester filter (ObjectId)
-    // Might break some good code convention but I stopped caring when the deadline is close
-    if (filter.semester) {
-      const { Types } = await import("mongoose");
-      mongoFilter.semester = new Types.ObjectId(filter.semester);
-    }
-
-    // Section number filter
-    if (filter.sectionNumber) {
-      const sectionNum = Number(filter.sectionNumber);
-      if (!isNaN(sectionNum)) {
-        mongoFilter.sectionNumber = sectionNum;
+    if (filter.semesterId) {
+      const semesterIdValue = typeof filter.semesterId === "string" ? Number(filter.semesterId) : filter.semesterId;
+      if (!isNaN(semesterIdValue)) {
+        matchStage.semesterId = semesterIdValue;
       }
     }
-
-    // String contains searches
     if (filter.classNumber) {
-      // classNbr is a Number field in schema, so only do exact match
       const classNumberValue = typeof filter.classNumber === "string" ? Number(filter.classNumber) : filter.classNumber;
-
-      // Only add filter if it's a valid number
       if (!isNaN(classNumberValue)) {
-        mongoFilter.classNbr = classNumberValue;
+        matchStage.classNumber = classNumberValue;
       }
+    }
+    if (filter.sectionNumber) {
+      // Normalize section number to ensure consistent matching (e.g., "1" -> "01")
+      matchStage.sectionNumber = normalizeSectionNumber(filter.sectionNumber);
     }
     if (filter["section.type"]) {
-      mongoFilter.type = { $regex: filter["section.type"], $options: "i" };
+      matchStage.type = { $regex: filter["section.type"], $options: "i" };
     }
     if (filter["meeting.mode"]) {
-      mongoFilter.instructionMode = { $regex: filter["meeting.mode"], $options: "i" };
+      matchStage.instructionMode = { $regex: filter["meeting.mode"], $options: "i" };
     }
     if (filter["enrollment.status"]) {
-      mongoFilter.courseStatus = { $regex: filter["enrollment.status"], $options: "i" };
+      matchStage.courseStatus = { $regex: filter["enrollment.status"], $options: "i" };
     }
     if (filter["meeting.days"]) {
-      mongoFilter["meetingTimes.weekdays"] = { $regex: filter["meeting.days"], $options: "i" };
+      matchStage["meetingTimes.weekdays"] = { $regex: filter["meeting.days"], $options: "i" };
     }
-
-    // Numeric filter with operators (only for course.number)
-    if (filter["course.number"] !== undefined) {
-      // This will need aggregation to filter on populated course.number
-      // For now, store it to apply after population
-    }
-
-    // Fields requiring $lookup will need aggregation:
-    // - semester.term, semester.year
-    // - course.department, course.number
-    // - section.instructors
-    // - meeting.location.building, meeting.location.room
   }
 
-  // Build sort
+  if (Object.keys(matchStage).length > 0) {
+    pipeline.push({ $match: matchStage });
+  }
+
+  // Removed semester $lookup and $unwind. Only filter by semesterId field.
+
+  // Stage 3: Lookup course
+  pipeline.push({
+    $lookup: {
+      from: "courses",
+      localField: "course",
+      foreignField: "_id",
+      as: "course",
+    },
+  });
+  pipeline.push({ $unwind: { path: "$course", preserveNullAndEmptyArrays: true } });
+
+  // Stage 3.5: Lookup instructors
+  pipeline.push({
+    $lookup: {
+      from: "users",
+      localField: "instructors",
+      foreignField: "_id",
+      as: "instructors",
+    },
+  });
+
+  // Stage 3.6: Lookup meeting locations
+  pipeline.push({
+    $unwind: { path: "$meetingTimes", preserveNullAndEmptyArrays: true },
+  });
+  pipeline.push({
+    $lookup: {
+      from: "locations",
+      localField: "meetingTimes.location",
+      foreignField: "_id",
+      as: "meetingTimes.location",
+    },
+  });
+  pipeline.push({
+    $unwind: { path: "$meetingTimes.location", preserveNullAndEmptyArrays: true },
+  });
+  pipeline.push({
+    $group: {
+      _id: "$_id",
+      originalId: { $first: "$_id" },
+      classNumber: { $first: "$classNumber" },
+      semesterId: { $first: "$semesterId" },
+      course: { $first: "$course" },
+      sectionNumber: { $first: "$sectionNumber" },
+      type: { $first: "$type" },
+      instructionMode: { $first: "$instructionMode" },
+      courseStatus: { $first: "$courseStatus" },
+      waitlist: { $first: "$waitlist" },
+      waitlistCapacity: { $first: "$waitlistCapacity" },
+      capacity: { $first: "$capacity" },
+      instructors: { $first: "$instructors" },
+      meetingTimes: {
+        $push: {
+          timeStart: "$meetingTimes.timeStart",
+          timeEnd: "$meetingTimes.timeEnd",
+          weekdays: "$meetingTimes.weekdays",
+          location: "$meetingTimes.location",
+        },
+      },
+    },
+  });
+
+  // Stage 4: Match on populated course fields (after lookup)
+  const populatedMatchStage: Record<string, unknown> = {};
+
+  if (filter) {
+    if (filter["course.department"]) {
+      populatedMatchStage["course.department"] = { $regex: filter["course.department"], $options: "i" };
+    }
+    if (filter["course.number"]) {
+      const courseNumber = filter["course.number"];
+      if (typeof courseNumber === "string") {
+        const num = Number(courseNumber);
+        if (!isNaN(num)) {
+          populatedMatchStage["course.number"] = num;
+        }
+      } else if (typeof courseNumber === "number") {
+        populatedMatchStage["course.number"] = courseNumber;
+      } else if (courseNumber && typeof courseNumber === "object") {
+        // Handle NumericFilter object like { eq: 214 } or { gte: 200, lte: 300 }
+        const filterObj = courseNumber as Record<string, unknown>;
+        if (filterObj.eq !== undefined) {
+          populatedMatchStage["course.number"] = Number(filterObj.eq);
+        } else if (
+          filterObj.gte !== undefined ||
+          filterObj.lte !== undefined ||
+          filterObj.gt !== undefined ||
+          filterObj.lt !== undefined
+        ) {
+          const mongoQuery: Record<string, number> = {};
+          if (filterObj.gte !== undefined) mongoQuery.$gte = Number(filterObj.gte);
+          if (filterObj.lte !== undefined) mongoQuery.$lte = Number(filterObj.lte);
+          if (filterObj.gt !== undefined) mongoQuery.$gt = Number(filterObj.gt);
+          if (filterObj.lt !== undefined) mongoQuery.$lt = Number(filterObj.lt);
+          populatedMatchStage["course.number"] = mongoQuery;
+        }
+      }
+    }
+    if (filter["course.description"]) {
+      populatedMatchStage["course.description"] = { $regex: filter["course.description"], $options: "i" };
+    }
+    if (filter["course.sbcs"]) {
+      populatedMatchStage["course.sbcs"] = { $regex: filter["course.sbcs"], $options: "i" };
+    }
+  }
+
+  if (Object.keys(populatedMatchStage).length > 0) {
+    pipeline.push({ $match: populatedMatchStage });
+  }
+
+  // Stage 5: Count total documents matching filters
+  const countPipeline = [...pipeline, { $count: "total" }];
+  const countResult = await CourseSectionModel.aggregate(countPipeline);
+  const totalCount = countResult.length > 0 ? countResult[0].total : 0;
+
+  // Stage 6: Sort
   const sortObj: Record<string, 1 | -1> = {};
   if (pagination.sortList?.length) {
     pagination.sortList.forEach(({ field, direction }) => {
-      const dbField = field === "classNumber" ? "classNbr" : field;
+      const dbField = field;
       sortObj[dbField] = direction === "desc" ? -1 : 1;
     });
   }
+  // Default sort: by department, then course number, then section number
+  const defaultSort =
+    Object.keys(sortObj).length > 0 ? sortObj : { "course.department": 1, "course.number": 1, sectionNumber: 1 };
+  pipeline.push({ $sort: defaultSort });
 
-  // Execute query with population
-  // Note: We fetch all results matching the MongoDB filter, then apply advisor scope filtering after
-  const results = await CourseSectionModel.find(mongoFilter)
-    .populate({ path: "semester", select: "term year" })
-    .populate({ path: "course", select: "courseCode department number description sbcs name" })
-    .populate({ path: "instructors", select: "name" })
-    .populate({ path: "meetingTimes.location", select: "building room" })
-    .sort(Object.keys(sortObj).length > 0 ? sortObj : { classNbr: 1 })
-    .skip((pagination.page - 1) * pagination.pageSize)
-    .limit(pagination.pageSize)
-    .lean<PopulatedCourseSection[]>();
+  // Stage 7: Pagination
+  pipeline.push({ $skip: (pagination.page - 1) * pagination.pageSize });
+  pipeline.push({ $limit: pagination.pageSize });
 
-  // Apply post-population filters
-  let filteredResults = results;
-  if (filter) {
-    filteredResults = results.filter((section) => {
-      // Filter on populated fields, using String() and Number() for safety
-      if (
-        filter["semester.term"] &&
-        !String(section.semester?.term).toLowerCase().includes(filter["semester.term"].toLowerCase())
-      ) {
-        return false;
-      }
-      if (filter["semester.year"] && !String(section.semester?.year).includes(filter["semester.year"])) {
-        return false;
-      }
-      if (
-        filter["course.department"] &&
-        !String(section.course?.department).toLowerCase().includes(filter["course.department"].toLowerCase())
-      ) {
-        return false;
-      }
-      if (filter["course.number"]) {
-        const numCondition = buildNumericQuery(filter["course.number"]);
-        const courseNum = Number(section.course?.number);
-        if (typeof numCondition === "number") {
-          if (courseNum !== numCondition) return false;
-        } else if (numCondition) {
-          if (numCondition.$eq !== undefined && courseNum !== numCondition.$eq) return false;
-          if (numCondition.$ne !== undefined && courseNum === numCondition.$ne) return false;
-          if (numCondition.$gt !== undefined && courseNum <= numCondition.$gt) return false;
-          if (numCondition.$gte !== undefined && courseNum < numCondition.$gte) return false;
-          if (numCondition.$lt !== undefined && courseNum >= numCondition.$lt) return false;
-          if (numCondition.$lte !== undefined && courseNum > numCondition.$lte) return false;
-        }
-      }
-      // Add description filter
-      if (
-        filter["course.description"] &&
-        !String(section.course?.description ?? "")
-          .toLowerCase()
-          .includes(filter["course.description"].toLowerCase())
-      ) {
-        return false;
-      }
-      // Add sbcs filter (matches any SBC)
-      if (filter["course.sbcs"] && Array.isArray(section.course?.sbcs)) {
-        const sbcQuery = filter["course.sbcs"].toLowerCase();
-        const sbcMatch = section.course.sbcs.some((sbc) => String(sbc).toLowerCase().includes(sbcQuery));
-        if (!sbcMatch) return false;
-      }
-      if (filter["section.instructors"]) {
-        const instructorMatch = section.instructors?.some((i) =>
-          String(i.name).toLowerCase().includes(filter["section.instructors"]!.toLowerCase()),
-        );
-        if (!instructorMatch) return false;
-      }
-      if (filter["meeting.location.building"]) {
-        const buildingMatch = section.meetingTimes?.some((mt) =>
-          String(mt.location?.building).toLowerCase().includes(filter["meeting.location.building"]!.toLowerCase()),
-        );
-        if (!buildingMatch) return false;
-      }
-      if (filter["meeting.location.room"]) {
-        const filterRoom = filter["meeting.location.room"];
-        const roomMatch = section.meetingTimes?.some((mt) => {
-          const roomVal = mt.location?.room;
-          if (typeof roomVal !== "string" && typeof roomVal !== "number") return false;
-          return String(roomVal).toLowerCase().includes(String(filterRoom).toLowerCase());
-        });
-        if (!roomMatch) return false;
-      }
-      return true;
-    });
-  }
+  // Execute aggregation
+  const results = (await CourseSectionModel.aggregate(pipeline)) as PopulatedCourseSection[];
+
+  // Helper function to convert semesterId back to term and year
+  const parseSemesterId = (semesterId: number): { year: number; term: Term } => {
+    const year = Math.floor(semesterId / 10) + 1900;
+    const termNum = semesterId % 10;
+
+    // Convert numeric term to Term enum string
+    let term: Term;
+    switch (termNum) {
+      case 1:
+        term = Term.WINTER;
+        break;
+      case 5:
+        term = Term.SPRING;
+        break;
+      case 6:
+        term = Term.SUMMER_I;
+        break;
+      case 7:
+        term = Term.SUMMER_II;
+        break;
+      case 8:
+        term = Term.FALL;
+        break;
+      default:
+        term = Term.FALL; // Fallback
+    }
+
+    return { year, term };
+  };
 
   // Map to API type
-  const data: ApiCourseSectionCatalog[] = filteredResults.map((section) => ({
-    classNumber: Number(section.classNbr),
-    semester: {
-      term: section.semester?.term as Term,
-      year: Number(section.semester?.year),
-    },
-    course: {
-      code: String(section.course?.courseCode),
-      department: String(section.course?.department),
-      number: Number(section.course?.number),
-      description: section.course?.description ?? "",
-      sbcs: section.course?.sbcs ?? [],
-      name: String(section.course?.name),
-    },
-    section: {
-      code: `${String(section.sectionNumber).padStart(2, "0")}`,
-      type: section.type as CourseSectionType,
-      instructors: section.instructors?.map((i) => String(i.name)) || [],
-      startDate: section.meetingTimes?.[0]?.timeStart ?? new Date(),
-      endDate: section.meetingTimes?.[0]?.timeEnd ?? new Date(),
-    },
-    meeting: {
-      mode: section.instructionMode as InstructionMode,
-      days: (section.meetingTimes?.[0]?.weekdays ?? []).map((d) => d as DayOfWeek),
-      startTime: section.meetingTimes?.[0]?.timeStart ?? new Date(),
-      endTime: section.meetingTimes?.[0]?.timeEnd ?? new Date(),
-      location: {
-        building: String(section.meetingTimes?.[0]?.location?.building),
-        room: String(section.meetingTimes?.[0]?.location?.room),
+  const data: ApiCourseSectionCatalog[] = results.map((section: PopulatedCourseSection) => {
+    const { year, term } = section.semesterId ? parseSemesterId(section.semesterId) : { year: 0, term: Term.FALL };
+    return {
+      classNumber: Number(section.classNumber),
+      semester: {
+        term: term,
+        year: year,
       },
-    },
-    enrollment: {
-      status: section.courseStatus as CourseStatus,
-      waitlistCount: Array.isArray(section.waitlist) ? section.waitlist.length : 0,
-      waitlistCapacity: Number(section.waitlistCapacity),
-    },
-  }));
+      course: {
+        code: String(section.course?.courseCode),
+        department: String(section.course?.department),
+        number: Number(section.course?.number),
+        description: section.course?.description ?? "",
+        sbcs: section.course?.sbcs ?? [],
+        name: String(section.course?.name),
+      },
+      section: {
+        code: `${String(section.sectionNumber).padStart(2, "0")}`,
+        type: section.type as CourseSectionType,
+        instructors: section.instructors?.map((i: { name: string }) => String(i.name)) || [],
+        startDate: section.meetingTimes?.[0]?.timeStart ?? new Date(),
+        endDate: section.meetingTimes?.[0]?.timeEnd ?? new Date(),
+      },
+      meeting: {
+        mode: section.instructionMode as InstructionMode,
+        days: (section.meetingTimes?.[0]?.weekdays ?? []).map((d: string) => d as DayOfWeek),
+        startTime: section.meetingTimes?.[0]?.timeStart ?? new Date(),
+        endTime: section.meetingTimes?.[0]?.timeEnd ?? new Date(),
+        location: {
+          building: String(section.meetingTimes?.[0]?.location?.building),
+          room: String(section.meetingTimes?.[0]?.location?.room),
+        },
+      },
+      enrollment: {
+        status: section.courseStatus as CourseStatus,
+        waitlistCount: Array.isArray(section.waitlist) ? section.waitlist.length : 0,
+        waitlistCapacity: Number(section.waitlistCapacity),
+      },
+    };
+  });
 
   // TP: Claude Sonnet 4 - Filter results based on academic advisor scope
   let finalData = data;
@@ -266,10 +329,10 @@ export async function getCourseSections(
 
   return {
     data: finalData,
-    total: finalData.length, // Update total to reflect filtered count
+    total: totalCount, // Use the count from aggregation pipeline
     page: pagination.page,
     pageSize: pagination.pageSize,
-    totalPages: Math.ceil(finalData.length / pagination.pageSize),
+    totalPages: Math.ceil(totalCount / pagination.pageSize),
   };
 }
 
@@ -285,7 +348,7 @@ export async function getCourseSectionsByClassNumbers(classNumbers: number[]): P
 
   // Query using MongoDB $in operator for efficient batch lookup
   const sections = await CourseSectionModel.find({
-    classNbr: { $in: classNumbers },
+    classNumber: { $in: classNumbers },
   })
     .populate("semester")
     .populate("course")
@@ -295,7 +358,7 @@ export async function getCourseSectionsByClassNumbers(classNumbers: number[]): P
   // Map to roster API format with enhanced details
   return sections.map(
     (section): ApiCourseSectionRoster => ({
-      classNumber: section.classNbr,
+      classNumber: section.classNumber,
       semester: {
         term: section.semester?.term as Term,
         year: Number(section.semester?.year),
@@ -362,8 +425,14 @@ export async function getCourseSectionsGroupedByCourse(
     };
   };
   for (const section of allSections.data as SectionWithMeta[]) {
-    const { code, department, number, description = "", sbcs = [] } = section.course;
-    const key = code;
+    // Defensive: fallback if course or code is missing
+    const courseObj = section.course || {};
+    const code = courseObj.code || `${courseObj.department || "UNKNOWN"}${courseObj.number || ""}`;
+    const department = courseObj.department || "UNKNOWN";
+    const number = courseObj.number || 0;
+    const description = courseObj.description || "";
+    const sbcs = courseObj.sbcs || [];
+    const key = code || "UNKNOWN";
     if (!grouped[key]) {
       grouped[key] = {
         courseCode: code,
@@ -374,10 +443,13 @@ export async function getCourseSectionsGroupedByCourse(
         sections: [],
       };
     }
-    // Omit the course field from each section
+    // Omit the course field from each section, explicitly preserve classNumber
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { course, ...sectionWithoutCourse } = section;
-    grouped[key].sections.push(sectionWithoutCourse);
+    const { course, classNumber, ...sectionWithoutCourse } = section;
+    grouped[key].sections.push({
+      classNumber: classNumber, // Explicitly add classNumber to ensure it's preserved
+      ...sectionWithoutCourse,
+    });
   }
 
   // Paginate grouped courses

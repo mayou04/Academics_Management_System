@@ -1,4 +1,3 @@
-// ClassResults.tsx
 import { useState } from "react";
 import type { ApiCourseSectionCatalogGroupedByCourse } from "@app-types";
 // TEMP: Extend type to allow description and sbcs for frontend display

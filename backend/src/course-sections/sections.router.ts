@@ -1,33 +1,25 @@
 import express, { type Router, type Request, type Response } from "express";
+import { CourseSectionModel } from "@/db/models";
+import { authenticate, optionalAuthenticate } from "@/auth/auth.middleware";
 import {
   getCourseSections,
   getCourseSectionsGroupedByCourse,
   getCourseSectionsByClassNumbers,
-} from "@/course-sections/sections.repository";
-import {
-  getSectionRoster,
-  submitGrades,
-  replaceIncompleteGrade,
-  type GradeUpdate,
-} from "@/course-sections/sections.service";
-import { ApiResponse, type SortItem } from "@app-types";
-import { authenticate, optionalAuthenticate } from "@/middleware/auth.middleware"; // Added only for showing the roster to advisors in correct scope at 11/07/2025
+} from "./sections.repository";
+import { getSectionRoster, submitGrades, replaceIncompleteGrade, type GradeUpdate } from "./sections.service";
+
+import { ApiResponse } from "@shared/apiResponse";
+import { SortItem } from "@shared/apiRequest";
 
 const courseSectionRouter: Router = express.Router();
 
 const handleCourseSectionsRequest = async (req: Request, res: Response, grouped: boolean = false) => {
   try {
-    const { page, pageSize, sort, sem_id, ...filterParams } = req.query;
+    const { page, pageSize, sort, semesterId, ...filterParams } = req.query;
 
-    // Handle sem_id separately - convert to semester ObjectId
-    if (sem_id && typeof sem_id === "string") {
-      const { SemesterModel } = await import("@/db/semester.schema");
-      const semester = await SemesterModel.findOne({ sem_id: Number(sem_id) })
-        .select("_id")
-        .lean();
-      if (semester) {
-        filterParams.semester = String(semester._id);
-      }
+    // Always filter by semesterId directly on CourseSection documents
+    if (semesterId && typeof semesterId === "string") {
+      filterParams.semesterId = semesterId;
     }
 
     // Parse sort
@@ -243,9 +235,6 @@ courseSectionRouter.put("/:classNbr/capacity", async (req: Request, res: Respons
     }
 
     // TODO: Add authorization check - only registrars should be able to update capacity
-
-    // Import the CourseSection model
-    const { CourseSectionModel } = await import("@/db/course.schema");
 
     // Update the capacity
     const updatedSection = await CourseSectionModel.findOneAndUpdate({ classNbr }, { capacity }, { new: true }).lean();

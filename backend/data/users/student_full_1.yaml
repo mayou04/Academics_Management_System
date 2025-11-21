@@ -1,0 +1,103 @@
+students:
+  - SBU_ID: 100999999
+    first_name: Martin
+    last_name: You
+    email: martin.you@stonybrook.edu
+    university_entry: { semester: Fall, year: 2023 }
+    direct_admit: CSE
+    AOI: CSE
+    college: CEAS
+    majors: [CSE]
+    degrees: [BS]
+    major_requirement_versions: [{ semester: Fall, year: 2023 }]
+    minors: [AMS]
+    minor_requirement_versions: [{ semester: Fall, year: 2023 }]
+    planned_majors: []
+    planned_major_requirement_versions: []
+    planned_degrees: []
+    planned_minors: []
+    planned_minor_requirement_versions: []
+    graduation: null
+    transfer_courses: []
+    classes:
+      - class_id: 88888
+        department: CSE
+        course_num: 101
+        section: 01
+        semester: Fall
+        year: 2025
+        credits: 3
+        GPNC: null
+        grade: A
+      - class_id: 88888
+        department: CSE
+        course_num: 114
+        section: 01
+        semester: Fall
+        year: 2025
+        credits: 3
+        GPNC: null
+        grade: A
+    course_plan: []
+    account_holds:
+      - type: Financial Hold
+        description: Outstanding tuition balance
+        placedAt: 2024-01-15
+        placedByUser: 100654321
+        department: Bursar
+        note: ""
+    waived_time_conflicts:
+      - type: TIMECONFLICT
+        description: "Lab and lecture overlap approved by advisor"
+        grantedAt: 2024-02-01
+        grantedByUser: 100654321
+        note: ""
+        course1: CSE214
+        course2: CSE215
+    auditLog:
+      - action: "added major"
+        field: "majors"
+        previousValue: []
+        newValue: ["CSE"]
+        timestamp: "2023-08-15T09:00:00Z"
+        performedBy: "Rob Rogers"
+        role: "registrar"
+        note: "Direct admit to CSE"
+      - action: "added minor"
+        field: "minors"
+        previousValue: []
+        newValue: ["AMS"]
+        timestamp: "2023-08-20T10:00:00Z"
+        performedBy: "Alan Alda"
+        role: "academic advisor"
+        note: "Student requested AMS minor"
+      - action: "waived time conflict"
+        field: "waived_time_conflicts"
+        previousValue: []
+        newValue:
+          - course1: "CSE214"
+            course2: "CSE215"
+        timestamp: "2024-02-01T12:00:00Z"
+        performedBy: "Alan Alda"
+        role: "academic advisor"
+        note: "Lab and lecture overlap approved"
+      - action: "added registration hold"
+        field: "account_holds"
+        previousValue: []
+        newValue:
+          - type: "Financial Hold"
+            description: "Outstanding tuition balance"
+        timestamp: "2024-01-15T08:00:00Z"
+        performedBy: "Rob Rogers"
+        role: "registrar"
+        note: "Hold placed due to unpaid balance"
+      - action: "grade updated"
+        field: "grades"
+        previousValue: null
+        newValue:
+          class_id: 88888
+          grade: "A"
+        timestamp: "2023-12-20T17:00:00Z"
+        performedBy: "Alan Turing"
+        role: "instructor"
+        note: ""

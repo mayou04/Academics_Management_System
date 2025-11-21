@@ -1,11 +1,11 @@
 import express, { type Router, type Request, type Response } from "express";
 import multer from "multer";
 import { z } from "zod";
-import { validateRequest } from "@/utils/httpHandlers";
+import { SemesterModel } from "@/db/models";
 import { importScheduleFromPdf } from "@/scraper/schedule.import";
 import { detectSemesterFromPdfHeader } from "@/scraper/parser-pdfjs";
-import { SemesterModel } from "@/db/semester.schema";
-import { Term } from "@app-types/enums";
+import { validateRequest } from "@/utils/httpHandlers";
+import { Term } from "@shared/_legacy";
 import dateService from "@/date/date.service";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
@@ -156,7 +156,7 @@ scheduleRouter.post(
         const defaultDate = new Date(0); // Default JS date: Jan 1, 1970 UTC
 
         const dummySemester = new SemesterModel({
-          sem_id: semesterId, // Numeric semester ID (format: 1XXY, e.g., 1258 for Fall 2025)
+          semesterId: semesterId, // Numeric semester ID (format: 1XXY, e.g., 1258 for Fall 2025)
           term: detected.term,
           year: detected.year,
           majorMinorChangeStart: defaultDate,
@@ -175,7 +175,7 @@ scheduleRouter.post(
         console.log(warningMessage);
       }
 
-      const semesterId: number = (found as unknown as { sem_id: number }).sem_id; // numeric ID like 1258
+      const semesterId: number = (found as unknown as { semesterId: number }).semesterId; // numeric ID like 1258
 
       const importResult = await importScheduleFromPdf({
         semesterId,

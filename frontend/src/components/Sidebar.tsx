@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { UserRole } from "@app-types/enums";
+import { UserRole } from "@shared/user";
 import { useAuth } from "@/contexts/AuthContext";
 import { RoleContext, type RoleContextType } from "@/contexts/RoleContext";
 import RoleSwitcher from "@/components/RoleSwitcher";
@@ -31,8 +31,6 @@ const navLinks = {
     { text: "Schedule Planner", icon: Calendar, path: "/schedule-planner" },
     { text: "Course Registration", icon: FileText, path: "/course-registration" },
     { text: "Declare Programs", icon: School, path: "/programs/declare" },
-    { text: "TEST ROUTE", icon: AppWindow, path: "/sample/test" },
-    { text: "TEST API", icon: Settings2, path: "/sample/users" },
   ],
   [UserRole.Instructor]: [
     { text: "My Class", icon: School, path: "/my-class" },

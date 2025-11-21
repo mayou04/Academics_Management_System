@@ -4,7 +4,7 @@ import express, { Router, type Express, type Request, type Response } from "expr
 import path from "path";
 
 // Utils / Middlewares
-import { initMongoose } from "@/db/_initMongoose";
+import { initMongoose, setupDatabase } from "@/db/db";
 import errorHandler from "@/utils/errorHandler";
 import {
   logger,
@@ -14,19 +14,18 @@ import {
   addRequestId,
 } from "@/utils/requestLogger";
 import env from "@/utils/env";
+import cookieParser from "cookie-parser";
 
 // Routers
 import healthRouter from "@/health/health.router";
 import userRouter from "@/users/user.router";
-import openapiRouter from "@/openapi/openapi.router";
 import scheduleRouter from "@/schedule/schedule.router";
 import importRouter from "@/import/import.router";
 import authRouter from "@/auth/auth.router";
-import { scraperRouter } from "@/scraper/scraper.router";
+import scraperRouter from "@/scraper/scraper.router";
 import courseSectionRouter from "@/course-sections/sections.router";
 import courseRouter from "@/courses/course.router";
 import dateRouter from "@/date/date.routes";
-import cookieParser from "cookie-parser";
 import programRouter from "@/programs/programs.router";
 import advisorRouter from "@/advisor/advisor.route";
 import holdRouter from "@/holds/hold.router";
@@ -45,7 +44,22 @@ app.use(cookieParser());
 
 app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addRequestId]);
 
-initMongoose();
+await initMongoose();
+await setupDatabase({
+  users: ["default" /*, "student_full_1" */],
+  rooms: ["default"],
+  academicCalendars: ["default"],
+  degrees: ["all", "graduation_requirements"],
+  courses: ["cse", "ams", "bio", "eco", "pol", "psy"],
+  // courseSections: [
+  //   {
+  //     key: "fall2025",
+  //     semesterId: 1258, // Fall 2025
+  //     subjects: ["CSE", "AMS", "BIO", "ECO", "POL", "PSY"],
+  //     replaceExisting: true,
+  //   },
+  // ],
+});
 
 // --- Routes ---
 const api = Router();
@@ -72,10 +86,6 @@ router.use(express.static(serveDir));
 router.get("/*splash", (_req: Request, res: Response) => {
   res.sendFile(indexHtml);
 });
-
-// Register OpenAPI after mounting static assets so the swagger UI doesn't hijack API paths
-// Swagger UI serves a static bundle at the root of its router which previously intercepted /api routes
-router.use("/openapi", openapiRouter);
 
 // error handling middleware - MUST be registered LAST
 app.use(errorHandler());

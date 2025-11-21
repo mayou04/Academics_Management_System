@@ -1,5 +1,5 @@
 import { EventEmitter } from "events";
-import type { DateMode, DateChangePayload } from "@app-types";
+import { DateMode, DateChangePayload } from "@shared/dateChange";
 
 let emitter = new EventEmitter();
 let mode: DateMode = "real";

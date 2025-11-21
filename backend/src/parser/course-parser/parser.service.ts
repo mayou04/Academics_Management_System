@@ -1,6 +1,3 @@
-// TypeScript version of post-processing functions for our Nearley grammar.
-// This file provides proper type safety while the .cjs version maintains Nearley compatibility.
-
 import type {
   AndNode,
   OrNode,
@@ -11,7 +8,7 @@ import type {
   QueryNode,
   Requisite,
 } from "@app-types";
-import { ComparisonOps } from "@app-types/enums";
+import { ComparisonOps } from "@shared/_legacy";
 
 /**
  * ========== DEEP FLATTEN UTILITY ==========

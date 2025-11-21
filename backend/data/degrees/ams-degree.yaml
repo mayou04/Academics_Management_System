@@ -1,7 +1,7 @@
 - type: Major
   name: "Applied Mathematics and Statistics"
   programCode: "AMS"
-  degree: "Bachelor of Science"
+  degree: "BS"
   college: "CEAS"
   admissionRequisite:
     type: AND
@@ -89,7 +89,7 @@
         - type: COURSE
           courseId: "AMS 300"
           description: "Fulfills the WRTD requirement. Other WRTD courses are also acceptable."
-  effectiveTerm: 20253
+  effectiveTerm: 1008
 - type: Minor
   name: "Applied Mathematics and Statistics"
   programCode: "AMS"
@@ -151,6 +151,6 @@
             minNumber: 300,
             exclusions: ["AMS 300", "AMS 301", "AMS 310", "AMS 311"],
           }
-  effectiveTerm: 20253
+  effectiveTerm: 1008
   excludedMajors: []
   excludedMinors: []

@@ -22,7 +22,10 @@
   ],
   "material-icon-theme.files.associations": {
     "*.service.ts": "typescript",
-    "*.router.ts": "routing"
+    "*.router.ts": "routing",
+  },
+  "material-icon-theme.folders.associations": {
+    "shared": "typescript",
   },
   "todo-tree.filtering.excludeGlobs": [
     "**/node_modules/*/**"
@@ -106,6 +109,9 @@
     "/^pnpm exec\\b/": false,
     "/^pnpm run\\b/": false,
     "/^pnpm dlx\\b/": false,
+    // === Custom PNPM commands
+    "pnpm type-check": true,
+    "pnpm test": true,
     // === NPM Commands (read-only/safe) ===
     "npm list": true,
     "npm ls": true,

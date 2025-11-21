@@ -1,15 +1,8 @@
-import type { Requisite } from "@app-types";
-import {
-  Term,
-  UserRole,
-  Standing,
-  EnrollmentStatus,
-  CourseSectionType,
-  DayOfWeek,
-  InstructionMode,
-  CourseStatus,
-  ProgramType,
-} from "@app-types/enums";
+import { Requisite } from "@app-types";
+import { Term } from "@shared/_legacy";
+import { CourseSectionType, DayOfWeek, InstructionMode, CourseStatus, EnrollmentStatus } from "@shared/course";
+import { Standing, ProgramType } from "@shared/academic";
+import { UserRole } from "@shared/user";
 
 //---------------------------------------------
 

@@ -1,16 +1,16 @@
 import { Router, type Request, type Response } from "express";
-import { SemesterModel } from "@/db/semester.schema";
-import { ApiResponse } from "@app-types";
+import { SemesterModel } from "@/db/models";
+import { ApiResponse } from "@shared/apiResponse";
 
 const router = Router();
 
 /**
  * GET /semesters
- * Returns all semesters sorted by sem_id descending (most recent first)
+ * Returns all semesters sorted by semesterId descending (most recent first)
  */
 router.get("/", async (_req: Request, res: Response) => {
   try {
-    const semesters = await SemesterModel.find().select("sem_id term year").sort({ sem_id: -1 }).lean();
+    const semesters = await SemesterModel.find().select("semesterId term year").sort({ semesterId: -1 }).lean();
 
     const apiResponse = ApiResponse.success("Semesters retrieved successfully", semesters);
     res.status(apiResponse.statusCode).json(apiResponse);

@@ -1,24 +1,18 @@
-import { z } from "./zod-setup";
+import { z } from "zod";
 import { RequisiteZodSchema } from "./requisite.types";
 import { CourseSectionZodSchema } from "./course.types";
-import {
-  Standing,
-  ProgramType,
-  HoldType,
-  LogAction,
-  WaiverType,
-  EnrollmentStatus,
-  CollegeType,
-  RequestStatus,
-} from "./enums";
+import { RequestStatus } from "../shared/request";
+import { Standing, ProgramType, CollegeType } from "../shared/academic";
+import { EnrollmentStatus } from "../shared/course";
+import { WaiverType } from "../backend/src/requisites/requisite.types";
+import { HoldType } from "../backend/src/holds/hold.types";
+import { LogAction } from "../backend/src/audit-log/log.types";
 
 /** University-wide requirements (SBC, total credits, etc.) */
 export const UniversityRequirementZodSchema = z.object({
   _id: z.string(), // ObjectId
   type: z.enum(["SBC", "CREDITS_TOTAL"]),
   requisite: RequisiteZodSchema,
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
 });
 
 /** Represents a formal waiver for an academic requirement */
@@ -30,8 +24,6 @@ export const WaiverZodSchema = z.object({
   grantedAt: z.date(),
   note: z.string().optional(),
   target: z.any().optional(), // Mixed type - the thing being waived
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
 });
 
 /** Represents a student's declared academic program (e.g., major, minor) */
@@ -42,10 +34,8 @@ export const ProgramZodSchema = z.object({
   programCode: z.string().optional(),
   admissionRequisite: RequisiteZodSchema.optional(),
   degreeRequisite: RequisiteZodSchema,
-  effectiveTerm: z.number(), // Reference to Semester
+  effectiveSemester: z.number(), // Reference to semesterId
   waivers: z.array(z.union([z.lazy(() => WaiverZodSchema), z.string()])).optional(),
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
   college: z.nativeEnum(CollegeType),
 });
 
@@ -54,7 +44,7 @@ export const ProgramDeclarationRequestZodSchema = z.object({
   _id: z.string(), // ObjectId
   student: z.string().optional(), // ObjectId reference to User
   program: z.union([z.lazy(() => ProgramZodSchema), z.string()]).optional(),
-  effectiveTerm: z.number(), // Reference to Semester
+  effectiveSemester: z.number(), // Reference to semesterId
   isApproved: z.boolean(),
   approvals: z.record(z.string(), z.boolean()), // Map of approval key to boolean
   status: z.nativeEnum(RequestStatus), // Pending, Approved, or Denied
@@ -71,8 +61,6 @@ export const AccountHoldZodSchema = z.object({
   placedAt: z.date(),
   department: z.string(),
   note: z.string().optional(),
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
 });
 
 /** Represents an entry in a student's audit log */
@@ -83,8 +71,6 @@ export const LogEntryZodSchema = z.object({
   performingUser: z.string().optional(), // ObjectId reference to User
   student: z.string().optional(), // ObjectId reference to User
   target: z.any().optional(), // Mixed type - the thing being acted upon
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
 });
 
 /** Represents a student's enrollment in a single course for a given semester */
@@ -97,8 +83,8 @@ export const StudentSemesterEntryZodSchema = z.object({
   waitlistPosition: z.number().optional(),
   waivers: z.array(z.union([z.lazy(() => WaiverZodSchema), z.string()])).optional(),
   timeConflictRequest: z.string().optional(), // ObjectId reference to CoursePermission
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
+  class: z.string().optional(),
+  university: z.string().optional(),
 });
 
 /** Represents a student's academic performance and enrollment in a single semester */
@@ -111,17 +97,17 @@ export const StudentSemesterZodSchema = z.object({
   permissions: z.array(z.string()).optional(), // Array of ObjectId references to CoursePermission
   cumulativeGpa: z.number().optional(), // Snapshot at this point
   cumulativeCredits: z.number().optional(), // Snapshot at this point
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
 });
 
 /** Represents the complete academic record for a single student */
 export const AcademicRecordZodSchema = z.object({
   _id: z.string(), // ObjectId
   programs: z.array(z.union([z.lazy(() => ProgramZodSchema), z.string()])).optional(),
+  plannedPrograms: z.array(z.union([z.lazy(() => ProgramZodSchema), z.string()])).optional(),
   completedSemesters: z.array(z.union([z.lazy(() => StudentSemesterZodSchema), z.string()])).optional(),
   cumulativeGpa: z.number(),
   cumulativeCredits: z.number(),
+  college: z.string().optional(),
   graduationTerm: z.number(), // Reference to Semester
   plannedSchedules: z.array(z.union([z.lazy(() => StudentSemesterZodSchema), z.string()])).optional(),
   standing: z.nativeEnum(Standing),
@@ -133,6 +119,9 @@ export const AcademicRecordZodSchema = z.object({
     .optional(),
   waivedTimeConflicts: z.array(z.union([z.lazy(() => WaiverZodSchema), z.string()])).optional(),
   // Import support fields
+  universityEntry: z.number(), // semesterId (number)
+  AOI: z.string(),
+  directAdmit: z.string(),
   declaredMajors: z.array(z.string()).optional(),
   declaredMinors: z.array(z.string()).optional(),
   plannedMajors: z.array(z.string()).optional(),
@@ -142,8 +131,6 @@ export const AcademicRecordZodSchema = z.object({
   minorRequirementVersions: z.array(z.any()).optional(),
   plannedMajorRequirementVersions: z.array(z.any()).optional(),
   plannedMinorRequirementVersions: z.array(z.any()).optional(),
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
 });
 
 /** Request for extending an incomplete grade deadline */

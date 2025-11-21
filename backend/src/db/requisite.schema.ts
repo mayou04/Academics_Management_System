@@ -1,5 +1,5 @@
 import { Schema, model } from "mongoose";
-import { ComparisonOps } from "@app-types/enums";
+import { ComparisonOps } from "@shared/_legacy";
 
 // Base schema for any node in the AST. It's not used directly but helps structure the recursive definition.
 // Discriminator queries use the "type" field for node type identification

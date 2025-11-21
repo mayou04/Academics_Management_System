@@ -154,7 +154,7 @@
             - { type: COURSE, courseId: "POL 368" }
             - { type: COURSE, courseId: "POL 459" }
             - { type: COURSE, courseId: "POL 496" }
-  effectiveTerm: 20253
+  effectiveTerm: 1008
 - type: Minor
   name: "Political Science"
   programCode: "POL"
@@ -200,6 +200,6 @@
             minNumber: 300,
             exclusions: ["POL 475", "POL 476"],
           }
-  effectiveTerm: 20253
+  effectiveTerm: 1008
   excludedMajors: []
   excludedMinors: []

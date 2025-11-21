@@ -1,14 +1,17 @@
-import type { ProgramDeclarationRequest } from "@app-types";
-import { RequestStatus, ProgramType, CollegeType, LogAction } from "@app-types/enums";
-import { AcademicAdvisorModel } from "../db/user.schema";
+import { Types } from "mongoose";
 import {
+  AcademicAdvisorModel,
   ProgramDeclarationRequestModel,
   ProgramModel,
   AcademicRecordModel,
   LogEntryModel,
-} from "../db/academic.schema";
-import type { Types } from "mongoose";
+} from "@/db/models";
 import dateService from "@/date/date.service";
+
+import { ProgramType, CollegeType } from "@shared/academic";
+import { RequestStatus } from "@shared/request";
+import type { ProgramDeclarationRequest } from "@app-types";
+import { LogAction } from "@/audit-log/log.types";
 
 /**
  * Type for advisor requests (currently only program declarations)
@@ -16,12 +19,17 @@ import dateService from "@/date/date.service";
 export type AdvisorRequest = ProgramDeclarationRequest & { requestType: "programDeclaration" };
 
 interface PopulatedProgram {
-  _id: Types.ObjectId | string;
-  name: string;
+  _id: string;
   type: ProgramType;
-  effectiveTerm: number;
-  college: CollegeType;
+  name: string;
   programCode?: string;
+  admissionRequisite?: unknown;
+  degreeRequisite: unknown;
+  effectiveSemester: number;
+  waivers?: unknown[];
+  createdAt?: Date;
+  updatedAt?: Date;
+  college: CollegeType;
 }
 
 /**
@@ -58,11 +66,9 @@ export async function getAdvisorRequests(advisorId: string): Promise<AdvisorRequ
 
     requests.push(
       ...programRequests.map((req) => {
-        const programObj = typeof req.program === "object" && req.program !== null ? req.program : null;
         // Convert Map to plain object for approvals
         const approvalsObj: Record<string, boolean> = {};
         if (req.approvals && typeof req.approvals === "object") {
-          // Handle both Map and plain object cases from .lean()
           if (req.approvals instanceof Map) {
             req.approvals.forEach((value, key) => {
               approvalsObj[key] = value;
@@ -72,23 +78,31 @@ export async function getAdvisorRequests(advisorId: string): Promise<AdvisorRequ
           }
         }
 
-        // Type guard for populated program
-        const populatedProgram = programObj as unknown as PopulatedProgram;
+        let programField: string | PopulatedProgram;
+        function isPopulatedProgram(obj: unknown): obj is PopulatedProgram {
+          if (!obj || typeof obj !== "object") return false;
+          const o = obj as Record<string, unknown>;
+          return (
+            typeof o._id === "string" &&
+            typeof o.name === "string" &&
+            typeof o.type === "string" &&
+            typeof o.effectiveSemester === "number" &&
+            typeof o.college === "string"
+          );
+        }
+        if (typeof req.program === "string" || req.program instanceof Types.ObjectId) {
+          programField = req.program.toString();
+        } else if (isPopulatedProgram(req.program)) {
+          programField = req.program;
+        } else {
+          programField = "";
+        }
 
         return {
           _id: req._id.toString(),
           student: typeof req.student === "object" && req.student ? req.student._id?.toString() : undefined,
-          program: programObj
-            ? {
-                _id: populatedProgram._id.toString(),
-                name: populatedProgram.name,
-                type: populatedProgram.type as ProgramType,
-                effectiveTerm: populatedProgram.effectiveTerm,
-                college: populatedProgram.college as CollegeType,
-                programCode: populatedProgram.programCode,
-              }
-            : undefined,
-          effectiveTerm: req.effectiveTerm,
+          program: programField,
+          effectiveSemester: req.effectiveSemester,
           isApproved: req.isApproved,
           approvals: approvalsObj,
           status: (req.status || "Pending") as RequestStatus,
@@ -265,21 +279,22 @@ async function finalizeDeclaration(request: {
     throw new Error("Academic record not found");
   }
 
-  // Add program to the appropriate field
-  if (program.type === ProgramType.Major) {
-    if (!academicRecord.declaredMajors.includes(program.programCode || program.name)) {
-      academicRecord.declaredMajors.push(program.programCode || program.name);
-    }
-  } else if (program.type === ProgramType.Minor) {
-    if (!academicRecord.declaredMinors.includes(program.programCode || program.name)) {
-      academicRecord.declaredMinors.push(program.programCode || program.name);
-    }
+  // Add raw program info to _programs array
+  const rawProgram = {
+    type: program.type,
+    code: program.programCode || program.name,
+    degree: program.degree || "",
+    requirementVersion: program.effectiveSemester,
+  };
+  if (
+    !academicRecord._programs.some((p) => (p.code ?? "") === rawProgram.code && (p.degree ?? "") === rawProgram.degree)
+  ) {
+    academicRecord._programs.push(rawProgram);
   }
 
-  // Add program reference to programs array
-  const programId = typeof request.program === "string" ? request.program : request.program.toString();
-  if (!academicRecord.programs.some((p) => p.toString() === programId)) {
-    academicRecord.programs.push(request.program as Types.ObjectId);
+  // Add program reference to programs array (ObjectId only)
+  if (!academicRecord.programs.some((p: Types.ObjectId | string) => p.toString() === program._id.toString())) {
+    academicRecord.programs.push(program._id);
   }
 
   // Remove the declaration request from the academic record since it's now approved

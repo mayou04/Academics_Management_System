@@ -192,7 +192,7 @@
               - { type: COURSE, courseId: "BIO 385" }
               - { type: COURSE, courseId: "BIO 386" }
               - { type: COURSE, courseId: "EBH 302" }
-  effectiveTerm: 20253
+  effectiveTerm: 1008
 - type: Minor
   name: "Biology"
   programCode: "BIO"
@@ -256,7 +256,7 @@
                 },
               ],
           }
-  effectiveTerm: 20253
+  effectiveTerm: 1008
   excludedMajors:
     [
       "Biology",

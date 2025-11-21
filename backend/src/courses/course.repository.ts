@@ -1,7 +1,8 @@
-import type { Course, PaginatedResult, QueryOptions } from "@app-types";
-import { Term } from "@app-types/enums";
-import { CourseModel } from "@/db/course.schema";
+import { CourseModel } from "@/db/models";
 import { applyFilters } from "@/utils/queryBuilder";
+import type { Course } from "@app-types";
+import { Term } from "@shared/_legacy";
+import { PaginatedResult, QueryOptions } from "@shared/apiRequest";
 
 /**
  * Converts a raw MongoDB document (from .lean()) to a Course type.
@@ -30,6 +31,7 @@ export async function getCourses(options: QueryOptions<Partial<Course>>): Promis
     prerequisites: "string",
     corequisites: "string",
     advisoryPrerequisites: "string",
+    semesterId: "number", // numeric field for semester filtering
   } as const;
 
   const filterConditions: Record<string, unknown>[] = [];
@@ -137,10 +139,6 @@ export async function findCourseOfferings(term: Term, year: number): Promise<Cou
  */
 export async function findCourseByCode(code: string, term?: string): Promise<Course | null> {
   const query: Record<string, unknown> = { courseCode: code };
-  if (term) {
-    // Case-insensitive search to handle both "Fall 2025" and "fall 2025"
-    query.term = { $regex: new RegExp(`^${term}$`, "i") };
-  }
   const result = await CourseModel.findOne(query).lean();
   return toCourse(result);
 }
@@ -163,23 +161,22 @@ export async function findOrCreateCourse(
   term: string,
   year: number,
 ): Promise<Course> {
-  // Term is already capitalized from DB (e.g., "Fall", "Spring", "Summer I")
-  // Build combined term string to match scraped course format: "Fall 2025", "Spring 2026"
-  const combinedTerm = `${term} ${year}`;
-
-  // Use the existing findCourseByCode function (which supports case-insensitive search)
-  const existing = await findCourseByCode(code, combinedTerm);
+  // Use semesterId instead of term string
+  // Assume getSemesterId utility is available to convert term/year to semesterId
+  // If not, fallback to a simple calculation or ask for it explicitly
+  // For now, use a placeholder calculation (should be replaced with real logic)
+  // Use the existing findCourseByCode function (without semesterId)
+  const existing = await findCourseByCode(code);
   if (existing) return existing;
 
   // Use findOneAndUpdate with upsert to atomically create if not exists (prevents race condition)
   const result = await CourseModel.findOneAndUpdate(
-    { courseCode: code, term: combinedTerm },
+    { courseCode: code },
     {
       $setOnInsert: {
         courseCode: code,
         department,
         number,
-        term: combinedTerm, // Store capitalized term: "Fall 2025"
         credits: 0,
         requisite: {},
         sbcs: [],

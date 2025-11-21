@@ -1,0 +1,22 @@
+/** Actions that can be logged in a student's audit trail */
+export enum LogAction {
+  DECLARE_PROGRAM = "Declare Program",
+  REMOVE_PROGRAM = "Remove Program",
+  PROGRAM_REQ_VERSION_CHANGE = "Program Requirement Version Change",
+  WAIVE_DEGREE_REQ = "Waive Degree Requirement",
+  UNWAIVE_DEGREE_REQ = "Unwaive Degree Requirement",
+  WAIVE_PREREQ = "Waive Prerequisite",
+  UNWAIVE_PREREQ = "Unwaive Prerequisite",
+  WAIVE_TIMECONFLICT = "Waive Time Conflict",
+  UNWAIVE_TIMECONFLICT = "Unwaive Time Conflict",
+  WAIVE_ADMISSION_REQ = "Waive Admission Requirement",
+  UNWAIVE_ADMISSION_REQ = "Unwaive Admission Requirement",
+  ADD_CLASS = "Add Class",
+  DROP_CLASS = "Drop Class",
+  WAITLIST_ADD = "Waitlist Add",
+  WAITLIST_REMOVE = "Waitlist Remove",
+  GRADE_SUBMIT = "Grade Submission",
+  INCOMPLETE_DEADLINE_CHANGE = "Incomplete Deadline Change",
+  PLACE_HOLD = "Place Hold",
+  REMOVE_HOLD = "Remove Hold",
+}

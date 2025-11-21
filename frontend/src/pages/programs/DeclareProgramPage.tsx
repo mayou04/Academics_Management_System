@@ -18,9 +18,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { ApiResponse, type User as IUser, type Program, type ProgramDeclarationRequest } from "@app-types";
-import { ProgramType, RequestStatus, UserRole } from "@app-types/enums";
 import { GraduationCap, X, Plus } from "lucide-react";
+
+import { ApiResponse } from "@shared/apiResponse";
+import { type User as IUser, type Program, type ProgramDeclarationRequest } from "@app-types";
+import { RequestStatus } from "@shared/request";
+import { UserRole } from "@shared/user";
+import { ProgramType } from "@shared/academic";
 
 const DeclareProgramPage = () => {
   const { user: currentUser } = useAuth();

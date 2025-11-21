@@ -1,7 +1,7 @@
-import { ApiResponse } from "@app-types";
-import { ProgramType } from "@app-types/enums";
-import { StatusCodes } from "http-status-codes";
 import yaml from "yaml";
+import { StatusCodes } from "http-status-codes";
+import { ApiResponse } from "@shared/apiResponse";
+import { ProgramType } from "@shared/academic";
 
 // THIS FILE IS ONLY FOR TESTING DON'T USE IT
 

@@ -1,12 +1,19 @@
 import express, { type Router, type Request, type Response } from "express";
-import { getCourses } from "@/courses/course.repository";
-import { ApiResponse, type SortItem } from "@app-types";
+
+import { getCourses } from "./course.repository";
+import { ApiResponse } from "@shared/apiResponse";
+import { SortItem } from "@shared/apiRequest";
 
 const courseRouter: Router = express.Router();
 
 courseRouter.get("/", async (req: Request, res: Response) => {
   try {
-    const { page, pageSize, search, sort, ...filterParams } = req.query;
+    const { page, pageSize, search, sort, semesterId, ...filterParams } = req.query;
+
+    // Handle semesterId filtering
+    if (semesterId && typeof semesterId === "string") {
+      filterParams.semesterId = semesterId;
+    }
 
     // Parse sort
     let sortList: SortItem[] | undefined;

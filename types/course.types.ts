@@ -1,6 +1,7 @@
-import { z } from "./zod-setup";
+import { z } from "zod";
 import { RequisiteZodSchema } from "./requisite.types";
-import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus, Term } from "./enums";
+import { Term } from "../shared/_legacy";
+import { DayOfWeek, CourseSectionType, InstructionMode, CourseStatus } from "../shared/course";
 
 /** Represents a course entry in the university's official catalog */
 export const CourseZodSchema = z.object({
@@ -17,8 +18,6 @@ export const CourseZodSchema = z.object({
   prerequisites: z.string().optional(),
   corequisites: z.string().optional(),
   advisoryPrerequisites: z.string().optional(),
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
 });
 
 export type Course = z.infer<typeof CourseZodSchema>;
@@ -29,8 +28,6 @@ export const LocationZodSchema = z.object({
   building: z.string(),
   room: z.string(),
   capacity: z.number(),
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
 });
 
 export type Location = z.infer<typeof LocationZodSchema>;
@@ -51,8 +48,6 @@ export const GradeEntryZodSchema = z.object({
   student: z.string().optional(), // ObjectId reference to User
   studentSemesterEntry: z.string().optional(), // ObjectId reference to StudentSemesterEntry
   incompleteDeadline: z.date().optional(),
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
 });
 
 export type GradeEntry = z.infer<typeof GradeEntryZodSchema>;
@@ -74,8 +69,6 @@ export const CourseSectionZodSchema: z.ZodTypeAny = z.object({
   waitlist: z.array(z.string()).optional(),
   waitlistCapacity: z.number(),
   capacity: z.number(),
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
 });
 
 export type CourseSection = z.infer<typeof CourseSectionZodSchema>;
@@ -85,7 +78,6 @@ export const SBCZodSchema = z.object({
   _id: z.string(), // SBC code like "TECH"
   sbc: z.string(),
   fullName: z.string(),
-  createdAt: z.date().optional(),
 });
 
 export type SBC = z.infer<typeof SBCZodSchema>;
@@ -96,7 +88,6 @@ export const GradeZodSchema = z.object({
   gpaValue: z.number(),
   isPassing: z.boolean(),
   includeInGpa: z.boolean(),
-  updatedAt: z.date().optional(),
 });
 
 export type Grade = z.infer<typeof GradeZodSchema>;
@@ -107,8 +98,6 @@ export const CourseGroupZodSchema = z.object({
   name: z.string(),
   description: z.string(),
   courseIds: z.array(z.union([z.lazy(() => CourseZodSchema), z.string()])).optional(),
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
 });
 
 export type CourseGroup = z.infer<typeof CourseGroupZodSchema>;

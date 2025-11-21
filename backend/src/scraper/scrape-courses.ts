@@ -1,3 +1,4 @@
+// TP: ChatGPT 4.1
 import { chromium } from "playwright";
 import fs from "fs";
 import path from "path";
@@ -25,6 +26,7 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
 
   const cliFlagSubject = getFlag("--subject");
   const cliFlagTerm = getFlag("--term");
+  const cliFlagSemesterId = getFlag("--semesterId");
   const firstPositional = argv.find((a) => !a.startsWith("-"));
 
   const prefixCandidate = cliFlagSubject || firstPositional;
@@ -36,13 +38,14 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
   }
   const prefix = String(prefixCandidate);
 
-  if (!cliFlagTerm) {
-    console.error("ERROR: No term provided. Please provide the term via --term <TERM>.");
+  if (!cliFlagTerm && !cliFlagSemesterId) {
+    console.error("ERROR: No term or semesterId provided. Please provide --term <TERM> or --semesterId <ID>.");
     process.exit(1);
   }
-  const scrapeTerm = String(cliFlagTerm);
+  const scrapeTerm = cliFlagTerm ? String(cliFlagTerm) : "";
+  const semesterId = cliFlagSemesterId ? Number(cliFlagSemesterId) : undefined;
 
-  console.log(`Using subject: ${prefix} and term: ${scrapeTerm}`);
+  console.log(`Using subject: ${prefix} and term: ${scrapeTerm} semesterId: ${semesterId}`);
 
   // Sets the URL and begins scraping, replacing the page # and course
   const baseTemplate = `https://catalog.stonybrook.edu/content.php?filter%5B27%5D=${encodeURIComponent(
@@ -160,8 +163,13 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
 
     // Push courses into allPageCourses
     if (courseData.length > 0) {
-      allPageCourses.push(...courseData);
-      console.log(`Page ${pageNum}: added ${courseData.length} courses`);
+      // Add semesterId to each course object in Node context
+      const courseDataArr = courseData as Record<string, unknown>[];
+      const courseDataWithSemester = semesterId
+        ? courseDataArr.map((course) => ({ ...course, semesterId }))
+        : courseDataArr;
+      allPageCourses.push(...courseDataWithSemester);
+      console.log(`Page ${pageNum}: added ${courseDataWithSemester.length} courses`);
       allCourses.push(...allPageCourses);
     } else {
       console.log(`Page ${pageNum}: no courses found`);

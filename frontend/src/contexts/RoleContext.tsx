@@ -1,5 +1,5 @@
 import React, { createContext, useState, useMemo } from "react";
-import { UserRole } from "@app-types/enums";
+import { UserRole } from "@shared/user";
 
 export interface RoleContextType {
   role: UserRole;

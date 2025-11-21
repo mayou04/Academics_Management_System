@@ -1,15 +1,18 @@
+import express, { type Router, type Request, type Response } from "express";
 import path from "path";
 import fs from "fs";
 import yaml from "js-yaml";
-import express, { type Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { spawn } from "child_process";
 import { fileURLToPath } from "url";
-import { CourseModel } from "@/db/course.schema";
+
+import { CourseModel } from "@/db/models";
 import { validateRequest } from "@/utils/httpHandlers";
+import { getSemesterId } from "@shared/semesterTerm";
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export const scraperRouter: Router = express.Router();
+const scraperRouter: Router = express.Router();
 
 // Schema for validating scrape requests
 const scrapeSchema = z.object({
@@ -31,10 +34,21 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
   }
 
   const { term, subject } = req.body;
-  const termToUse = term;
-  if (!termToUse) {
+  if (!term) {
     console.error("[API] Missing term for scrape request");
     return res.status(400).json({ success: false, message: "term is required to run a scrape" });
+  }
+
+  // Convert term string (e.g., "Fall 2025") to semesterId
+  let semesterId: number | undefined;
+  const termParts = term.split(" ");
+  if (termParts.length === 2) {
+    const [termStr, yearStr] = termParts;
+    semesterId = getSemesterId(yearStr, termStr);
+  }
+  if (!semesterId) {
+    console.error("[API] Could not parse semesterId from term string", term);
+    return res.status(400).json({ success: false, message: "Could not parse semesterId from term string" });
   }
 
   // Check whether any of the requested subjects already have a catalog.
@@ -45,12 +59,12 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
 
   for (const subj of subjectsToCheck) {
     try {
-      const exists = await CourseModel.exists({ department: subj, term: termToUse });
+      const exists = await CourseModel.exists({ department: subj, semesterId });
       if (exists) {
-        console.log(`[API] Catalog already exists for subject=${subj} term=${termToUse}`);
+        console.log(`[API] Catalog already exists for subject=${subj} term=${term}`);
         return res
           .status(409)
-          .json({ success: false, message: `Catalog already exists for subject ${subj} in ${termToUse}` });
+          .json({ success: false, message: `Catalog already exists for subject ${subj} in term ${term}` });
       }
     } catch (err) {
       console.error(`[API] Error checking existing catalog for ${subj}:`, err);
@@ -72,7 +86,16 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
       const nodeCmd = process.execPath;
       let runnerCmd = nodeCmd;
 
-      let runnerArgs: string[] = ["--import=tsx", scriptPath, "--subject", subj, "--term", termToUse];
+      let runnerArgs: string[] = [
+        "--import=tsx",
+        scriptPath,
+        "--subject",
+        subj,
+        "--term",
+        term,
+        "--semesterId",
+        String(semesterId),
+      ];
 
       console.log(`[API] Spawning process: ${runnerCmd} ${runnerArgs.join(" ")}`);
       const proc = spawn(runnerCmd, runnerArgs);
@@ -137,8 +160,8 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
                         .filter(Boolean);
                     }
 
-                    // Upsert to avoid duplicates: use department + course number + term as unique key for catalog records
-                    const filter = { department, number, term: termToUse };
+                    // Upsert to avoid duplicates: use department + course number + semesterId as unique key for catalog records
+                    const filter = { department, number, semesterId };
                     const update = {
                       $set: {
                         // core catalog fields mapped to CourseSchema names
@@ -157,10 +180,9 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
                         grading: c.grading || "",
                         notes: c.notes || "",
                         subject: subj,
-                        term: termToUse,
+                        semesterId,
                         preOrCorequisite: String(c.preOrCorequisite || c.preOrCore || ""),
                       },
-                      $setOnInsert: { createdAt: new Date() },
                     };
 
                     await CourseModel.findOneAndUpdate(filter, update, {
@@ -217,3 +239,5 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
 scraperRouter.get("/scrape/log", (_req: Request, res: Response) => {
   res.json({ log: lastScrapeLog, running: isScraping });
 });
+
+export default scraperRouter;
