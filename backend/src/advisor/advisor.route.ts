@@ -32,8 +32,8 @@ router.post(
   async (req, res) => {
     try {
       const { requestId } = req.params;
-  const user = req.user as { _id: string };
-  const advisorId = user._id.toString();
+      const user = req.user as { _id: string };
+      const advisorId = user._id.toString();
 
       await handleRequestApproval(requestId, "programDeclaration", advisorId, true);
       res.json({ success: true, message: "Request approved" });
@@ -55,8 +55,8 @@ router.post(
   async (req, res) => {
     try {
       const { requestId } = req.params;
-  const user = req.user as { _id: string };
-  const advisorId = user._id.toString();
+      const user = req.user as { _id: string };
+      const advisorId = user._id.toString();
 
       await handleRequestApproval(requestId, "programDeclaration", advisorId, false);
       res.json({ success: true, message: "Request rejected" });

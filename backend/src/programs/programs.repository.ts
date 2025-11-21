@@ -48,7 +48,8 @@ import { ProgramType } from "@shared/academic";
 export function toProgram(doc: Record<string, unknown> | null): Program | null {
   if (!doc) return null;
   // Only return the fields defined in Program, no _id
-  const { type, name, programCode, admissionRequisite, degreeRequisite, effectiveSemester, waivers, college } = doc as any;
+  const { type, name, programCode, admissionRequisite, degreeRequisite, effectiveSemester, waivers, college } =
+    doc as any;
   return {
     type,
     name,

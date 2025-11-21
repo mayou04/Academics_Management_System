@@ -4,13 +4,13 @@ export async function cancelPendingDeclaration(student: Student, declarationId: 
     await programRepo.cancelPendingDeclaration(declarationId);
     return {
       success: true,
-      message: "Declaration cancelled successfully."
+      message: "Declaration cancelled successfully.",
     };
   } catch (e) {
     console.error("Failed to cancel pending declaration:", e);
     return {
       success: false,
-      message: "Failed to cancel declaration."
+      message: "Failed to cancel declaration.",
     };
   }
 }
@@ -84,15 +84,19 @@ async function checkAdmissionRequirements(
   }
 
   // Type guard: ensure academicRecord is a valid AcademicRecord object
-  const academicRecord = (typeof student.academicRecord === "object" && student.academicRecord !== null)
-    ? student.academicRecord
-    : undefined;
+  const academicRecord =
+    typeof student.academicRecord === "object" && student.academicRecord !== null ? student.academicRecord : undefined;
   // Strict type guard for AcademicRecord
   function isValidAcademicRecord(record: unknown): record is AcademicRecord {
     if (typeof record !== "object" || record === null) return false;
     const r = record as Record<string, unknown>;
-    return typeof r.cumulativeGpa === "number" && typeof r.cumulativeCredits === "number" &&
-      typeof r.graduationTerm === "number" && typeof r.standing === "string" && Array.isArray(r.programs);
+    return (
+      typeof r.cumulativeGpa === "number" &&
+      typeof r.cumulativeCredits === "number" &&
+      typeof r.graduationTerm === "number" &&
+      typeof r.standing === "string" &&
+      Array.isArray(r.programs)
+    );
   }
   if (!isValidAcademicRecord(academicRecord)) {
     return {
@@ -344,7 +348,11 @@ async function countMinors(student: Student) {
  * Creates an audit log entry documenting the removal
  */
 
-export async function dropProgram(studentId: string, programCode: string, academicRecordId: string): Promise<DropProgramResult> {
+export async function dropProgram(
+  studentId: string,
+  programCode: string,
+  academicRecordId: string,
+): Promise<DropProgramResult> {
   // Remove the program from the student's academic record
   await programRepo.removeProgramFromAcademicRecord(academicRecordId, programCode);
 
@@ -374,6 +382,6 @@ export async function dropProgram(studentId: string, programCode: string, academ
 
   return {
     success: true,
-    message: `Program ${programCode} dropped successfully from academic record.`
+    message: `Program ${programCode} dropped successfully from academic record.`,
   };
 }
