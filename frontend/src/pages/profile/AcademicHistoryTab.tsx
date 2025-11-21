@@ -9,7 +9,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { User as IUser } from "@app-types";
-import { UserRole } from "@app-types/enums";
+import { UserRole } from "@shared/user";
 
 interface AcademicHistoryTabProps {
   user: IUser;

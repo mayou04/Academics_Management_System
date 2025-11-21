@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useManualApiResource } from "@/hooks/api";
 import { useAuth } from "@/contexts/AuthContext";
 import type { User as IUser } from "@app-types";
-import { UserRole } from "@app-types/enums";
+import { UserRole } from "@shared/user";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";

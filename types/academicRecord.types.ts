@@ -2,11 +2,11 @@ import { z } from "zod";
 import { RequisiteZodSchema } from "./requisite.types";
 import { CourseSectionZodSchema } from "./course.types";
 import { RequestStatus } from "@shared/request";
-import { WaiverType } from "@/requisites/requisite.types";
 import { Standing, ProgramType, CollegeType } from "@shared/academic";
 import { EnrollmentStatus } from "@shared/course";
-import { HoldType } from "@/holds/hold.types";
-import { LogAction } from "@/audit-log/log.types";
+import { WaiverType } from "../backend/src/requisites/requisite.types";
+import { HoldType } from "../backend/src/holds/hold.types";
+import { LogAction } from "../backend/src/audit-log/log.types";
 
 /** University-wide requirements (SBC, total credits, etc.) */
 export const UniversityRequirementZodSchema = z.object({

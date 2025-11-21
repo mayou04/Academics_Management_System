@@ -14,7 +14,7 @@ import DegreeStatusTab from "@/pages/profile/DegreeStatusTab";
 import AuditLogTab from "@/pages/profile/AuditLogTab";
 import { useAutoApiResource } from "@/hooks/api";
 import type { User as IUser } from "@app-types";
-import { UserRole } from "@app-types/enums";
+import { UserRole } from "@shared/user";
 import { useAuth } from "@/contexts/AuthContext";
 
 const ProfilePage = () => {

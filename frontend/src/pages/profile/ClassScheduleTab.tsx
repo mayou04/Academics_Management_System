@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import type { User as IUser } from "@app-types";
 import type { CourseSection as ICourseSection } from "@app-types";
-import { UserRole } from "@app-types/enums";
+import { UserRole } from "@shared/user";
 // TP: Claude to generate the algorithm to search for courses + the search components
 interface ClassScheduleTabProps {
   user: IUser;
