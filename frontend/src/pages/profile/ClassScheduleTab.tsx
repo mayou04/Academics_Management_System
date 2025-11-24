@@ -141,7 +141,7 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
               else if (termCode === "8") term = "Fall";
             }
 
-            // Fetch sections using backend filters (now properly working with aggregation)
+            // Fetch sections using backend filters with semesterId to ensure correct term
             console.log(`[ClassScheduleTab] Semester ID: ${selectedSemesterId} → ${term} ${year}`);
 
             // Normalize section number: pad numeric sections to 2 digits (e.g., "1" -> "01")
@@ -157,7 +157,8 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
             const isRecitation = sectionStr.toUpperCase().startsWith("R");
             const expectedSectionType = isRecitation ? "REC" : "LEC";
 
-            const apiUrl = `/api/course-sections?semester.term=${encodeURIComponent(term || "")}&semester.year=${encodeURIComponent(String(year || ""))}&course.department=${encodeURIComponent(department)}&course.number=${encodeURIComponent(String(courseNumber))}&sectionNumber=${encodeURIComponent(normalizedSectionNumber)}&section.type=${encodeURIComponent(expectedSectionType)}`;
+            // Use semesterId to filter by exact semester (prevents fetching sections from wrong term)
+            const apiUrl = `/api/course-sections?semesterId=${encodeURIComponent(String(selectedSemesterId))}&course.department=${encodeURIComponent(department)}&course.number=${encodeURIComponent(String(courseNumber))}&sectionNumber=${encodeURIComponent(normalizedSectionNumber)}&section.type=${encodeURIComponent(expectedSectionType)}`;
             console.log(
               `[ClassScheduleTab] Fetching sections for ${department} ${courseNumber} (${expectedSectionType}) section ${normalizedSectionNumber} in ${term} ${year}`,
             );
