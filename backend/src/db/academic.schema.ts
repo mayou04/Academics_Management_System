@@ -53,11 +53,16 @@ const AcademicRecordSchema = new Schema({
   college: { type: String, enum: Object.values(CollegeType) },
 });
 
-// Pre-save middleware: Aggregate completedSemesters and update cumulative fields before saving AcademicRecord
+// Pre-save middleware: Aggregate completedSemesters and update cumulative fields
+// Follows SBU rules:
+// - cumulativeAttemptedCredits: all credits attempted across all semesters
+// - cumulativeEarnedCredits: all credits earned (passing grades only) across all semesters
+// - cumulativeGpa: weighted average GPA across all semesters (letter grades only, excludes transfer)
 AcademicRecordSchema.pre("save", async function (next) {
   if (!this.completedSemesters || this.completedSemesters.length === 0) {
     return next();
   }
+
   const semesters = await StudentSemesterModel.find({ _id: { $in: this.completedSemesters } });
   let cumulativeAttemptedCredits = 0;
   let cumulativeEarnedCredits = 0;
@@ -66,13 +71,18 @@ AcademicRecordSchema.pre("save", async function (next) {
 
   for (const sem of semesters) {
     const isTransferSemester = sem.semester === 67;
-    const semCredits = sem.attemptedCredits || 0;
-    cumulativeAttemptedCredits += semCredits;
-    cumulativeEarnedCredits += sem.earnedCredits || 0;
-    // Use termGpa for GPA calculation, exclude transfer semesters
-    if (!isTransferSemester && sem.termGpa && semCredits > 0) {
-      cumulativeGpaSum += sem.termGpa * semCredits;
-      cumulativeGpaCredits += semCredits;
+    const attemptedCredits = sem.attemptedCredits || 0;
+    const earnedCredits = sem.earnedCredits || 0;
+
+    // Count all attempted and earned credits
+    cumulativeAttemptedCredits += attemptedCredits;
+    cumulativeEarnedCredits += earnedCredits;
+
+    // For GPA: use weighted average of termGpa by attemptedCredits
+    // Exclude transfer semesters from GPA calculation per SBU rules
+    if (!isTransferSemester && sem.termGpa && attemptedCredits > 0) {
+      cumulativeGpaSum += sem.termGpa * attemptedCredits;
+      cumulativeGpaCredits += attemptedCredits;
     }
   }
 
@@ -80,7 +90,7 @@ AcademicRecordSchema.pre("save", async function (next) {
   this.cumulativeEarnedCredits = cumulativeEarnedCredits;
   this.cumulativeGpa = cumulativeGpaCredits > 0 ? cumulativeGpaSum / cumulativeGpaCredits : 0;
 
-  // Calculate standing based on cumulativeEarnedCredits
+  // Calculate standing based on cumulativeEarnedCredits (SBU rules)
   const earned = this.cumulativeEarnedCredits || 0;
   if (!this.standing) {
     if (earned < 24) this.standing = Standing.Freshman;
@@ -88,6 +98,7 @@ AcademicRecordSchema.pre("save", async function (next) {
     else if (earned < 85) this.standing = Standing.Junior;
     else this.standing = Standing.Senior;
   }
+
   next();
 });
 
@@ -151,22 +162,26 @@ const StudentSemesterEntrySchema = new Schema({
   },
 });
 
+// Pre-save middleware: Calculate earnedCredits based on grade
 StudentSemesterEntrySchema.pre("save", async function (next) {
-  // TODO: this mongoose middleware doesn't seem to activate
-  // console.logs() don't seem to work, but earnedCredits always seems to be set
-  // so probably refactor to virtual property (anything related to GPA, or needs to be recomputed from other fields)
-  if (this.transfer) {
+  // Transfer courses: all credits are earned (pre-approved)
+  // Check if transfer object has actual content (university or class field)
+  if (this.transfer && (this.transfer.university || this.transfer.class)) {
     this.earnedCredits = this.attemptedCredits || 0;
     return next();
   }
 
-  // Strict check for undefined, null, or empty string
-  if (this.gradeSymbol === undefined || this.gradeSymbol === null) {
+  // No grade yet (in-progress, planned, or not graded): no earned credits
+  if (!this.gradeSymbol) {
     this.earnedCredits = 0;
     return next();
   }
 
+  // Look up grade in SBU grades table
   const gradeInfo = gradesTable[this.gradeSymbol as keyof typeof gradesTable];
+
+  // If grade is passing (A-D, P, S, R), award earned credits
+  // If grade is not passing (F, I, W, NC, NR, U, Q), no earned credits
   this.earnedCredits = gradeInfo?.isPassing ? this.attemptedCredits || 0 : 0;
 
   next();
@@ -188,8 +203,11 @@ const StudentSemesterSchema = new Schema({
   gpa: { type: Number, default: 0 },
 });
 
-// TP: GPT-4.1 + Glaude Sonnet 4.5 (fixed GPA calculations per SBU rules)
 // Pre-save middleware: Aggregate credits and termGpa for StudentSemester before saving
+// Follows SBU grading rules:
+// - attemptedCredits: all courses enrolled (including in-progress, incomplete, withdrawn)
+// - earnedCredits: only courses with passing grades (A-D, P, S, R)
+// - termGpa: weighted average of letter grades only (A-F), excludes P/NC/S/U/I/W/R/transfer
 StudentSemesterSchema.pre("save", async function (next) {
   const entries = await StudentSemesterEntryModel.find({ _id: { $in: this.courses } });
   let attemptedCredits = 0;
@@ -199,35 +217,49 @@ StudentSemesterSchema.pre("save", async function (next) {
 
   for (const entry of entries) {
     const credits = entry.attemptedCredits || 0;
+
+    // Count all enrolled courses toward attempted credits (even in-progress, incomplete, withdrawn)
     attemptedCredits += credits;
 
-    // Transfer credits: count toward earnedCredits, not gpaCredits
-    if (entry.transfer && credits > 0) {
+    // Transfer credits: count toward earnedCredits but not GPA
+    // Check if transfer object has actual content (university or class field)
+    if (entry.transfer && (entry.transfer.university || entry.transfer.class) && credits > 0) {
       earnedCredits += credits;
       continue;
     }
 
-    const gradeSymbol = typeof entry.gradeSymbol === "string" ? entry.gradeSymbol.trim() : "";
+    // No grade yet (in-progress, planned): skip GPA and earned credits
+    if (!entry.gradeSymbol) {
+      continue;
+    }
+
+    const gradeSymbol = entry.gradeSymbol.trim();
     const gradeInfo = gradesTable[gradeSymbol as keyof typeof gradesTable];
 
-    // SBU Rule: Earned credits = all passing grades (including P, S)
-    if (gradeInfo?.isPassing) {
+    if (!gradeInfo) {
+      // Unknown grade symbol: skip
+      continue;
+    }
+
+    // SBU Rule: Earned credits = all passing grades (A-D, P, S, R)
+    // Grades I, W, F, NC, NR, U, Q do NOT earn credits
+    if (gradeInfo.isPassing) {
       earnedCredits += entry.earnedCredits || credits;
     }
 
-    // SBU Rule: GPA calculation only includes letter grades (A-F), excludes P/NC/S/U/I/W/transfer
-    if (gradeInfo?.includeInGpa && credits > 0) {
+    // SBU Rule: GPA calculation only includes letter grades (A-F)
+    // Excludes P, NC, S, R, U, I, W, and transfer courses
+    if (gradeInfo.includeInGpa && credits > 0) {
       gpaSum += gradeInfo.gpaValue * credits;
       gpaCredits += credits;
     }
   }
 
-  // Calculate termGpa
-  const termGpa = gpaCredits > 0 ? gpaSum / gpaCredits : 0;
-
+  // Calculate termGpa (0 if no GPA-eligible courses)
+  this.termGpa = gpaCredits > 0 ? gpaSum / gpaCredits : 0;
   this.attemptedCredits = attemptedCredits;
   this.earnedCredits = earnedCredits;
-  this.termGpa = termGpa;
+
   next();
 });
 

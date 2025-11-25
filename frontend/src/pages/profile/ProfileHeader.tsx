@@ -19,13 +19,14 @@ const ProfileHeader = ({ user }: ProfileHeaderProps) => {
       ? academicRecord.cumulativeGpa.toFixed(2)
       : "N/A";
   // Fallback to cumulativeEarnedCredits if cumulativeCredits is missing
-  const cumulativeCredits = isAcademicRecordObject
-    ? typeof academicRecord.cumulativeCredits === "number"
-      ? academicRecord.cumulativeCredits
-      : typeof (academicRecord as any).cumulativeEarnedCredits === "number"
-        ? (academicRecord as any).cumulativeEarnedCredits
-        : 0
-    : 0;
+  const cumulativeAttemptedCredits =
+    isAcademicRecordObject && typeof academicRecord.cumulativeAttemptedCredits === "number"
+      ? academicRecord.cumulativeAttemptedCredits
+      : 0;
+  const cumulativeEarnedCredits =
+    isAcademicRecordObject && typeof academicRecord.cumulativeEarnedCredits === "number"
+      ? academicRecord.cumulativeEarnedCredits
+      : 0;
 
   // Get most recent semester for term GPA
   // removed unused completedSemesters variable
@@ -63,8 +64,12 @@ const ProfileHeader = ({ user }: ProfileHeaderProps) => {
         <div className="text-xs text-text-light">Cumulative GPA</div>
       </div>
       <div className="text-right">
-        <div className="text-2xl font-bold text-text">{cumulativeCredits}</div>
-        <div className="text-xs text-text-light">Cumulative Credits</div>
+        <div className="text-2xl font-bold text-text">{cumulativeAttemptedCredits}</div>
+        <div className="text-xs text-text-light">Cumulative Credits Attempted</div>
+      </div>
+      <div className="text-right">
+        <div className="text-2xl font-bold text-text">{cumulativeEarnedCredits}</div>
+        <div className="text-xs text-text-light">Cumulative Credits Earned</div>
       </div>
     </div>
   );

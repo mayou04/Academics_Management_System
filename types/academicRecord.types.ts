@@ -96,7 +96,8 @@ export const StudentSemesterZodSchema = z.object({
   semester: z.number(), // Reference to Semester
   permissions: z.array(z.string()).optional(), // Array of ObjectId references to CoursePermission
   cumulativeGpa: z.number().optional(), // Snapshot at this point
-  cumulativeCredits: z.number().optional(), // Snapshot at this point
+  cumulativeAttemptedCredits: z.number().optional(), // Snapshot at this point
+  cumulativeEarnedCredits: z.number().optional(), // Snapshot at this point
 });
 
 /** Represents the complete academic record for a single student */
@@ -106,7 +107,8 @@ export const AcademicRecordZodSchema = z.object({
   plannedPrograms: z.array(z.union([z.lazy(() => ProgramZodSchema), z.string()])).optional(),
   completedSemesters: z.array(z.union([z.lazy(() => StudentSemesterZodSchema), z.string()])).optional(),
   cumulativeGpa: z.number(),
-  cumulativeCredits: z.number(),
+  cumulativeAttemptedCredits: z.number(),
+  cumulativeEarnedCredits: z.number(),
   college: z.string().optional(),
   graduationTerm: z.number(), // Reference to Semester
   plannedSchedules: z.array(z.union([z.lazy(() => StudentSemesterZodSchema), z.string()])).optional(),
@@ -157,3 +159,8 @@ export type StudentSemesterEntry = z.infer<typeof StudentSemesterEntryZodSchema>
 export type StudentSemester = z.infer<typeof StudentSemesterZodSchema>;
 export type AcademicRecord = z.infer<typeof AcademicRecordZodSchema>;
 export type IncompleteDeadlineRequest = z.infer<typeof IncompleteDeadlineRequestZodSchema>;
+/** Deprecated: cumulativeCredits (use cumulativeAttemptedCredits and cumulativeEarnedCredits instead) */
+export type AcademicRecordDeprecated = Omit<AcademicRecord, "cumulativeCredits"> & {
+  cumulativeAttemptedCredits: number;
+  cumulativeEarnedCredits: number;
+};
