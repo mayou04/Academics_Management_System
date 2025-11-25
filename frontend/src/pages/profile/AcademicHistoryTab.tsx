@@ -268,12 +268,10 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
               <p className="text-sm text-muted-foreground mt-1">Cumulative GPA</p>
             </div>
             <div className="text-center">
-              <span className="text-3xl font-bold text-primary">{finalCumulativeAttemptedCredits}</span>
-              <p className="text-sm text-muted-foreground mt-1">Total Credits Attempted</p>
-            </div>
-            <div className="text-center">
-              <span className="text-3xl font-bold text-primary">{finalCumulativeEarnedCredits}</span>
-              <p className="text-sm text-muted-foreground mt-1">Total Credits Earned</p>
+              <span className="text-3xl font-bold text-primary">
+                {finalCumulativeAttemptedCredits} / {finalCumulativeEarnedCredits}
+              </span>
+              <p className="text-sm text-muted-foreground mt-1">Total Credits Attempted / Total Credits Earned</p>
             </div>
           </div>
         </CardContent>

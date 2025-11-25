@@ -325,7 +325,7 @@ students:
                 name: "Survey of Probability"
                 credits: 3
                 status: in-progress
-    auditlog:
+    audit_log:
       - action: "Enrolled in courses"
         category: "enrollment"
         performed_by: "Alex Example"

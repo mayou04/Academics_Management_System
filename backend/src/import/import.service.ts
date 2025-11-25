@@ -405,11 +405,13 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
 
           // Ensure all planned fields and requirement_versions are arrays
           let parsedAuditLog: unknown[] = [];
-          if (Array.isArray(student.auditLog)) {
-            parsedAuditLog = student.auditLog;
-          } else if (typeof student.auditLog === "string") {
+          // Support both snake_case (audit_log) and camelCase (auditLog) for backwards compatibility
+          const auditLogData = student.audit_log || student.auditLog;
+          if (Array.isArray(auditLogData)) {
+            parsedAuditLog = auditLogData;
+          } else if (typeof auditLogData === "string") {
             try {
-              parsedAuditLog = JSON.parse(student.auditLog);
+              parsedAuditLog = JSON.parse(auditLogData);
               if (!Array.isArray(parsedAuditLog)) parsedAuditLog = [];
             } catch {
               parsedAuditLog = [];

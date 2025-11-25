@@ -40,6 +40,7 @@ export async function createStudentSemestersFromEntries(
           workload: _class.credits,
           attemptedCredits: _class.credits,
           gradeSymbol: _class.grade,
+          GPNC: _class.GPNC,
           _classNumber: _class._classNumber,
           _department: _class._department,
           _courseNumber: _class._courseNumber,

@@ -388,7 +388,7 @@ export async function exportUserYamlBySbuId(sbuId: number): Promise<string | nul
             : {},
           Array.isArray(ar.auditLog) && ar.auditLog.length > 0
             ? {
-                auditLog: (ar.auditLog as Record<string, unknown>[]).map((entry) => {
+                audit_log: (ar.auditLog as Record<string, unknown>[]).map((entry) => {
                   if (!entry || typeof entry !== "object") return entry;
                   const copy = { ...entry };
                   delete (copy as Record<string, unknown>)._id;
@@ -436,18 +436,22 @@ export async function getUsers(
         match["role"] = { $regex: searchValue, $options: "i" };
         break;
       case "major":
-        match["academicRecord.programs.type"] = { $regex: "Major", $options: "i" };
-        match["$or"] = [
-          { "academicRecord.programs.name": { $regex: searchValue, $options: "i" } },
-          { "academicRecord.programs.programCode": { $regex: searchValue, $options: "i" } },
-        ];
+        // Search in _programs array for Major type with matching code
+        match["academicRecord._programs"] = {
+          $elemMatch: {
+            type: "Major",
+            code: { $regex: searchValue, $options: "i" },
+          },
+        };
         break;
       case "minor":
-        match["academicRecord.programs.type"] = { $regex: "Minor", $options: "i" };
-        match["$or"] = [
-          { "academicRecord.programs.name": { $regex: searchValue, $options: "i" } },
-          { "academicRecord.programs.programCode": { $regex: searchValue, $options: "i" } },
-        ];
+        // Search in _programs array for Minor type with matching code
+        match["academicRecord._programs"] = {
+          $elemMatch: {
+            type: "Minor",
+            code: { $regex: searchValue, $options: "i" },
+          },
+        };
         break;
       case "graduation":
       case "gradTerm":
@@ -549,14 +553,7 @@ export async function getUsers(
         ],
       },
     },
-    {
-      $lookup: {
-        from: "logentries",
-        localField: "academicRecord.auditLog",
-        foreignField: "_id",
-        as: "academicRecord.auditLog",
-      },
-    },
+    // auditLog is embedded in academicRecord, not a reference - no lookup needed
     {
       $lookup: {
         from: "programdeclarationrequests",
