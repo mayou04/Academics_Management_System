@@ -6,31 +6,19 @@
     "target": "es2020",
     "moduleResolution": "Bundler",
     /* Global Libraries */
-    "lib": [
-      "ESNext",
-      "DOM"
-    ],
-    "types": [
-      "node",
-      "jest",
-      "@types/jest"
-    ],
+    "lib": ["ESNext", "DOM"],
+    "types": ["node", "jest", "@types/jest"],
     /* Path Aliases */
     "rootDir": "../",
     "baseUrl": ".",
     "paths": {
-      "@/*": [
-        "src/*"
-      ],
+      "@/*": ["src/*"],
       "@app-types": [
         "../types" // automatically uses index.ts
       ],
-      "@app-types/enums": [
-        "../types/enums.ts"
-      ],
-      "@shared/*": [
-        "../shared/*"
-      ],
+      "@app-types/enums": ["../types/enums.ts"],
+      "@shared/*": ["../shared/*"],
+      "@shared": ["../shared"]
     },
     "outDir": "./dist",
     "noEmit": false
@@ -38,9 +26,7 @@
   "include": [
     "src/**/*",
     "scripts/**/*",
-    "../types/**/*.d.ts", // TODO: this should be moved to the root `tsconfig.json`
+    "../types/**/*.d.ts" // TODO: this should be moved to the root `tsconfig.json`
   ],
-  "exclude": [
-    "**/*.test.ts"
-  ]
+  "exclude": ["**/*.test.ts"]
 }

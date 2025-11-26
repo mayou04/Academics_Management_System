@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { ComparisonOps } from "../shared/_legacy";
 
+export type RequisiteUINode = {
+  description: string;
+  satisfied: boolean;
+  children?: RequisiteUINode[];
+};
+
 // Base requisite schema
 const BaseRequisiteZodSchema = z.object({
   type: z.string(),

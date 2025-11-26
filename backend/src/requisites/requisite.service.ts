@@ -1,23 +1,23 @@
-import { CourseModel } from "@/db/models";
-import {
-  type AcademicRecord,
-  type Student,
-  type StudentSemester,
-  type StudentSemesterEntry,
-  type Requisite,
-  type Waiver,
-  type CourseSection,
-  type Course,
-  StudentSemesterEntryZodSchema,
-  CourseSectionZodSchema,
-  CourseZodSchema,
-} from "@app-types";
-import { WaiverType } from "@/requisites/requisite.types";
-import { ComparisonOps } from "@shared/_legacy";
+import { CourseModel } from "@/db/course.schema";
 import { getGradeBySymbol, isGradeSymbol } from "@shared/grades";
+import type {
+  AcademicRecord,
+  Student,
+  StudentSemester,
+  StudentSemesterEntry,
+  Requisite,
+  Waiver,
+  CourseSection,
+  Course,
+  RequisiteUINode,
+} from "@app-types";
+import type { ValidationResult } from "./requisite.types";
+import { StudentSemesterEntryZodSchema, CourseSectionZodSchema, CourseZodSchema } from "@app-types";
+import { ComparisonOps } from "@shared/_legacy";
 import { CourseSectionType, InstructionMode, CourseStatus, EnrollmentStatus } from "@shared/course";
-import { ProgramType } from "@shared/academic";
-import { ValidationResult } from "./requisite.types";
+import { ProgramType, Standing } from "@shared/academic";
+import { WaiverType } from "./requisite.types";
+import { standingRank } from "@shared/standing";
 
 // Type guard using Zod to check if StudentSemesterEntry has populated course data
 function hasPopulatedCourse(
@@ -191,12 +191,13 @@ export async function evaluate(
         case "CREDITS":
           return compare(record.cumulativeCredits, requisite.comparison, requisite.value as number);
         case "STANDING":
-          return record.standing === requisite.value;
+          return compare(
+            standingRank(record.standing),
+            requisite.comparison,
+            standingRank(requisite.value as Standing),
+          );
         case "MAJOR":
-          return (record.programs || []).some((p) => {
-            if (typeof p === "string") return false;
-            return p.type === ProgramType.Major && p.name === requisite.value;
-          });
+          return inProgram(record, ProgramType.Major, requisite.value as string);
       }
       return false;
 
@@ -234,6 +235,108 @@ export async function evaluate(
     default:
       return false;
   }
+}
+
+export async function evaluateForUI(
+  requisite: Requisite,
+  record: AcademicRecord,
+  schedule: StudentSemester,
+  context: "PREREQUISITE" | "COREQUISITE",
+  constraints: { minGrade?: string } = {},
+): Promise<RequisiteUINode> {
+  if (!requisite)
+    return {
+      description: "None",
+      satisfied: true,
+    };
+
+  // TODO: maybe better descriptions
+  let description = `${requisite.type}`;
+  let satisfied = false;
+  let childrenResults: RequisiteUINode[] = [];
+  const completedCourses = getCompletedCourses(record);
+
+  switch (requisite.type) {
+    case "AND":
+      childrenResults = await Promise.all(
+        requisite.children.map((req) => evaluateForUI(req, record, schedule, context, constraints)),
+      );
+
+      satisfied = childrenResults.every((res) => res.satisfied);
+      break;
+
+    case "OR":
+      childrenResults = await Promise.all(
+        requisite.children.map((req) => evaluateForUI(req, record, schedule, context, constraints)),
+      );
+
+      satisfied = childrenResults.some((res) => res.satisfied);
+      break;
+
+    case "ATTRIBUTE":
+      switch (requisite.attribute) {
+        case "CREDITS":
+          satisfied = compare(record.cumulativeCredits, requisite.comparison, requisite.value as number);
+          break;
+        case "GPA":
+          satisfied = compare(record.cumulativeGpa, requisite.comparison, requisite.value as number);
+          break;
+        case "MAJOR":
+          satisfied = inProgram(record, ProgramType.Major, requisite.value as string);
+          break;
+        case "STANDING":
+          satisfied = compare(
+            standingRank(record.standing),
+            requisite.comparison,
+            standingRank(requisite.value as Standing),
+          );
+          break;
+      }
+      break;
+
+    case "CONSTRAINT":
+      const result = await evaluateForUI(requisite.child, record, schedule, context, { minGrade: requisite.minGrade });
+
+      satisfied = result.satisfied;
+      description = result.description;
+      childrenResults = result.children || [];
+      break;
+
+    case "CONTEXT":
+      const contextResult = await evaluateForUI(requisite.child, record, schedule, requisite.context, constraints);
+      return {
+        ...contextResult,
+      };
+
+    case "COURSE":
+      if (context === "PREREQUISITE") {
+        const passed = await hasPassedCourse(requisite.courseId, constraints.minGrade, completedCourses);
+        return {
+          description: `Course ${requisite.courseId}`,
+          satisfied: passed,
+        };
+      }
+      if (context === "COREQUISITE") {
+        const scheduleCourses = (schedule.courses || []).filter(
+          (c): c is StudentSemesterEntry => typeof c !== "string",
+        );
+        const taking = isTakingCourse(requisite.courseId, scheduleCourses);
+        return {
+          description: `Course ${requisite.courseId}`,
+          satisfied: taking,
+        };
+      }
+      return {
+        description,
+        satisfied: false,
+      };
+  }
+
+  return {
+    description,
+    satisfied,
+    children: childrenResults,
+  };
 }
 
 // =============================================================================
@@ -434,4 +537,11 @@ function compare(value1: number, op: ComparisonOps, value2: number): boolean {
   if (op === ComparisonOps.lte) return value1 <= value2;
   if (op === ComparisonOps.eq) return value1 === value2;
   return false;
+}
+
+function inProgram(record: AcademicRecord, type: ProgramType, name: string): boolean {
+  return (record.programs || []).some((p) => {
+    if (typeof p === "string") return false;
+    return p.type === type && (p.name === name || p.programCode === name);
+  });
 }

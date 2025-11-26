@@ -42,9 +42,7 @@ const DateController = () => {
 
   useEffect(() => {
     fetchDateSettings();
-    // Poll for updates every 10 seconds to show live date
-    // const interval = setInterval(fetchDateSettings, 10000);
-    // return () => clearInterval(interval);
+    // TODO: somehow update time to new date
   }, []);
 
   const handleModeChange = async (newMode: DateMode) => {
