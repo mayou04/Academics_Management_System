@@ -1,0 +1,1686 @@
+- code: PHI 100
+  title: Concepts of the Person (II)
+  description: >-
+    An introduction to philosophy through readings and discussion on topics such
+    as human identity, human understanding, and human values.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 101
+  title: Historical Introduction to Western Philosophy (I)
+  description: >-
+    An introduction to pivotal theories of the Western philosophic tradition.
+    Readings are drawn from ancient Greek, medieval, and modern classics of
+    philosophy. Topics may include philosophic theories of politics, morality,
+    logic, metaphysics, knowledge, anthropology, art, and religion.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 102
+  title: Introduction to Philosophical Psychology
+  description: >-
+    An introduction to topics in philosophical psychology, including the nature
+    of perception, emotion, and cognition, theories of mind and other minds, the
+    unconscious and its role in human behavior, animal consciousness, and
+    machine intelligence.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HUM
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 103
+  title: Philosophic Problems (II)
+  description: >-
+    An introduction to philosophy through the analysis of one or more aspects of
+    contemporary life such as technology, war, international relations, families
+    and friendships, or race, class and gender. A variety of texts are used.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HUM
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 104
+  title: Moral Reasoning (II)
+  description: >-
+    An introduction to philosophy through inquiry into the formation,
+    justification, and evaluation of moral judgments. Students are introduced to
+    the major theories and problems of ethics, such as utilitarianism, Kant’s
+    categorical imperative, ethical relativism, egoism, and classical
+    conceptions of the good and virtue. Against this background students engage
+    in discussions of contemporary moral issues.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 105
+  title: Politics and Society (II)
+  description: >-
+    An historical introduction to philosophy through an analysis of political
+    theories, theories of action, and styles of political life. Main themes
+    include the relation of the individual to the state, the scope of social
+    responsibility, and the nature of human freedom.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - DIV
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 108
+  title: Logical and Critical Reasoning (II)
+  description: >-
+    The principal aim of this course is to help a student acquire the skills of
+    thinking, reading, and writing critically. The student develops a
+    sensitivity to language and argumentation that is applicable to a wide range
+    of situations and subject matters. Material is intended for freshmen and
+    sophomores.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 109
+  title: Philosophy and Literature in Social Context (III)
+  description: >-
+    The role of literature and philosophy in understanding and critically
+    assessing personal experience and social life. The links among literary
+    texts, philosophical issues, and political and social commitments are
+    explored. Topics include the relations between language and experience, the
+    role of philosophical thinking through literary texts, and the significance
+    of literary expression in different cultural and historical situations.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 110
+  title: Arts and Ideas (III)
+  description: >-
+    An introduction to the historical and comparative study of the various arts
+    in relation to the philosophical ideas that prevailed at the same time. At
+    least four significantly different historical periods of intense creative
+    activity - such as ancient Greece, the Renaissance, the 18th or 19th century
+    in the West, ancient China, T’ang or Sung dynasty China, Heian or Muromachi
+    period Japan, and the contemporary age - are studied in terms of the
+    interconnections between philosophical theorizing and artistic practice.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 111
+  title: Introduction to Eastern Philosophy (I)
+  description: >-
+    An introduction to different systems of Eastern philosophy and the main
+    classical texts drawn from Hinduism, Buddhism, Taoism, Confucianism, and
+    Neo-Confucianism Efforts are made to recover the different modes of
+    knowledge, language, identification, and liberation dealt with in these
+    texts.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 112
+  title: Technology and Modern Life
+  description: >-
+    Investigates the history as well as the present and potential future impact
+    of technology and artifacts not only on material human life but also on the
+    human experience of the world. It addresses ethical questions concerning the
+    uses and abuses of technology as well as asking such questions as whether
+    technology is neutral and merely instrumental or should be seen as having a
+    more profound impact on human life.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - STAS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 113
+  title: Philosophical Engineering
+  description: >-
+    We all apply specialized knowledge and tools to solve practical problems.
+    Engineers do it in a special way, using a particular kind of technical
+    knowledge, and particular kinds of tools, to solve society’s problems. This
+    course, accessible to the non-engineering major, is an introduction to what
+    makes engineering similar to and different from other kinds of
+    problem-solving. Students discuss the social and humanistic contexts of
+    engineering, its implications for human identity and experience, and its
+    political and ethical implications. For their final projects, students work
+    individually or in teams in a simple engineering project.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HUM
+    - TECH
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 116
+  title: Philosophy of America’s Founding
+  description: >-
+    Study of philosophical ideas and authors that influenced and composed the
+    Declaration of Independence, the Constitution and the Bill of Rights.
+    Understanding how the concepts in these documents connect to such thinkers
+    and philosophers as Locke, Montesquieu, Hume and appear again in the
+    writings of Jefferson, Paine, Madison and the Federalist Papers.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HUM
+    - USA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 200
+  title: Introduction to Ancient Philosophy (I)
+  description: >-
+    Readings and discussion of the major Greek and Roman thinkers, e.g., the
+    pre-Socratics, Plato, Aristotle, the Stoics, and Plotinus, who had a
+    worldview very different from our own, but also laid part of the foundation
+    for much of the philosophy, theology, science, law, and politics of our own
+    age.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: U2 standing or one course in philosophy
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 201
+  title: Demons to Think With
+  description: >-
+    For hundreds of years, demons have proven useful thinking tools in the
+    humanities as well as the sciences. The course requires reading about demons
+    and learning to code them, but does not require advance knowledge of either
+    demons or coding. Students will learn about demons in art, literature, and
+    life - and to confront them in computing, where they are subversive and
+    destructive, or useful and constructive. Among other things, this course
+    introduces humanists and scientists, and their work, to each other.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HUM
+    - TECH
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 204
+  title: Ethics in Artificial Intelligence and Data
+  description: >-
+    As Artificial Intelligence (AI) becomes more pervasive in our world, we
+    confront new questions about how we lead our lives. This course considers
+    ethical problems that AI raises, for instance, surveillance, automated
+    decision-making, bias, alignment with human values, AI and personhood,
+    feminist approaches, race and racism, global approaches, the “black box”
+    problem, transparency and explainability, and superintelligence. In addition
+    to reading classic and contemporary texts, students will generate projects
+    to understand AI technology and its multifaceted role in our lives.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - TECH
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 206
+  title: Introduction to Modern Philosophy (17th and 18th century) (I)
+  description: >-
+    Readings and discussion of the major thinkers of the 17th and 18th
+    centuries, e.g., Descartes, Leibniz, Spinoza, Hobbes, Locke, Berkeley, Hume,
+    and Kant, who all reflect the scientific, philosophical and political
+    revolutions that would lay part of the foundation of our own age.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: U2 standing or one course in philosophy
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 220
+  title: Introduction to Symbolic Logic (II)
+  description: >-
+    This first course in symbolic logic emphasizes the development of systematic
+    techniques for assessing the validity of arguments: truth tables and truth
+    values analysis, Venn diagrams, elementary quantification theory, and
+    deduction in both the propositional calculus and quantification theory.
+  credits: '3'
+  prerequisites: >-
+    satisfaction of entry skill in mathematics requirement or level 2+ on the
+    mathematics placement examination
+  preOrCorequisite: null
+  advisoryPrerequisites: U2 standing or one course in philosophy
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - QPS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 247
+  title: Existentialism (I)
+  description: >-
+    Readings in existential philosophy and literature with special emphasis on
+    such themes as alienation, anxiety, nihilism, absurdity, the self, value,
+    death, and immediacy. Existentialist categories are used to interpret
+    contemporary lifestyles and culture.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: one course in philosophy
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 264
+  title: Philosophy and the Arts (III)
+  description: >-
+    A study of the arts focusing on the nature of the creative process, methods
+    of interpretation, essential differences among the various arts, and the
+    relation of performance to text.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: U2 standing or one PHI, ARH, MUS, or THR course
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 268
+  title: Science, Technology, and Society
+  description: >-
+    Examines different topics involving current science and technology issues
+    from different philosophical perspectives. Topics include questions such as
+    what is the nature of inquiry?, what is the nature of discovery?, what is
+    the role of instruments and perception?, what is the nature and role of
+    laboratories?, what are the practical, conceptual, and cultural
+    underpinnings of scientific activity?, what are the possibilities and
+    dangers of research?, what is pseudoscience?, what philosophical, ethical
+    and political issues are raised by current events in science?, and how do
+    science and technology affect our society?
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - STAS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 277
+  title: Political Philosophy (II)
+  description: >-
+    An inquiry into the function of philosophic principles in political thought
+    and action, with readings drawn from such authors as Plato, Aristotle,
+    Machiavelli, Spinoza, Hobbes, Locke, Kant, Hegel, Mill, and Dewey.
+  credits: '3'
+  prerequisites: one course in philosophy or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: PHI 105
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 284
+  title: Introduction to Feminist Theory (III)
+  description: >-
+    The social construction of gender and how this construction affects
+    philosophical thought and practice. The course provides an introductory
+    survey of current feminist issues and analyses. It also examines the meaning
+    of feminism for philosophy by examining the effect of introducing a
+    political analysis of gender into a discipline that is supposedly universal
+    and neutral.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: U2 standing or one PHI or WST course
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 300
+  title: Ancient Philosophy (I)
+  description: >-
+    Advanced studies in selected Greek thinkers from the pre-Socratics to the
+    classical Athenian philosophers and the Hellenistic schools.
+  credits: '3'
+  prerequisites: two PHI courses or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 304
+  title: Medieval Philosophy (I)
+  description: Study of the writings of major thinkers from Augustine to William of Ockham.
+  credits: '3'
+  prerequisites: two PHI courses or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 306
+  title: Modern Philosophy (I)
+  description: >-
+    Advanced studies in selected thinkers such as Descartes, Vico, Spinoza,
+    Locke, Berkeley, Hume, and Kant.
+  credits: '3'
+  prerequisites: two PHI courses or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 308
+  title: 19th-Century Philosophy (I)
+  description: >-
+    Study of major figures in 19th-century thought, such as Hegel, Schopenhauer,
+    Marx, Mill, Nietzsche, Kierkegaard, Spencer, and Comte.
+  credits: '3'
+  prerequisites: two PHI courses or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 309
+  title: 20th-Century Philosophy (I)
+  description: >-
+    A study of selected major philosophical problems and movements during the
+    20th century, e.g., logical positivism, the problem of induction,
+    incommensurability meta-ethics, the linguistic turn, deconstruction,
+    foundationalism and anti-foundationalism.
+  credits: '3'
+  prerequisites: two PHI courses or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 310
+  title: American Philosophy (I)
+  description: >-
+    A study of selected major figures in the history of American philosophy,
+    e.g., Jefferson, Emerson, Edwards, James, Peirce, Dewey, Whitehead, and
+    Santayana. American history is viewed through the lens of American
+    philosophies such as pragmatism and transcendentalism.
+  credits: '3'
+  prerequisites: two PHI courses or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+    - USA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 312
+  title: Phenomenology
+  description: >-
+    This course will explore phenomenology, the globally influential 20th
+    century Continental European philosophical movement devoted to understanding
+    the study of intentionality, its most basic invariant structures, and their
+    relation to time and space, embodiment and embeddedness, and other people.
+    The ways this tradition has been productively taken up by recent cognitive
+    science may be considered. Readings will include such authors as Franz
+    Brentano, Edmund Husserl, Jean Paul Sartre, Martin Heidegger, Maurice
+    Merleau-Ponty, and Emanuel Levinas. Not for credit in addition to PHI 312
+    when offered as Topics in Contemporary European Thought.
+  credits: '3'
+  prerequisites: two courses in philosophy or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: >-
+    One of the following: PHI 200, PHI 206, PHI 247, PHI 300, PHI 304, PHI 306,
+    PHI 309, or PHI 310
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HFA
+    - SBS
+  grading: null
+  repeatable: null
+  notes: >-
+    Not for credit in addition to PHI 312 when offered as Topics in Contemporary
+    European Thought.
+  semesterId: 1258
+- code: PHI 320
+  title: Metaphysics (II)
+  description: >-
+    An inquiry into the first principles of science, art, and action as these
+    are treated by representative classical and modern authors.
+  credits: '3'
+  prerequisites: two PHI courses or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 325
+  title: Contemporary Philosophies of Language (II)
+  description: >-
+    A discussion of current topics in the philosophy of language, semiotics, and
+    literary theory.
+  credits: '3'
+  prerequisites: two PHI courses or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 330
+  title: Topics in Advanced Symbolic Logic (II)
+  description: >-
+    A study of such topics as a natural deduction system of quantification
+    theory including consistency and completeness proofs; axiomatic formal
+    systems and associated concepts of consistency, completeness, and
+    decidability; elementary modal logic; and introductory set theory.
+  credits: '3'
+  prerequisites: "PHI 220\_or instructor permission"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - STEM
+  grading: null
+  repeatable: With instructor approval, may be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: PHI 332
+  title: Theories of Knowledge (II)
+  description: >-
+    A study of a variety of conceptions of the structure and content of
+    knowledge as found in classical and contemporary epistemologies. Fundamental
+    methods and principles of philosophical inquiry are applied to questions
+    about the ways in which concepts and theories are generated in the physical
+    and social sciences and to questions about knowledge of what is of value,
+    knowledge in philosophy, and knowledge in the arts.
+  credits: '3'
+  prerequisites: two PHI courses or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 335
+  title: Philosophy of Time (II)
+  description: >-
+    An inquiry into the nature of time as it is treated by philosophers of
+    classical and modern times.
+  credits: '3'
+  prerequisites: >-
+    one course in philosophy and a second course in either philosophy or
+    physics, or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 336
+  title: Philosophy of Religion (II)
+  description: >-
+    A philosophical analysis of basic concepts, principles, and problems of
+    religious thought. Topics may include faith and knowledge, religion and
+    morality, divine attributes, arguments for and against the existence of God,
+    and the problem of evil.
+  credits: '3'
+  prerequisites: >-
+    one course in philosophy or one course in religious studies; or permission
+    of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 340
+  title: Philosophical Traditions of East Asia (I)
+  description: >-
+    A study of influences and confluences among major currents of thought in
+    East Asia, surveying the major debates that shaped the great intellectual
+    traditions of China and their transformation as they were assimilated in
+    Korea and Japan. Particular attention is given to the rise of Neo-Confucian
+    orthodoxy in East Asia and the philosophical and political reasons its basic
+    concepts were challenged during the Ming, late Choson and Tokugawa periods.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: PHI 111 or RLS 240 or RLS 246 or RLS 260
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - GLO
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 344
+  title: Japanese Thought and Philosophy (I)
+  description: >-
+    An examination of major texts in Japan’s religious, poetic-artistic, and
+    philosophical traditions down to modern times. Topics may include Tendai,
+    Shingon, Pure Land, and Zen Buddhism; the cultural forms of Shinto
+    religiosity; aesthetic concepts such as miyabi; Tokugawa Neo-Confucianism
+    and its impact on modern Japan; philosophical aspects of the modern Japanese
+    novel; the Kyoto school of Buddhism.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: PHI 111 or RLS 240 or RLS 246 or RLS 260
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - GLO
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 347
+  title: Hermeneutics and Deconstruction (II)
+  description: >-
+    An exploration of the major assumptions, commitments, methods, and
+    strategies of hermeneutics and deconstruction. The course examines how these
+    two recent schools of thought have developed out of the contemporary
+    philosophical scene and how they have had such a significant impact on
+    literary theory, art criticism, text theory, social theory, and the history
+    of philosophy. Readings include selections from the writing of Heidegger,
+    Gadamer, Jauss, Ricoeur, Derrida, Kristeva, Lyotard, Kofman, Irigaray, and
+    others.
+  credits: '3'
+  prerequisites: two PHI courses or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: PHI 206, PHI 247, PHI 264, PHI 306, PHI 308, PHI 309, or PHI 312
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 353
+  title: Philosophy of Mind (II)
+  description: >-
+    Analysis of the major problems in the philosophy of mind, e.g., the
+    mind-body problem, the problem of identity through time, the relation
+    between thoughts and sensations, the problem of the knowledge of other
+    minds.
+  credits: '3'
+  prerequisites: >-
+    two courses in philosophy or one in philosophy and one in psychology; or
+    permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 362
+  title: Philosophy of Biology
+  description: >-
+    This course will consider the historical origin of biology in philosophical
+    questions about human nature and its relation to nonhuman nature. It will
+    also examine a range of philosophical issues still under investigation in
+    biology and contemporary philosophy. Topics will include such issues as
+    evidence for the theory of evolution, the debate between evolutionary
+    biology and creationism or intelligent design, adaptive fitness,
+    adaptationism, units of selection, systematics, phylogenetic inference, the
+    existence of laws in evolutionary biology, and whether biology is
+    “reducible” to physics. Typically the class will also consider contemporary
+    uses of evolutionary theory to explain features of human mind, behavior,
+    culture, morality, and politics. The latter discussions may feature special
+    attention to “race” and gender and their role in biological science.
+  credits: '3'
+  prerequisites: one D.E.C. E or SNW course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - STAS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 363
+  title: Philosophy of the Social Sciences (III)
+  description: >-
+    A study of the philosophical foundations of the social sciences, applying
+    principles and methods of philosophical analysis to questions concerning the
+    structures of social reality, the methodological and epistemological status
+    of the social sciences, and the criteria for evidence and theory formation
+    in the social sciences.
+  credits: '3'
+  prerequisites: >-
+    one course in philosophy and completion of one D.E.C. category F or SBS
+    course; or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: PHI 105, PHI 206, 249, or PHI 277
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 364
+  title: Philosophy of Technology (III)
+  description: >-
+    A systematic study of the interrelations of human beings and their social
+    institutions with the surrounding world of nature and of technological
+    artifacts. The impact of technological culture on human beliefs and
+    perceptions of the world is explored. This course is interdisciplinary in
+    scope, with readings from philosophy, anthropology, literature, history,
+    environmental studies, and other areas where technology is of concern.
+  credits: '3'
+  prerequisites: >-
+    one course in philosophy; one D.E.C. E or SNW course; or permission of the
+    department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - STAS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 365
+  title: Philosophy and Computers (III)
+  description: >-
+    An investigation of topics at the interface between philosophy and
+    computation drawing on classical and contemporary sources. Philosophical
+    questions about computers, computation, information, logic, language, and
+    mind, and the prospects for computer modeling as a tool in philosophical
+    investigation.
+  credits: '3'
+  prerequisites: one PHI or CSE course
+  preOrCorequisite: null
+  advisoryPrerequisites: PHI 220
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - TECH
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 366
+  title: Philosophy of the Environment (III)
+  description: >-
+    Philosophical questions raised by human relations with the natural world,
+    ranging from basic concepts such as nature, ecology, the earth, and
+    wilderness, to the ethical, economic, political, and religious dimensions of
+    current environmental problems, including the question of whether there are
+    values inherent in nature itself beyond those determined by human interests
+    alone.
+  credits: '3'
+  prerequisites: "PHI 104\_or PHI 105"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 367
+  title: Philosophy of War and Peace (III)
+  description: >-
+    An investigation into the philosophical issues raised by war and peace.
+    Topics may include theories of just war, the relationship between authority,
+    state power and war, and the relationship between reason and the violent
+    nature of history. The question of the origins, perseverance, and need of
+    war, as well as what is peace and how it may be attained will be considered
+    through the study of philosophers such as Plato, Aquinas, Kant, Hegel, Marx,
+    William James, Hannah Arendt, and contemporary thinkers.
+  credits: '3'
+  prerequisites: one PHI course or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: "PHI 104\_and PHI 105"
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 368
+  title: Philosophy of Science (III)
+  description: >-
+    A course in the philosophy of science using both historical and contemporary
+    materials. Methodological issues discussed include scientific explanation
+    and prediction, the structure of theories, the nature of scientific
+    revolutions, and the role of laws in science. Philosophic problems in
+    understanding specific sciences and their relation to each other are also
+    considered, as are their relations to other areas of philosophic concern,
+    such as metaphysics.
+  credits: '3'
+  prerequisites: >-
+    one PHI course and one D.E.C. E or SNW course; or permission of the
+    department
+  preOrCorequisite: null
+  advisoryPrerequisites: PHI 206
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - STAS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 369
+  title: Philosophy of Mathematics (III)
+  description: >-
+    An investigation of philosophical issues that arise in mathematics. Topics
+    include foundational issues within mathematics (logicism, formalism,
+    intuitionism, and platonism, as well as recent theories of mathematical
+    naturalism); the nature and existence of mathematical objects; the nature of
+    mathematical truth; the concept of set; reinterpretations of the history of
+    mathematics.
+  credits: '3'
+  prerequisites: PHI 220 or permission of the instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - STEM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 370
+  title: Philosophical Psychology (III)
+  description: >-
+    An examination of philosophical issues and some psychological theories
+    concerning the nature of the person and the sources of the self. The course
+    includes such topics as the dimensions of the person, the nature of
+    conscious life, the scope of human cognition, and gender identity.
+  credits: '3'
+  prerequisites: one PHI course and PSY course; or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: "PHI 100\_or PHI 104"
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 371
+  title: Literature and Justice (III)
+  description: >-
+    This course focuses on the theme of justice in literature and investigates
+    the relation of literature to the law and to philosophical accounts of
+    justice. Readings include literary texts centered on questions of justice,
+    fairness, and moral agency, as well as theoretical works that analyze the
+    role of literature in legal education and judicial decision-making.
+  credits: '3'
+  prerequisites: one D.E.C. B or HUM course; U3 or U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 372
+  title: Ethical Inquiry (II)
+  description: >-
+    An intensive study of the methodological principles governing the formation
+    of ethical theories and ethical judgments through an investigation of
+    selected ethical problems.
+  credits: '3'
+  prerequisites: "PHI 104\_or two courses in Philosophy; or permission of the department"
+  preOrCorequisite: null
+  advisoryPrerequisites: >-
+    PHI 108, PHI 200, PHI 206, PHI 300, PHI 304, PHI 306, PHI 308, PHI 309, or
+    PHI 366
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 373
+  title: Philosophy in Relation to Other Disciplines (III)
+  description: >-
+    The study of philosophy as it affects and is affected by other disciplines
+    such as anthropology, science, sociology, the history of ideas, theology,
+    and psychology.
+  credits: '3'
+  prerequisites: two PHI courses or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: PHI 374
+  title: Bioethics
+  description: >-
+    Provides students with the opportunity to conduct research and pursue
+    advanced readings in the field of bioethics. Readings may include
+    foundational articles in bioethics, recent work in feminist bioethics, as
+    well as narratives of illness. The class will analyze one or more
+    contemporary issues in bioethics, such as experimentation with human
+    subjects, migration of care workers, medical tourism or disability. The
+    course will also include attention to the connection between health and
+    social justice, considering problems such as hunger, obesity, and food
+    justice or the just allocation of health care resources.
+  credits: '3'
+  prerequisites: two PHI courses or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 375
+  title: Philosophy of Law (III)
+  description: >-
+    An examination of the concept of law and the nature of legal reasoning. The
+    course explores the relationship of law to other central philosophical and
+    social ideas such as freedom, rights, morality, authority, welfare,
+    property, justice, equality, and constitutionalism.
+  credits: '3'
+  prerequisites: >-
+    PHI 104 or PHI 105 or two courses in philosophy; or permission of the
+    department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 376
+  title: Philosophy and Medicine (III)
+  description: >-
+    Focuses on such topics as the philosophical foundations of concepts of
+    health and disease; concepts of right, responsibility, and justice relevant
+    to medical practice; promise-keeping and truth-telling in the doctor-patient
+    relationship.
+  credits: '3'
+  prerequisites: two PHI courses or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 377
+  title: Contemporary Political Philosophy (II)
+  description: >-
+    A critical examination of selected issues in contemporary political
+    philosophy, for example, the nature and justification of basic rights, the
+    legitimization of political authority, and the various relations between
+    ideals of social justice and democratic rule. Readings represent
+    contemporary views such as libertarianism, liberalism, socialism,
+    communitarianism, and feminism, and include selections by authors such as
+    Arendt, Dworkin, Foucault, Habermas, Pateman and Rawls. Not for additional
+    credit if POL 377 was completed previously.
+  credits: '3'
+  prerequisites: >-
+    PHI 105 or PHI 277; or two courses in philosophy; or one course in
+    philosophy and one in political science; or permission of the department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 378
+  title: Philosophical Topics in Asian American History (III)
+  description: >-
+    Analysis and interpretation of Asian and American literature, film, law, and
+    history to understand the experiences of Asians in the Americas and to
+    reconceptualize the concepts of power, race, class, gender, and ethnicity
+    from the era of the early immigration period through the present day, placed
+    within a broad historical context, including consideration of social,
+    political, economic, and cultural history and institutions. Semester
+    supplements to this Bulletin contain specific description when course is
+    offered.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One course in philosophy
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: PHI 379
+  title: Philosophy of Race (III)
+  description: >-
+    Examination of our assumptions about race and the impact of those
+    assumptions on issues concerning gender, class, and sexuality throughout
+    American history. Readings include critical race theory, feminist theory,
+    and critical legal theory. Students examine racial issues from a
+    philosophical perspective and consider the ways in which representations of
+    race may reinforce patterns of power and privilege.
+  credits: '3'
+  prerequisites: one PHI course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+    - USA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 380
+  title: Literature and Philosophy (III)
+  description: >-
+    An intensive study of the methods and principles of the philosophical
+    analysis of literature and the relations between literature and philosophy.
+    Primary texts are selected to demonstrate the precise nature of the
+    relationship. Semester Supplements to this Bulletin contain description when
+    course is offered.
+  credits: '3'
+  prerequisites: one PHI course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: PHI 381
+  title: Aesthetics (II)
+  description: >-
+    An intensive study of methods and principles specific to the philosophical
+    analysis of art through selected classical texts in aesthetics (e.g.,
+    Plato’s Phaedrus, Aristotle’s Poetics, Kant’s Critique of Judgment, and
+    Nietzsche’s The Birth of Tragedy). Discussions focus on such problems as the
+    ontology of the work of art, its epistemological significance, the relation
+    between fact and fiction, criteria of interpretation, or the political
+    import of art. Readings in the classical texts may be supplemented by
+    selections from contemporary authors.
+  credits: '3'
+  prerequisites: >-
+    one PHI course and one course in D.E.C. D or ARTS; or permission of the
+    department
+  preOrCorequisite: null
+  advisoryPrerequisites: PHI 109 or PHI 110; PHI 264
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 382
+  title: 'The Quantum Moment: Quantum Mechanics in Philosophy, Culture, and Life (III)'
+  description: >-
+    This course explores the implications and influence, real and alleged, of
+    quantum mechanics on fields other than physics. What does quantum mechanics
+    mean, if anything, for philosophy, ethics, and social behavior? At the same
+    time, we shall look into how social and cultural influences may have
+    affected the way that quantum mechanics was formulated, and how it has
+    evolved. We shall review the early history of quantum mechanics, and discuss
+    some of the important debates at the founding of quantum mechanics. Students
+    will not be expected to learn the mathematics in depth, only the
+    introduction provided by the instructors aimed at non-science students.
+    Besides readings, the course will also involve plays, films, and guest
+    speakers. Students will be expected to work on a final project, to be
+    presented in class.
+  credits: '3'
+  prerequisites: one Physics or Philosophy course and U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - STAS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 384
+  title: Advanced Topics in Feminist Philosophy (III)
+  description: >-
+    An intensive philosophical study of selected topics of feminist concern.
+    Topics are selected to further the understanding of what effect feminism has
+    upon traditional areas of philosophy as well as providing a detailed
+    understanding of particular feminist theories. Semester supplements to this
+    Bulletin contain specific description when course is offered.
+  credits: '3'
+  prerequisites: one PHI course or one WST course
+  preOrCorequisite: null
+  advisoryPrerequisites: PHI 284/WST 284
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: PHI 390
+  title: Topics in Philosophy (either I, II, or III)
+  description: 1-
+  credits: 1-3
+  prerequisites: Two courses in philosophy
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: PHI 395
+  title: Junior Seminar
+  description: >-
+    An intensive study of an issue, topic, figure, or historical period in
+    philosophy intended to provide an induction into the method and techniques
+    of scholarly philosophy for junior philosophy majors. This seminar
+    emphasizes careful reading, rigorous discussion, and extensive writing at an
+    advanced level. The content of the seminar is announced before the start of
+    the term, and students are consulted on the content as it proceeds.
+  credits: '3'
+  prerequisites: U3 or U4 standing; declared PHI major
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 400
+  title: Advanced Seminar on Ancient Western Philosophy
+  description: >-
+    An in-depth reading of a few but fundamental texts of classical antiquity
+    covering Greek, Roman, and Late Antiquity philosophers, such as the
+    pre-Socratics, the classical Athenian philosophers, the Hellenistic schools,
+    and Academic, Middle or Neo-Platonism.
+  credits: '3'
+  prerequisites: PHI 300 or PHI 395
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 401
+  title: Individual Systems of the Great Philosophers (I)
+  description: A detailed study of the works of a single great philosopher.
+  credits: '3'
+  prerequisites: >-
+    one of the following: PHI 300, PHI 304, PHI 306, PHI 308, PHI 309, PHI 310,
+    or PHI 312
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: PHI 402
+  title: Analysis of Philosophic Texts (I)
+  description: Detailed analysis of a major philosophic text.
+  credits: '3'
+  prerequisites: >-
+    one of the following: PHI 300, PHI 304, PHI 306, PHI 308, PHI 309, PHI 310,
+    or PHI 312
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: PHI 406
+  title: Advanced Seminar on Modern Western Philosophy
+  description: >-
+    Advanced Seminar on key texts in Modern Philosophy beginning in the 17th
+    century through the 18th century from philosophers such as Descartes,
+    Hobbes, Spinoza, Leibniz, Malebranche, Hume, Kant, and Thomas Reid.
+  credits: '3'
+  prerequisites: PHI 306 or PHI 395
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 420
+  title: Advanced Topics in Philosophy (either I, II, or III)
+  description: >-
+    An advanced course treating a specialized issue or topic in philosophy or in
+    philosophy and another discipline. The content of the course is announced
+    before the start of the term.
+  credits: '3'
+  prerequisites: U4 standing or five courses in philosophy
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: PHI 444
+  title: Experiential Learning
+  description: >-
+    This course is designed for students who engage in a substantial, structured
+    experiential learning activity in conjunction with another class.
+    Experiential learning occurs when knowledge acquired through formal learning
+    and past experience are applied to a “real-world” setting or problem to
+    create new knowledge through a process of reflection, critical analysis,
+    feedback and synthesis. Beyond-the-classroom experiences that support
+    experiential learning may include: service learning, mentored research,
+    field work, or an internship.
+  credits: '0'
+  prerequisites: "WRT 102\_or equivalent; permission of the instructor and approval of the EXP contract (http://sb.cc.stonybrook.edu/bulletin/current/policiesandregulations/degree_requirements/EXPplus.php)"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 458
+  title: Speak Effectively Before an Audience
+  description: >-
+    A zero credit course that may be taken in conjunction with any PHI course
+    that provides opportunity to achieve the learning outcomes of the Stony
+    Brook Curriculum’s SPK learning objective.
+  credits: '0'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SPK
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 459
+  title: Write Effectively in Philosophy
+  description: >-
+    A zero credit course that may be taken in conjunction with any 300- or
+    400-level PHI course, with permission of the instructor. The course provides
+    opportunity to practice the skills and techniques of effective academic
+    writing and satisfies the learning outcomes of the Stony Brook Curriculum’s
+    WRTD learning objective.
+  credits: '0'
+  prerequisites: WRT 102; permission of the instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - WRTD
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 472
+  title: Topics in Asian Philosophy (I)
+  description: >-
+    Designed for upper-division students, this course presents in-depth study of
+    a specific topic in an Asian philosophical tradition. Students are expected
+    to demonstrate knowledge through mastery of native terms and concepts from
+    that tradition.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: two courses in PHI, in AAS or one in each
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: PHI 473
+  title: Orientalism
+  description: >-
+    Investigation of the history and theory of Western engagement with Asian
+    cultures. Following from Edward Said’s influential book Orientalism, we
+    examine the alleged imperialism inherent in the study of the Orient, also
+    considering some opponents of Said’s thesis. Special attention is paid to
+    the history of interpretation of Asian philosophies in the West, and of
+    Asian postcolonial responses to such portrayals. We conclude by exploring
+    the possibilities for post-orientalist approaches to the study of Asia.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: two courses in PHI, in AAS or one in each
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 475
+  title: Undergraduate Teaching Practicum I
+  description: >-
+    Work with a faculty member as an assistant in one of the faculty member’s
+    regularly scheduled courses. The student is required to attend all the
+    classes, do all the regularly assigned work, and meet with the faculty
+    member at regularly scheduled times to discuss the intellectual and
+    pedagogical matters relating to the course.
+  credits: '3'
+  prerequisites: >-
+    Prior preparation in subject field; need to have already taken the course
+    for a letter grade with the faculty member; no more than one undergraduate
+    teaching practicum course per semester; permission of instructor and
+    director
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 476
+  title: Undergraduate Teaching Practicum II
+  description: >-
+    Work with a faculty member as an assistant in one of the faculty member’s
+    regularly scheduled courses. Students assume greater responsibility in such
+    areas as leading discussions and analyzing results of tests that have
+    already been graded. Students may not serve as teaching assistants in the
+    same course twice.
+  credits: '3'
+  prerequisites: >-
+    PHI 475; prior preparation in subject field; need to have already taken the
+    course for a letter grade with the faculty member; no more than one
+    undergraduate teaching practicum course per semester; permission of
+    instructor and director
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: . Students may not serve as teaching assistants in the same course twice.
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: PHI 487
+  title: Readings and Research in Philosophy (II)
+  description: >-
+    Advanced-level inquiry with individualized instruction in one particular
+    philosophical style of reasoning. Consult undergraduate advisor for specific
+    details.
+
+
+    0-
+  credits: 0-6
+  prerequisites: >-
+    U4 standing in philosophy major; need to have already taken a regular course
+    prior with the faculty member; no more than one independent study/directed
+    readings in philosophy course per semester; permission of department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: May be repeated.
+  notes: null
+  semesterId: 1258
+- code: PHI 489
+  title: Readings and Research in the History of Philosophy (I)
+  description: >-
+    Advanced-level inquiry with individualized instruction in the great
+    philosophies of the past. Consult undergraduate advisor for specific
+    details.
+
+
+    0-
+  credits: 0-6
+  prerequisites: U4 standing in philosophy major; permission of department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: May be repeated.
+  notes: null
+  semesterId: 1258
+- code: PHI 490
+  title: >-
+    Readings and Research in Philosophical Investigations of Other Disciplines
+    (III)
+  description: >-
+    Advanced-level inquiry with individualized instruction in the application of
+    philosophical tools to one of the special disciplines. Consult undergraduate
+    advisor for specific details.
+
+
+    0-
+  credits: 0-6
+  prerequisites: U4 standing in philosophy major; permission of department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: May be repeated.
+  notes: null
+  semesterId: 1258
+- code: PHI 495
+  title: Philosophy Honors Thesis
+  description: >-
+    A one-semester project for philosophy majors who are candidates for the
+    degree with honors. The project involves independent study and the writing
+    of a senior thesis under the close supervision of an appropriate faculty
+    member in conjunction with two other courses at the 300 level or higher,
+    concentrated on related aspects of a central problem. The project must be
+    approved before the start of the student’s senior year. On completion, the
+    thesis is reviewed by the advisor and one other member of the Philosophy
+    faculty and by a faculty member from outside the Department. The honors
+    thesis is then the focus of an oral examination. Honors are awarded upon
+    passage of the examination.
+  credits: '3'
+  prerequisites: Permission of instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258

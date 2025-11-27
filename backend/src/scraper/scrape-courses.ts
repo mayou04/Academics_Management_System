@@ -126,14 +126,24 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
               divText.match(/Advisory\s*(?:Prereq|Preq)[:：]\s*([^\n]+)/i)?.[1]?.trim() ?? null;
             const corequisites = divText.match(/Corequisite\(s\):\s*([^\n]+)/i)?.[1]?.trim() ?? null;
             const antirequisites = divText.match(/Anti[-\s]?requisite[:：]\s*([^\n]+)/i)?.[1]?.trim() ?? null;
-            const sbcRaw = divText.match(/SBC:\s*([A-Z\+, \n]+)/i)?.[1]?.trim() ?? null;
+
+            // Extract SBC - stop before Graded or Repeatable keywords
+            const sbcRaw =
+              divText.match(/SBC:\s*([A-Z\+, ]+?)(?:\n|$|(?=\s*(?:Graded|Repeatable)))/i)?.[1]?.trim() ?? null;
             const sbcs = sbcRaw
               ? sbcRaw
                   .split(/[,+]/)
                   .map((s: string) => s.trim())
                   .filter(Boolean)
               : [];
-            const grading = divText.match(/Graded\s*([^\n]+)/i)?.[1]?.trim() ?? null;
+
+            // Extract grading information
+            const grading = divText.match(/Graded[:\s]*([^\n]+)/i)?.[1]?.trim() ?? null;
+
+            // Extract repeatable information
+            const repeatableMatch = divText.match(/Repeatable[:\s]*([^\n]*)/i);
+            const repeatable = repeatableMatch ? repeatableMatch[1]?.trim() || "Yes" : null;
+
             const notes = divText.match(/Not for credit[^\n]+/i)?.[0]?.trim() ?? null;
 
             // Description: everything after <h3> and before credits/prereqs
@@ -158,6 +168,7 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
               antirequisites,
               sbcs,
               grading,
+              repeatable,
               notes,
             });
             break; // Only one course per td

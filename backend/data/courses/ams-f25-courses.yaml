@@ -21,6 +21,7 @@
   sbcs:
     - QPS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 103
@@ -41,6 +42,7 @@
     - QPS
     - TECH
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 104
@@ -60,6 +62,7 @@
     - QPS
     - TECH
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 110
@@ -82,6 +85,7 @@
   sbcs:
     - QPS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 151
@@ -96,6 +100,7 @@
   sbcs:
     - QPS
   grading: null
+  repeatable: null
   notes: "Not for credit in addition to MAT 125\_or MAT 126\_or MAT 131\_or 141 or 171. This course has been designated as a High Demand/Controlled Access (HD/CA) course. Students registering for HD/CA courses for the first time will have priority to do so."
   semesterId: 1258
 - code: AMS 161
@@ -117,6 +122,7 @@
   sbcs:
     - QPS
   grading: null
+  repeatable: null
   notes: >-
     Not for credit in addition to MAT 127, MAT 132, MAT 142, or MAT 171. This
     course has been designated as a High Demand/Controlled Access (HD/CA)
@@ -141,6 +147,7 @@
   sbcs:
     - STEM
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 261
@@ -155,6 +162,7 @@
   sbcs:
     - STEM
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 300
@@ -170,11 +178,9 @@
   antirequisites: null
   sbcs:
     - SPK
-    - |-
-      WRTD
-
-      Graded S
+    - WRTD
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 301
@@ -194,6 +200,7 @@
   sbcs:
     - STEM
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 303
@@ -209,6 +216,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 310
@@ -231,6 +239,7 @@
   sbcs:
     - STEM
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 311
@@ -247,6 +256,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 313
@@ -271,6 +281,7 @@
     - SPK
     - WRTD
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 315
@@ -292,6 +303,7 @@
     - CER
     - ESI
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 316
@@ -310,6 +322,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 317
@@ -331,6 +344,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 318
@@ -350,6 +364,7 @@
   sbcs:
     - WRTD
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 320
@@ -369,6 +384,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 325
@@ -386,6 +402,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 326
@@ -401,6 +418,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 332
@@ -424,6 +442,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 333
@@ -445,6 +464,7 @@
     - EXP
     - WRTD
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 335
@@ -464,6 +484,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 341
@@ -478,6 +499,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: Not for credit in addition to EST 342.
   semesterId: 1258
 - code: AMS 342
@@ -496,6 +518,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 345
@@ -514,6 +537,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 351
@@ -530,6 +554,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 361
@@ -548,6 +573,7 @@
   sbcs:
     - STEM
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 380
@@ -568,6 +594,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 394
@@ -589,6 +616,7 @@
     - ESI
     - EXP
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 410
@@ -604,6 +632,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 412
@@ -623,6 +652,7 @@
     - ESI
     - EXP
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 420
@@ -642,6 +672,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 441
@@ -659,6 +690,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 458
@@ -674,11 +706,9 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - |-
-      SPK
-
-      Graded S
+    - SPK
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 459
@@ -695,11 +725,9 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - |-
-      WRTD
-
-      Graded S
+    - WRTD
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: AMS 475
@@ -719,11 +747,9 @@
   antirequisites: null
   sbcs:
     - EXP
-    - |-
-      SPK
-
-      Repeatable
+    - SPK
   grading: null
+  repeatable: May be used as an open elective only and repeated once.
   notes: null
   semesterId: 1258
 - code: AMS 476
@@ -743,11 +769,9 @@
   antirequisites: null
   sbcs:
     - EXP
-    - |-
-      SPK
-
-      Repeatable
+    - SPK
   grading: null
+  repeatable: May be used as an open elective only and repeated once.
   notes: null
   semesterId: 1258
 - code: AMS 487
@@ -767,11 +791,9 @@
   antirequisites: null
   sbcs:
     - EXP
-    - |-
-      WRTD
-
-      Repeatable
+    - WRTD
   grading: null
+  repeatable: "May be repeated once. Only\_Only 3 credits of research electives (AMS 487,\_CSE 487,\_MEC 499,\_ESE 499,\_ESM 499,\_EST 499,\_ISE 487) may be counted toward engineering technical elective requirements."
   notes: null
   semesterId: 1258
 - code: AMS 488
@@ -785,8 +807,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Repeatable
   grading: null
+  repeatable: May be repeated up to a limit of 6 credits.
   notes: null
   semesterId: 1258
 - code: AMS 492
@@ -805,5 +827,6 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: May be repeated once, as the topic changes.
   notes: null
   semesterId: 1258

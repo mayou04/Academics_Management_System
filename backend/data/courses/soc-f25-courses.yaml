@@ -1,0 +1,1049 @@
+- code: SOC 105
+  title: Introduction to Sociology
+  description: >-
+    A general introduction to the science of sociology, emphasizing sociological
+    theory and methods. Students are taught what is unique about the way in
+    which sociologists analyze human behavior and society. Differences between
+    the sociological perspective and perspectives of other social sciences are
+    emphasized. There is also a heavy emphasis on the types of methods and data
+    that sociologists use to test the validity of their ideas.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 110
+  title: Fire Ecology,Climate Change,& Indigenous Knowledge
+  description: >-
+    Fire Ecology, Climate Change and Indigenous Knowledge is an
+    interdisciplinary course that examines fire from ecological and
+    sociohistorical perspectives. Centering Indigenous land management prior to,
+    during, and post European colonization, the course investigates the increase
+    in fires - especially in fire-prone Mediterranean ecosystems - alongside
+    links to forest conservation and climate change. The course concludes by
+    exploring adaptations to changing fire patterns, such as retreating from
+    fire prone areas, developing partnerships with Indigenous groups, and using
+    “cultural burning” as a tool to fight climate change.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - SBS
+    - SNW
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 200
+  title: Medicine and Society
+  description: >-
+    An examination of some traditional concerns of the humanities and social
+    sciences as they occur in basic health care and its delivery. Practicing
+    physicians or other health care professionals present clinical cases to
+    emphasize such topics as allocation of scarce resources, issues of dying and
+    refusing treatment, confidentiality, and cultural factors and disease.
+    Discussion focuses on the social, historical, ethical, and humanistic import
+    of the cases.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 201
+  title: Research Methods in Sociology
+  description: >-
+    Methods of collecting and analyzing empirical data to test sociological
+    hypotheses. Emphasis is on multivariate analysis of tabular and statistical
+    data.
+  credits: '3'
+  prerequisites: SOC 105
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 202
+  title: Statistical Methods in Sociology
+  description: >-
+    An introduction to the use and interpretation of statistical methods in
+    social research; descriptive and inferential statistics. May not be taken
+    for credit after AMS 102, AMS 110, ECO 320, POL 201, or PSY 201. This course
+    has been designated as a High Demand/Controlled Access (HD/CA) course.
+    Students registering for HD/CA courses for the first time will have priority
+    to do so.
+  credits: '3'
+  prerequisites: >-
+    Level 2+ on the mathematics placement exam or satisfactory completion of
+    D.E.C. C or QPS
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - QPS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 204
+  title: Intimate Relationships
+  description: >-
+    The dynamics of forming, maintaining, and dissolving intimate relationships.
+    Attention is focused on dating, partner selection, sexuality, marriage,
+    divorce, and remarriage.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 243
+  title: Sociology of Youth
+  description: >-
+    Adolescent socialization; age structures and intergenerational conflict;
+    peer groups and youth subcultures.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 247
+  title: Sociology of Gender
+  description: >-
+    The historical and contemporary roles of women and men in American society;
+    changing relations between the sexes; women’s liberation and related
+    movements. Themes are situated within the context of historical developments
+    in the U.S.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 248
+  title: Social Problems in Global Perspective
+  description: >-
+    Examination of contemporary social problems in the United States,
+    identifying how each problem is experienced in other countries, and how each
+    is connected to global level processes or institutions. Such problems as
+    urbanization, drugs and crime, unemployment, and environmental degradation
+    are considered.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 268
+  title: Theory and Practice in Student Leadership
+  description: >-
+    Leadership theory, leadership qualities, and group dynamics are explored
+    with an emphasis placed on experiential learning and group observation.
+    Effective communication skills, understanding group dynamics, and
+    appreciating cultural diversity are topics of significant relevance. This
+    course is intended for students who are interested in serving in leadership
+    positions on campus.
+  credits: '3'
+  prerequisites: permission of instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 302
+  title: American Society
+  description: >-
+    Intended for students who wish to look at American society through the eyes
+    of the sociologist. Included in the course is the sociological view of
+    American social structure in terms of power and patterns of inequality, the
+    legal system, ethnic and cultural pluralism, social mobility, and urban
+    problems. Sociological issues are considered within the context of the
+    developments of society throughout U.S. history.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 303
+  title: Social Inequality
+  description: >-
+    Theories of social stratification; patterns of differentiation in wealth,
+    prestige, and power; social mobility; power structures and elites.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 304
+  title: Sociology of the Family
+  description: >-
+    An historical and cross-cultural analysis of the family as a major social
+    institution in society; the demography of contemporary American families;
+    selected policy issues involving the family.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 309
+  title: Social Conflicts and Movements
+  description: >-
+    An examination of aggregate phenomena; revolutionary and
+    counterrevolutionary programs and organizations. Historical and
+    cross-cultural examples are emphasized.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 310
+  title: Racism and Ethnic Relations
+  description: >-
+    The comparative experience of ethnic and other minority groups within the
+    United States, including formation, migration, and conflict; prejudice,
+    discrimination, and minority self-hatred. Consideration of the developments
+    of U.S. society from the colonial period to the present provide the context
+    for consideration of the changing experiences of ethnic groups.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 315
+  title: Sociology of Technology
+  description: >-
+    Social systems and the various “tools” they develop to shape their
+    environment. Concentration on technologies of highly developed, modern
+    societies and on ethical issues involved in attempts to guide the
+    development and effects of these technologies. Consideration is given to the
+    role of technology in all societies, from the simplest to the most
+    developed.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - STAS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 323
+  title: Urban Society
+  description: >-
+    The emergence of cities and the process of urbanization; an examination of
+    urban structure; the consequences of the urban milieu for interpersonal
+    relations and institutions.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 330
+  title: Media and Society
+  description: >-
+    The course examines changes in the use of mass communications media, such as
+    newspapers, radio, television, and the Internet, over time, and assesses the
+    implications of these changes for society. Consideration of the commercial
+    use of mass media and the media’s role in providing news for democratic
+    societies. Emphasis on the global dimensions of the mass media, including
+    how they shape Americans’ understandings of other countries and peoples, and
+    vice versa.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 336
+  title: Social Change
+  description: >-
+    Development and modernization are studied in a historical and comparative
+    perspective that emphasizes the universality of social change in human
+    societies. The approach is macrosociological, focusing on broad patterns of
+    change in economic, social, and political organization in the modern era.
+    Revolutions as dramatic instances of socio-political change receive
+    particular attention.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 337
+  title: Social Deviance
+  description: >-
+    Competing theories of the nature of social deviance; stigmatizing, labeling,
+    and application of informal social controls; technical, legal, and ethical
+    issues related to “non-victim” crimes.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 338
+  title: The Sociology of Crime
+  description: >-
+    The application of formal social control to criminally prosecutable
+    offenses; the relationship of law and society; the criminal justice system.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 339
+  title: Sociology of Alcoholism and Drug Abuse
+  description: >-
+    An examination of the sociological literature on alcoholism and drug abuse.
+    Topics include addictive careers, the epidemiology (spread) of abuse,
+    history of attempts to control alcohol and drugs, treatment approaches, and
+    policy alternatives.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 340
+  title: Sociology of Human Reproduction
+  description: >-
+    A study of the links between biological reproduction and the socioeconomic
+    and cultural processes that affect and are affected by it. The history of
+    the transition from high levels of fertility and mortality to low levels of
+    both; different kinship, gender, and family systems around the world and
+    their links to human reproduction; the value of children in different social
+    contexts; and the social implications of new reproductive technologies.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - STAS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 344
+  title: Environmental Sociology
+  description: >-
+    Analysis of how populations gain sustenance from their environments through
+    organization, information, and technology. Evolution of technology and its
+    ecological consequences for population growth, urbanization, social
+    stratification, environmental destruction, and the quality of life. Problems
+    in managing the human environment and communities.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 348
+  title: Global Sociology
+  description: >-
+    The impact of globalization on human societies, cultures, organizations, and
+    identities. Consideration of the roles of institution such as the United
+    Nations, organizations such as media conglomerates and transnational
+    corporations, and religious associations in shaping an emerging global
+    society including a survey of contemporary global issues such as the
+    environment, human rights, and economic development.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 352
+  title: Sociology of Religion
+  description: >-
+    The ways in which sociocultural processes affect and are affected by
+    religious belief systems and organizations; changing structures and
+    functions of religious institutions.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 356
+  title: Political Sociology
+  description: >-
+    Social structure and processes as they affect, and are affected by,
+    political behavior and organizations; the sociology of power, authority, and
+    legitimacy.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 361
+  title: Historical Development of Sociological Theory
+  description: >-
+    Main currents in the development of modern sociology, with an emphasis on
+    Marx, Weber, and Durkheim, among other leading theorists.
+  credits: '3'
+  prerequisites: SOC 105; U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+    - WRTD
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 362
+  title: Contemporary Sociological Theory
+  description: >-
+    A systematic treatment of the dominant general orientations in sociology
+    including structural-functional analysis, symbolic interactionism, and
+    modern versions of Marxism.
+  credits: '3'
+  prerequisites: SOC 105; U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 364
+  title: Sociology of Latin America
+  description: >-
+    A survey of Latin American societies, social structures, and processes of
+    social, political, and economic change. Topics include social
+    stratification; occupational structure; demographic characteristics; the
+    state; class structure; military intervention in politics; conditions for
+    democracy, political stability, and revolution; policy making; and popular
+    social movements.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 365
+  title: Global Africa
+  description: >-
+    Examination of the ways that the slave trade and colonization affected
+    African societies’ incorporation into the world economy as well as the
+    development of their social and political institutions. The nature of
+    African institutions, organizations, belief and value systems before the
+    colonial impact and how these histories were understood and experienced by
+    African men and women are considered. The historical continuities and
+    discontinuities in contemporary African societies as well as the effects of
+    globalization and modernization in Africa are examined.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 371
+  title: Gender and Work
+  description: >-
+    Gender differences in workforce participation and occupational attainment as
+    they have changed throughout U.S. history. Covers such topics as historical
+    changes in workforce participation; economic, legal, and social factors
+    affecting employment; career options; and pay equity. Readings and lectures
+    focus on the historical and contemporary experience of American men and
+    women, including differences by ethnicity and class.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 374
+  title: Global Issues in the United Nations
+  description: >-
+    An overview of key issues and contemporary debate in the United Nations
+    toward an understanding of its formal and informal operations. Issues
+    include peace and security; human rights; development and trade; and the
+    global environment. Consideration of perspectives of people from outside the
+    United States and the West; the major obstacles to effective international
+    cooperation in the U.N. and the ways these obstacles might be overcome; and
+    how democratic governance is affected by the rise of global institutions and
+    governance.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 380
+  title: Social Psychology
+  description: >-
+    Individual and social factors in human behavior; the structure of
+    personality; identity development; communication processes; and attitudes.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 381
+  title: Sociology of Organizations
+  description: >-
+    Bureaucracy as a form of organization; the structure of relations between
+    and within organizations.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 384
+  title: Sociology of the Life Course
+  description: >-
+    Change and stability of individuals through the life course (from childhood
+    to old age) in the context of social structure and interactional processes.
+    Covers such topics as socially structured periods and transitions in the
+    life course; identity formation; continuity and change; life crises;
+    changing roles and transitions.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 390
+  title: Special Topics
+  description: >-
+    Past topics have included titles such as Global Trade, Arms, and Human
+    Rights; The Sociology of Aging; and Gender in Africa. Designed for
+    upper-division students, this course provides an in-depth study of a
+    specific topic within social sciences disciplines such as history,
+    economics, political science, and linguistics. Students will be expected to
+    demonstrate an understanding of the methods social scientists use to explore
+    social phenomena, and knowledge of the major concepts, models, and issues of
+    the social science discipline(s) studied.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: SOC 391
+  title: Special Topics
+  description: >-
+    Past topics have included titles such as Global Trade, Arms, and Human
+    Rights; The Sociology of Aging; and Gender in Africa. Designed for
+    upper-division students, this course provides an in-depth study of a
+    specific topic within social sciences disciplines such as history,
+    economics, political science, and linguistics. Students will be expected to
+    demonstrate an understanding of the methods social scientists use to explore
+    social phenomena, and knowledge of the major concepts, models, and issues of
+    the social science discipline(s) studied.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: SOC 392
+  title: Special Topics
+  description: >-
+    Past topics have included titles such as Global Trade, Arms, and Human
+    Rights; The Sociology of Aging; and Gender in Africa. Designed for
+    upper-division students, this course provides an in-depth study of a
+    specific topic within social sciences disciplines such as history,
+    economics, political science, and linguistics. Students will be expected to
+    demonstrate an understanding of the methods social scientists use to explore
+    social phenomena, and knowledge of the major concepts, models, and issues of
+    the social science discipline(s) studied.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: SOC 393
+  title: Special Topics in Health, Medicine, and Social Change
+  description: >-
+    Selected topics in health, medicine, and in social change. Topics may
+    include the Sociology of Aging, Sociology of Sexuality, Healthcare Delivery,
+    and the Sociology of Disability. Designed for upper-division students, this
+    course provides an in-depth study of a specific topic within social sciences
+    disciplines. Students will be expected to demonstrate an understanding of
+    the methods social scientists use to explore social phenomena, and knowledge
+    of the major concepts, models, and issues of the discipline.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: SOC 394
+  title: Special Topics, Experiential Learning
+  description: >-
+    Past topics have included titles such as The Sociology of Aging and
+    (Re)Thinking Masculinities and Manhood. This course provides an in-depth
+    study of a specific topic within social sciences disciplines such as
+    history, economics, political science, and linguistics. Students will be
+    expected to demonstrate an understanding of the methods social scientists
+    use to explore social phenomena, and knowledge of the major concepts,
+    models, and issues of the social science discipline(s) studied. This course
+    satisfies the Experiential Learning SBC: category. Students will be required
+    to complete a community intervention project.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+    - SBS
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: SOC 395
+  title: Topics in Science, Technology, and Society
+  description: >-
+    Selected topics in sociology that examine significant examples of the
+    impacts of science and technology on culture and society.
+  credits: '3'
+  prerequisites: one D.E.C. F or SBS course or U3/U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - STAS
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: SOC 444
+  title: Experiential Learning
+  description: >-
+    This course is designed for students who engage in a substantial, structured
+    experiential learning activity in conjunction with another class.
+    Experiential learning occurs when knowledge acquired through formal learning
+    and past experience are applied to a “real-world” setting or problem to
+    create new knowledge through a process of reflection, critical analysis,
+    feedback and synthesis. Beyond-the-classroom experiences that support
+    experiential learning may include: service learning, mentored research,
+    field work, or an internship.
+  credits: '0'
+  prerequisites: "WRT 102\_or equivalent; permission of the instructor and approval of the EXP contract (http://sb.cc.stonybrook.edu/bulletin/current/policiesandregulations/degree_requirements/EXPplus.php)"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 447
+  title: Independent Readings
+  description: "Selected readings, usually in a special area, to be arranged by the student and the instructor. A total of no more than six credits of SOC 447, SOC 487, and SOC 488\_may be counted toward the major.\n\n1-"
+  credits: 1-6
+  prerequisites: Written permission of instructor and director of undergraduate studies
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: May be repeated.
+  notes: null
+  semesterId: 1258
+- code: SOC 458
+  title: Speak Effectively Before an Audience
+  description: >-
+    A zero credit course that may be taken in conjunction with any SOC course
+    that provides opportunity to achieve the learning outcomes of the Stony
+    Brook Curriculum’s SPK learning objective.
+  credits: '0'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SPK
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 459
+  title: Write Effectively in Sociology
+  description: >-
+    A zero credit course that may be taken in conjunction with any 300- or
+    400-level SOC course, with permission of the instructor. The course provides
+    opportunity to practice the skills and techniques of effective academic
+    writing and satisfies the learning outcomes of the Stony Brook Curriculum’s
+    WRTD learning objective.
+  credits: '0'
+  prerequisites: WRT 102; permission of the instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - WRTD
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 475
+  title: Undergraduate Teaching Practicum I
+  description: >-
+    Work with a faculty member as an assistant in one of the faculty member’s
+    regularly scheduled classes. The student is required to attend all the
+    classes, do all the regularly assigned work, and meet with the faculty
+    member at regularly scheduled times to discuss the intellectual and
+    pedagogical matters relating to the course.
+  credits: '3'
+  prerequisites: >-
+    U3 or U4 standing; 12 credits of sociology; permission of instructor and
+    director of undergraduate studies
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 476
+  title: Undergraduate Teaching Practicum II
+  description: >-
+    Work with a faculty member as an assistant in one of the faculty member’s
+    regularly scheduled classes. Students assume greater responsibility in such
+    areas as leading discussions and analyzing results of tests that have
+    already been graded. The course in which the student is permitted to work as
+    a teaching assistant must be different from the course in which he or she
+    previously served.
+  credits: '3'
+  prerequisites: SOC 475; permission of instructor and director of undergraduate studies
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: >-
+    . The course in which the student is permitted to work as a teaching
+    assistant must be different from the course in which he or she previously
+    served.
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 487
+  title: Independent Research
+  description: "Participation in local, state, and national public and private agencies and organizations. Students are required to submit written progress reports and a final written report on their experiences to the faculty sponsor and the department. A total of no more than six credits of SOC 447, 487, and SOC 488\_may be counted toward the major.\n\n0-"
+  credits: 0-6
+  prerequisites: Written permission of instructor and director of undergraduate studies
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 488
+  title: Internship
+  description: >-
+    Participation in local, state, and national public and private agencies and
+    organizations. Students are required to submit written progress reports and
+    a final written report on their experiences to the faculty sponsor and the
+    department. A total of no more than six credits of SOC 447, SOC 487, and 488
+    may be counted toward the major.
+
+
+    0-
+  credits: 0-6
+  prerequisites: Twelve credits in sociology; permission of instructor and department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 495
+  title: Senior Honors Project I
+  description: >-
+    First course of a two-semester project for candidates for the degree with
+    honors in sociology, arranged in consultation with the director of
+    undergraduate studies. The project involves independent readings or research
+    and writing a paper under the close supervision of an appropriate faculty
+    member on a suitable topic selected by the student. Students receive only
+    one grade upon completion of the sequence SOC 495-SOC 496.
+  credits: '3'
+  prerequisites: Admission to the sociology honors program
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SOC 496
+  title: Senior Honors Project II
+  description: >-
+    Second course of a two-semester project for candidates for the degree with
+    honors in sociology, arranged in consultation with the director of
+    undergraduate studies. The project involves independent readings or research
+    and writing a paper under the close supervision of an appropriate faculty
+    member on a suitable topic selected by the student. Students receive only
+    one grade upon completion of the sequence SOC 495-496.
+  credits: '3'
+  prerequisites: SOC 495
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258

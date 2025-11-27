@@ -1,0 +1,799 @@
+- code: SPN 111
+  title: Elementary Spanish I
+  description: >-
+    An introduction to spoken and written Spanish, stressing pronunciation,
+    speaking, comprehension, reading, and writing. Language laboratory
+    supplements class work. Intended for students without any prior knowledge of
+    the language. All entering students should take a placement exam to evaluate
+    their proficiency. Please see
+    https://www.stonybrook.edu/commcms/llrc/placement_challenge_exams/Placement_Exam
+    for more information.
+  credits: '4'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - Partially fulfills LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 112
+  title: Elementary Spanish II
+  description: >-
+    An introduction to spoken and written Spanish, stressing pronunciation,
+    speaking, comprehension, reading, and writing. Language laboratory
+    supplements class work. All entering students should take a placement exam
+    to evaluate their proficiency. Please see
+    https://www.stonybrook.edu/commcms/llrc/placement_challenge_exams/Placement_Exam
+    for more information.
+  credits: '4'
+  prerequisites: "C or better in SPN 111\_or placement into 112 (LVL2). See https://llrc.stonybrook.edu/placement-exams for more information."
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 211
+  title: Intermediate Spanish I
+  description: >-
+    A comprehensive review of the Spanish language in its global context. The
+    course is intended to develop competence in reading, writing, and speaking
+    Spanish through the study of grammar and interpretation of selected literary
+    texts. All entering students should take a placement exam to evaluate their
+    proficiency. Please see
+    https://www.stonybrook.edu/commcms/llrc/placement_challenge_exams/Placement_Exam
+    for more information. Not intended for students of Spanish-speaking
+    background.
+  credits: '3'
+  prerequisites: "SPN 112\_or placement into 211 (LVL3). See https://www.stonybrook.edu/commcms/llrc/placement_challenge_exams/index.php for more information."
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 212
+  title: Intermediate Spanish II
+  description: >-
+    A comprehensive study of the Spanish language in its global context. The
+    course is intended to develop greater competence in reading, writing, and
+    speaking Spanish through continued study of grammar and interpretation of
+    more advanced literary texts. Not intended for students of Spanish-speaking
+    background.
+  credits: '3'
+  prerequisites: SPN 211
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HUM
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 213
+  title: Intermediate Spanish for Speakers of Spanish
+  description: >-
+    A course intended for students of Spanish-speaking background whose formal
+    training in the language has been limited to a year or less. It is designed
+    to improve competence in Spanish as it is spoken and written in the
+    Americas. May not be taken for credit in addition to SPN 210, SPN 211, or
+    SPN 212.
+  credits: '3'
+  prerequisites: Native speaking proficiency in Spanish
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HUM
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 214
+  title: Intermediate Medical Spanish I
+  description: >-
+    Intended for students studying or planning a career in medicine. It combines
+    an overview of Intermediate-level Spanish grammar with vocabulary and
+    cultural elements relevant to the healthcare field.
+  credits: '3'
+  prerequisites: "SPN 112\_or placement into 211. See https://www.stonybrook.edu/commcms/llrc/placement_challenge_exams/index.php for more information."
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 215
+  title: Intermediate Medical Spanish II
+  description: >-
+    A medical Spanish course for students studying or planning to study a career
+    in the health sciences. The second in a series of intermediate-level courses
+    aimed at developing students’ speaking, reading, listening and writing
+    skills in Spanish through the use of complex grammatical structures in a
+    variety of communicative activities, with emphasis on medical vocabulary and
+    cultural awareness regarding the Latino population in the US.
+  credits: '3'
+  prerequisites: SPN 211 or SPN 213 or SPN 214 or Placement Test
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 310
+  title: Spanish Grammar and Composition for Students of Hispanic-American Background
+  description: >-
+    A course designed to improve writing through the study of Hispanic-American
+    literature and culture. May not be taken for credit in addition to SPN 311.
+  credits: '3'
+  prerequisites: fluency in Spanish equivalent to SPN 212
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - HFA
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 311
+  title: Spanish Conversation and Composition
+  description: >-
+    A thorough review of Spanish grammar and of the active use of spoken and
+    written forms. May not be taken for credit in addition to SPN 310.
+  credits: '3'
+  prerequisites: "SPN 212\_or placement into 311 (LVL5). See https://llrc.stonybrook.edu/placement-exams for more information."
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - HFA
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 312
+  title: Introduction to Literary Studies
+  description: >-
+    Reading of selected passages of prose and poetry in class, with special
+    concentration on improving students’ written and oral skills, and
+    introducing them to the basic elements of literary analysis of Spanish and
+    Latin American works.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+    - SPK
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 321
+  title: Advanced Spanish Grammar and Composition
+  description: >-
+    A review of advanced Spanish grammar with emphasis on improving writing
+    skills and increasing mastery of Spanish syntax. Extensive practice in
+    composition and in translation.
+  credits: '3'
+  prerequisites: SPN 310 or SPN 311
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+    - WRTD
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 322
+  title: Practical Spanish
+  description: >-
+    A course for students who wish to become more proficient in reading,
+    writing, and translating Spanish, to be used in job applications, business,
+    administration, health professions and in other fields. Emphasis is placed
+    on the idiomatic peculiarities of the Spanish language and the relation of
+    Spanish to the structure of English. Not valid for Spanish major credit.
+    Valid for Spanish minor credit.
+  credits: '3'
+  prerequisites: SPN 310 or SPN 311
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 323
+  title: Advanced Spanish Conversation
+  description: >-
+    A course designed to develop and maintain complete fluency in the language.
+    Not open to native-background speakers or students who have been in a
+    Spanish-speaking country for a considerable length of time.
+  credits: '3'
+  prerequisites: SPN 310 or SPN 311
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 384
+  title: Introduction to Latin American Literature and Culture I
+  description: >-
+    The study of culture, society, art and literature of Latin America in global
+    context from its native origins through colonial rule. Formerly offered as
+    SPN 395; not for credit in addition to SPN 395.
+  credits: '3'
+  prerequisites: SPN 312
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - GLO
+    - HFA
+  grading: null
+  repeatable: null
+  notes: not for credit in addition to SPN 395.
+  semesterId: 1258
+- code: SPN 385
+  title: Introduction to Latin American Literature and Culture II
+  description: >-
+    The study of culture, society, art, and literature of Latin America in
+    global context from the late colonial period to the nineteenth century.
+    Formerly offered as SPN 396; not for credit in addition to SPN 396.
+  credits: '3'
+  prerequisites: SPN 312
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - GLO
+    - HFA
+  grading: null
+  repeatable: null
+  notes: not for credit in addition to SPN 396.
+  semesterId: 1258
+- code: SPN 386
+  title: Introduction to Latin American Literature and Culture III
+  description: >-
+    The study of culture, society, art and literature of Latin America in global
+    context in the twentieth and twenty-first centuries.
+  credits: '3'
+  prerequisites: SPN 312
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - GLO
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 387
+  title: Introduction to Spanish Literature and Culture I
+  description: >-
+    The study of culture, society, art, and literature of the Iberian Peninsula
+    in European and global context through the seventeenth century. Formerly
+    offered as SPN 397; not for credit in addition to SPN 397.
+  credits: '3'
+  prerequisites: SPN 312
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HFA
+  grading: null
+  repeatable: null
+  notes: not for credit in addition to SPN 397.
+  semesterId: 1258
+- code: SPN 388
+  title: Introduction to Spanish Literature and Culture II
+  description: >-
+    The study of culture, society, art and literature of the Iberian Peninsula
+    in European and global context in the eighteenth and nineteenth centuries.
+    Formerly offered as SPN 398; not for credit in addition to SPN 398.
+  credits: '3'
+  prerequisites: SPN 312
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HFA
+  grading: null
+  repeatable: null
+  notes: not for credit in addition to SPN 398.
+  semesterId: 1258
+- code: SPN 389
+  title: Introduction to Spanish Literature and Culture III
+  description: >-
+    The study of culture, society, art and literature of Spain in European and
+    global context in the twentieth and twenty-first centuries.
+  credits: '3'
+  prerequisites: SPN 312
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - GLO
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 390
+  title: Communication, Media and Journalism in Spanish
+  description: >-
+    Reading, analyzing, writing, producing and publishing news and media
+    material in Spanish. Emphasis will be on the new digital media culture of
+    globalized Latin America, Latino USA and Spain in relation to specific
+    historical and social contexts, power relations, gender and ethnic politics
+    and ethical issues. The intersection of Latin American journalism and
+    literature (the crónica), the new testimonial documentaries and the tensions
+    between storytelling and information will be central in our multimedia work.
+    The final group project will involve a multimedia digital publication in
+    Spanish related to current events in Spanish speaking communities. Taught in
+    Spanish. Formerly offered as SPN 399; not for credit in addition to SPN 399.
+  credits: '3'
+  prerequisites: SPN 312 or permission of the instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HFA
+  grading: null
+  repeatable: null
+  notes: not for credit in addition to SPN 399.
+  semesterId: 1258
+- code: SPN 391
+  title: The Culture and Civilization of Spain
+  description: >-
+    The evolution of the culture and civilization of Spain as seen through its
+    history, art, and literature in global context.
+  credits: '3'
+  prerequisites: SPN 312
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 392
+  title: The Culture and Civilization of Latin America
+  description: >-
+    The evolution of the culture and civilization of Latin America as seen
+    through its history, art, and literature in global context.
+  credits: '3'
+  prerequisites: SPN 312
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 393
+  title: Introduction to Hispanic Linguistics
+  description: >-
+    The study of Spanish linguistics, including an analysis of the Spanish sound
+    system and the structure of words and sentences. Topics include the origin
+    and evolution of the Spanish language and the variations of Latin American
+    and Peninsular Spanish
+  credits: '3'
+  prerequisites: SPN 321
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 405
+  title: Issues in Hispanic Cultural Studies
+  description: >-
+    Readings, viewings, and theoretical discussion of Spanish or Latin American
+    culture with special focus on one or more issues (colonialism, imperialism,
+    national identity, indigenism, subjectivity) as manifested in a specific
+    cultural form or forms (testimonial literature, popular culture, cinema,
+    novel, short story, poetry, television).
+  credits: '3'
+  prerequisites: SPN 384 or SPN 385 or SPN 386 or SPN 387 or SPN 388 or SPN 389
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: SPN 410
+  title: Theory in Contexts
+  description: >-
+    Text analysis as they relate to Spanish or Latin American political, social,
+    and gender relations and institutions. Sample topics include gender and
+    representation, the body, popular and media cultures, the picaresque, visual
+    and performance studies.
+  credits: '3'
+  prerequisites: SPN 384 or SPN 385 or SPN 386 or SPN 387 or SPN 388 or SPN 389
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: SPN 415
+  title: Hispanic Cultures in Contact
+  description: >-
+    Contemporary perspectives on Hispanic cultures in contact with each other
+    and with non-Hispanic cultures. Sample topics include the literature of
+    exile, migrations, border literature, ethnicity, indigenous cultures,
+    Latino/Latina literature, Spanish and Latin American cultural contacts.
+  credits: '3'
+  prerequisites: SPN 384 or SPN 385 or SPN 386 or SPN 387 or SPN 388 or SPN 389
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: SPN 420
+  title: Topics in Spanish and Latin American Cinema
+  description: May be repeated as the topic changes.
+  credits: '3'
+  prerequisites: SPN 384 or SPN 385 or SPN 386 or SPN 387 or SPN 388 or SPN 389
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 435
+  title: Topics in Latin American Literature from the Colonial Period to the Present
+  description: May be repeated as the topic changes.
+  credits: '3'
+  prerequisites: SPN 384 or SPN 385 or SPN 386 or SPN 387 or SPN 388 or SPN 389
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 443
+  title: Medical Spanish Experiential Learning
+  description: >-
+    The course will offer credit for experiential learning through a
+    collaboration with Stony Brook Hospital or other organizations across Long
+    Island that work with immigrant communities, assisting Spanish-speaking
+    patients in a variety of non-clinical tasks or providing translation or
+    interpreting services.
+
+
+    0-
+  credits: 0-3
+  prerequisites: SPN 214 or permission of instructor and director of undergraduate studies
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 444
+  title: Experiential Learning
+  description: >-
+    This course is designed for students who engage in a substantial, structured
+    experiential learning activity in conjunction with another class.
+    Experiential learning occurs when knowledge acquired through formal learning
+    and past experience are applied to a “real-world” setting or problem to
+    create new knowledge through a process of reflection, critical analysis,
+    feedback and synthesis. Beyond-the-classroom experiences that support
+    experiential learning may include: service learning, mentored research,
+    field work, or an internship.
+  credits: '0'
+  prerequisites: "WRT 102\_or equivalent; permission of the instructor and approval of the EXP contract (http://sb.cc.stonybrook.edu/bulletin/current/policiesandregulations/degree_requirements/EXPplus.php)"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 445
+  title: Topics in Spanish Literature from the Middle Ages to the Present
+  description: May be repeated as the topic changes.
+  credits: '3'
+  prerequisites: SPN 384 or SPN 385 or SPN 386 or SPN 387 or SPN 388 or SPN 389
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 447
+  title: Directed Readings
+  description: >-
+    Individually supervised studies in selected topics of Hispanic language,
+    literature, and culture. Normally no more than three credits are allowed
+    toward the major requirements; other credits are considered as electives.
+
+
+    1-
+  credits: 1-6
+  prerequisites: Permission of instructor and department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: null
+  repeatable: May be repeated.
+  notes: null
+  semesterId: 1258
+- code: SPN 458
+  title: Speak Effectively Before an Audience
+  description: >-
+    A zero credit course that may be taken in conjunction with any SPN course
+    that provides opportunity to achieve the learning outcomes of the Stony
+    Brook Curriculum’s SPK learning objective.
+  credits: '0'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SPK
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 459
+  title: Write Effectively in Spanish
+  description: >-
+    A zero credit course that may be taken in conjunction with any 300- or
+    400-level SPN course, with permission of the instructor. The course provides
+    opportunity to practice the skills and techniques of effective academic
+    writing and satisfies the learning outcomes of the Stony Brook Curriculum’s
+    WRTD learning objective.
+  credits: '0'
+  prerequisites: WRT 102; permission of the instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - WRTD
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 463
+  title: Contrastive Spanish-English Grammar
+  description: >-
+    In-depth investigation of particular areas of Spanish and English grammar
+    for purposes of language teaching.
+  credits: '3'
+  prerequisites: SPN 393 or LIN 101 or HUL 324
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 465
+  title: Topics in Hispanic Linguistics
+  description: ''
+  credits: '3'
+  prerequisites: "SPN 393\_or LIN 101\_or HUL 324"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: SPN 475
+  title: Undergraduate Teaching Practicum I in Spanish
+  description: >-
+    An opportunity for selected upper-division students to collaborate with the
+    faculty in teaching a Hispanic language, literature or culture class.
+    Responsibilities include attending all classes, preparing material for
+    practice sessions, meeting with the faculty to discuss matters relating to
+    the course and collaborating in the teaching process.
+  credits: '3'
+  prerequisites: >-
+    U3 or U4 Spanish major; preferably U4 standing; permission of director of
+    undergraduate studies
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 476
+  title: Undergraduate Teaching Practicum in Spanish II
+  description: >-
+    An opportunity for selected upper-division students to collaborate with the
+    faculty in teaching a Hispanic language, literature or culture class.
+    Responsibilities include attending all classes, preparing material for
+    practice sessions, meeting with the faculty to discuss matters relating to
+    the course and collaborating in the teaching process.
+  credits: '3'
+  prerequisites: >-
+    SPN 475; U3 or U4 Spanish major; permission of director of undergraduate
+    studies
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 488
+  title: Internship
+  description: >-
+    Participation in local, state, and national public and private
+    organizations. The work must involve skills related to the educational goals
+    of the department. Request for approval of the undergraduate studies
+    committee for internships must be submitted no later than the last week of
+    classes of the prior semester.
+
+
+    0-
+  credits: 0-6
+  prerequisites: 12 credits of Spanish; 2.50 g.p.a.; permission of instructor and department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: SPN 495
+  title: Spanish Senior Honors
+  description: >-
+    A one-semester project for seniors. Arranged in consultation with the
+    department, the project involves writing a paper, under the close
+    supervision of an appropriate instructor, on a suitable topic. Students who
+    are candidates for honors take this course.
+  credits: '3'
+  prerequisites: >-
+    3.50 g.p.a. in major; Spanish courses in major; 3.00 overall g.p.a.; U4
+    standing; permission of department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
