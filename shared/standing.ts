@@ -1,4 +1,4 @@
-import { Standing } from "../types/enums";
+import { Standing } from "./academic";
 
 const standingTable = {
   [Standing.Freshman]: 1,

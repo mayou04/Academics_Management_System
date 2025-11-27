@@ -7,7 +7,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Calendar, Clock, RefreshCw } from "lucide-react";
-import type { DateMode } from "@app-types";
+import type { DateMode } from "@shared";
 import axios from "axios";
 
 interface DateSettings {
