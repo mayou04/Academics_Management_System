@@ -47,10 +47,17 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
 
   console.log(`Using subject: ${prefix} and term: ${scrapeTerm} semesterId: ${semesterId}`);
 
-  // Sets the URL and begins scraping, replacing the page # and course
-  const baseTemplate = `https://catalog.stonybrook.edu/content.php?filter%5B27%5D=${encodeURIComponent(
-    prefix,
-  )}&filter%5B29%5D=&filter%5Bcourse_type%5D=-1&filter%5Bkeyword%5D=&filter%5B32%5D=1&filter%5Bcpage%5D={page}&cur_cat_oid=7&expand=&navoid=225&search_database=Filter&filter%5Bexact_match%5D=1#acalog_template_course_filter`;
+  // Select catalog link based on term/semesterId
+  let baseTemplate: string;
+  if (semesterId === 1258) {
+    baseTemplate = `https://catalog.stonybrook.edu/content.php?filter%5B27%5D=${encodeURIComponent(
+      prefix,
+    )}&filter%5B29%5D=&filter%5Bcourse_type%5D=-1&filter%5Bkeyword%5D=&filter%5B32%5D=1&filter%5Bcpage%5D={page}&cur_cat_oid=7&expand=&navoid=225&search_database=Filter&filter%5Bexact_match%5D=1#acalog_template_course_filter`;
+  } else {
+    baseTemplate = `https://catalog.stonybrook.edu/content.php?filter%5B27%5D=${encodeURIComponent(
+      prefix,
+    )}&filter%5B29%5D=&filter%5Bcourse_type%5D=-1&filter%5Bkeyword%5D=&filter%5B32%5D=1&filter%5Bcpage%5D={page}&cur_cat_oid=8&expand=&navoid=484&search_database=Filter&filter%5Bexact_match%5D=1#acalog_template_course_filter`;
+  }
 
   // Load first page to detect how many pages exist from the pagination row
   const firstUrl = baseTemplate.replace("{page}", "1");
@@ -119,14 +126,24 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
               divText.match(/Advisory\s*(?:Prereq|Preq)[:：]\s*([^\n]+)/i)?.[1]?.trim() ?? null;
             const corequisites = divText.match(/Corequisite\(s\):\s*([^\n]+)/i)?.[1]?.trim() ?? null;
             const antirequisites = divText.match(/Anti[-\s]?requisite[:：]\s*([^\n]+)/i)?.[1]?.trim() ?? null;
-            const sbcRaw = divText.match(/SBC:\s*([A-Z\+, \n]+)/i)?.[1]?.trim() ?? null;
+
+            // Extract SBC - stop before Graded or Repeatable keywords
+            const sbcRaw =
+              divText.match(/SBC:\s*([A-Z\+, ]+?)(?:\n|$|(?=\s*(?:Graded|Repeatable)))/i)?.[1]?.trim() ?? null;
             const sbcs = sbcRaw
               ? sbcRaw
                   .split(/[,+]/)
                   .map((s: string) => s.trim())
                   .filter(Boolean)
               : [];
-            const grading = divText.match(/Graded\s*([^\n]+)/i)?.[1]?.trim() ?? null;
+
+            // Extract grading information
+            const grading = divText.match(/Graded[:\s]*([^\n]+)/i)?.[1]?.trim() ?? null;
+
+            // Extract repeatable information
+            const repeatableMatch = divText.match(/Repeatable[:\s]*([^\n]*)/i);
+            const repeatable = repeatableMatch ? repeatableMatch[1]?.trim() || "Yes" : null;
+
             const notes = divText.match(/Not for credit[^\n]+/i)?.[0]?.trim() ?? null;
 
             // Description: everything after <h3> and before credits/prereqs
@@ -151,6 +168,7 @@ import yaml from "js-yaml"; // install with: pnpm add js-yaml && pnpm add -D @ty
               antirequisites,
               sbcs,
               grading,
+              repeatable,
               notes,
             });
             break; // Only one course per td

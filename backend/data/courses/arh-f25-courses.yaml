@@ -1,0 +1,1252 @@
+- code: ARH 106
+  title: Art & Science
+  description: >-
+    An introduction to the complex relationship between art and science: their
+    intertwined histories, values, technologies, and ways of interpreting the
+    natural world. Analysis of specific visual and textual examples, as well as
+    engagement of broader social and cultural concerns. Develops critical and
+    creative thinking skills crucial for both the sciences and humanities.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 107
+  title: Art and Medicine
+  description: >-
+    An introduction to the intersections of visual art and medicine from
+    antiquity to today. The course develops skills in observation, analysis,
+    empathy, and self-reflection through the study of the medical body in visual
+    art and the role of art in health care. Topics of study include anatomical
+    imagery, medical illustration, dissection and display of human remains,
+    gender and women’s health, the representation of medicine as a profession,
+    art activism, and art therapy.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 201
+  title: Arts of Africa
+  description: >-
+    An introduction to the arts of Africa from pre-colonial times to the
+    present. These arts are examined within their social and cultural contexts
+    in the service of politics, leadership and social integration, as objects of
+    ritual and religious practice, and as evidence of aesthetic choices and
+    individual achievements.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+    - GLO
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 202
+  title: Arts of the Ancient World
+  description: >-
+    An introduction to the history of art with a focus on the Ancient
+    Mediterranean World from the Neolithic to the rise of Islam. Works of art
+    from this region are studied within the context of contemporaneous
+    developments elsewhere in the world, as individual monuments with intrinsic
+    aesthetic appeal and as expressions of the needs, ideals, and aspirations of
+    the particular society and historical context within which they were
+    created. Not for credit in addition to ARH 101.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+  grading: null
+  repeatable: null
+  notes: Not for credit in addition to ARH 101.
+  semesterId: 1258
+- code: ARH 203
+  title: Arts of Asia
+  description: >-
+    A general course on Far Eastern art covering India, China, and Japan from
+    its beginnings to the present. Emphasis is on the major arts of painting and
+    sculpture, with some reference to architecture.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+    - GLO
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 204
+  title: Arts of Europe and the Americas
+  description: >-
+    An introduction to the history of art in Europe and the Americas with a
+    focus on the transition from Medieval times through the Renaissance and
+    Baroque in Europe. Works of art are studied both as individual monuments
+    with intrinsic aesthetic appeal and as expressions of the needs, ideals, and
+    aspirations of the particular society within which they were created. Not
+    for credit in addition to ARH 102.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+  grading: null
+  repeatable: null
+  notes: Not for credit in addition to ARH 102.
+  semesterId: 1258
+- code: ARH 205
+  title: Introduction to Architecture & Design
+  description: >-
+    An introduction to the discipline of architecture through various
+    interpretations of its technological and cultural functions. Focusing on the
+    history of architecture’s engagement with engineering, anthropology,
+    sociology, and politics, this course explores changing conceptions of the
+    nature and the task of architecture.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+    - TECH
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 206
+  title: Modern Art
+  description: >-
+    An introduction to the history of modern art, beginning with French Rococo
+    and concluding with themes and concerns of a globally interconnected art
+    world. Particular attention will be given to the rise of Modernism in
+    Europe, the role of artists and artistic movements in social and political
+    change, and the relationship of contemporary artistic practice to
+    technology, social media and visual culture.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 207
+  title: 'Digital Media: History/Theory'
+  description: >-
+    An introduction to historical and theoretical issues in digital media.
+    Following discussion of basic concepts in studying digital media, the course
+    focuses on examining the history of computer technologies, and their
+    theoretical implications and cultural ramifications in the present.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+    - TECH
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 208
+  title: History of Photography
+  description: >-
+    A historical survey of the technical, theoretical, and aesthetic development
+    of black-and-white and color still photography and its close
+    interrelationship with the evolution of modern art.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 209
+  title: Arts of the United States
+  description: >-
+    An introduction to the history of painting, sculpture, and architecture in
+    the United States from the late colonial period to World War II. Particular
+    emphasis will be given to understanding art’s changing forms and meanings
+    and its relationship to crucial themes and developments in American history:
+    the impact of national expansion, for example, and of immigration,
+    urbanization, and modernization more generally. The course will also focus
+    on the varied images of American society created by artists of diverse
+    class, racial, and ethnic backgrounds.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+    - USA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 210
+  title: The Art and Technology of Film
+  description: >-
+    An introduction to film and video art technologies within modern and
+    contemporary art practice. Surveys canonical works in experimental film,
+    artist’s television, video installation and artist’s cinema from the 1910s
+    to the present, situating these works in relation to larger movements in the
+    visual and performing arts, and to the changing conventions of mainstream
+    film and television.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+    - TECH
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 299
+  title: Gallery Management Workshop
+  description: >-
+    Hands-on experience with gallery administration including development of
+    practical skills in nonprofit gallery and museum work. Course involves
+    in-person work in the Zuccaire Gallery as well as readings and short written
+    assignments focused on art gallery and museum curating, public programs and
+    marketing. May be repeated twice.
+  credits: '1'
+  prerequisites: one ARH course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 300
+  title: Greek Art and Architecture
+  description: >-
+    The study of ancient Greek art and architecture from the earliest beginnings
+    in the geometric period through the archaic, classical, and Hellenistic
+    periods.
+  credits: '3'
+  prerequisites: ARH 202
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 301
+  title: Roman Art and Architecture
+  description: >-
+    The study of ancient Roman art and architecture from the Republic through
+    the Constantinian period in Italy and the greater Roman world.
+  credits: '3'
+  prerequisites: ARH 202
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 302
+  title: Ancient Egyptian Art
+  description: >-
+    Survey of art and architecture of ancient Egypt from the development of the
+    first monumental art and architecture (c. 3000 B.C.) through the Early
+    Christian era (c. 300 A.D.) focusing on culturally specific concepts of
+    representation and aesthetics and the status and purposes of ancient
+    Egyptian arts. The role of patronage, the uses of art and architecture in
+    cult, in temples, and in tombs, and the relationship of art and politics are
+    considered, along with the question of the place of Egyptian art within the
+    development of world art and the concept of Egypt as the African origins of
+    Western civilization.
+  credits: '3'
+  prerequisites: ARH 202
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 306
+  title: Italian Renaissance Art
+  description: >-
+    An introduction to art in Italy from the late 13th through the late 16th
+    centuries, with special emphasis on major centers, such as Florence, Rome,
+    and Venice, and major figures such as Masaccio, Donatello, Leonardo da
+    Vinci, Michelangelo, Raphael, and Titian. This course offered as both ARH
+    306 and HUI 306.
+  credits: '3'
+  prerequisites: U3 or U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: ARH 204
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 308
+  title: Writing About Art
+  description: >-
+    An advanced topics course with a focus on research, analytical skills and
+    writing about art. Students analyze essays by different artists, scholars,
+    and critics about a central topic before selecting and developing their own
+    related topic to research. The final project is a research paper that begins
+    with a thesis statement and outline, includes several drafts, peer review,
+    and a final product.
+  credits: '3'
+  prerequisites: ARH or ARS major/minor or permission of instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - WRTD
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 315
+  title: Art of Spain and Colonial Latin America
+  description: >-
+    An overview of painting, sculpture, and architecture in Spain and colonial
+    Latin America during the 16th and 17th centuries. Topics of particular study
+    include the arrival of the Renaissance in Spain, traditions of
+    hyper-realistic wooden sculpture, trade and artistic exchange in the Spanish
+    global empire, manuscript and mural painting in the Americas, and cathedral
+    and palace architecture in Mexico and Peru; special attention will be paid
+    to the works of Ribera, Zurbarán, Velázquez, Pedro de Mena, and Luisa
+    Roldán.
+  credits: '3'
+  prerequisites: U3 or U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: ARH 204
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 316
+  title: Italian Baroque Art
+  description: >-
+    A study of the visual culture of Counter Reformation Italy, with particular
+    emphasis on the painting, sculpture, and architecture of seventeenth century
+    Rome. Topics include the Carracci reform of painting, the rise of
+    naturalism, Caravaggism, the development of illusionistic painting, and
+    developments in science and the arts. Particular emphasis is given to the
+    work of Caravaggio, Annibale Carracci, Bernini, Borromini, Guido Reni,
+    Artemisia Gentileschi, Salvator Rosa, Pietro da Cortona and Andrea Sacchi.
+  credits: '3'
+  prerequisites: U3 or U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: ARH 204
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 317
+  title: Islamic Art
+  description: >-
+    Art and architecture in the Islamic world from ca. 600 A.D. to the present,
+    introducing the varied traditions of the arts of the Islamic world, from
+    Spain and Morocco to the Indian subcontinent. Consideration of both
+    religious and secular art and architecture in their historical and cultural
+    contexts with emphasis on the development of Islamic forms of visual
+    representation.
+  credits: '3'
+  prerequisites: one ARH course or permission of the instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 321
+  title: Women Artists, 1400-1750
+  description: >-
+    Once ignored or considered curious rarities, we now know the names and works
+    of many women working as artists in Europe in the early modern period, and
+    their numbers are constantly growing. Major exhibitions of their art and new
+    scholarship have dispelled myths about the quality or supposed limitations
+    of art by women, challenged the traditional boundaries of the objects of art
+    history, and demonstrated a broad public desire to know more about women
+    artists of the past. Through the careers and works of artists including
+    Clara Peeters, Sofonisba Anguissola, Artemisia Gentileschi, Lavinia Fontana,
+    Judith Leyster, Luisa Roldán, and Maria Sibylla Merian we will consider what
+    it took to succeed as a woman artist and how success itself is defined for
+    women, historically and today. Though the focus is on artists active in
+    Europe, we will also consider themes of the global early modern world
+    through topics such as still life painting and natural history, convent
+    networks and nuns’ works, and international collecting and exhibition in the
+    early modern period and today, Focused studies of individual artists will
+    open to broad thematic discussions of topics such as feminist and gender
+    history, the intersection of art and science, and the historiography of art
+    writing.
+  credits: '3'
+  prerequisites: One ARH course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 322
+  title: American Art Since 1947
+  description: >-
+    A survey of painting and sculpture in New York, including abstract
+    expressionism, hard edge painting, pop art, minimal art, earthworks, protest
+    art, and postmodernism.
+  credits: '3'
+  prerequisites: ARH 206
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 323
+  title: History and Methods of Art History
+  description: >-
+    Seminar designed to engage students with the history and methods of art
+    history. Through close readings of key texts and discussions, the course
+    explores issues raised by aesthetics, iconography, formalism, the social
+    history of art, as well as the impact of semiotics, feminism,
+    psychoanalysis, and post-modernism on the discipline of art history.
+    Formerly offered as ARH 420. Not for credit in addition to ARH 420.
+  credits: '3'
+  prerequisites: one ARH course or permission of the instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+    - SPK
+  grading: null
+  repeatable: null
+  notes: Not for credit in addition to ARH 420.
+  semesterId: 1258
+- code: ARH 325
+  title: Ancient Middle Eastern Art
+  description: >-
+    Survey of the art and architecture of ancient Mesopotamia from the
+    establishment of the first cities and the development of the first
+    monumental architecture (c. 3300 B.C.) through the Hellenistic conquest.
+    Focus on concepts of representation and aesthetics and their uses in
+    politics, private rituals, and state cults.
+  credits: '3'
+  prerequisites: ARH 202
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 326
+  title: Arts of Ancient Mesoamerica
+  description: >-
+    A survey of the artistic and cultural achievements of the major
+    civilizations of Central America prior to the European conquest. Emphasis is
+    on architectural and sculptural art forms and the ritual, social, and
+    political contexts within which they were created.
+  credits: '3'
+  prerequisites: one ARH course or permission of the instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 328
+  title: Exhibiting Africa
+  description: >-
+    An exploration of the way African art has been exhibited in museum and other
+    contexts in the West. We begin with the historical background of colonial
+    expositions and then examine the range of contexts in which African art
+    appears, from art museums to galleries to natural history museums. We also
+    discuss a number of groundbreaking and controversial exhibitions, and we end
+    with reviews of recent Biennales and Arts Festivals. We may also review
+    several permanent and special exhibitions currently on display in Manhattan
+    and the greater Metropolitan area.
+  credits: '3'
+  prerequisites: U3 or U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - SPK
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 329
+  title: Arts of the African Diaspora
+  description: >-
+    A study of the arts of the African Diaspora from the African continent to
+    Brazil, Surinam, the Caribbean, and the United States. Emphasis is on the
+    full range of art forms, including not only sculptural and performance
+    traditions, but also textiles, basketry, and other crafts. Cultural
+    continuities, spiritual belief, and significant changes in context, meaning,
+    style, and technology are examined.
+  credits: '3'
+  prerequisites: one ARH course or one AFH course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 330
+  title: Public Art and Urban Design in New York City
+  description: >-
+    Explores the history of public arts and urban built environments in New York
+    City, from the mid-nineteenth century to the present day. The city itself
+    will be a key resource, and the course will involve site visits to a number
+    of key monuments, institutions, and other locales. The focus of study will
+    include statues, memorials, plaques, parks, and street furniture, and the
+    people, institutions, and events that produced them. Drawing on perspectives
+    from art history, American Studies, and urban and social history, the course
+    will consider the impact of such developments as war, immigration and
+    urbanization, political reconfigurations and commercial expansion, ethnic,
+    racial, and interpersonal conflict, tourism, and terrorism.
+  credits: '3'
+  prerequisites: ARH 209
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 333
+  title: Arts for the Public
+  description: >-
+    The history of efforts to develop forms of artistic work that engage broad
+    audiences of citizens and consumers. Examination of a range of enterprises
+    spanning the century, including monuments, murals, animated cartoons,
+    propaganda, and the Web. Drawing on perspectives from art history, social
+    history, and cultural studies, the course considers developments throughout
+    the 20th century in the United States such as urbanization, political and
+    business expansion, class and racial conflict, war, and technological
+    innovation, in relation to art work.
+  credits: '3'
+  prerequisites: one ARH course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - USA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 334
+  title: 'Performance Art I: The European Avant-Garde'
+  description: >-
+    This course explores the history and theory of avant-garde performance from
+    its inception in the early 20th century through Surrealism. Questions
+    addressed focus on the choices made by artists, and the forces within the
+    culture that encourage the forms they use. Course projects include a
+    performance that reconstructs an event from one of the periods studied and a
+    term paper.
+  credits: '3'
+  prerequisites: U3 or U4 standing; one ARH, ARS, MUS, or THR course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 336
+  title: The Computer and the Arts
+  description: >-
+    An introduction to historical and theoretical issues in computational art.
+    Following discussion of basic concepts in studying digital media, the course
+    focuses on examining the history of computer technologies as they intersect
+    with the arts and the theoretical, cultural and aesthetic ramifications of
+    this intersection.
+  credits: '3'
+  prerequisites: ARH 207
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - STAS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 339
+  title: The Art and Science of Astronomy
+  description: >-
+    This interdisciplinary course examines how art and science relate in efforts
+    to understand and visualize the cosmos. It traces how discoveries in
+    astronomy and astrophysics have correlated with specific visual technologies
+    and visual techniques, ranging from telescope observations through
+    astrophotography to computational simulations. It explores how aesthetic
+    strategies structure scientific practices of observation and representation,
+    as well as how artists draw on scientific methods and images for creative
+    experimentation. It asks how the mutual influence between science and art
+    shapes the norms and assumptions of both, changing how we image and imagine
+    what exists beyond the limits of ordinary perception.
+  credits: '3'
+  prerequisites: one previous ARH, ARS, AST, or PHY course
+  preOrCorequisite: null
+  advisoryPrerequisites: "either ARH 106\_or ARH 107"
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - STAS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 344
+  title: 'Performance Art II: World War II to the Present'
+  description: >-
+    This course explores the history and theory of performance art from World
+    War II to the present, using an international perspective to identify
+    different forms and practices from Happenings to Body Art and the
+    introduction of new technologies. Questions addressed focus on the choices
+    made by artists, and the forces within the culture that encourage the forms
+    they use. Course projects include developing a site specific performance and
+    a term paper.
+  credits: '3'
+  prerequisites: U3 or U4 standing; one ARH, ARS, MUS, or THR course
+  preOrCorequisite: null
+  advisoryPrerequisites: ARH/THR 334
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 346
+  title: Art and Politics in the Age of Revolution
+  description: >-
+    A survey of European art from about 1790 to 1850, stressing artistic
+    attitudes as well as a progression of styles. A special effort is made to
+    view art in historical and cultural context. A principal theme is the
+    development of the modern artistic ideology through ideals such as genius,
+    originality, and the sublime, all of which emerge in the context of a series
+    of political revolutions going from 1789 to 1848. Conflict between the
+    aesthetic and the political, the personal and the public, the traditional
+    and the modern will be explored. Major artists treated are: David, Goya,
+    Fuessli, Blake, Runge, Friedrich, Constable, Ingres, Gericault, Delacroix,
+    Turner, Courbet. Not for credit in addition to ARH 341.
+  credits: '3'
+  prerequisites: ARH 206
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: Not for credit in addition to ARH 341.
+  semesterId: 1258
+- code: ARH 347
+  title: 'Avant-Garde Art: Realism, Impressionism, Post-Impressionism'
+  description: >-
+    An examination of the origins of the avant-garde in European painting and
+    its revolutionary developments from Impressionism through Post
+    Impressionism. The course explores the social, political, and cultural roots
+    of the artists who overturned conservative traditions in favor of modern
+    values and thus established the basis and direction for the art of our time.
+    Conflicts between the aesthetic and the political, the personal and the
+    public, the traditional and the modern will be explored. Social
+    relationships, including those of class and gender, are also embedded in
+    works claiming objective naturalism. Major artists treated are Manet, Degas,
+    Monet, Renoir, Pissarro, Seurat, Van Gogh, Gauguin and Cezanne. Not for
+    credit in addition to ARH 341.
+  credits: '3'
+  prerequisites: ARH 206
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: Not for credit in addition to ARH 341.
+  semesterId: 1258
+- code: ARH 348
+  title: Contemporary Art
+  description: >-
+    A survey of art from 1980 to the present. Topics include Site-Specificity,
+    Biennial Cultures, Art Markets, Video Art, Performance, Institutional
+    Critique, Art and Technology, Appropriation, Collectivity and Globalization.
+  credits: '3'
+  prerequisites: ARH 206 or ARH 207
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 350
+  title: Museum Studies
+  description: >-
+    This museum seminar is designed to introduce the students to the study of
+    museums from their inception in the 18th century in western Europe, as part
+    of the obsessive natural history collections to exploring the evolving role
+    of art museums in a global society. We begin with a review of collecting as
+    a personal obsession to a profession to our examination of the rapidly
+    changing social, political and economic environments is forcing museums to
+    reconfigure themselves and embrace new roles. To this end, we will examine
+    both the creation of these institutions as cultural trendsetters, by the
+    middle of 19th century, and explore how a successful exhibition may help
+    shape societal and cultural concerns with respect to public attitudes
+    towards art. This class will investigate a range of topical issues and
+    processes within the context of cultural change. Formerly offered as ARH
+    406. Not for credit in addition to ARH 406.
+  credits: '3'
+  prerequisites: U3 or U4 status
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - SPK
+  grading: null
+  repeatable: null
+  notes: Not for credit in addition to ARH 406.
+  semesterId: 1258
+- code: ARH 355
+  title: Modern and Contemporary Korean Art
+  description: >-
+    An examination of the rich development of arts and visual culture in modern
+    and contemporary Korea, from the late 19th century to the early 21th
+    century, including critical discourses of colonial modernity, nationalism,
+    democracy, and globalization as well as art movements, individual artists,
+    and various modalities of visuality. The mediums and genres to be discussed
+    may include: ethnographic photography, war photography, illustrations, oil
+    and ink painting, abstract painting, protest art, sculpture, installation,
+    public art, video art and film.
+  credits: '3'
+  prerequisites: U3 or U4 standing; one ARH course or two AAS courses
+  preOrCorequisite: null
+  advisoryPrerequisites: ARH 206 and ARH 203
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 390
+  title: Topics in European Art
+  description: >-
+    Past topics have included titles such as Mythology in Art; European Popular
+    Art; and Italian Renaissance Sculpture. Designed for upper-division
+    students, this course provides an in-depth study of a specific topic
+    relating to Western civilization. Students will be expected to demonstrate
+    knowledge of the development of the distinctive features of the history,
+    institutions, economy, society, and culture of Western civilization, and
+    relate it to that of other regions in the world.
+  credits: '3'
+  prerequisites: one ARH course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: ARH 391
+  title: Topics in Global Art
+  description: >-
+    An in-depth exploration of a particular theme, movement or approach to
+    transcultural artistic forms and practices.
+  credits: '3'
+  prerequisites: U3 or U4 standing; one ARH course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HFA
+  grading: null
+  repeatable: May be repeated for credit as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: ARH 392
+  title: Topics in Modern Art
+  description: >-
+    An in-depth exploration of particular themes related to the theories and
+    practices of modern art between 1850 and 1950, including such topics as:
+    avant-garde art movements, color theories and practices, Modernism, the
+    influence of science, technology, and industry on art making, Utopian
+    beliefs, art criticism, and the role of fine and applied art within
+    sociopolitical movements. Specific topics will primarily focus on European
+    and American art, though the ideas and practices from other geographical
+    regions may also be discussed. May be repeated for credit as course topic
+    changes.
+  credits: '3'
+  prerequisites: ARH 206 and U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 393
+  title: Topics in Middle Eastern Art
+  description: >-
+    An in-depth exploration of particular themes within the field of Middle
+    Eastern art, that may include topics on ancient art from Mesopotamia to
+    Rome, and/or on contemporary Middle Eastern artists, artistic forms and
+    practices.
+  credits: '3'
+  prerequisites: U3 or U4 standing; one ARH course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HFA
+  grading: null
+  repeatable: May be repeated for credit as course topic changes.
+  notes: null
+  semesterId: 1258
+- code: ARH 394
+  title: Topics in Asian Art
+  description: >-
+    An in-depth exploration of a particular theme within the field of Asian art,
+    that may include topics on ancient arts or contemporary artists, movements
+    and cultural practices.
+  credits: '3'
+  prerequisites: U3 or U4 standing; one ARH course or two AAS courses
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HFA
+  grading: null
+  repeatable: May be repeated for credit as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: ARH 395
+  title: Topics in Visual Culture
+  description: >-
+    Examines issues in the interdisciplinary field of visual culture. Explores
+    the dynamic state of visual media in contemporary life and their historical
+    origins, seeking interrelationships between art and film, science and
+    technology, mass media and digital culture.
+  credits: '3'
+  prerequisites: one ARH course or one CCS course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+    - STAS
+  grading: null
+  repeatable: May be repeated for credit as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: ARH 396
+  title: Topics in American Art
+  description: >-
+    Topics in U.S. art, placed within a broad historical context, including
+    social, political, economic, and cultural history and institutions. Topics
+    may include gender issues in art history, American art from colonial to the
+    present.
+  credits: '3'
+  prerequisites: U3 or U4 standing; one ARH course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 397
+  title: Topics in Photography
+  description: >-
+    Develop an advanced understanding of one or more key periods, genres, or
+    styles of photographic practice by means of an intensive examination of
+    exemplary works, and an exploration of the broader social, political and
+    cultural histories with which they are intertwined.
+  credits: '3'
+  prerequisites: any 200-level ARH course and U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: ARH 208
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 398
+  title: Topics in Film and Video Art
+  description: >-
+    An in-depth exploration of particular artists, ideas, and/or movements
+    within the field of experimental film and video art, building on the broad
+    survey provided in ARH 210.
+  credits: '3'
+  prerequisites: "ARH 210\_and U3 or U4 standing"
+  preOrCorequisite: null
+  advisoryPrerequisites: ARH 206, EGL 220
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated for credit as course topic changes.
+  notes: null
+  semesterId: 1258
+- code: ARH 400
+  title: Seminar in Art History and Criticism
+  description: >-
+    An advanced seminar for juniors and seniors that prepares students for
+    continued study or work in the fields of art history, criticism, museum
+    studies and other related areas.
+  credits: '3'
+  prerequisites: U3 or U4 standing; two additional ARH courses
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+    - WRTD
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: ARH 407
+  title: Seminar in Media/Art/Culture
+  description: >-
+    An advanced seminar for juniors and seniors that prepares students for
+    continued study or work in the fields of media, art, culture and technology
+    and other related areas.
+  credits: '3'
+  prerequisites: permission of the instructor; enrollment in the Media/Art/Culture major
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: ARH 444
+  title: Experiential Learning
+  description: >-
+    This course is designed for students who engage in a substantial, structured
+    experiential learning activity in conjunction with another class.
+    Experiential learning occurs when knowledge acquired through formal learning
+    and past experience are applied to a “real-world” setting or problem to
+    create new knowledge through a process of reflection, critical analysis,
+    feedback and synthesis. Beyond-the-classroom experiences that support
+    experiential learning may include: service learning, mentored research,
+    field work, or an internship.
+  credits: '0'
+  prerequisites: "WRT 102\_or equivalent; permission of the instructor and approval of the EXP contract (http://sb.cc.stonybrook.edu/bulletin/current/policiesandregulations/degree_requirements/EXPplus.php)"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 458
+  title: Speak Effectively Before an Audience
+  description: >-
+    A zero credit course that may be taken in conjunction with any arh course
+    that provides opportunity to achieve the learning outcomes of the Stony
+    Brook Curriculum’s SPK learning objective.
+  credits: '0'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SPK
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 459
+  title: Write Effectively in Art History
+  description: >-
+    A zero credit course that may be taken in conjunction with any 300- or
+    400-level ARH course, with permission of the instructor. The course provides
+    opportunity to practice the skills and techniques of effective academic
+    writing and satisfies the learning outcomes of the Stony Brook Curriculum’s
+    WRTD learning objective.
+  credits: '0'
+  prerequisites: WRT 102; permission of the instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - WRTD
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 475
+  title: Undergraduate Teaching Practicum I
+  description: >-
+    Work with a faculty member as an assistant in one of the faculty member’s
+    regularly scheduled classes. The student is required to attend all the
+    classes, do all the regularly assigned work, and meet with the faculty
+    member at regularly scheduled times to discuss the intellectual and
+    pedagogical matters relating to the course.
+  credits: '3'
+  prerequisites: ARH major, sponsorship of instructor and permission of department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 476
+  title: Undergraduate Teaching Practicum II
+  description: >-
+    Work with a faculty member as an assistant in one of the faculty member’s
+    regularly scheduled classes. The student is required to attend all the
+    classes, do all the regularly assigned work, and meet with the faculty
+    member at regularly scheduled times to discuss the intellectual and
+    pedagogical matters relating to the course. In ARH 476, students assume
+    greater responsibility in such areas as leading discussions and analyzing
+    results of tests that have already been graded. Students may not serve as
+    teaching assistants in the same course twice.
+  credits: '3'
+  prerequisites: ARH 475, permission of department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: . Students may not serve as teaching assistants in the same course twice.
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 485
+  title: Projects in Art History and Criticism in New York City
+  description: >-
+    Independent work, under the supervision of a faculty member, investigating
+    work or works from a particular style or period in New York City.
+
+
+    0-
+  credits: 0-6
+  prerequisites: two ARH courses; sponsorship of instructor and permission of department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: ARH 487
+  title: Independent Reading and Research in Art
+  description: 0-
+  credits: 0-6
+  prerequisites: sponsorship of instructor and permission of department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: May be repeated up to a maximum of 12 credits.
+  notes: null
+  semesterId: 1258
+- code: ARH 488
+  title: Internship
+  description: >-
+    Participation in the work of galleries, museums, arts agencies, and art
+    historical societies. Students are required to submit written progress
+    reports and a final report of their experiences to the faculty coordinator
+    and the department.
+
+
+    0-
+  credits: 0-6
+  prerequisites: sponsorship of instructor and permission of department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: >-
+    May be repeated up to a limit of 12 credits, but no more than six credits
+    may count toward the major in art history/criticism and no more than three
+    credits may count toward the major in studio art.
+  notes: null
+  semesterId: 1258
+- code: ARH 495
+  title: Senior Honors Project in Art History and Criticism
+  description: >-
+    A one-semester project for art history and criticism majors who are
+    candidates for the degree with departmental honors.
+  credits: '3'
+  prerequisites: Art History major; sponsorship of instructor and permission of department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258

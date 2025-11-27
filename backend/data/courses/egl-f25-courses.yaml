@@ -1,0 +1,2066 @@
+- code: EGL 111
+  title: 'World Literature: Ancient'
+  description: >-
+    Offers an introduction to world literature from the earliest recorded
+    literary history through the medieval period. Students will study divergent
+    global literary traditions, including a focus on their relationship to
+    English literature; they will also discuss the histories of cross-cultural
+    contact, influence, and exchange through which such traditions encountered
+    and shaped each other.
+  credits: '3'
+  prerequisites: WRT 101 or equivalent or
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: WRT 102
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 112
+  title: 'World Literature: Modern and Contemporary'
+  description: >-
+    Offers an introduction to world literature of the modern and contemporary
+    periods, focusing especially on the nineteenth, twentieth, and/or
+    twenty-first centuries. Students will study divergent global literary
+    traditions, including a focus on their relationship to English literature;
+    they will also discuss the histories of cross-cultural contact,
+    colonization, and exchange through which such traditions encountered and
+    shaped each other.
+  credits: '3'
+  prerequisites: WRT 101 or equivalent or
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: WRT 102
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 121
+  title: Global Film Traditions
+  description: >-
+    An introductory film course with a focus on the cross-cultural study of film
+    from multiple traditions. Students will learn the basics of film analysis
+    and terminology. They will also develop a familiarity with film traditions
+    outside the US, including (but not necessarily limited to) parts of Europe,
+    Senegal and other parts of Africa, South Asia (India, Pakistan, and
+    elsewhere), Iran, China, Korea, Japan, and elsewhere.
+  credits: '3'
+  prerequisites: "WRT 101\_or equivalent or"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: WRT 102
+  antirequisites: null
+  sbcs:
+    - ARTS
+    - GLO
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 130
+  title: Literature, Science and Technology
+  description: >-
+    An introduction to the status and role of literature as it engages with
+    scientific and/or technological concepts. Students will consider the
+    principles and concepts that form the basis of knowledge in the humanities
+    and develop awareness of the contexts (historical, social, ethical and
+    disciplinary) in which literature and scientific knowledge emerge. Students
+    will also develop the verbal and written skills to articulate valid
+    arguments on the relationship between literature, science and technology.
+  credits: '3'
+  prerequisites: WRT 101 or equivalent or
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: WRT 102
+  antirequisites: null
+  sbcs:
+    - CER
+    - STAS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 135
+  title: Literature, Film, and the Environment
+  description: >-
+    Introduces students to the interdisciplinary field of ecocriticism, or the
+    study of literature and other media in relation to the scientific, social,
+    cultural and ethical dimensions of the interactions between humans and the
+    natural world. Students will study the engagement between the humanities and
+    a defining issue of our time, and develop the verbal and written skills to
+    articulate valid arguments about the representation of environmental crises
+    and their consequences for humanity.
+  credits: '3'
+  prerequisites: "WRT 101\_or equivalent OR"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - STAS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 140
+  title: Shakespeare in Performance
+  description: >-
+    An introduction to Shakespeare in performance. This course will focus on key
+    scenes and soliloquies so students can take time with the language and
+    theatrical tools of Shakespeare’s work. We will watch these scenes performed
+    in many different ways to think about how the language is brought to life in
+    different times and contexts by and for different people. Students will
+    create a performance as a way to think about the plays. We will discuss the
+    plays as engaged works of art, not historical artifacts, and tools with
+    which we learn to see more, see differently, see better.
+  credits: '3'
+  prerequisites: WRT 101 or equivalent or
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: WRT 102
+  antirequisites: null
+  sbcs:
+    - ARTS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 191
+  title: 'Poetry: The Art of Verse'
+  description: >-
+    Intensive analysis of poems in English of various periods and types and
+    varying complexity. Descriptions available from the English Department.
+  credits: '3'
+  prerequisites: "WRT 101\_or equivalent or"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: WRT 102
+  antirequisites: null
+  sbcs:
+    - ARTS
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 192
+  title: 'Fiction: The Art of the Story'
+  description: >-
+    An analysis of fictional prose in terms of each section’s specific theme. A
+    goal of each section is to interpret various pieces of literature in
+    relation to a political or historical view, or a particular literary
+    technique. Descriptions available from the English Department.
+  credits: '3'
+  prerequisites: WRT 101 or equivalent or
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: WRT 102
+  antirequisites: null
+  sbcs:
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 193
+  title: 'Drama: Character on Stage and Page'
+  description: >-
+    Introduction to the analysis of drama, emphasizing the literary more than
+    the theatrical dimension of the works, through examination of a range of
+    plays from a variety of genres and periods. Descriptions available from the
+    English Department.
+  credits: '3'
+  prerequisites: WRT 101 or equivalent or
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: WRT 102
+  antirequisites: null
+  sbcs:
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 194
+  title: 'Film: Mastering the Movies'
+  description: >-
+    Offers an introduction to film, including a basic familiarity with the
+    terminology of film production and with techniques of film analysis. The
+    course emphasizes critical viewing and writing, with attention to
+    cinematography, editing, sound, narrative, authorship, genre and ideology.
+    The course also offers an introduction to multiple cinematic traditions from
+    across the globe.
+  credits: '3'
+  prerequisites: "WRT 101\_or equivalent or Corequisite:\_WRT 102"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HUM
+    - TECH
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 204
+  title: Literary Analysis and Argumentation
+  description: >-
+    An introduction to the techniques and terminology of close literary analysis
+    and argumentation as applied to at least three of the following modes:
+    poetry, fiction, drama, and film. The course includes frequent writing
+    assignments and is designed for students beginning their major study in
+    English. Transfer credit is not accepted for this course. Open to English
+    majors and minors only.
+  credits: '3'
+  prerequisites: WRT 102; EGL major or minor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 205
+  title: Survey of British Literature I
+  description: The study of British literature from the Old English period to about 1750.
+  credits: '3'
+  prerequisites: WRT 102 or equivalent
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 206
+  title: Survey of British Literature II
+  description: >-
+    The study of British literature from the Restoration of the Monarchy (1660)
+    after the Civil Wars to the end of the 19th century.
+  credits: '3'
+  prerequisites: WRT 102 or equivalent
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 207
+  title: History of the English Language
+  description: >-
+    A survey of the English language from its origins to the present, with
+    emphasis on the historical development of the language and on modern English
+    grammar and usage.
+  credits: '3'
+  prerequisites: EGL 204
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 210
+  title: Literature, Medicine, and Ethics
+  description: >-
+    Utilizes literature to highlight the humility, wisdom, perspective-taking,
+    and professionalism inherent in good care-taking, reflecting a fusion of the
+    humanities and medicine, with an eye toward confronting the ethical issues
+    which arise upon encountering the suffering human being in need. The course
+    brings you into the room of the one ailing, addressing the threat of
+    dehumanization in the increasingly technological and bureaucratized world of
+    health care. We will use a narrative approach to problem-solving and look
+    closely at un- or only partially solvable moral dilemmas in which difficult
+    medical outcomes seem imminent.
+  credits: '3'
+  prerequisites: WRT 101 or equivalent or
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: WRT 102
+  antirequisites: null
+  sbcs:
+    - CER
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 212
+  title: Literature in the Data Age
+  description: >-
+    A study of how literary fiction and films confront Big Data’s ongoing
+    quantification of everyday life. By using both digital text mining tools to
+    analyze literature as well as practices of close reading to analyze
+    discourses of Big Data, students will examine and evaluate these distinct
+    ways of knowing and making meaning. Together the class will consider how
+    lives are rendered legible, intelligible, and sometimes even expendable.
+  credits: '3'
+  prerequisites: WRT 102
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - TECH
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 217
+  title: American Literature I
+  description: The study of American literature from 1607 to 1865.
+  credits: '3'
+  prerequisites: WRT 102
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - HUM
+    - USA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 218
+  title: American Literature II
+  description: >-
+    The study of the literatures of the United States from the American Civil
+    War through the Second World War.
+  credits: '3'
+  prerequisites: WRT 102
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HUM
+    - USA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 220
+  title: Critical Approaches to the Cinema
+  description: >-
+    Analysis of film content and style through screenings and substantial
+    readings in film history and theory. Considers social issues, cultural
+    artifacts, and forms of artistic expression. Students learn how to
+    recognize, read, and analyze visual media. Formerly offered as CCS 101; not
+    for credit in addition to CCS 101.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+    - HUM
+  grading: null
+  repeatable: null
+  notes: not for credit in addition to CCS 101.
+  semesterId: 1258
+- code: EGL 224
+  title: 20th-Century Literatures in English
+  description: >-
+    The comparative study of 20th-century literature written in English from
+    Great Britain, Africa, the Caribbean, Canada, Australia, Ireland, New
+    Zealand or other countries and areas that produce literature in English in
+    the context of colonial or post-colonial experience. Discussions include but
+    are not limited to causes and global consequences of cultural, ethnic,
+    gendered and national identity that suffuse both their content and their
+    form.
+  credits: '3'
+  prerequisites: WRT 102 or equivalent
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 226
+  title: 20th-Century American Literature
+  description: >-
+    A survey of major works reflecting the regional, ethnic, and traditional
+    interests of American writers.
+  credits: '3'
+  prerequisites: WRT 102 or equivalent
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HUM
+    - USA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 231
+  title: Saints and Fools
+  description: >-
+    An introduction to literature about the lives of saints and the holy fool
+    tradition in major texts of Russian and English literature. Emphasis is
+    placed on the ways authors have used fundamental religious values of
+    humility, the transcendent irrational, and kenosis to confront their own
+    times. Authors considered range from monks to Dickens, Dumas, Chaucer,
+    Gogol, and Pushkin; films include Murder in the Cathedral and Forrest Gump.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: one D.E.C. B or HUM course
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 232
+  title: Rebels and Tyrants
+  description: >-
+    An exploration of literary rebels and tyrants central to Russian and
+    Anglo-American traditions. The subversive tactics of such writers as
+    Shakespeare, Dostoevsky, Sir Walter Scott, Solzhenitsyn, and Salinger are
+    appraised in the light of the dominant social, political, and aesthetic
+    systems they confront. This course offered as both EGL 232 and HUR 232.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: one D.E.C. B or HUM course
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 243
+  title: 'Shakespeare: The Major Works'
+  description: >-
+    A study of major works in several genres and consideration of Shakespeare’s
+    precursors and his influence on the development of drama to the present.
+    Designed for students who want a one-semester survey of Shakespeare.
+  credits: '3'
+  prerequisites: "WRT 102\_or equivalent"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 249
+  title: African-American Literature and Music in the 19th and 20th Centuries
+  description: >-
+    A detailed look at African-American literature and music and their
+    importance for American literature and music of the 19th and 20th centuries.
+    An examination of the literature with attention to the special stylistic
+    devices, tones of literary voice, and characterization that writers use in
+    their efforts to match the music experience with the written word.
+    Selections from the recordings of African-American and African-American
+    inspired musicians – from Bessie Smith and Louis Armstrong to Jimi Henrix
+    and the Rolling Stones.This course is offered as both AFH 249 and EGL 249.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: one D.E.C. category B or D course or one HUM or ARTS course
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 250
+  title: Introduction to English Studies for STEM Majors
+  description: >-
+    An introduction to the techniques and terminology of close literary analysis
+    and argumentation as applied to poetry, fiction, drama, film, and/or
+    literary non-fiction in ways that engage with topics in Science. Technology,
+    Engineering, and Math. Transfer credit is not accepted for this course.
+  credits: '3'
+  prerequisites: WRT 102
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - STAS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 260
+  title: World Mythology
+  description: >-
+    This course introduces students to mythologies from a wide variety of
+    cultures across the globe, helping students to identify both the diversity
+    and interconnectedness of the world’s societies and cultures.
+  credits: '3'
+  prerequisites: WRT 102 or equivalent
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 261
+  title: The Bible as Literature
+  description: >-
+    A literary approach to the Bible that explores the characteristic principles
+    of the Bible’s narrative and poetic art.
+  credits: '3'
+  prerequisites: "WRT 102\_or equivalent"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 266
+  title: The 20th-Century Novel
+  description: Major works and developments in the modern and contemporary novel.
+  credits: '3'
+  prerequisites: "WRT 102\_or equivalent"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 272
+  title: American Narratives of Race and Justice
+  description: >-
+    An investigation into the deep and tangled relationship between race and
+    justice in the United States through examination of creative works
+    (including literature, film, and memoir) alongside legal and political
+    discourse (both historical and contemporary) in order to deepen
+    understanding of how the past continues to shape the present and how new
+    narratives surrounding race and justice might be created.
+  credits: '3'
+  prerequisites: WRT 101 or equivalent or
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: WRT 102
+  antirequisites: null
+  sbcs:
+    - DIV
+    - HUM
+    - USA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 274
+  title: African-American Literature
+  description: >-
+    A survey of 19th- and 20th-century African American literature with
+    attention to the cultural, aesthetic, and ethical dimensions of
+    African-American experience in historical context.
+  credits: '3'
+  prerequisites: WRT 102
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - HUM
+    - USA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 276
+  title: 'Feminism: Literature and Cultural Contexts'
+  description: >-
+    An examination of works written by or about women reflecting conceptions of
+    women in drama, poetry, and fiction. The course focuses on literature seen
+    in relation to women’s sociocultural and historical position.
+  credits: '3'
+  prerequisites: "WRT 102\_or equivalent"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 284
+  title: Public Humanities Workshop
+  description: >-
+    A project-based workshop in which students apply humanities knowledge,
+    methods and perspectives to address real-world challenges, engage with
+    community partners and/or reach diverse audiences beyond the classroom.
+  credits: '6'
+  prerequisites: WRT 102
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+    - HUM
+  grading: null
+  repeatable: Students may repeat the course once, for a maximum of
+  notes: null
+  semesterId: 1258
+- code: EGL 285
+  title: 'Writing Workshop: Fiction'
+  description: >-
+    A workshop in the development of skills in writing fiction through practice
+    supplemented by readings.
+  credits: '3'
+  prerequisites: WRT 102
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 286
+  title: 'Writing Workshop: Poetry'
+  description: >-
+    A workshop in the development of skills in writing poetry. Poetry writing is
+    supplemented by readings.
+  credits: '3'
+  prerequisites: WRT 102
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 290
+  title: What is Public Health? A Humanities Approach
+  description: >-
+    The idea of ‘public health’ could be described as an endeavor of figuring
+    out how to promote health protective measures across populations of
+    disparate individuals who nevertheless depend on one another in important
+    ways. At the same time, we are a society which prizes personal
+    responsibility and seeks out individual attention and expression. How do we
+    keep a population safe and healthy while respecting our highly
+    individualized national character? This course examines this tension through
+    reference to novels, narrative accounts, drama, and essays where you will
+    have an opportunity to think through these seminal ‘threshold’ questions on
+    your own.
+  credits: '3'
+  prerequisites: "WRT 101\_or equivalent OR"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 300
+  title: Old English Literature
+  description: >-
+    The study of Old English language and the literature written in it from its
+    beginnings to the 11th century.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: EGL 205
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 301
+  title: Authors, Periods, Topics, or Genres, with Intensive Writing
+  description: >-
+    Course in English literary or cultural studies, with an emphasis on
+    developing the skills necessary to research a topic, create and deliver
+    effective oral presentations, and write a substantial analytic essay
+    incorporating multiple secondary sources. This course is designed for
+    English majors only.
+  credits: '3'
+  prerequisites: EGL 204; EGL major or minor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+    - SPK
+    - WRTD
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 303
+  title: Genre or Media
+  description: >-
+    The study of the development of one literary genre or media form such as
+    fiction, poetry, film, drama, nonfiction prose, or hypertext. Readings
+    include theories and criticism of the form as well as examples of the genre.
+  credits: '3'
+  prerequisites: WRT 102 and EGL 204
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 304
+  title: Renaissance Literature in English
+  description: The study of English literature of the 16th century.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: EGL 205
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 305
+  title: The Pacific, Travel & Empire
+  description: >-
+    This cultural studies course examines the cultures of travel (i.e. fiction,
+    memoirs, photography, and filmmaking) in narratives by and about the
+    Pacific, South and Southeast Asia. We will study “empire” by analyzing
+    narratives about the former colonies of Spain, France, Britain and the
+    United States. As we discuss the metaphors or tropes of empire, we will also
+    examine the concept of empire as a historical and contemporary formation, or
+    what an empire meant in the 19th century and what it means today in the
+    early 21st century. The course begins with the premise that travel
+    narratives and modern visual culture illuminate the relationship between the
+    violence and romance of travel. The course includes modern travel narratives
+    (i.e. novels by Asian Americans) that focus on the lives of those who are
+    forced to travel or migrate due to civil war, poverty and/or economic
+    instability. Covers the Interdisciplinary topic for the English major.
+  credits: '3'
+  prerequisites: >-
+    Any 200 and/or 300 level course offered by the Department of Asian and Asian
+    American Studies or the English Department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 307
+  title: Graphic Narratives
+  description: >-
+    This course will provide students with the critical skills necessary to
+    understand the complex literary genre of comics and graphic narratives.
+    Students will read, analyze and write about a wide range of graphic
+    narratives and comics, with attention to the visual techniques, textual
+    cues, and storytelling strategies deployed by diverse graphic literary
+    artists. Covers the Genre/Media topic for the English major.
+  credits: '3'
+  prerequisites: WRT 102
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200-level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 308
+  title: Single Author
+  description: >-
+    The study of one (or two closely related) author(s) or director(s). Students
+    will read a range of works by this figure as well as learn about his or her
+    biography, social context, and impact. Covers the Single Author topic for
+    the English major.
+  credits: '3'
+  prerequisites: WRT 102 and EGL 204
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 309
+  title: Interdisciplinary Study of Literature
+  description: >-
+    The study of literature in English as it affects and is affected by other
+    disciplines such as anthropology, science, sociology, sustainability, the
+    history of ideas, theology, and psychology. Covers the Interdisciplinary
+    topic for the English major.
+  credits: '3'
+  prerequisites: WRT 102 and EGL 204
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 311
+  title: Literary or Critical History
+  description: >-
+    The study of a topic or school of literary criticism as it evolves over the
+    course of centuries. Examples include an author’s influence over
+    generations; the development of a specific type of literature (the sonnet,
+    the epistolary novel); or the development of rhetorical theory. Covers the
+    Literary / Critical History topic for the English major.
+  credits: '3'
+  prerequisites: WRT 102 and EGL 204
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 317
+  title: Energy Humanities and Literature
+  description: >-
+    How has the English-speaking world’s technological reliance on energies like
+    wind, water, coal, and petroleum shaped literature, and how has literature
+    in turn shaped arguments and assumptions about their effects? Versions of
+    this course may vary in genre and scope, from a focus on a particular period
+    or region to an expansive global view on artistic and technological
+    inventions through the past, present, and future. Covers the
+    Interdisciplinary topic for the English major.
+  credits: '3'
+  prerequisites: WRT 102
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+    - SPK
+    - TECH
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 319
+  title: Ecology and Evolution in American Literature
+  description: >-
+    This course is a review of 19th- and 20th-century American writers who trace
+    the evolution of the US with respect to ecological practices through various
+    multicultural perspectives. Literature covered will include
+    transcendentalist essays, utopian/dystopian novels, ecofeminist fiction, and
+    journalism. Covers the Interdisciplinary topic for the English major.
+  credits: '3'
+  prerequisites: WRT 102
+  preOrCorequisite: null
+  advisoryPrerequisites: "SUS 203\_(formerly SBC: 203)"
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+    - WRTD
+  grading: null
+  repeatable: null
+  notes: 'not for credit in addition to SBC: 321.'
+  semesterId: 1258
+- code: EGL 320
+  title: Modern and Contemporary Literature
+  description: >-
+    The study of literature in English from the year 1900 to the present;
+    material may be drawn from British literature, American literature, or any
+    other area that produces literature written in English. Covers the Literary
+    / Critical History topic for the English major.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: EGL 218, EGL 224, or EGL 226
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 325
+  title: Screenwriting
+  description: "A course covering the fundamentals of screenwriting–structure, character creation, visual storytelling, format, the writing of narrative and dialogue–via focused, creative exercises and the writing of several short screenplays. Covers the Genre / Media topic for the English major. Formerly offered as THR 325\_Scriptwriting for Film and Television; not for credit in addition to THR 325\_Scriptwriting for Film and Television."
+  credits: '3'
+  prerequisites: WRT 102; one D.E.C. B or HUM course; or permission of the instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+  grading: null
+  repeatable: null
+  notes: "not for credit in addition to THR 325\_Scriptwriting for Film and Television."
+  semesterId: 1258
+- code: EGL 328
+  title: Documentary Theatre Creation
+  description: >-
+    In this project-based workshop we’ll learn about and then explore
+    documentary theatre techniques to create and tell stories about actual
+    events and real people. We’ll select a topic, conduct interviews, and then
+    use those interviews to collaboratively create a script for archival
+    purposes and for performance. Covers the Genre or Media topic for the
+    English major.
+  credits: '3'
+  prerequisites: WRT 102; one D.E.C. B or HUM course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+    - EXP
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 333
+  title: The Italian-American Experience in Literature
+  description: >-
+    Literary and historical perspectives on the experience of Italians in
+    America and their contribution to American culture from the earliest wave of
+    Italian immigration to the present day. Covers the Interdisciplinary topic
+    for the English major.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 345
+  title: Shakespeare I
+  description: >-
+    A study of the comedies and the history plays. Designed to complement EGL
+    346. Covers the Single Author topic for the English major.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: "EGL 205\_and EGL 243"
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 346
+  title: Shakespeare II
+  description: >-
+    A study of the tragedies and the romances. Designed to complement EGL 345.
+    Covers the Single Author topic for the English major.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: "EGL 205\_and EGL 243"
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 351
+  title: 'Documentary Cinema: History, Theory, Practice'
+  description: >-
+    Inquiry into the history, theory, and contemporary practice of documentary
+    cinema. Focus on the historical development of the genre of documentary
+    film, its major theoreticians, and the various modes in which documentaries
+    engage in capturing “reality,” across national and cultural boundaries. A
+    selection of recent global documentary work on subjects of political,
+    social, and cultural importance introduced during weekly screenings. Covers
+    the Genre or Media topic for the English major.
+  credits: '3'
+  prerequisites: WRT 102; one D.E.C. B or HUM course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 353
+  title: Law and Literature
+  description: >-
+    This course explores the deep and historical interrelationship between law
+    and literature. Questions to be addressed include: How do legal and literary
+    texts tell stories about ethical problems that shape our sense of justice
+    and injustice? What different (or similar) rhetorical and interpretative
+    rules do lawyers and literary critics employ to construe evidence and arrive
+    at “truth”? Using techniques of close reading - attending to tone, imagery,
+    and subtleties of language - students will be invited to think about how law
+    and literature share common ground in addressing some of the urgent
+    questions of the past and present. Students will also develop the verbal and
+    written skills to articulate valid arguments on literature, law, and the
+    relationship between them.
+  credits: '3'
+  prerequisites: WRT 101 or equivalent or
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: WRT 102
+  antirequisites: null
+  sbcs:
+    - HUM
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 358
+  title: Nation and Migration in Transnational Cinema
+  description: >-
+    A cross-cultural exploration of how migrants and migrations have been
+    represented in films from different genres and cinematic traditions across
+    the globe, with consideration of how race, ethnicity, religion, and
+    nationality affect migrants’ sense of belonging or unbelonging. Films will
+    be paired with literature about migration and critical theory. Topics and
+    national focus may vary. Covers the Interdisciplinary topic for the English
+    major.
+  credits: '3'
+  prerequisites: WRT 102
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature or film course at 200-level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+    - DIV
+    - GLO
+  grading: null
+  repeatable: May be repeated as the topic changes, to a maximum of 6 credits.
+  notes: null
+  semesterId: 1258
+- code: EGL 360
+  title: Young Adult Literature
+  description: >-
+    The study and critical analysis of young adult novels and other YA
+    literature, including works from diverse authors, in order to stimulate
+    engagement with important societal, cultural, and ethical issues. Literary
+    theories covered in the course (reader response, new historicist, New
+    Critical, gender based, disability studies, etc.) will help students
+    distinguish among the major interpretive and critical traditions that have
+    shaped the role YA literature plays in contemporary ethical and societal
+    debates. Covers the Genre / Media topic for the English major.
+  credits: '3'
+  prerequisites: EGL 204; EGL major
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 361
+  title: Poetry in English
+  description: >-
+    The study of the development of form, theme, and language of poetry in
+    English.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: >-
+    May be repeated as the topic changes. Covers the Genre / Media topic for the
+    English major.
+  notes: null
+  semesterId: 1258
+- code: EGL 362
+  title: Drama in English
+  description: >-
+    The study of the development of plot, structure, character, theme, and
+    language of drama in English.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: >-
+    May be repeated as the topic changes. Covers the Genre / Media topic for the
+    English major.
+  notes: null
+  semesterId: 1258
+- code: EGL 364
+  title: Prose in English
+  description: >-
+    The study of the various forms of prose such as the essay, utopia, memoir,
+    autobiography, biography, and nonfictional narrative.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: >-
+    May be repeated as the topic changes. Covers the Genre / Media topic for the
+    English major.
+  notes: null
+  semesterId: 1258
+- code: EGL 367
+  title: Contemporary African-American Literature
+  description: >-
+    The study of contemporary African American literature with attention to the
+    cultural, aesthetic and ethical dimensions of African-American experience
+    and cultural expressions in historical context. Covers the Literary /
+    Critical History topic for the English major.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: EGL 274 or AFH 206
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - HFA
+    - USA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 368
+  title: Caribbean and American Connections in Literature
+  description: >-
+    An exploration of the connections between writers from the French-speaking
+    and English-speaking Caribbean and from the African-American community, who
+    share a similar cultural heritage, historical heritage, and historical
+    experience, but differ in geopolitical situations. Special attention is paid
+    to spirituality, gender, and identity motifs in the literature. Covers the
+    Interdisciplinary topic for the English major.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 369
+  title: Topics in Race and Ethnicity in American Literatures and Cultures
+  description: >-
+    Designed for upper-division students, this course provides an in-depth study
+    of a specific topic within humanities disciplines such as music, art,
+    literature, religion, and philosophy. Students will be expected to
+    demonstrate knowledge of the conventions and methods used in the humanities
+    discipline(s) studied. Covers the Interdisciplinary topic for the English
+    major.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - HFA
+    - USA
+  grading: null
+  repeatable: May be repeated for credit as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 370
+  title: Literature and Ethics
+  description: >-
+    Introduces students to the study of literature as a way of critically
+    engaging ethical questions and practicing an ethics of empathy by imagining
+    oneself in the situation of the other. Students will explore a range of
+    ethical perspectives, power dynamics, cultural assumptions and values that
+    shape human experience and meaning. They will differentiate among ethical,
+    legal, social conceptions of justice as they apply to personal and political
+    issues. In the process, students will develop critical competence to
+    understand and resolve ethical conflicts and expand their own sense of what
+    defines ‘the good life.’ Topics might include: ‘The Problem of Evil’; ‘The
+    Good Life’; ‘Literature, Law and Justice’; ‘Environmental Humanities’;
+    ‘Medical Humanities’; ‘Utopia/Dystopia.’ Covers the Interdisciplinary topic
+    for the English major.
+  credits: '3'
+  prerequisites: EGL 204
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 371
+  title: Topics in Gender Studies in Literature
+  description: Covers the Interdisciplinary topic for the English major.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 372
+  title: Topics in Women and Literature
+  description: >-
+    The study of texts written by and about women and of issues they raise
+    relating to gender and literature.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: >-
+    May be repeated as the topic changes. Covers the Interdisciplinary topic for
+    the English major.
+  notes: null
+  semesterId: 1258
+- code: EGL 373
+  title: Literature in English from Non-Western Cultures
+  description: >-
+    The study of literature in English from a nation or a region of the world
+    that is significantly different from the United States and Europe. Covers
+    the Literary / Critical History topic for the English major.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 374
+  title: English Literature in Relation to Other Literatures
+  description: >-
+    The study of literature in English as it affects and is affected by other
+    literatures.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 376
+  title: The Literature of Imperialism
+  description: >-
+    A course in the history and culture of European imperialism as it is
+    evidenced in the literary texts produced both by Europeans and by the
+    indigenous populations they colonized. Covers the Interdisciplinary topic
+    for the English major.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - GLO
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 378
+  title: Contemporary Native American Fiction
+  description: >-
+    The study of novels by contemporary Native American writers with particular
+    attention to the ways these novels reflect upon history and develop
+    imaginative perspectives on contemporary Native American culture and values.
+    Covers the Literary / Critical History for the English major.
+  credits: '3'
+  prerequisites: One literature course at the 200 level or higher
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - HFA
+    - USA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 379
+  title: Native American Texts and Contexts
+  description: >-
+    The study of Native American literature in historical context, ranging from
+    pre-contact to the contemporary period. Examination of a variety of genres,
+    including autobiography, short stories, novels, poetry, the oral tradition,
+    and history, will introduce students to the cultural traditions, aesthetic
+    principles, creative practices and historical struggles of Native Americans.
+    Covers the Interdisciplinary topic for the English major.
+  credits: '3'
+  prerequisites: One literature course at the 200 level or higher
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - HFA
+    - USA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 380
+  title: Senior Seminar
+  description: >-
+    In depth study of a topic in a small classroom setting. Students will learn
+    to create and deliver effective oral presentations and write a research
+    essay incorporating secondary sources. Open to English majors only. May not
+    be repeated for credit.
+  credits: '3'
+  prerequisites: EGL 301; EGL major
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SPK
+    - WRTD
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 381
+  title: Advanced Analytic and Argumentative Writing
+  description: >-
+    Argumentative writing involves making a claim and supporting it with
+    specific, related points and appropriate evidence–in other words, it is
+    thesis-driven writing. Whenever we don’t quite like someone else’s idea and
+    we want him or her to come closer to ours, argumentative writing is the most
+    efficient method for such persuasion, in whatever profession you’re
+    considering. This class, therefore, will focus on learning how to
+    effectively utilize argumentative and counter-argumentative writing
+    strategies. Students will explore an area of disciplinary interest to them
+    through several stages–proposal, preliminary draft, multiple versions,
+    literature review–culminating in a 20-30 page piece of writing in which they
+    make a claim about a particular subject in that area of interest and support
+    it with scholarly research and extensive elaboration. This course will
+    fulfill the second half of the Writing Pre-Med/Pre-Health prerequisite.
+    Covers the Interdisciplinary topic for the English major.
+  credits: '3'
+  prerequisites: "WRT 102\_or equivalent; U3 or U4 standing"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 382
+  title: Black Women’s Literature of the African Diaspora
+  description: >-
+    Black women’s literature presents students with the opportunity to examine
+    through literature the political, social, and historical experiences of
+    Black women from the African Diaspora. The course is structured around five
+    major themes commonly addressed in Black women’s writing: Black female
+    oppression, sexual politics of Black womanhood, Black female sexuality,
+    Black male/female relationships, and Black women and defining self. Covers
+    the Interdisciplinary topic for the English major.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - DIV
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 385
+  title: Advanced Fiction Workshop
+  description: >-
+    A fiction writing workshop. Students receive detailed criticism of their
+    work. Covers the Genre / Media topic for the English major.
+  credits: '3'
+  prerequisites: EGL 285; permission of instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+  grading: null
+  repeatable: May be repeated with permission of the director of undergraduate studies.
+  notes: null
+  semesterId: 1258
+- code: EGL 386
+  title: Advanced Poetry Workshop
+  description: >-
+    A poetry writing workshop. Students receive detailed criticism of their
+    work. Covers the Genre / Media topic for the English major.
+  credits: '3'
+  prerequisites: EGL 286; permission of instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+  grading: null
+  repeatable: May be repeated with permission of the director of undergraduate studies.
+  notes: null
+  semesterId: 1258
+- code: EGL 387
+  title: Playwriting
+  description: >-
+    A workshop devoted to planning and writing finished scripts for the stage.
+    Covers the Genre / Media topic for the English major.
+  credits: '3'
+  prerequisites: WRT 102; one D.E.C. B or HUM course; one D.E.C. D or ARTS course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ARTS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 389
+  title: Science Fiction
+  description: >-
+    The literary genre called Science Fiction enables us to explore our nature,
+    and that of the universe we inhabit, by postulating worlds, cultures and
+    technologies that do not (yet) exist, but could, and the consequences
+    thereof. This course focuses on the sub-genre called hard science fiction,
+    in which the science/technology is more or less plausible. Students should
+    be prepared to address the genre from both its scientific and literary
+    sides. Covers the Genre / Media topic for the English major.
+  credits: '3'
+  prerequisites: WRT 102; one D.E.C. B or HUM course; one D.E.C. E or SNW course
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - STAS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 390
+  title: Topics in American or Anglophone Literary History
+  description: >-
+    The study of a period in American or Anglophone literary history. Covers the
+    Literary / Critical History topic for the English major.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated for credit as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 391
+  title: Topics in British Literary History Pre-1800
+  description: >-
+    The study of a period in British literary history prior to the 19th century,
+    such as Old English, Medieval, Renaissance, or Neoclassical literature.
+    Covers the Literary / Critical History topic for the English major.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated for credit as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 392
+  title: Topics in British Literary History After 1750
+  description: >-
+    Designed for upper-division students, this course provides an in-depth study
+    of a specific topic within humanities disciplines such as music, art,
+    literature, religion, and philosophy. Students will be expected to
+    demonstrate knowledge of the conventions and methods used in the humanities
+    discipline(s) studied. Covers the Literary / Critical History topic for the
+    English major.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated for credit as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 394
+  title: Topics in Literary and Cultural Studies of Science and Technology
+  description: >-
+    Designed for upper-division students, this course provides an in-depth study
+    of a specific topic that illuminates the interconnections of literature,
+    science and technology. Students will deepen their awareness of the contexts
+    (historical, social, ethical and disciplinary) in which literature and
+    scientific knowledge emerge. The course will also explore the ethical
+    implications of how humans develop and use science and technology.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - STAS
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 395
+  title: Topics in Literary and Cultural Studies of Europe
+  description: >-
+    Past topics have included titles such as Modern European Drama; War Poetry;
+    and Ancient to Modern Fictional Narrative. Designed for upper-division
+    students, this course provides an in-depth study of a specific topic
+    relating to Western civilization. Students will be expected to demonstrate
+    knowledge of the development of the distinctive features of the history,
+    institutions, economy, society, and culture of Western civilization, and
+    relate it to that of other regions in the world.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 397
+  title: Topics in Literary and Cultural Studies in Asia, Africa, and Latin America
+  description: >-
+    Topics may include titles such as South African Women Writers; Contemporary
+    Latino Fiction; and Haiku in Japanese Society. Designed for upper-division
+    students, this course provides an in-depth study of a specific topic
+    relating to non-Western world civilizations. Students will be expected to
+    demonstrate either a knowledge of a broad outline of world history, or the
+    distinctive features of the history, institutions, economy, society, and
+    culture of one non-Western civilization.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 399
+  title: Topics in American Literary and Cultural Studies
+  description: >-
+    Topics in U.S. literary and cultural studies, placed within a broad
+    historical context, including social, political, economic, and cultural
+    history and institutions.
+  credits: '3'
+  prerequisites: U3 or U4 standing
+  preOrCorequisite: null
+  advisoryPrerequisites: One literature course at the 200 level or higher
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+    - USA
+  grading: null
+  repeatable: May be repeated as the topic changes.
+  notes: null
+  semesterId: 1258
+- code: EGL 400
+  title: >-
+    Experiential Learning, Speak Effectively, Practice Critical and Ethical
+    Reasoning
+  description: >-
+    A zero credit course that may be taken in conjunction with any EGL education
+    course that provides opportunity to achieve the learning outcomes of the
+    Stony Brook Curriculum’s CER, EXP, and SPK learning objectives.
+  credits: '0'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - EXP
+    - SPK
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 440
+  title: Performance and Technology in Teaching Literature and Composition
+  description: >-
+    Introduction to the teaching of literature and composition through the use
+    of classroom performance and technology, including film, video, and other
+    media as well as computers and the Internet.
+  credits: '3'
+  prerequisites: >-
+    C or higher in EGL 441; acceptance into the English Teacher Preparation
+    Program
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: Equivalent section of EGL 450
+  antirequisites: null
+  sbcs:
+    - CER
+    - EXP
+    - SPK
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 441
+  title: Methods of Instruction in Literature and Composition
+  description: >-
+    Consideration of specific problems in the teaching of English, e.g., posing
+    questions about literary texts and commenting on student papers. There is
+    frequent use of writing by secondary school students, and the goals of
+    instruction in literature and language are examined. Required of students
+    seeking certification in secondary school English.
+  credits: '3'
+  prerequisites: Admission to the English Teacher Preparation Program
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: Equivalent section of EGL 449
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 444
+  title: Experiential Learning
+  description: >-
+    This course is designed for students who engage in a substantial, structured
+    experiential learning activity in conjunction with another class.
+    Experiential learning occurs when knowledge acquired through formal learning
+    and past experience are applied to a “real-world” setting or problem to
+    create new knowledge through a process of reflection, critical analysis,
+    feedback and synthesis. Beyond-the-classroom experiences that support
+    experiential learning may include: service learning, mentored research,
+    field work, or an internship.
+  credits: '0'
+  prerequisites: "WRT 102\_or equivalent; permission of the instructor and approval of the EXP contract (http://sb.cc.stonybrook.edu/bulletin/current/policiesandregulations/degree_requirements/EXPplus.php)"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 449
+  title: Field Experience, Grades 7-12
+  description: >-
+    Observation, inquiry, and practice in English education at the secondary
+    level including 50 hours of documented visitations and observation at
+    documented sites. Field experience writing logs are the basis for group
+    discussion. Satisfactory/Unsatisfactory grading.
+  credits: '1'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: Equivalent section of EGL 441
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 450
+  title: Field Experience, Grades 7-12
+  description: >-
+    Observation, inquiry, and practice in English education at the secondary
+    level including 50 hours of documented visitations and observation at
+    documented sites. Field experience writing logs are the basis for group
+    discussion. Satisfactory/Unsatisfactory grading.
+  credits: '1'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - CER
+    - EXP
+    - SPK
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 451
+  title: Supervised Student Teaching - English; Middle Level Grades 7-9
+  description: ''
+  credits: '6'
+  prerequisites: Enrollment in English Teacher Preparation Program; permission of instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: "Equivalent sections of EGL 452\_and EGL 454"
+  antirequisites: null
+  sbcs:
+    - CER
+    - EXP
+    - SPK
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 452
+  title: Supervised Student Teaching - English; High School Grades 10-12
+  description: ''
+  credits: '6'
+  prerequisites: Enrollment in English Teacher Preparation Program; permission of instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: "equivalent sections of EGL 451\_and EGL 454"
+  antirequisites: null
+  sbcs:
+    - CER
+    - EXP
+    - SPK
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 454
+  title: Student Teaching Seminar
+  description: >-
+    Seminar on problems and issues of teaching English at the secondary school
+    level. Analysis of actual responsibilities and issues encountered by the
+    teacher candidate in the student teaching experience.
+  credits: '3'
+  prerequisites: C or higher in EGL 441
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: "Equivalent sections of EGL 451\_and EGL 452"
+  antirequisites: null
+  sbcs:
+    - CER
+    - EXP
+    - SPK
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 458
+  title: Speak Effectively Before an Audience
+  description: >-
+    A zero credit course that may be taken in conjunction with any EGL course
+    that provides opportunity to achieve the learning outcomes of the Stony
+    Brook Curriculum’s SPK learning objective.
+  credits: '0'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SPK
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 475
+  title: Undergraduate Teaching Practicum I
+  description: >-
+    Work with a faculty member as an assistant in one of the faculty member’s
+    regularly scheduled classes. The student is required to attend all the
+    classes, do all the regularly assigned work, and meet with the faculty
+    member at regularly scheduled times to discuss the intellectual and
+    pedagogical matters relating to the course.
+  credits: '3'
+  prerequisites: >-
+    Upper-division standing; 12 credits in English; permission of instructor and
+    director of undergraduate studies
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 476
+  title: Undergraduate Teaching Practicum II
+  description: >-
+    Work with a faculty member as an assistant in one of the faculty member’s
+    regularly scheduled classes. Students assume greater responsibility in such
+    areas as leading discussions and analyzing results of tests that have been
+    graded. Students may not serve as teaching assistants in the same course
+    twice.
+  credits: '3'
+  prerequisites: EGL 475; permission of instructor and director of undergraduate studies
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: . Students may not serve as teaching assistants in the same course twice.
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 487
+  title: Independent Project
+  description: >-
+    Intensive study of a special topic undertaken with close faculty
+    supervision. Request for project approval of undergraduate studies committee
+    must be submitted no later than the last week of classes of the prior
+    semester.
+
+
+    0-
+  credits: 0-6
+  prerequisites: Permission of instructor and director of undergraduate studies
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: May be repeated.
+  notes: null
+  semesterId: 1258
+- code: EGL 488
+  title: Internship
+  description: >-
+    Participation in local, state, and national public and private organization.
+    The work must involve skills related to the educational goals of the
+    department. Request for approval of the undergraduate studies committee for
+    internships must be submitted no later than the last week of classes of the
+    prior semester.
+
+
+    0-
+  credits: 0-6
+  prerequisites: 12 credits of English; 2.50 g.p.a.; permission of instructor and department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 491
+  title: 'Honors Seminar: British Literature'
+  description: Honors seminar on a topic in pre-1800 British literature and culture.
+  credits: '3'
+  prerequisites: Admission to English Honors Program; EGL 204
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 492
+  title: 'Honors Seminar: American or Anglophone Literature'
+  description: Honors seminar on a topic in American literature and culture.
+  credits: '3'
+  prerequisites: Admission to English Honors Program; EGL 204
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 494
+  title: 'Honors Practicum: Research'
+  description: >-
+    Honors practicum for students interested in focusing on the development of
+    research skills.
+  credits: '3'
+  prerequisites: Admission to English Honors Program; EGL 204; EGL 301; EGL 491 or EGL 492
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: EGL 496
+  title: Senior Honors Project
+  description: "A one-semester capstone course in which students write a 30-40 page thesis under the guidance of a faculty advisor on a subject of the student’s choice. Students concurrently enrolled in WRT 381/EGL 381\_and EGL 496 may not earn additional credits for EGL 496.\n\n0-"
+  credits: 0-3
+  prerequisites: Admission to English Honors Program; EGL 494
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258

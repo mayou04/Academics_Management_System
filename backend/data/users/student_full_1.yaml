@@ -54,7 +54,7 @@ students:
         note: ""
         course1: CSE214
         course2: CSE215
-    auditLog:
+    audit_log:
       - action: "added major"
         field: "majors"
         previousValue: []

@@ -45,23 +45,16 @@ function formatSemesterCode(semId?: number | string): string {
 }
 
 const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
-  console.log("[ClassScheduleTab] Rendered for user:", user);
   // Narrow to Student before accessing academic record
   const isStudent = user.role === UserRole.Student;
   const academicRecord =
     isStudent && user.academicRecord && typeof user.academicRecord !== "string" ? user.academicRecord : null;
-  console.log("[ClassScheduleTab] academicRecord:", academicRecord);
   // Find all semesters from completedSemesters and plannedSchedules
   // Filter out unpopulated references (strings) - only keep populated semester objects
   const allSemesters = [
     ...(academicRecord?.completedSemesters || []),
     ...(academicRecord?.plannedSchedules || []),
   ].filter((sem) => typeof sem === "object" && sem !== null && "semester" in sem);
-  console.log("[ClassScheduleTab] allSemesters:", allSemesters);
-  console.log(
-    "[ClassScheduleTab] allSemesters semester IDs:",
-    allSemesters.map((s) => s.semester),
-  );
 
   // Get unique semester IDs and sort descending (most recent first)
   // Handle both string and number semester IDs from database
@@ -76,8 +69,6 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
   )
     .filter((id): id is number => typeof id === "number" && !isNaN(id))
     .sort((a, b) => b - a);
-
-  console.log("[ClassScheduleTab] semesterOptions:", semesterOptions);
 
   // State for selected semester
   const [selectedSemesterId, setSelectedSemesterId] = React.useState<number | undefined>(semesterOptions[0]);
@@ -98,7 +89,6 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
         setSchedule([]);
         return;
       }
-      console.log("[ClassScheduleTab] extracting schedule from selectedSemester.courses:", selectedSemester.courses);
       const entries: ClassScheduleEntry[] = [];
 
       for (const rawEntry of selectedSemester.courses) {
@@ -141,9 +131,6 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
               else if (termCode === "8") term = "Fall";
             }
 
-            // Fetch sections using backend filters (now properly working with aggregation)
-            console.log(`[ClassScheduleTab] Semester ID: ${selectedSemesterId} → ${term} ${year}`);
-
             // Normalize section number: pad numeric sections to 2 digits (e.g., "1" -> "01")
             const sectionStr = String(sectionNumber);
             let normalizedSectionNumber = sectionStr;
@@ -157,41 +144,29 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
             const isRecitation = sectionStr.toUpperCase().startsWith("R");
             const expectedSectionType = isRecitation ? "REC" : "LEC";
 
-            const apiUrl = `/api/course-sections?semester.term=${encodeURIComponent(term || "")}&semester.year=${encodeURIComponent(String(year || ""))}&course.department=${encodeURIComponent(department)}&course.number=${encodeURIComponent(String(courseNumber))}&sectionNumber=${encodeURIComponent(normalizedSectionNumber)}&section.type=${encodeURIComponent(expectedSectionType)}`;
-            console.log(
-              `[ClassScheduleTab] Fetching sections for ${department} ${courseNumber} (${expectedSectionType}) section ${normalizedSectionNumber} in ${term} ${year}`,
-            );
+            // Use semesterId to filter by exact semester (prevents fetching sections from wrong term)
+            const apiUrl = `/api/course-sections?semesterId=${encodeURIComponent(String(selectedSemesterId))}&course.department=${encodeURIComponent(department)}&course.number=${encodeURIComponent(String(courseNumber))}&sectionNumber=${encodeURIComponent(normalizedSectionNumber)}&section.type=${encodeURIComponent(expectedSectionType)}`;
             const res = await fetch(apiUrl);
 
             if (res.ok) {
               const apiData = await res.json();
-              console.log(`[ClassScheduleTab] API response:`, apiData);
 
               const allSections = Array.isArray(apiData.data) ? apiData.data : [];
 
               // Backend now filters by sectionNumber, so we should get exactly one match or none
               if (allSections.length > 0) {
                 sectionData = allSections[0];
-                console.log(
-                  `[ClassScheduleTab] ✅ Found section data for ${department} ${courseNumber}.${normalizedSectionNumber} (${expectedSectionType})`,
-                );
               } else {
                 errorMsg = "Section not found in schedule of classes";
-                console.warn(
-                  `[ClassScheduleTab] ❌ Section not found: ${department} ${courseNumber}.${normalizedSectionNumber}`,
-                );
               }
             } else {
               errorMsg = `API error: ${res.status}`;
-              console.error(`[ClassScheduleTab] API error fetching section: ${res.status}`);
             }
           } else {
             errorMsg = "Invalid course information";
-            console.warn("[ClassScheduleTab] Missing required fields:", { department, courseNumber, sectionNumber });
           }
         } catch (err) {
           errorMsg = "Failed to fetch section data";
-          console.error("[ClassScheduleTab] Error fetching section data:", err);
         }
 
         // Build the schedule entry
@@ -278,7 +253,6 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
       }
 
       setSchedule(entries);
-      console.log("[ClassScheduleTab] final schedule:", entries);
     }
     fetchSchedule();
   }, [selectedSemester, selectedSemesterId]);

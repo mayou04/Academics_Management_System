@@ -15,6 +15,7 @@
   sbcs:
     - SNW
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 113
@@ -32,6 +33,7 @@
   sbcs:
     - SNW
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 114
@@ -55,6 +57,7 @@
   sbcs:
     - SNW
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 115
@@ -80,6 +83,7 @@
   sbcs:
     - SNW
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 201
@@ -101,6 +105,7 @@
   sbcs:
     - SNW
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 202
@@ -121,6 +126,7 @@
   sbcs:
     - STEM
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 203
@@ -142,6 +148,7 @@
   sbcs:
     - STEM
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 204
@@ -153,9 +160,9 @@
   advisoryPrerequisites: null
   corequisites: CHE 152
   antirequisites: null
-  sbcs:
-    - objective SPK if co
+  sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 205
@@ -177,6 +184,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: Not for credit in addition to BIO 207.
   semesterId: 1258
 - code: BIO 207
@@ -199,6 +207,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: Not for credit in addition to BIO 205.
   semesterId: 1258
 - code: BIO 208
@@ -217,6 +226,7 @@
   sbcs:
     - STAS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 209
@@ -241,6 +251,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: Not for credit in addition to BIO 205 or BIO 207.
   semesterId: 1258
 - code: BIO 211
@@ -264,6 +275,7 @@
   sbcs:
     - STEM
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 231
@@ -284,6 +296,7 @@
   sbcs:
     - STAS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 299
@@ -310,6 +323,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: not for credit in addition to BIO 266.
   semesterId: 1258
 - code: BIO 310
@@ -328,6 +342,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 312
@@ -343,6 +358,7 @@
     - ESI
     - TECH
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 314
@@ -361,6 +377,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 315
@@ -380,6 +397,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: >-
     Not for credit in addition to HBM 320. This course has been designated as a
     High Demand/Controlled Access (HD/CA) course. Students registering for HD/CA
@@ -399,6 +417,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 317
@@ -418,6 +437,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 319
@@ -441,6 +461,7 @@
   sbcs:
     - ESI
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 320
@@ -454,6 +475,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 321
@@ -482,6 +504,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 325
@@ -495,6 +518,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 327
@@ -507,8 +531,9 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - objective SPK if co
+    - ESI
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 328
@@ -530,6 +555,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 332
@@ -553,6 +579,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 333
@@ -571,6 +598,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 334
@@ -587,6 +615,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 335
@@ -599,11 +628,9 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - |-
-      ESI
-
-      Fees This course has an associated fee
+    - ESI
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 336
@@ -634,6 +661,7 @@
   sbcs:
     - STAS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 337
@@ -654,6 +682,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 338
@@ -674,6 +703,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 339
@@ -694,6 +724,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 341
@@ -707,6 +738,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 342
@@ -725,6 +757,7 @@
   sbcs:
     - STEM
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 343
@@ -742,6 +775,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 344
@@ -755,6 +789,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 347
@@ -781,6 +816,7 @@
   sbcs:
     - STEM
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 348
@@ -805,6 +841,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 351
@@ -825,6 +862,7 @@
   sbcs:
     - STEM
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 352
@@ -837,11 +875,9 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - |-
-      ESI
-
-      Fees This course has an associated fee
+    - ESI
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 353
@@ -866,6 +902,7 @@
   sbcs:
     - STEM
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 354
@@ -886,6 +923,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 356
@@ -906,6 +944,7 @@
   sbcs:
     - STEM
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 358
@@ -930,6 +969,7 @@
     - ESI
     - STAS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 361
@@ -947,6 +987,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 362
@@ -966,6 +1007,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 364
@@ -979,6 +1021,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 365
@@ -991,11 +1034,9 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - |-
-      ESI
-
-      Fees This course has an associated fee
+    - ESI
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 366
@@ -1009,6 +1050,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 367
@@ -1022,6 +1064,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 368
@@ -1043,6 +1086,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 369
@@ -1063,6 +1107,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 371
@@ -1085,11 +1130,9 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - |-
-      STAS
-
-      Fees This course has an associated fee
+    - STAS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 383
@@ -1119,8 +1162,8 @@
   antirequisites: null
   sbcs:
     - STEM
-    - Fees This course has an associated fee
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 384
@@ -1147,6 +1190,7 @@
   sbcs:
     - STEM
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 385
@@ -1171,6 +1215,7 @@
   sbcs:
     - STAS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 386
@@ -1185,6 +1230,7 @@
   sbcs:
     - STAS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 444
@@ -1206,8 +1252,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Graded S
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 446
@@ -1223,11 +1269,11 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - |-
-      ESI
-
-      Repeatable
+    - ESI
   grading: S/U grading
+  repeatable: >-
+    These courses may be repeated, but not more than two credits may be used
+    toward biology major requirements. Limit of one topic per semester.
   notes: null
   semesterId: 1258
 - code: BIO 447
@@ -1243,11 +1289,11 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - |-
-      ESI
-
-      Repeatable
+    - ESI
   grading: S/U grading
+  repeatable: >-
+    These courses may be repeated, but not more than two credits may be used
+    toward biology major requirements. Limit of one topic per semester.
   notes: null
   semesterId: 1258
 - code: BIO 449
@@ -1263,11 +1309,11 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - |-
-      ESI
-
-      Repeatable
+    - ESI
   grading: S/U grading
+  repeatable: >-
+    These courses may be repeated, but not more than two credits may be used
+    toward biology major requirements. Limit of one topic per semester.
   notes: null
   semesterId: 1258
 - code: BIO 458
@@ -1283,11 +1329,9 @@
   corequisites: "BIO 204\_or BIO 486\_or BIO 487\_or BIO 488\_or BIO 489\_or departmental permission"
   antirequisites: null
   sbcs:
-    - |-
-      SPK
-
-      Graded S
+    - SPK
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 459
@@ -1308,11 +1352,9 @@
     BA majors; or departmental permission
   antirequisites: null
   sbcs:
-    - |-
-      WRTD
-
-      Graded S
+    - WRTD
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 475
@@ -1333,8 +1375,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Graded S
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 476
@@ -1358,8 +1400,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Graded S
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 477
@@ -1385,8 +1427,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Repeatable
   grading: S/U grading
+  repeatable: May be repeated.
   notes: null
   semesterId: 1258
 - code: BIO 484
@@ -1411,8 +1453,9 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - objective SPK if co
+    - EXP
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 486
@@ -1437,8 +1480,9 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - objective SPK if co
+    - EXP
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 487
@@ -1463,8 +1507,9 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - objective SPK if co
+    - EXP
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: BIO 488
@@ -1486,8 +1531,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Repeatable
   grading: S/U grading
+  repeatable: May be repeated up to a limit of 12 credits. Not for biology major credit.
   notes: null
   semesterId: 1258
 - code: BIO 489
@@ -1500,7 +1545,10 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - objective SPK if co
+    - EXP
   grading: S/U grading
+  repeatable: >-
+    This course may be repeated, but no more than four credits of research may
+    be used for Biology major requirements.
   notes: null
   semesterId: 1258

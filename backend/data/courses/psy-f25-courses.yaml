@@ -15,6 +15,7 @@
     - CER
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 201
@@ -38,6 +39,7 @@
   sbcs:
     - QPS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 220
@@ -55,6 +57,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 230
@@ -71,6 +74,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 240
@@ -90,6 +94,7 @@
     - DIV
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 250
@@ -107,6 +112,7 @@
     - SBS
     - STEM
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 260
@@ -125,6 +131,7 @@
     - SBS
     - STEM
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 273
@@ -148,8 +155,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Graded S
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 283
@@ -170,8 +177,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Repeatable
   grading: S/U grading
+  repeatable: May be repeated up to a limit of six credits.
   notes: null
   semesterId: 1258
 - code: PSY 301
@@ -187,6 +194,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 310
@@ -210,11 +218,9 @@
   sbcs:
     - ESI
     - SPK
-    - |-
-      WRTD
-
-      Fees This course has an associated fee
+    - WRTD
   grading: null
+  repeatable: null
   notes: >-
     Not for credit in addition to the discontinued PSY 300. This course has been
     designated as a High Demand/Controlled Access (HD/CA) course. Students
@@ -238,6 +244,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: Not for credit in addition to SSE 327 or SSI 327.
   semesterId: 1258
 - code: PSY 333
@@ -258,6 +265,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: Not for credit in addition to PSY 339 with topic of “Mood Disorders.”
   semesterId: 1258
 - code: PSY 334
@@ -279,6 +287,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 338
@@ -295,6 +304,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 339
@@ -308,6 +318,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: May be repeated as the topic changes.
   notes: null
   semesterId: 1258
 - code: PSY 341
@@ -328,6 +339,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 342
@@ -346,6 +358,7 @@
   sbcs:
     - DIV
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 345
@@ -362,6 +375,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 346
@@ -379,6 +393,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 347
@@ -399,6 +414,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 348
@@ -412,6 +428,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: May be repeated as the topic changes.
   notes: null
   semesterId: 1258
 - code: PSY 349
@@ -425,6 +442,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: May be repeated as the topic changes.
   notes: null
   semesterId: 1258
 - code: PSY 354
@@ -446,6 +464,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: Not for credit in addition to PSY 358 with topic of “Learning and Memory.”
   semesterId: 1258
 - code: PSY 355
@@ -463,6 +482,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 356
@@ -481,6 +501,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 358
@@ -494,6 +515,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: May be repeated as the topic changes.
   notes: null
   semesterId: 1258
 - code: PSY 359
@@ -507,6 +529,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: May be repeated as the topic changes.
   notes: null
   semesterId: 1258
 - code: PSY 364
@@ -524,6 +547,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 365
@@ -540,6 +564,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 367
@@ -555,6 +580,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 368
@@ -571,6 +597,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 369
@@ -584,6 +611,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: May be repeated as the topic changes.
   notes: null
   semesterId: 1258
 - code: PSY 375
@@ -601,6 +629,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 380
@@ -619,6 +648,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 382
@@ -637,11 +667,9 @@
   antirequisites: null
   sbcs:
     - ESI
-    - |-
-      WRTD
-
-      Fees This course has an associated fee
+    - WRTD
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 444
@@ -663,8 +691,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Graded S
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 447
@@ -681,6 +709,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: May be repeated once.
   notes: null
   semesterId: 1258
 - code: PSY 459
@@ -698,11 +727,9 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - |-
-      WRTD
-
-      Graded S
+    - WRTD
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 475
@@ -721,8 +748,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Graded S
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 476
@@ -741,8 +768,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Graded S
   grading: . Students may not serve as teaching assistants in the same course twice.
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 487
@@ -767,8 +794,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Repeatable
   grading: null
+  repeatable: May be repeated up to a limit of 12 credits.
   notes: null
   semesterId: 1258
 - code: PSY 488
@@ -788,8 +815,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Repeatable
   grading: S/U grading
+  repeatable: May be repeated up to a limit of 12 credits.
   notes: null
   semesterId: 1258
 - code: PSY 495
@@ -811,6 +838,7 @@
     - ESI
     - WRTD
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: PSY 496
@@ -832,5 +860,6 @@
     - ESI
     - WRTD
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258

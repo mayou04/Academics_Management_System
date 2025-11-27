@@ -10,6 +10,7 @@
   sbcs:
     - TECH
   grading: null
+  repeatable: null
   notes: "Not for credit in addition to CSE 103.\_May not be taken by students with credit for CSE 114\_or CSE 160."
   semesterId: 1258
 - code: CSE 102
@@ -33,6 +34,7 @@
   sbcs:
     - TECH
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 103
@@ -47,6 +49,7 @@
   sbcs:
     - TECH
   grading: null
+  repeatable: null
   notes: "Not for credit in addition to CSE 101. May not be taken by students with credit for CSE 114\_or\_CSE 160."
   semesterId: 1258
 - code: CSE 110
@@ -70,6 +73,7 @@
   sbcs:
     - TECH
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 113
@@ -90,6 +94,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: Not for credit in addition to CSE 215.
   semesterId: 1258
 - code: CSE 114
@@ -111,6 +116,7 @@
   sbcs:
     - TECH
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 130
@@ -129,6 +135,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 150
@@ -150,6 +157,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 160
@@ -172,6 +180,7 @@
   sbcs:
     - TECH
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 161
@@ -189,6 +198,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 190
@@ -203,11 +213,9 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - |-
-      TECH
-
-      Repeatable
+    - TECH
   grading: null
+  repeatable: May be repeated as the topic changes.
   notes: null
   semesterId: 1258
 - code: CSE 191
@@ -222,11 +230,9 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - |-
-      TECH
-
-      Repeatable
+    - TECH
   grading: null
+  repeatable: May be repeated as the topic changes.
   notes: null
   semesterId: 1258
 - code: CSE 192
@@ -241,11 +247,9 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - |-
-      TECH
-
-      Repeatable
+    - TECH
   grading: null
+  repeatable: May be repeated as the topic changes.
   notes: null
   semesterId: 1258
 - code: CSE 213
@@ -262,6 +266,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 214
@@ -281,6 +286,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 215
@@ -298,6 +304,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: Not for credit in addition to CSE 113.
   semesterId: 1258
 - code: CSE 216
@@ -317,6 +324,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 220
@@ -337,6 +345,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 230
@@ -355,6 +364,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 260
@@ -376,6 +386,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 261
@@ -393,6 +404,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 300
@@ -414,6 +426,7 @@
     - SPK
     - WRTD
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 301
@@ -437,6 +450,7 @@
   sbcs:
     - STAS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 303
@@ -456,6 +470,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: Not for credit in addition to CSE 350.
   semesterId: 1258
 - code: CSE 304
@@ -474,6 +489,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 305
@@ -489,9 +505,9 @@
   advisoryPrerequisites: null
   corequisites: null
   antirequisites: null
-  sbcs:
-    - Partially fulfills
+  sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 306
@@ -510,9 +526,9 @@
   advisoryPrerequisites: null
   corequisites: null
   antirequisites: null
-  sbcs:
-    - Partially fulfills
+  sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 307
@@ -535,6 +551,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 310
@@ -556,6 +573,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 311
@@ -578,6 +596,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 312
@@ -599,6 +618,7 @@
     - ESI
     - STAS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 316
@@ -615,9 +635,9 @@
   advisoryPrerequisites: null
   corequisites: null
   antirequisites: null
-  sbcs:
-    - Partially fulfills
+  sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 320
@@ -639,6 +659,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 323
@@ -658,6 +679,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 325
@@ -681,6 +703,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 327
@@ -698,6 +721,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 328
@@ -717,6 +741,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 331
@@ -733,6 +758,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 332
@@ -756,6 +782,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 333
@@ -775,6 +802,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 334
@@ -795,6 +823,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 336
@@ -812,6 +841,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 337
@@ -836,6 +866,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 350
@@ -858,6 +889,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: Not for credit in addition to CSE 303.
   semesterId: 1258
 - code: CSE 351
@@ -880,6 +912,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 352
@@ -898,6 +931,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 353
@@ -921,6 +955,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 354
@@ -940,6 +975,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 355
@@ -958,6 +994,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 356
@@ -981,6 +1018,7 @@
   sbcs:
     - Partially fulfills EXP
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 357
@@ -1000,6 +1038,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 360
@@ -1019,6 +1058,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 361
@@ -1037,6 +1077,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 362
@@ -1057,6 +1098,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 363
@@ -1079,6 +1121,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 364
@@ -1099,6 +1142,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 366
@@ -1119,6 +1163,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 370
@@ -1135,6 +1180,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 371
@@ -1151,6 +1197,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 373
@@ -1169,6 +1216,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: Not for credit in addition to CSE 385.
   semesterId: 1258
 - code: CSE 376
@@ -1187,6 +1235,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 377
@@ -1209,6 +1258,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 378
@@ -1228,6 +1278,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 380
@@ -1244,6 +1295,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 381
@@ -1261,6 +1313,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 385
@@ -1281,6 +1334,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: Not for credit in addition to CSE 373/MAT 373.
   semesterId: 1258
 - code: CSE 390
@@ -1294,6 +1348,9 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: >-
+    May be repeated as the topic changes, but cannot be used more than twice to
+    satisfy CSE major requirements.
   notes: null
   semesterId: 1258
 - code: CSE 416
@@ -1311,9 +1368,9 @@
   advisoryPrerequisites: null
   corequisites: null
   antirequisites: null
-  sbcs:
-    - Partially fulfills
+  sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 475
@@ -1333,8 +1390,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Repeatable
   grading: null
+  repeatable: May be used as an open elective only and repeated once.
   notes: null
   semesterId: 1258
 - code: CSE 487
@@ -1355,6 +1412,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 488
@@ -1375,8 +1433,10 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Repeatable
   grading: S/U grading
+  repeatable: >-
+    May be repeated up to a limit of 12 credits but can only be used once as a
+    technical elective to satisfy CSE major requirements.
   notes: null
   semesterId: 1258
 - code: CSE 495
@@ -1396,6 +1456,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: CSE 496
@@ -1413,5 +1474,6 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258

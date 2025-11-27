@@ -5,7 +5,7 @@
 // - earnedCredits: credits for courses passed (per SBU rules, includes P/S grades)
 // - termGpa: GPA for that semester, calculated by backend using only GPA-eligible grades
 // - cumulativeGpa: weighted average GPA across all semesters, calculated by backend
-// - cumulativeCredits: sum of all earned credits across semesters (plus transfer credits if you want)
+// - cumulativeEarnedCredits: sum of all earned credits across semesters (plus transfer credits if you want)
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { User as IUser } from "@app-types";
@@ -20,7 +20,7 @@ interface SemesterRecord {
   termGpa: number;
   termCredits: number;
   cumulativeGpa: number;
-  cumulativeCredits: number;
+  cumulativeEarnedCredits: number;
   courses: CourseRecord[];
   courseCount: number;
   attemptedCredits: number;
@@ -85,15 +85,16 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
     _department?: string;
     _courseNumber?: number;
     _sectionNumber?: string;
-    class?: string;
-    university?: string;
+    transfer?: {
+      university?: string;
+      class?: string;
+    };
   };
 
   type RawSemester = {
     _id: string;
     semester: number;
-    termGpa?: number;
-    gpa?: number; // Calculated GPA for the semester
+    termGpa?: number; // Calculated GPA for the semester (backend uses termGpa)
     credits?: number;
     attemptedCredits?: number;
     earnedCredits?: number;
@@ -119,17 +120,24 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
     const courses: CourseRecord[] = Array.isArray(sem.courses)
       ? sem.courses
           .filter((entry): entry is RawSemesterEntry => typeof entry === "object" && entry !== null)
-          .map((entry) => ({
-            department: entry._department || entry.class || "Unknown",
-            courseNumber: entry._courseNumber || 0,
-            credits: entry.attemptedCredits || entry.workload || 0,
-            grade: entry.gradeSymbol || "IP",
-            gpnc: Boolean(entry.GPNC),
-          }))
+          .map((entry) => {
+            // For transfer courses, use transfer.class field
+            const isTransfer = Boolean(entry.transfer);
+            const department = isTransfer ? entry.transfer?.class || "TRANSFER" : entry._department || "Unknown";
+            const courseNumber = isTransfer ? 0 : entry._courseNumber || 0;
+
+            return {
+              department,
+              courseNumber,
+              credits: entry.attemptedCredits || entry.workload || 0,
+              grade: entry.gradeSymbol || "IP", // Default to "IP" (In Progress) if no grade yet
+              gpnc: Boolean(entry.GPNC),
+            };
+          })
       : [];
 
-    // Use backend-calculated values (gpa is the calculated semester GPA)
-    const termGpa = typeof sem.gpa === "number" ? sem.gpa : typeof sem.termGpa === "number" ? sem.termGpa : 0;
+    // Use backend-calculated termGpa
+    const termGpa = typeof sem.termGpa === "number" ? sem.termGpa : 0;
     const termCredits = typeof sem.earnedCredits === "number" ? sem.earnedCredits : 0;
     const attemptedCredits = typeof sem.attemptedCredits === "number" ? sem.attemptedCredits : 0;
     const earnedCredits = typeof sem.earnedCredits === "number" ? sem.earnedCredits : 0;
@@ -148,22 +156,30 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
       termGpa: isTransferSemester ? 0 : termGpa, // Don't show GPA for transfer semester
       termCredits,
       cumulativeGpa,
-      cumulativeCredits: cumulativeEarnedCredits,
+      cumulativeEarnedCredits: cumulativeEarnedCredits,
       courses,
       courseCount: courses.length,
       attemptedCredits,
       earnedCredits,
     };
-  }); // Get final cumulative GPA and credits from backend (academicRecord level)
+  });
+
+  // Get final cumulative GPA and credits from backend (academicRecord level)
   // These are calculated by the backend middleware and include all semesters with proper SBU rules
+  // Backend exposes cumulativeAttemptedCredits and cumulativeEarnedCredits as the cumulative credits fields
   const finalCumulativeGpa = academicRecord?.cumulativeGpa || 0;
-  const finalCumulativeCredits = academicRecord?.cumulativeCredits || 0;
+  const finalCumulativeAttemptedCredits = academicRecord?.cumulativeAttemptedCredits || 0;
+  const finalCumulativeEarnedCredits = academicRecord?.cumulativeEarnedCredits || 0;
 
   const getGradeColor = (grade: string) => {
     if (grade === "A" || grade === "A-") return "bg-green-100 text-green-800 border-green-300";
     if (grade === "B+" || grade === "B" || grade === "B-") return "bg-blue-100 text-blue-800 border-blue-300";
     if (grade === "C+" || grade === "C" || grade === "C-") return "bg-yellow-100 text-yellow-800 border-yellow-300";
-    if (grade === "P") return "bg-purple-100 text-purple-800 border-purple-300";
+    if (grade === "D+" || grade === "D") return "bg-orange-100 text-orange-800 border-orange-300";
+    if (grade === "P" || grade === "S" || grade === "R") return "bg-purple-100 text-purple-800 border-purple-300";
+    if (grade === "IP") return "bg-cyan-100 text-cyan-800 border-cyan-300";
+    if (grade === "I") return "bg-amber-100 text-amber-800 border-amber-300";
+    if (grade === "W") return "bg-slate-100 text-slate-800 border-slate-300";
     return "bg-gray-100 text-gray-800 border-gray-300";
   };
 
@@ -196,18 +212,18 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
                   <span className="text-lg font-bold text-primary">{(semester.termGpa ?? 0).toFixed(2)}</span>
                 </div>
                 <div>
-                  <span className="text-sm text-muted-foreground">Cumulative GPA: </span>
-                  <span className="text-lg font-bold">{(semester.cumulativeGpa ?? 0).toFixed(2)}</span>
-                </div>
-                <div>
-                  <span className="text-sm text-muted-foreground">Credits (earned/attempted): </span>
+                  <span className="text-sm text-muted-foreground">Term Credits (Earned/Attempted): </span>
                   <span className="font-semibold">
                     {semester.earnedCredits} / {semester.attemptedCredits}
                   </span>
                 </div>
                 <div>
-                  <span className="text-sm text-muted-foreground">Term Credits: </span>
-                  <span className="font-semibold">{semester.termCredits}</span>
+                  <span className="text-sm text-muted-foreground">Cumulative GPA: </span>
+                  <span className="text-lg font-bold">{(semester.cumulativeGpa ?? 0).toFixed(2)}</span>
+                </div>
+                <div>
+                  <span className="text-sm text-muted-foreground">Cumulative Credits: </span>
+                  <span className="font-semibold">{semester.cumulativeEarnedCredits}</span>
                 </div>
               </div>
             </div>
@@ -221,7 +237,7 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
                 >
                   <div className="flex items-center gap-4">
                     <span className="font-semibold min-w-[100px]">
-                      {course.department} {course.courseNumber}
+                      {course.courseNumber > 0 ? `${course.department} ${course.courseNumber}` : course.department}
                     </span>
                     <Badge variant="outline">{course.credits} credits</Badge>
                     {course.gpnc && (
@@ -252,8 +268,81 @@ const AcademicHistoryTab = ({ user }: AcademicHistoryTabProps) => {
               <p className="text-sm text-muted-foreground mt-1">Cumulative GPA</p>
             </div>
             <div className="text-center">
-              <span className="text-3xl font-bold text-primary">{finalCumulativeCredits}</span>
-              <p className="text-sm text-muted-foreground mt-1">Total Credits Earned</p>
+              <span className="text-3xl font-bold text-primary">
+                {finalCumulativeAttemptedCredits} / {finalCumulativeEarnedCredits}
+              </span>
+              <p className="text-sm text-muted-foreground mt-1">Total Credits Attempted / Total Credits Earned</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Grade Legend */}
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Grade Legend</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="bg-green-100 text-green-800 border-green-300 font-bold">
+                A
+              </Badge>
+              <span>Excellent (4.0 GPA)</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="bg-blue-100 text-blue-800 border-blue-300 font-bold">
+                B
+              </Badge>
+              <span>Good (3.0 GPA)</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300 font-bold">
+                C
+              </Badge>
+              <span>Satisfactory (2.0 GPA)</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="bg-orange-100 text-orange-800 border-orange-300 font-bold">
+                D
+              </Badge>
+              <span>Passing (1.0 GPA)</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="bg-gray-100 text-gray-800 border-gray-300 font-bold">
+                F
+              </Badge>
+              <span>Fail (0.0 GPA)</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="bg-purple-100 text-purple-800 border-purple-300 font-bold">
+                P
+              </Badge>
+              <span>Pass (no GPA impact)</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="bg-cyan-100 text-cyan-800 border-cyan-300 font-bold">
+                IP
+              </Badge>
+              <span>In Progress (current)</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300 font-bold">
+                I
+              </Badge>
+              <span>Incomplete (pending)</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="bg-slate-100 text-slate-800 border-slate-300 font-bold">
+                W
+              </Badge>
+              <span>Withdrawn (no credit)</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="bg-gray-100 text-gray-800 border-gray-300 font-bold">
+                NC
+              </Badge>
+              <span>No Credit (not passing)</span>
             </div>
           </div>
         </CardContent>

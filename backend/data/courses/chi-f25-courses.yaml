@@ -1,0 +1,511 @@
+- code: CHI 101
+  title: Intensive Elementary Chinese
+  description: >-
+    An intensive, 6-credit, elementary-level Chinese language course that
+    provides foundational knowledge and skills including pronunciation, basic
+    everyday conversational proficiency, principles of character formation,
+    basic grammatical rules, and basic cultural norms and preferences that
+    govern language use. Drawing upon a communicative approach, this course
+    situates oral and written language in real-life contexts and promotes
+    learner-centered, interactive classroom activities. This course is designed
+    for students who have no prior knowledge of the language. A student who has
+    had two or more years of Chinese in high school (or who has otherwise
+    acquired an equivalent proficiency) may not take CHI 101 without written
+    permission from the instructor of the course. May not be taken for credit
+    after any other course in Chinese.
+  credits: '6'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 111
+  title: Elementary Chinese I
+  description: >-
+    The first half of a one-year introductory course to spoken and written
+    Mandarin Chinese, with equal attention to speaking, reading, and writing.
+    Laboratory practice supplements class work. This course is designed for
+    students who have no prior knowledge of the language. No student who has had
+    one or more years of Chinese in high school or who has otherwise acquired an
+    equivalent proficiency will be permitted to enroll in CHI 111 without
+    written permission from the instructor of the course.
+  credits: '4'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - Partially fulfills LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 112
+  title: Elementary Chinese II
+  description: >-
+    The second half of a one-year introductory course to spoken and written
+    Mandarin Chinese, with equal attention to speaking, reading, and writing.
+    Laboratory practice supplements class work. A student who has had two or
+    more years of Chinese in high school or who has otherwise acquired an
+    equivalent proficiency may not take CHI 112 without written permission from
+    the instructor of the course.
+  credits: '4'
+  prerequisites: "C or better in CHI 111\_or equivalent or placement into 112. See https://llrc.stonybrook.edu/placement-exams for more information."
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 120
+  title: Elementary Chinese for Heritage Speakers
+  description: >-
+    An elementary level Chinese language course for students who have had some
+    exposure to the Mandarin Chinese cultural norms and conventions and who
+    already can communicate in Chinese orally on topics of daily routines,
+    although with grammatical mistakes and non-standard pronunciation, but
+    cannot read or write. The course focuses on reading and writing skills and
+    expands the depth and scope of exposure to the Chinese culture. A student
+    who has had two or more years of Chinese in high school or who has otherwise
+    acquired an equivalent proficiency may not take CHI 120 without written
+    permission from the instructor of the course.
+  credits: '4'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 201
+  title: Intensive Intermediate Chinese
+  description: "An intensive, 6-credit, intermediate-level course on spoken and written Mandarin Chinese. Drawing upon a communicative approach, this course situates oral and written language in real-life contexts and promotes learner-centered, interactive classroom activities. May not be taken for credit in addition to CHI 211\_or CHI 212."
+  credits: '6'
+  prerequisites: "CHI 112\_or CHI 120\_or equivalent or proficiency in Chinese or placement into 201 or 211. See http://www.stonybrook.edu/commcms/llrc/placement_challenge_exams/placement_exam.html for more information."
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HUM
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 211
+  title: Intermediate Chinese I
+  description: >-
+    The first part of an intermediate one-year course to spoken and written
+    Mandarin Chinese. This course is designed to consolidate basic grammar
+    knowledge and develop functional competence in speaking, listening, reading
+    and writing in interpersonal, interpretive and presentational modes of
+    communication. This course is not intended for students who already speak
+    Chinese natively. A student who has had three or more years of Chinese in
+    high school or who has otherwise acquired an equivalent proficiency may not
+    take CHI 211 without written permission from the instructor of the course.
+  credits: '3'
+  prerequisites: "C or better in CHI 101\_or CHI 112\_or CHI 120\_or equivalent or proficiency in Chinese or placement into 201 or 211. See http://www.stonybrook.edu/commcms/llrc/placement_challenge_exams/placement_exam.html for more information."
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 212
+  title: Intermediate Chinese II
+  description: >-
+    The second part of an intermediate one-year course to spoken and written
+    Mandarin Chinese. This course focuses on language skills including
+    listening, speaking, reading, and writing. It also expands the students’
+    exposure to some aspects of Chinese culture. This course is not intended for
+    students who already speak Chinese natively. A student who has had four or
+    more years of Chinese in high school or who has otherwise acquired an
+    equivalent proficiency may not take CHI 212 without written permission from
+    the instructor of the course.
+  credits: '3'
+  prerequisites: "C or better in CHI 211\_or equivalent or placement into 212. See http://www.stonybrook.edu/commcms/llrc/placement_challenge_exams/placement_exam.html for more information."
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HUM
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 220
+  title: Intermediate Chinese for Heritage Speakers
+  description: >-
+    An intermediate level Chinese language course for Chinese heritage students
+    who can communicate in Chinese orally on topics of daily routines and can
+    read and write short passages in Chinese with a command of 800-1000 Chinese
+    characters. The course continues to focus on reading and writing skills and
+    expand the depth and scope of exposure to Chinese culture beyond the
+    elementary level. The course is conducted in Mandarin Chinese. This course
+    is not intended for students who already speak Chinese natively. A student
+    who has had three or more years of Chinese in high school or who has
+    otherwise acquired an equivalent proficiency may not take CHI 220 without
+    written permission from the instructor of the course.
+  credits: '3'
+  prerequisites: CHI 120 or equivalent
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - GLO
+    - HUM
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 311
+  title: Advanced Chinese I
+  description: >-
+    The first part of an advanced course designed for the third-year students of
+    Chinese as a foreign or heritage language to strengthen their ability to
+    understand, speak, read, and write Chinese beyond the intermediate level.
+    Students learn to read and comprehend a variety of texts from Chinese
+    newspaper/magazine articles, TV/films, and literary works and to write
+    creatively and professionally in Chinese using sophisticated vocabulary and
+    advanced Chinese characters. Students will also be trained to comprehend
+    authentic spoken Mandarin Chinese, using a variety of audio-visual materials
+    and to communicate in Mandarin Chinese, applying appropriate socio-cultural
+    norms. This course is not intended for students who already speak, read and
+    write Chinese natively.
+  credits: '3'
+  prerequisites: "C or better in CHI 212\_or CHI 201\_or CHI 220\_or equivalent or placement into CHI 311. See http://www.stonybrook.edu/commcms/llrc/placement_challenge_exams/placement_exam.htm for more information."
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 312
+  title: Advanced Chinese II
+  description: >-
+    The second part of an advanced course designed for the third-year students
+    of Chinese as a foreign or heritage language to strengthen their ability to
+    understand, speak, read, and write Chinese beyond the intermediate level.
+    Students learn to read and comprehend a variety of texts from Chinese
+    newspaper/magazine articles, TV/films, and literary works and to write
+    creatively and professionally in Chinese using sophisticated vocabulary and
+    advanced Chinese characters. Students will also be trained to comprehend
+    authentic spoken Mandarin Chinese, using a variety of audio-visual materials
+    and to communicate in Mandarin Chinese, applying appropriate socio-cultural
+    norms. This course is not intended for students who already speak, read and
+    write Chinese natively.
+  credits: '3'
+  prerequisites: C or better in CHI 311 or equivalent or placement into CHI 312. See
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+    - LANG
+    - SPK
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 320
+  title: Advanced Chinese for Heritage Speakers
+  description: >-
+    An advanced level Chinese language course for Chinese heritage students who
+    can communicate in Chinese orally on topics of general interest and can read
+    and write mid-length passages in Chinese with a command of 1500-2000 Chinese
+    characters. The course continues to focus on reading and writing skills and
+    expand the depth and scope of exposure to Chinese culture beyond the
+    intermediate level. Students learn to read and comprehend a variety of texts
+    from Chinese newspapers/magazines, TV/films, and literary works and to write
+    creatively and professionally in Chinese using sophisticated vocabulary and
+    advanced Chinese characters.
+  credits: '3'
+  prerequisites: CHI 220 or equivalent
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+    - LANG
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 410
+  title: Business Chinese
+  description: >-
+    A course designed for students who wish to expand their Chinese
+    communication skills in a business context and understand socio-economic
+    situations as well as socio-cultural values in China. Upon completing this
+    course, students will be able to hold conversations with correct business
+    vocabulary and with culturally appropriate manners, speak effectively in
+    front of the intended audience in Chinese, read authentic materials related
+    to business and economics in China, and write business correspondence in
+    proper styles and formats.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: CHI 312
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - SBS
+    - SPK
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 411
+  title: Readings in Journalistic Chinese
+  description: >-
+    Narrative readings in Chinese selected from Chinese newspapers and
+    magazines, including news reports and narrations on life styles, people, and
+    landscapes. Students are expected to improve their skills in the analysis
+    and writing of narrative readings. This course is designed for students who
+    already have advanced level proficiency in Chinese, who can read and write
+    everyday vernacular Chinese, but who have not been exposed to more formal
+    language and literary forms.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: CHI 312
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 412
+  title: Readings in Classical Chinese
+  description: >-
+    Introduction to writings in Chinese that appeared before the May 4th
+    Movement (circa 1920), which marked the beginning of modern Chinese. The
+    course introduces students to readings in classical Chinese and to acquaint
+    students with cultures and customs of traditional China. This course is
+    designed for students who already have advanced level proficiency in
+    Chinese, who can read and write everyday vernacular Chinese, but who have
+    not been exposed to more formal language and literary forms.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: CHI 312
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 421
+  title: Chinese Poetry and Short Stories
+  description: >-
+    Selected masterpieces of poetry and short stories written during the first
+    half of the 20th century. Students are expected to improve their skills in
+    literature appreciation and to model their own writings after works read in
+    class. This course is designed for students who already have advanced level
+    proficiency in the Chinese language in all its forms including reading and
+    writing.
+  credits: '3'
+  prerequisites: Advanced level proficiency in Chinese
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 422
+  title: Chinese Lyric Prose and Plays
+  description: >-
+    Selected masterpieces of lyric prose and drama written during the first half
+    of the 20th century. Students are expected to improve their skills in
+    literature appreciation and to model their own writings after works read in
+    class. This course is designed for students who already have advanced level
+    proficiency in the Chinese language in all its forms including reading and
+    writing.
+  credits: '3'
+  prerequisites: Advanced level proficiency in Chinese
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - HFA
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 426
+  title: Structure of Mandarin Chinese
+  description: >-
+    Mandarin Chinese is only one of a very few contemporary languages whose
+    history is documented in an unbroken tradition extending back to the second
+    millennium BC. At the same time, it has more speakers than any other
+    language spoken in the modern world. This course, which is taught in
+    English, provides an introduction to the phonology, morphology, syntax,
+    semantics, and writing system of the Mandarin Chinese language. It is
+    designed to familiarize students with some fundamental knowledge of the
+    structure of spoken and written Mandarin Chinese. Specifically, it aims to
+    enable the students to acquire an understanding of basic methods used by
+    linguists to observe and gather Mandarin Chinese data, to delineate
+    structural properties with regard to the sound, tone, word, grammar, and
+    discourse of the language, and to develop a basic typological comparison
+    between Mandarin Chinese and English.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: CHI 312
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - ESI
+    - SBS
+  grading: null
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 444
+  title: Experiential Learning
+  description: >-
+    This course is designed for students who engage in a substantial, structured
+    experiential learning activity in conjunction with another class.
+    Experiential learning occurs when knowledge acquired through formal learning
+    and past experience are applied to a “real-world” setting or problem to
+    create new knowledge through a process of reflection, critical analysis,
+    feedback and synthesis. Beyond-the-classroom experiences that support
+    experiential learning may include: service learning, mentored research,
+    field work, or an internship.
+  credits: '0'
+  prerequisites: "WRT 102\_or equivalent; permission of the instructor and approval of the EXP contract (http://sb.cc.stonybrook.edu/bulletin/current/policiesandregulations/degree_requirements/EXPplus.php)"
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 447
+  title: Directed Readings in Chinese
+  description: >-
+    Individually supervised readings in selected topics in Chinese language and
+    literature or, alternatively, for the purpose of developing Chinese
+    vocabulary in a secondary field, in selected topics in the humanities,
+    social sciences, or natural sciences.
+
+
+    1-
+  credits: 1-6
+  prerequisites: Permission of department
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: null
+  repeatable: May be repeated.
+  notes: null
+  semesterId: 1258
+- code: CHI 475
+  title: Undergraduate Teaching Practicum I
+  description: >-
+    Each student conducts a weekly recitation section that supplements a lecture
+    course. The student receives regularly scheduled supervision from the
+    instructor. Responsibilities may include preparing material for discussion
+    and helping students with practice sessions.
+  credits: '3'
+  prerequisites: Interview; permission of instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 476
+  title: Undergraduate Teaching Practicum II
+  description: >-
+    Each student conducts a weekly recitation section that supplements a lecture
+    course. The student receives regularly scheduled supervision from the
+    instructor. Responsibilities may include preparing material for discussion
+    and helping students with practice sessions.
+  credits: '3'
+  prerequisites: null
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs:
+    - EXP
+  grading: S/U grading
+  repeatable: null
+  notes: null
+  semesterId: 1258
+- code: CHI 487
+  title: Supervised Research in Chinese
+  description: >-
+    An individual research project in Chinese, such as translation, analysis of
+    documents or literature, etc., in consultation with the instructor. Students
+    are expected to meet at regular intervals and to present the completed
+    project at the end of the semester.
+
+
+    0-
+  credits: 0-3
+  prerequisites: Interview; permission of instructor
+  preOrCorequisite: null
+  advisoryPrerequisites: null
+  corequisites: null
+  antirequisites: null
+  sbcs: []
+  grading: null
+  repeatable: May be repeated.
+  notes: null
+  semesterId: 1258

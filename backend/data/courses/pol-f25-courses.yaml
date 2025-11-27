@@ -16,6 +16,7 @@
     - GLO
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 102
@@ -36,6 +37,7 @@
     - SBS
     - USA
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 103
@@ -53,6 +55,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 201
@@ -75,6 +78,7 @@
   sbcs:
     - QPS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 214
@@ -101,6 +105,7 @@
     - GLO
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 216
@@ -120,6 +125,7 @@
     - GLO
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 270
@@ -140,6 +146,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 287
@@ -152,11 +159,11 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - |-
-      ESI
-
-      Repeatable
+    - ESI
   grading: S/U grading
+  repeatable: >-
+    May be repeated up to a limit of 12 credits, but only six credits may count
+    for major or minor requirements in political science.
   notes: null
   semesterId: 1258
 - code: POL 302
@@ -176,6 +183,7 @@
     - GLO
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 303
@@ -205,6 +213,7 @@
     - DIV
     - GLO
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 304
@@ -231,6 +240,7 @@
   sbcs:
     - GLO
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 305
@@ -248,6 +258,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 308
@@ -272,6 +283,7 @@
     - GLO
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 309
@@ -288,6 +300,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 310
@@ -311,6 +324,7 @@
     - DIV
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 311
@@ -328,6 +342,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 313
@@ -346,6 +361,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 317
@@ -365,6 +381,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 318
@@ -386,6 +403,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 319
@@ -403,6 +421,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 320
@@ -421,6 +440,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 322
@@ -439,6 +459,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 323
@@ -457,6 +478,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 324
@@ -477,6 +499,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 325
@@ -495,6 +518,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 327
@@ -519,6 +543,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 328
@@ -536,6 +561,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 330
@@ -559,6 +585,7 @@
     - DIV
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 332
@@ -577,6 +604,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 333
@@ -594,6 +622,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 334
@@ -614,6 +643,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 336
@@ -633,6 +663,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 337
@@ -650,6 +681,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 338
@@ -671,6 +703,7 @@
     - GLO
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 339
@@ -691,6 +724,7 @@
     - GLO
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 344
@@ -712,6 +746,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 346
@@ -730,6 +765,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 347
@@ -750,6 +786,7 @@
     - DIV
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 348
@@ -767,6 +804,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 349
@@ -787,6 +825,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 350
@@ -805,6 +844,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 351
@@ -822,6 +862,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 352
@@ -842,6 +883,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 353
@@ -863,6 +905,7 @@
     - DIV
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 359
@@ -881,6 +924,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 365
@@ -901,6 +945,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 366
@@ -922,6 +967,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 367
@@ -943,6 +989,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 368
@@ -963,6 +1010,7 @@
     - SBS
     - WRTD
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 369
@@ -986,6 +1034,7 @@
     - SBS
     - TECH
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 371
@@ -1006,6 +1055,7 @@
   sbcs:
     - STAS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 373
@@ -1033,6 +1083,7 @@
     - SBS
     - SNW
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 374
@@ -1055,6 +1106,7 @@
   sbcs:
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 375
@@ -1080,6 +1132,7 @@
     - SBS
     - SNW
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 378
@@ -1105,6 +1158,7 @@
     - CER
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 379
@@ -1134,6 +1188,7 @@
     - CER
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 380
@@ -1155,6 +1210,7 @@
     - GLO
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 390
@@ -1168,6 +1224,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: May be repeated as the topic changes.
   notes: null
   semesterId: 1258
 - code: POL 401
@@ -1181,6 +1238,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: May be repeated as the topic changes.
   notes: null
   semesterId: 1258
 - code: POL 402
@@ -1200,6 +1258,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 444
@@ -1221,8 +1280,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Graded S
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 447
@@ -1241,6 +1300,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: May be repeated, but total credit may not exceed six credits.
   notes: null
   semesterId: 1258
 - code: POL 458
@@ -1256,11 +1316,9 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - |-
-      SPK
-
-      Graded S
+    - SPK
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 459
@@ -1277,11 +1335,9 @@
   corequisites: null
   antirequisites: null
   sbcs:
-    - |-
-      WRTD
-
-      Graded S
+    - WRTD
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 475
@@ -1300,8 +1356,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Graded S
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 476
@@ -1321,11 +1377,11 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Graded S
   grading: >-
     . The course in which the student is permitted to work as a teaching
     assistant must be different from the course in which he or she previously
     served. Not for major credit.
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 477
@@ -1353,6 +1409,7 @@
     - ESI
     - SBS
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 487
@@ -1375,8 +1432,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Repeatable
   grading: null
+  repeatable: May be repeated but total credits may not exceed six credits.
   notes: null
   semesterId: 1258
 - code: POL 488
@@ -1399,8 +1456,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Repeatable
   grading: S/U grading
+  repeatable: May be repeated up to a limit of 12 credits.
   notes: null
   semesterId: 1258
 - code: POL 489
@@ -1425,8 +1482,8 @@
   antirequisites: null
   sbcs:
     - EXP
-    - Graded S
   grading: S/U grading
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 490
@@ -1452,6 +1509,7 @@
   sbcs:
     - EXP
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 495
@@ -1471,6 +1529,7 @@
   antirequisites: null
   sbcs: []
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
 - code: POL 496
@@ -1492,5 +1551,6 @@
     - ESI
     - WRTD
   grading: null
+  repeatable: null
   notes: null
   semesterId: 1258
