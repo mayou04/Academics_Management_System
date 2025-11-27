@@ -12,6 +12,21 @@ import type {
 import { evaluate } from "@/requisites/requisite.service";
 
 /**
+ * Format semester ID for display (e.g., 1208 -> "Fall 2020", 67 -> "Transfer")
+ */
+function formatSemesterDisplay(semesterId: number | null | undefined): string {
+  if (!semesterId) return "Unknown";
+  if (semesterId === 67) return "Transfer";
+
+  const yearPart = Math.floor(semesterId / 10);
+  const semPart = semesterId % 10;
+  const year = 2000 + yearPart;
+  const term = semPart === 8 ? "Fall" : semPart === 2 ? "Spring" : semPart === 4 ? "Summer I" : "Summer II";
+
+  return `${term} ${year}`;
+}
+
+/**
  * Result of evaluating a single requisite node
  */
 export interface RequisiteEvaluationResult {
@@ -113,29 +128,45 @@ async function evaluateRequisiteDetailed(
     case "COURSE": {
       // Find if this course has been completed
       const courseReq = requisite as CourseNode;
-      const courseId = courseReq.courseId;
+      const courseId = courseReq.courseId; // Format: "CSE 114", "AMS 151", etc.
       const completedSemesters = academicRecord.completedSemesters || [];
-      const completedCourse = completedSemesters
-        .flatMap((sem) => (typeof sem === "string" ? [] : sem.courses || []))
-        .find((c) => {
-          if (typeof c === "string" || !c) return false;
-          // @ts-expect-error - course might have courseId or course property
-          const cId = c.courseId || c.course?.courseId || c.course;
-          return cId === courseId;
-        });
 
-      if (completedCourse && typeof completedCourse !== "string") {
-        result.coursesUsed = [
-          {
-            courseId,
-            // @ts-expect-error - accessing course properties that may vary
-            courseName: completedCourse.courseName || completedCourse.course?.name,
-            // @ts-expect-error
-            grade: completedCourse.grade,
-            // @ts-expect-error
-            credits: completedCourse.credits,
-          },
-        ];
+      // Parse courseId into department and number
+      const [department, courseNumber] = courseId.split(" ");
+
+      // Find matching course in any completed semester
+      const matchingCourses: Array<{
+        courseId: string;
+        courseName?: string;
+        grade?: string;
+        credits?: number;
+        semester?: string;
+      }> = [];
+
+      for (const sem of completedSemesters) {
+        if (typeof sem === "string") continue;
+        const semesterIdValue = (sem as { semester?: number }).semester;
+        const courses = sem.courses || [];
+
+        for (const c of courses) {
+          if (typeof c === "string" || !c) continue;
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const course = c as any;
+          // Match by _department and _courseNumber (from import)
+          if (course._department === department && course._courseNumber?.toString() === courseNumber) {
+            matchingCourses.push({
+              courseId,
+              courseName: course.courseName || `${department} ${courseNumber}`,
+              grade: course.gradeSymbol || course.grade || "N/A",
+              credits: course.attemptedCredits || course.credits || 0,
+              semester: formatSemesterDisplay(semesterIdValue),
+            });
+          }
+        }
+      }
+
+      if (matchingCourses.length > 0) {
+        result.coursesUsed = matchingCourses;
       }
       break;
     }
@@ -215,6 +246,54 @@ async function evaluateRequisiteDetailed(
       result.description = getRequisiteDescription(requisite);
       break;
     }
+
+    case "CONSTRAINT": {
+      // CONSTRAINT nodes have a single child that must satisfy the constraint (e.g., min grade)
+      // Recursively evaluate the child
+      const constraintNode = requisite as { child?: Requisite; minGrade?: string };
+      if (constraintNode.child) {
+        const childResult = await evaluateRequisiteDetailed(constraintNode.child, academicRecord, waivers);
+        result.children = [childResult];
+
+        // Update description to include constraint info
+        if (constraintNode.minGrade) {
+          result.description = `Maintain minimum grade of ${constraintNode.minGrade}`;
+        }
+
+        // Progress is based on the child
+        if (childResult.progress) {
+          result.progress = childResult.progress;
+        }
+      }
+      break;
+    }
+
+    case "CONTEXT": {
+      // CONTEXT nodes have a single child (prerequisite vs corequisite context)
+      // Recursively evaluate the child
+      const contextNode = requisite as { child?: Requisite; context?: string };
+      if (contextNode.child) {
+        const childResult = await evaluateRequisiteDetailed(contextNode.child, academicRecord, waivers);
+        result.children = [childResult];
+
+        // Progress is based on the child
+        if (childResult.progress) {
+          result.progress = childResult.progress;
+        }
+      }
+      break;
+    }
+
+    case "NOT": {
+      // NOT nodes have a single child that must NOT be satisfied
+      // Recursively evaluate the child
+      const notNode = requisite as { child?: Requisite };
+      if (notNode.child) {
+        const childResult = await evaluateRequisiteDetailed(notNode.child, academicRecord, waivers);
+        result.children = [childResult];
+      }
+      break;
+    }
   }
 
   return result;
@@ -264,11 +343,21 @@ function getRequisiteDescription(requisite: Requisite): string {
       return desc;
     }
 
-    case "CONSTRAINT":
-      return "Additional constraint";
+    case "CONSTRAINT": {
+      const constraintNode = requisite as { minGrade?: string };
+      if (constraintNode.minGrade) {
+        return `Maintain minimum grade of ${constraintNode.minGrade}`;
+      }
+      return "Grade constraint requirement";
+    }
 
-    case "CONTEXT":
+    case "CONTEXT": {
+      const contextNode = requisite as { context?: string };
+      if (contextNode.context) {
+        return `${contextNode.context} requirement`;
+      }
       return "Context requirement";
+    }
 
     case "NOT":
       return "Must not satisfy";

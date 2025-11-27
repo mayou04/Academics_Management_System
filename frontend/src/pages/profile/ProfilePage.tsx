@@ -140,7 +140,7 @@ const ProfilePage = () => {
             <AcademicHistoryTab user={user} />
           </TabsContent>
           <TabsContent value="degree" className="mt-4">
-            <DegreeStatusTab />
+            <DegreeStatusTab user={user} />
           </TabsContent>
           <TabsContent value="audit" className="mt-4">
             <AuditLogTab user={user} />

@@ -29,6 +29,10 @@ interface ClassScheduleEntry {
 function formatSemesterCode(semId?: number | string): string {
   if (!semId) return "Unknown Term";
   const semStr = String(semId);
+  // Special case: semester 67 is Transfer Courses
+  if (semStr === "67" || semId === 67) {
+    return "Transfer Courses";
+  }
   // New scheme: 1XXY (XX=last two digits of year, Y=term)
   if (semStr.length === 4 && semStr.startsWith("1")) {
     const year = `20${semStr.substring(1, 3)}`;
@@ -116,21 +120,6 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
 
         try {
           if (department && courseNumber && sectionNumber && selectedSemesterId) {
-            // Convert semester ID to term and year (format: 1XXY where XX=year, Y=term code)
-            const semIdStr = String(selectedSemesterId);
-            let term: string | undefined;
-            let year: number | undefined;
-
-            if (semIdStr.length === 4 && semIdStr.startsWith("1")) {
-              year = 2000 + parseInt(semIdStr.substring(1, 3));
-              const termCode = semIdStr.substring(3);
-              if (termCode === "1") term = "Winter";
-              else if (termCode === "5") term = "Spring";
-              else if (termCode === "6") term = "Summer I";
-              else if (termCode === "7") term = "Summer II";
-              else if (termCode === "8") term = "Fall";
-            }
-
             // Normalize section number: pad numeric sections to 2 digits (e.g., "1" -> "01")
             const sectionStr = String(sectionNumber);
             let normalizedSectionNumber = sectionStr;

@@ -20,25 +20,286 @@ students:
     graduation: null
     transfer_courses: []
     classes:
-      - class_id: 88888
-        department: CSE
-        course_num: 101
-        section: 01
-        semester: Fall
-        year: 2025
-        credits: 3
-        GPNC: null
-        grade: A
-      - class_id: 88888
+      # === Fall 2023 (Freshman year, first semester) ===
+      - class_id: 10001
         department: CSE
         course_num: 114
         section: 01
         semester: Fall
+        year: 2023
+        credits: 4
+        GPNC: null
+        grade: A
+      - class_id: 10002
+        department: AMS
+        course_num: 151
+        section: 01
+        semester: Fall
+        year: 2023
+        credits: 3
+        GPNC: null
+        grade: A-
+      - class_id: 10003
+        department: WRT
+        course_num: 102
+        section: 01
+        semester: Fall
+        year: 2023
+        credits: 3
+        GPNC: null
+        grade: B+
+      - class_id: 10004
+        department: PHY
+        course_num: 131
+        section: 01
+        semester: Fall
+        year: 2023
+        credits: 4
+        GPNC: null
+        grade: B
+
+      # === Spring 2024 (Freshman year, second semester) ===
+      - class_id: 10005
+        department: CSE
+        course_num: 214
+        section: 02
+        semester: Spring
+        year: 2024
+        credits: 4
+        GPNC: null
+        grade: A-
+      - class_id: 10006
+        department: CSE
+        course_num: 215
+        section: 01
+        semester: Spring
+        year: 2024
+        credits: 3
+        GPNC: null
+        grade: B+
+      - class_id: 10007
+        department: AMS
+        course_num: 161
+        section: 01
+        semester: Spring
+        year: 2024
+        credits: 3
+        GPNC: null
+        grade: A
+      - class_id: 10008
+        department: PHY
+        course_num: 133
+        section: 01
+        semester: Spring
+        year: 2024
+        credits: 1
+        GPNC: null
+        grade: B+
+      - class_id: 10009
+        department: PHY
+        course_num: 132
+        section: 01
+        semester: Spring
+        year: 2024
+        credits: 4
+        GPNC: null
+        grade: B
+
+      # === Fall 2024 (Sophomore year, first semester) ===
+      - class_id: 10010
+        department: CSE
+        course_num: 216
+        section: 01
+        semester: Fall
+        year: 2024
+        credits: 3
+        GPNC: null
+        grade: A
+      - class_id: 10011
+        department: CSE
+        course_num: 220
+        section: R01
+        semester: Fall
+        year: 2024
+        credits: 4
+        GPNC: null
+        grade: B+
+      - class_id: 10012
+        department: AMS
+        course_num: 210
+        section: 01
+        semester: Fall
+        year: 2024
+        credits: 3
+        GPNC: null
+        grade: A-
+      - class_id: 10013
+        department: AMS
+        course_num: 261
+        section: 01
+        semester: Fall
+        year: 2024
+        credits: 3
+        GPNC: null
+        grade: B+
+      - class_id: 10014
+        department: HIS
+        course_num: 101
+        section: 01
+        semester: Fall
+        year: 2024
+        credits: 3
+        GPNC: null
+        grade: A-
+
+      # === Spring 2025 (Sophomore year, second semester) ===
+      - class_id: 10015
+        department: CSE
+        course_num: 303
+        section: 01
+        semester: Spring
         year: 2025
         credits: 3
         GPNC: null
         grade: A
-    course_plan: []
+      - class_id: 10016
+        department: CSE
+        course_num: 310
+        section: 01
+        semester: Spring
+        year: 2025
+        credits: 3
+        GPNC: null
+        grade: B+
+      - class_id: 10017
+        department: AMS
+        course_num: 301
+        section: 01
+        semester: Spring
+        year: 2025
+        credits: 3
+        GPNC: null
+        grade: A-
+      - class_id: 10018
+        department: AMS
+        course_num: 310
+        section: 01
+        semester: Spring
+        year: 2025
+        credits: 3
+        GPNC: null
+        grade: B+
+      - class_id: 10019
+        department: BIO
+        course_num: 201
+        section: 01
+        semester: Spring
+        year: 2025
+        credits: 4
+        GPNC: null
+        grade: B
+
+      # === Fall 2025 (Junior year, first semester - IN PROGRESS) ===
+      - class_id: 10020
+        department: CSE
+        course_num: 316
+        section: 01
+        semester: Fall
+        year: 2025
+        credits: 3
+        GPNC: null
+        grade: IP # In Progress
+      - class_id: 10021
+        department: CSE
+        course_num: 320
+        section: 01
+        semester: Fall
+        year: 2025
+        credits: 3
+        GPNC: null
+        grade: IP # In Progress
+      - class_id: 10022
+        department: CSE
+        course_num: 373
+        section: 01
+        semester: Fall
+        year: 2025
+        credits: 3
+        GPNC: null
+        grade: R # Registered
+      - class_id: 10023
+        department: AMS
+        course_num: 315
+        section: 01
+        semester: Fall
+        year: 2025
+        credits: 3
+        GPNC: null
+        grade: IP # In Progress
+      - class_id: 10024
+        department: ECO
+        course_num: 108
+        section: 01
+        semester: Fall
+        year: 2025
+        credits: 3
+        GPNC: null
+        grade: R # Registered
+
+    course_plan:
+      # === Spring 2026 (Junior year, second semester - PLANNED) ===
+      - department: CSE
+        course_num: 416
+        semester: Spring
+        year: 2026
+        credits: 3
+      - department: CSE
+        course_num: 312
+        semester: Spring
+        year: 2026
+        credits: 3
+      - department: AMS
+        course_num: 361
+        semester: Spring
+        year: 2026
+        credits: 3
+      - department: AMS
+        course_num: 311
+        semester: Spring
+        year: 2026
+        credits: 3
+      - department: POL
+        course_num: 102
+        semester: Spring
+        year: 2026
+        credits: 3
+
+      # === Fall 2026 (Senior year, first semester - PLANNED) ===
+      - department: CSE
+        course_num: 376
+        semester: Fall
+        year: 2026
+        credits: 3
+      - department: CSE
+        course_num: 355
+        semester: Fall
+        year: 2026
+        credits: 3
+      - department: AMS
+        course_num: 325
+        semester: Fall
+        year: 2026
+        credits: 3
+      - department: AMS
+        course_num: 331
+        semester: Fall
+        year: 2026
+        credits: 3
+      - department: PHI
+        course_num: 108
+        semester: Fall
+        year: 2026
+        credits: 3
     account_holds:
       - type: Financial Hold
         description: Outstanding tuition balance
