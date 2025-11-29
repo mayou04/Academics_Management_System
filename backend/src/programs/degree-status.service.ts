@@ -9,7 +9,7 @@ import type {
   Requisite,
   Student,
 } from "@app-types";
-import { evaluate } from "@/requisites/requisite.service";
+import { ComparisonOps } from "@shared/_legacy";
 
 /**
  * Format semester ID for display (e.g., 1208 -> "Fall 2020", 67 -> "Transfer")
@@ -20,10 +20,39 @@ function formatSemesterDisplay(semesterId: number | null | undefined): string {
 
   const yearPart = Math.floor(semesterId / 10);
   const semPart = semesterId % 10;
-  const year = 2000 + yearPart;
-  const term = semPart === 8 ? "Fall" : semPart === 2 ? "Spring" : semPart === 4 ? "Summer I" : "Summer II";
+  const year = 1900 + yearPart;
+  const term =
+    semPart === 8
+      ? "Fall"
+      : semPart === 2
+        ? "Spring"
+        : semPart === 4
+          ? "Summer I"
+          : semPart === 1
+            ? "Winter"
+            : semPart === 5
+              ? "Spring"
+              : semPart === 6
+                ? "Summer I"
+                : "Summer II";
 
   return `${term} ${year}`;
+}
+
+/**
+ * Compare two numeric values using a comparison operator
+ */
+function compareValue(actual: number, operator: ComparisonOps, expected: number): boolean {
+  switch (operator) {
+    case ComparisonOps.gte:
+      return actual >= expected;
+    case ComparisonOps.lte:
+      return actual <= expected;
+    case ComparisonOps.eq:
+      return actual === expected;
+    default:
+      return false;
+  }
 }
 
 /**
@@ -103,24 +132,17 @@ async function evaluateRequisiteDetailed(
     };
   }
 
-  // Create dummy semester for evaluation
-  const dummySemester = {
-    _id: "dummy",
-    semester: 0,
-    termGpa: 0,
-    credits: 0,
-    courses: [],
-  };
-
-  // Evaluate using existing evaluate function
-  const satisfied = await evaluate(requisite, academicRecord, dummySemester, "PREREQUISITE", waivers);
-
   // Build detailed result based on requisite type
+  // Use the description from the requisite node if available, otherwise generate a generic one
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const nodeDescription = (requisite as any).description as string | undefined;
+
+  // Initialize result - satisfied will be calculated based on node type
   const result: RequisiteEvaluationResult = {
     requisite,
-    satisfied,
+    satisfied: false, // Will be updated based on node type evaluation
     waived: false,
-    description: getRequisiteDescription(requisite),
+    description: nodeDescription || getRequisiteDescription(requisite),
   };
 
   // Handle different requisite types
@@ -167,6 +189,14 @@ async function evaluateRequisiteDetailed(
 
       if (matchingCourses.length > 0) {
         result.coursesUsed = matchingCourses;
+        // Check if any matching course has a valid passing grade
+        // Grades like "IP", "R", "N/A" mean the course is in progress or not completed
+        const hasPassingGrade = matchingCourses.some(
+          (c) => c.grade && c.grade !== "IP" && c.grade !== "R" && c.grade !== "N/A" && c.grade !== "W",
+        );
+        if (hasPassingGrade) {
+          result.satisfied = true;
+        }
       }
       break;
     }
@@ -176,19 +206,30 @@ async function evaluateRequisiteDetailed(
       // Recursively evaluate children
       const nodeWithChildren = requisite as AndNode | OrNode;
       if (nodeWithChildren.children && nodeWithChildren.children.length > 0) {
-        result.children = await Promise.all(
+        const allChildren = await Promise.all(
           nodeWithChildren.children.map((child: Requisite) =>
             evaluateRequisiteDetailed(child, academicRecord, waivers),
           ),
         );
 
         // Calculate progress
-        const satisfiedCount = result.children.filter((c) => c.satisfied).length;
+        const satisfiedCount = allChildren.filter((c) => c.satisfied).length;
         result.progress = {
           current: satisfiedCount,
           required: requisite.type === "AND" ? nodeWithChildren.children.length : 1,
           unit: "courses",
         };
+
+        // Update satisfied based on children
+        if (requisite.type === "AND") {
+          result.satisfied = satisfiedCount === nodeWithChildren.children.length;
+          result.children = allChildren;
+        } else {
+          result.satisfied = satisfiedCount >= 1;
+          // For OR nodes: if satisfied, only show the satisfied children to reduce clutter
+          // if not satisfied, show all options
+          result.children = result.satisfied ? allChildren.filter((c) => c.satisfied || c.waived) : allChildren;
+        }
       }
       break;
     }
@@ -209,41 +250,112 @@ async function evaluateRequisiteDetailed(
           required: minimum,
           unit: "courses",
         };
+
+        // Update satisfied based on minimum
+        result.satisfied = satisfiedCount >= minimum;
       }
       break;
     }
 
     case "QUERY": {
-      // Query type - find matching courses
+      // Query type - find matching courses by department or other criteria
+      const queryNode = requisite as QueryNode;
       const completedSemesters = academicRecord.completedSemesters || [];
-      const matchingCourses = completedSemesters
-        .flatMap((sem) => (typeof sem === "string" ? [] : sem.courses || []))
-        .filter((c) => {
-          if (typeof c === "string" || !c) return false;
-          // Simple matching logic - you may need to enhance this based on query structure
-          return true; // Placeholder
-        });
+      const coursesUsed: Array<{
+        courseId: string;
+        courseName?: string;
+        grade?: string;
+        credits?: number;
+        semester?: string;
+      }> = [];
 
-      if (matchingCourses.length > 0) {
-        result.coursesUsed = matchingCourses
-          .filter((c): c is Exclude<typeof c, string> => typeof c !== "string" && c !== null)
-          .map((c) => ({
-            // @ts-expect-error
-            courseId: c.courseId || c.course?.courseId || c.course,
-            // @ts-expect-error
-            courseName: c.courseName || c.course?.name,
-            // @ts-expect-error
-            grade: c.grade,
-            // @ts-expect-error
-            credits: c.credits,
-          }));
+      // Match courses by department if specified
+      for (const sem of completedSemesters) {
+        if (typeof sem === "string") continue;
+        const semesterIdValue = (sem as { semester?: number }).semester;
+        const semesterCourses = sem.courses || [];
+
+        for (const c of semesterCourses) {
+          if (typeof c === "string" || !c) continue;
+
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const course = c as any;
+
+          // Match by department if specified in query
+          if (queryNode.department && course._department !== queryNode.department) {
+            continue;
+          }
+
+          const courseId = `${course._department} ${course._courseNumber}`;
+          const grade = course.gradeSymbol || "N/A";
+          const credits = course.attemptedCredits || 0;
+          const semester = formatSemesterDisplay(semesterIdValue || course._semester);
+
+          coursesUsed.push({
+            courseId,
+            courseName: courseId,
+            grade,
+            credits,
+            semester,
+          });
+        }
+      }
+
+      // Don't populate coursesUsed for QUERY nodes - they aggregate many courses
+      // and would create visual clutter. Instead, just update the description.
+
+      // Check if requirements are met
+      let requirementsMet = coursesUsed.length > 0;
+
+      // Check minCount if specified
+      if (queryNode.minCount) {
+        requirementsMet = coursesUsed.length >= queryNode.minCount;
+      }
+
+      // Check minCredits if specified
+      if (queryNode.minCredits) {
+        const totalCredits = coursesUsed.reduce((sum, c) => sum + (c.credits || 0), 0);
+        requirementsMet = requirementsMet && totalCredits >= queryNode.minCredits;
+      }
+
+      result.satisfied = requirementsMet;
+
+      // Update description to show course count if description is not provided
+      if (!nodeDescription && coursesUsed.length > 0) {
+        result.description = `${coursesUsed.length} ${queryNode.department || ""} course${coursesUsed.length !== 1 ? "s" : ""} completed`;
       }
       break;
     }
 
     case "ATTRIBUTE": {
       // GPA or credit requirements
-      result.description = getRequisiteDescription(requisite);
+      const attrNode = requisite as AttributeNode;
+
+      // Evaluate the attribute requirement
+      switch (attrNode.attribute) {
+        case "GPA":
+          result.satisfied = compareValue(academicRecord.cumulativeGpa, attrNode.comparison, attrNode.value as number);
+          break;
+        case "CREDITS":
+          result.satisfied = compareValue(
+            academicRecord.cumulativeEarnedCredits,
+            attrNode.comparison,
+            attrNode.value as number,
+          );
+          break;
+        case "STANDING":
+          result.satisfied = academicRecord.standing === attrNode.value;
+          break;
+        case "MAJOR":
+          result.satisfied = (academicRecord.programs || []).some((p) => {
+            if (typeof p === "string") return false;
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            return (p as any).type === "MAJOR" && (p as any).name === attrNode.value;
+          });
+          break;
+      }
+
+      // Description already set from nodeDescription or getRequisiteDescription
       break;
     }
 
@@ -255,12 +367,13 @@ async function evaluateRequisiteDetailed(
         const childResult = await evaluateRequisiteDetailed(constraintNode.child, academicRecord, waivers);
         result.children = [childResult];
 
-        // Update description to include constraint info
-        if (constraintNode.minGrade) {
+        // Update description to include constraint info only if no description was provided
+        if (!nodeDescription && constraintNode.minGrade) {
           result.description = `Maintain minimum grade of ${constraintNode.minGrade}`;
         }
 
-        // Progress is based on the child
+        // Inherit satisfied status and progress from child
+        result.satisfied = childResult.satisfied;
         if (childResult.progress) {
           result.progress = childResult.progress;
         }
@@ -276,7 +389,8 @@ async function evaluateRequisiteDetailed(
         const childResult = await evaluateRequisiteDetailed(contextNode.child, academicRecord, waivers);
         result.children = [childResult];
 
-        // Progress is based on the child
+        // Inherit satisfied status and progress from child
+        result.satisfied = childResult.satisfied;
         if (childResult.progress) {
           result.progress = childResult.progress;
         }
@@ -291,6 +405,9 @@ async function evaluateRequisiteDetailed(
       if (notNode.child) {
         const childResult = await evaluateRequisiteDetailed(notNode.child, academicRecord, waivers);
         result.children = [childResult];
+
+        // Invert the satisfied status
+        result.satisfied = !childResult.satisfied;
       }
       break;
     }

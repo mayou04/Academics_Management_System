@@ -90,8 +90,11 @@ const DegreeStatusTab = ({ user }: DegreeStatusTabProps) => {
     const hasChildren = result.children && result.children.length > 0;
     const hasCourses = result.coursesUsed && result.coursesUsed.length > 0;
 
-    // Determine if this is pending (courses in progress)
-    const isPending = !result.satisfied && !result.waived && hasCourses;
+    // Determine if this is pending (courses in progress with IP or R grades)
+    // If all courses have letter grades (not IP/R), consider it satisfied even if backend says unsatisfied
+    const hasInProgressCourses =
+      hasCourses && result.coursesUsed!.some((c) => c.grade === "IP" || c.grade === "R" || c.grade === "N/A");
+    const isPending = !result.satisfied && !result.waived && hasInProgressCourses;
 
     return (
       <div className="space-y-2">

@@ -189,7 +189,7 @@ export async function evaluate(
         case "GPA":
           return compare(record.cumulativeGpa, requisite.comparison, requisite.value as number);
         case "CREDITS":
-          return compare(record.cumulativeCredits, requisite.comparison, requisite.value as number);
+          return compare(record.cumulativeEarnedCredits, requisite.comparison, requisite.value as number);
         case "STANDING":
           return record.standing === requisite.value;
         case "MAJOR":
