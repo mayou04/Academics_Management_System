@@ -211,9 +211,9 @@
             description: "At least two core lecture courses.",
             children:
               [
-                { courseId: "BIO 201" },
-                { courseId: "BIO 202" },
-                { courseId: "BIO 203" },
+                { type: COURSE, courseId: "BIO 201" },
+                { type: COURSE, courseId: "BIO 202" },
+                { type: COURSE, courseId: "BIO 203" },
               ],
           }
         - {
@@ -221,10 +221,14 @@
             description: "Core lab sequence.",
             children:
               [
-                { courseId: "BIO 204" },
+                { type: COURSE, courseId: "BIO 204" },
                 {
                   type: OR,
-                  children: [{ courseId: "BIO 205" }, { courseId: "BIO 207" }],
+                  children:
+                    [
+                      { type: COURSE, courseId: "BIO 205" },
+                      { type: COURSE, courseId: "BIO 207" },
+                    ],
                 },
               ],
           }

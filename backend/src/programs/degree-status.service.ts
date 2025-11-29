@@ -10,6 +10,7 @@ import type {
   Student,
 } from "@app-types";
 import { ComparisonOps } from "@shared/_legacy";
+import { UniversityRequirementModel } from "@/db/academic.schema";
 
 /**
  * Format semester ID for display (e.g., 1208 -> "Fall 2020", 67 -> "Transfer")
@@ -176,9 +177,11 @@ async function evaluateRequisiteDetailed(
           const course = c as any;
           // Match by _department and _courseNumber (from import)
           if (course._department === department && course._courseNumber?.toString() === courseNumber) {
+            // Use courseName if it exists and is different from courseId, otherwise use courseId
+            const courseName = course.courseName && course.courseName !== courseId ? course.courseName : undefined;
             matchingCourses.push({
               courseId,
-              courseName: course.courseName || `${department} ${courseNumber}`,
+              courseName,
               grade: course.gradeSymbol || course.grade || "N/A",
               credits: course.attemptedCredits || course.credits || 0,
               semester: formatSemesterDisplay(semesterIdValue),
@@ -253,6 +256,12 @@ async function evaluateRequisiteDetailed(
 
         // Update satisfied based on minimum
         result.satisfied = satisfiedCount >= minimum;
+
+        // For MINIMUM_OF nodes: if satisfied, only show the satisfied children to reduce clutter
+        // if not satisfied, show all options
+        if (result.satisfied) {
+          result.children = result.children.filter((c) => c.satisfied || c.waived);
+        }
       }
       break;
     }
@@ -320,9 +329,16 @@ async function evaluateRequisiteDetailed(
 
       result.satisfied = requirementsMet;
 
-      // Update description to show course count if description is not provided
-      if (!nodeDescription && coursesUsed.length > 0) {
-        result.description = `${coursesUsed.length} ${queryNode.department || ""} course${coursesUsed.length !== 1 ? "s" : ""} completed`;
+      // Update progress to show course count
+      if (coursesUsed.length > 0) {
+        // Store progress without overwriting the main description
+        if (!result.progress) {
+          result.progress = {
+            current: coursesUsed.length,
+            required: queryNode.minCount || 1,
+            unit: "courses",
+          };
+        }
       }
       break;
     }
@@ -443,20 +459,55 @@ function getRequisiteDescription(requisite: Requisite): string {
         return `Maintain GPA of ${attrNode.value || "N/A"}`;
       }
       if (attrNode.attribute === "CREDITS") {
-        return `Complete ${attrNode.value || "N/A"} credits`;
+        const creditValue = attrNode.value || 120;
+        return `Complete ${creditValue} total credits for graduation`;
       }
-      return `Requirement: ${attrNode.attribute}`;
+      if (attrNode.attribute === "STANDING") {
+        return `Student standing: ${attrNode.value}`;
+      }
+      if (attrNode.attribute === "MAJOR") {
+        return `Major requirement`;
+      }
+      // Fallback with safety check for undefined attribute
+      return attrNode.attribute ? `${attrNode.attribute} requirement` : "Requirement";
     }
 
     case "QUERY": {
       const queryNode = requisite as QueryNode;
-      let desc = "Complete matching courses";
-      if (queryNode.department) {
+
+      // Build a detailed description based on the query parameters
+      let desc = "";
+
+      // Start with count requirement
+      if (queryNode.minCount) {
+        desc = `Complete ${queryNode.minCount} course${queryNode.minCount !== 1 ? "s" : ""}`;
+      } else {
+        desc = "Complete courses";
+      }
+
+      // Add department or SBC category
+      if (queryNode.sbc) {
+        desc += ` satisfying ${queryNode.sbc} requirement`;
+      } else if (queryNode.department) {
         desc += ` from ${queryNode.department}`;
       }
-      if (queryNode.minCredits) {
-        desc += ` (min ${queryNode.minCredits} credits)`;
+
+      // Add course level range if specified
+      if (queryNode.minNumber || queryNode.maxNumber) {
+        if (queryNode.minNumber && queryNode.maxNumber) {
+          desc += ` (level ${queryNode.minNumber}-${queryNode.maxNumber})`;
+        } else if (queryNode.minNumber) {
+          desc += ` (${queryNode.minNumber}+ level)`;
+        } else if (queryNode.maxNumber) {
+          desc += ` (up to ${queryNode.maxNumber} level)`;
+        }
       }
+
+      // Add credit requirement if specified
+      if (queryNode.minCredits) {
+        desc += ` totaling ${queryNode.minCredits}+ credits`;
+      }
+
       return desc;
     }
 
@@ -528,6 +579,8 @@ export async function getStudentDegreeStatus(student: Student): Promise<ProgramS
         _id: prog._id?.toString() || "",
         name: prog.name,
         code: prog.programCode || "",
+        type: prog.type,
+        degree: prog.degree,
       },
       admissionStatus: {
         satisfied: true,
@@ -561,6 +614,54 @@ export async function getStudentDegreeStatus(student: Student): Promise<ProgramS
     }
 
     statuses.push(programStatus);
+  }
+
+  // Add university-wide graduation requirements
+  try {
+    const universityReqs = await UniversityRequirementModel.find();
+
+    for (const req of universityReqs) {
+      let programName = "University Requirements";
+      let programCode = "UNIV";
+
+      if (req.type === "CREDITS_TOTAL") {
+        programName = "Total Credits Requirement";
+        programCode = "CREDITS";
+      } else if (req.type === "SBC") {
+        programName = "SBC Requirements";
+        programCode = "SBC";
+      }
+
+      const programStatus: ProgramStatus = {
+        program: {
+          _id: req._id?.toString() || "",
+          name: programName,
+          code: programCode,
+        },
+        admissionStatus: {
+          satisfied: true,
+          waived: false,
+        },
+        degreeStatus: {
+          satisfied: false,
+          percentComplete: 0,
+        },
+      };
+
+      if (req.requisite) {
+        const degreeResult = await evaluateRequisiteDetailed(req.requisite as Requisite, academicRecord, waivers);
+        const percentComplete = calculateCompletionPercentage(degreeResult);
+        programStatus.degreeStatus = {
+          satisfied: degreeResult.satisfied,
+          percentComplete,
+          details: degreeResult,
+        };
+      }
+
+      statuses.push(programStatus);
+    }
+  } catch (error) {
+    console.error("Error loading university requirements:", error);
   }
 
   return statuses;

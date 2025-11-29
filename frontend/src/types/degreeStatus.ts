@@ -39,6 +39,8 @@ export interface ProgramStatus {
     _id: string;
     name: string;
     code: string;
+    type?: string;
+    degree?: string;
   };
   /** Admission requirement evaluation */
   admissionStatus: {

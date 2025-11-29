@@ -12,14 +12,12 @@ interface DegreeStatusTabProps {
   user: IUser;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const DegreeStatusTab = ({ user }: DegreeStatusTabProps) => {
-  // Fetch detailed degree status from API
-  const {
-    data: apiResponse,
-    loading,
-    error,
-  } = useAutoApiResource<ApiResponse<ProgramStatus[]>>("/programs/degree-status");
+  // Fetch detailed degree status from API using the user's SBU_ID
+  // This ensures we always fetch the correct user's data regardless of how the page was accessed
+  const apiEndpoint = user?.SBU_ID ? `/programs/degree-status/${user.SBU_ID}` : null;
+
+  const { data: apiResponse, loading, error } = useAutoApiResource<ApiResponse<ProgramStatus[]>>(apiEndpoint);
 
   // Extract the actual data from the API response
   // Handle both simple (data: ProgramStatus[]) and paginated (data: ProgramStatus[][]) responses
@@ -235,8 +233,18 @@ const DegreeStatusTab = ({ user }: DegreeStatusTabProps) => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {degreeStatusData.map((programStatus, idx) => (
               <div key={idx} className="p-4 border rounded-lg space-y-2">
-                <h4 className="font-semibold">{programStatus.program.name}</h4>
-                <p className="text-xs text-muted-foreground">{programStatus.program.code}</p>
+                <div className="flex items-center justify-between">
+                  <h4 className="font-semibold">{programStatus.program.name}</h4>
+                  {programStatus.program.type && (
+                    <Badge variant="secondary" className="text-xs">
+                      {programStatus.program.type}
+                    </Badge>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {programStatus.program.code}
+                  {programStatus.program.degree && ` • ${programStatus.program.degree}`}
+                </p>
                 <Progress value={programStatus.degreeStatus.percentComplete} className="h-2" />
                 <p className="text-sm text-muted-foreground text-right">
                   {programStatus.degreeStatus.percentComplete.toFixed(0)}% Complete
@@ -276,9 +284,14 @@ const DegreeStatusTab = ({ user }: DegreeStatusTabProps) => {
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>{programStatus.program.name}</CardTitle>
+                <div className="flex items-center gap-2">
+                  <CardTitle>{programStatus.program.name}</CardTitle>
+                  {programStatus.program.type && <Badge variant="secondary">{programStatus.program.type}</Badge>}
+                </div>
                 <CardDescription>
-                  {programStatus.program.code} • {programStatus.degreeStatus.percentComplete.toFixed(0)}% Complete
+                  {programStatus.program.code}
+                  {programStatus.program.degree && ` (${programStatus.program.degree})`} •{" "}
+                  {programStatus.degreeStatus.percentComplete.toFixed(0)}% Complete
                 </CardDescription>
               </div>
               <Badge

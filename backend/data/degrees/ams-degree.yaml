@@ -109,37 +109,53 @@
               [
                 {
                   type: AND,
-                  children: [{ courseId: "AMS 151" }, { courseId: "AMS 161" }],
+                  children:
+                    [
+                      { type: COURSE, courseId: "AMS 151" },
+                      { type: COURSE, courseId: "AMS 161" },
+                    ],
                 },
                 {
                   type: AND,
                   children:
                     [
-                      { courseId: "MAT 125" },
-                      { courseId: "MAT 126" },
-                      { courseId: "MAT 127" },
+                      { type: COURSE, courseId: "MAT 125" },
+                      { type: COURSE, courseId: "MAT 126" },
+                      { type: COURSE, courseId: "MAT 127" },
                     ],
                 },
                 {
                   type: AND,
-                  children: [{ courseId: "MAT 131" }, { courseId: "MAT 132" }],
+                  children:
+                    [
+                      { type: COURSE, courseId: "MAT 131" },
+                      { type: COURSE, courseId: "MAT 132" },
+                    ],
                 },
               ],
           }
         - {
             type: OR,
             description: "Linear Algebra",
-            children: [{ courseId: "AMS 210" }, { courseId: "MAT 211" }],
+            children:
+              [
+                { type: COURSE, courseId: "AMS 210" },
+                { type: COURSE, courseId: "MAT 211" },
+              ],
           }
         - {
             type: AND,
             description: "Core AMS Courses",
             children:
               [
-                { courseId: "AMS 301" },
+                { type: COURSE, courseId: "AMS 301" },
                 {
                   type: OR,
-                  children: [{ courseId: "AMS 310" }, { courseId: "AMS 311" }],
+                  children:
+                    [
+                      { type: COURSE, courseId: "AMS 310" },
+                      { type: COURSE, courseId: "AMS 311" },
+                    ],
                 },
               ],
           }
