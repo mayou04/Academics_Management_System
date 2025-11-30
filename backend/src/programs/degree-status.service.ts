@@ -13,6 +13,40 @@ import { ComparisonOps } from "@shared/_legacy";
 import { UniversityRequirementModel } from "@/db/academic.schema";
 
 /**
+ * Convert letter grade to GPA points (4.0 scale)
+ */
+function gradeToGPA(grade: string): number {
+  const gradeMap: Record<string, number> = {
+    A: 4.0,
+    "A-": 3.7,
+    "B+": 3.3,
+    B: 3.0,
+    "B-": 2.7,
+    "C+": 2.3,
+    C: 2.0,
+    "C-": 1.7,
+    "D+": 1.3,
+    D: 1.0,
+    F: 0.0,
+    P: 2.0, // Pass is typically equivalent to C
+  };
+  return gradeMap[grade.toUpperCase()] ?? 0.0;
+}
+
+/**
+ * Check if a grade meets the minimum requirement
+ */
+function meetsMinimumGrade(actualGrade: string, minGrade: string): boolean {
+  // Special cases
+  if (actualGrade === "P" || actualGrade === "S") return true; // Pass/Satisfactory always meets requirement
+  if (actualGrade === "IP" || actualGrade === "R" || actualGrade === "N/A" || actualGrade === "W") return false;
+
+  const actualGPA = gradeToGPA(actualGrade);
+  const minGPA = gradeToGPA(minGrade);
+  return actualGPA >= minGPA;
+}
+
+/**
  * Format semester ID for display (e.g., 1208 -> "Fall 2020", 67 -> "Transfer")
  */
 function formatSemesterDisplay(semesterId: number | null | undefined): string {
@@ -43,13 +77,19 @@ function formatSemesterDisplay(semesterId: number | null | undefined): string {
 /**
  * Compare two numeric values using a comparison operator
  */
-function compareValue(actual: number, operator: ComparisonOps, expected: number): boolean {
-  switch (operator) {
+function compareValue(actual: number, operator: ComparisonOps | string, expected: number): boolean {
+  // Normalize comparison operator (YAMLs use "GTE" but enum uses ">=")
+  const normalizedOp = typeof operator === "string" ? operator.toLowerCase() : operator;
+
+  switch (normalizedOp) {
     case ComparisonOps.gte:
+    case "gte":
       return actual >= expected;
     case ComparisonOps.lte:
+    case "lte":
       return actual <= expected;
     case ComparisonOps.eq:
+    case "eq":
       return actual === expected;
     default:
       return false;
@@ -82,7 +122,7 @@ export interface RequisiteEvaluationResult {
   progress?: {
     current: number;
     required: number;
-    unit: "courses" | "credits" | "points";
+    unit: "courses" | "credits" | "points" | "requirements";
   };
 }
 
@@ -221,10 +261,19 @@ async function evaluateRequisiteDetailed(
 
         // Calculate progress
         const satisfiedCount = allChildren.filter((c) => c.satisfied).length;
+
+        // Determine the unit based on children types
+        let progressUnit: "courses" | "credits" | "requirements" = "requirements";
+        if (allChildren.every((c) => c.requisite.type === "COURSE")) {
+          progressUnit = "courses";
+        } else if (allChildren.some((c) => c.progress?.unit === "credits")) {
+          progressUnit = "credits";
+        }
+
         result.progress = {
           current: satisfiedCount,
           required: requisite.type === "AND" ? nodeWithChildren.children.length : 1,
-          unit: "courses",
+          unit: progressUnit,
         };
 
         // Update satisfied based on children
@@ -252,10 +301,19 @@ async function evaluateRequisiteDetailed(
         // Calculate progress
         const satisfiedCount = result.children.filter((c) => c.satisfied).length;
         const minimum = minNode.count || 1;
+
+        // Determine the unit based on children types
+        let progressUnit: "courses" | "credits" | "requirements" = "requirements";
+        if (result.children.every((c) => c.requisite.type === "COURSE")) {
+          progressUnit = "courses";
+        } else if (result.children.some((c) => c.progress?.unit === "credits")) {
+          progressUnit = "credits";
+        }
+
         result.progress = {
           current: satisfiedCount,
           required: minimum,
-          unit: "courses",
+          unit: progressUnit,
         };
 
         // Update satisfied based on minimum
@@ -424,6 +482,8 @@ async function evaluateRequisiteDetailed(
       switch (attrNode.attribute) {
         case "GPA":
           result.satisfied = compareValue(academicRecord.cumulativeGpa, attrNode.comparison, attrNode.value as number);
+          // Add current vs required info to description
+          result.description = `${result.description} (Current: ${academicRecord.cumulativeGpa?.toFixed(2) || "N/A"}, Required: ${attrNode.value})`;
           break;
         case "CREDITS":
           result.satisfied = compareValue(
@@ -437,16 +497,39 @@ async function evaluateRequisiteDetailed(
             required: attrNode.value as number,
             unit: "credits",
           };
+          result.description = `${result.description} (Current: ${academicRecord.cumulativeEarnedCredits || 0}, Required: ${attrNode.value})`;
           break;
         case "STANDING":
           result.satisfied = academicRecord.standing === attrNode.value;
           break;
         case "MAJOR":
-          result.satisfied = (academicRecord.programs || []).some((p) => {
-            if (typeof p === "string") return false;
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            return (p as any).type === "MAJOR" && (p as any).name === attrNode.value;
-          });
+          // Check if comparison is IN_COLLEGE (for LANG exemption)
+          const comparisonStr = attrNode.comparison as string;
+          if (comparisonStr === ComparisonOps.in_college || comparisonStr === "IN_COLLEGE") {
+            // Value is an array of exempt colleges (e.g., ["CEAS"])
+            const exemptColleges = Array.isArray(attrNode.value) ? attrNode.value : [attrNode.value];
+            const programs = academicRecord.programs || [];
+            // Check if all declared majors are in one of the exempt colleges
+            const allMajorsExempt =
+              programs.length > 0 &&
+              programs.every((p) => {
+                if (typeof p === "string") return false;
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const prog = p as any;
+                return prog.college && exemptColleges.includes(prog.college);
+              });
+            result.satisfied = allMajorsExempt;
+            if (allMajorsExempt) {
+              result.description = `${result.description} (Student is in exempt college)`;
+            }
+          } else {
+            // Regular MAJOR check (match by name)
+            result.satisfied = (academicRecord.programs || []).some((p) => {
+              if (typeof p === "string") return false;
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              return (p as any).type === "MAJOR" && (p as any).name === attrNode.value;
+            });
+          }
           break;
       }
 
@@ -461,10 +544,49 @@ async function evaluateRequisiteDetailed(
         const childResult = await evaluateRequisiteDetailed(constraintNode.child, academicRecord, waivers);
         result.children = [childResult];
 
-        // Inherit satisfied status and progress from child
-        result.satisfied = childResult.satisfied;
-        if (childResult.progress) {
+        // Collect all courses from child tree for grade checking
+        const collectCoursesFromTree = (node: RequisiteEvaluationResult): typeof result.coursesUsed => {
+          const courses = node.coursesUsed || [];
+          if (node.children) {
+            for (const child of node.children) {
+              courses.push(...(collectCoursesFromTree(child) || []));
+            }
+          }
+          return courses;
+        };
+
+        const allCourses = collectCoursesFromTree(childResult);
+
+        // If there's a minimum grade requirement, check that all courses meet it
+        if (constraintNode.minGrade && allCourses && allCourses.length > 0) {
+          const coursesNotMeetingGrade = allCourses.filter(
+            (c) => !c.grade || !meetsMinimumGrade(c.grade, constraintNode.minGrade!),
+          );
+
+          const allCoursesPassMinGrade = coursesNotMeetingGrade.length === 0;
+
+          // Only satisfied if child is satisfied AND all grades meet minimum
+          result.satisfied = childResult.satisfied && allCoursesPassMinGrade;
+
+          // Instead of wrapping, we flatten and add grade info to the child's description
+          // Copy child's properties but add grade constraint info
+          result.children = childResult.children;
+          result.coursesUsed = allCourses;
           result.progress = childResult.progress;
+
+          // Modify description to include grade requirement and status
+          if (coursesNotMeetingGrade.length > 0) {
+            result.description = `${childResult.description} [Min. Grade: ${constraintNode.minGrade}] ⚠️ ${coursesNotMeetingGrade.length} course(s) below minimum`;
+          } else {
+            result.description = `${childResult.description} [Min. Grade: ${constraintNode.minGrade}]`;
+          }
+        } else {
+          // No grade requirement or no courses yet, just pass through child
+          result.satisfied = childResult.satisfied;
+          result.children = childResult.children;
+          result.coursesUsed = childResult.coursesUsed;
+          result.progress = childResult.progress;
+          result.description = childResult.description;
         }
       }
       break;
@@ -507,8 +629,17 @@ async function evaluateRequisiteDetailed(
 
 /**
  * Generate human-readable description for a requisite node
+ * Prefers custom description from YAML, falls back to auto-generated description
  */
 function getRequisiteDescription(requisite: Requisite): string {
+  // Check if there's a custom description in the requisite
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const customDescription = (requisite as any).description;
+  if (customDescription && typeof customDescription === "string" && customDescription.trim().length > 0) {
+    return customDescription;
+  }
+
+  // Fall back to auto-generated descriptions
   switch (requisite.type) {
     case "COURSE": {
       const courseReq = requisite as CourseNode;
@@ -585,8 +716,12 @@ function getRequisiteDescription(requisite: Requisite): string {
     }
 
     case "CONSTRAINT": {
-      const constraintNode = requisite as { minGrade?: string };
-      if (constraintNode.minGrade) {
+      const constraintNode = requisite as { minGrade?: string; child?: Requisite };
+      if (constraintNode.minGrade && constraintNode.child) {
+        // Get the child's description and add the grade constraint
+        const childDesc = getRequisiteDescription(constraintNode.child);
+        return `${childDesc} (minimum grade: ${constraintNode.minGrade})`;
+      } else if (constraintNode.minGrade) {
         return `Maintain minimum grade of ${constraintNode.minGrade}`;
       }
       return "Grade constraint requirement";
