@@ -4,7 +4,12 @@ import { ComparisonOps } from "@shared/_legacy";
 // Base schema for any node in the AST. It's not used directly but helps structure the recursive definition.
 // Discriminator queries use the "type" field for node type identification
 // EMBEDDED SCHEMA
-const RequisiteSchema = new Schema({}, { discriminatorKey: "type" });
+const RequisiteSchema = new Schema(
+  {
+    description: { type: String }, // Optional custom description for this requirement
+  },
+  { discriminatorKey: "type" },
+);
 
 // Self-referential definition for recursive structures like AND/OR/NOT nodes.
 RequisiteSchema.add({

@@ -633,8 +633,7 @@ async function evaluateRequisiteDetailed(
  */
 function getRequisiteDescription(requisite: Requisite): string {
   // Check if there's a custom description in the requisite
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const customDescription = (requisite as any).description;
+  const customDescription = requisite.description;
   if (customDescription && typeof customDescription === "string" && customDescription.trim().length > 0) {
     return customDescription;
   }
