@@ -32,6 +32,7 @@ export const ProgramZodSchema = z.object({
   type: z.nativeEnum(ProgramType),
   name: z.string(),
   programCode: z.string().optional(),
+  degree: z.string().optional(), // e.g., "BS", "BA"
   admissionRequisite: RequisiteZodSchema.optional(),
   degreeRequisite: RequisiteZodSchema,
   effectiveSemester: z.number(), // Reference to semesterId

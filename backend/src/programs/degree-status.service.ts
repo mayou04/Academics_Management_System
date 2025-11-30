@@ -95,6 +95,8 @@ export interface ProgramStatus {
     _id: string;
     name: string;
     code: string;
+    type?: string;
+    degree?: string;
   };
   /** Admission requirement evaluation */
   admissionStatus: {
@@ -134,16 +136,12 @@ async function evaluateRequisiteDetailed(
   }
 
   // Build detailed result based on requisite type
-  // Use the description from the requisite node if available, otherwise generate a generic one
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const nodeDescription = (requisite as any).description as string | undefined;
-
   // Initialize result - satisfied will be calculated based on node type
   const result: RequisiteEvaluationResult = {
     requisite,
     satisfied: false, // Will be updated based on node type evaluation
     waived: false,
-    description: nodeDescription || getRequisiteDescription(requisite),
+    description: getRequisiteDescription(requisite),
   };
 
   // Handle different requisite types
@@ -169,6 +167,12 @@ async function evaluateRequisiteDetailed(
       for (const sem of completedSemesters) {
         if (typeof sem === "string") continue;
         const semesterIdValue = (sem as { semester?: number }).semester;
+
+        // Skip transfer courses (semester ID 67)
+        if (semesterIdValue === 67) {
+          continue;
+        }
+
         const courses = sem.courses || [];
 
         for (const c of courses) {
@@ -267,7 +271,7 @@ async function evaluateRequisiteDetailed(
     }
 
     case "QUERY": {
-      // Query type - find matching courses by department or other criteria
+      // Query type - find matching courses by department, SBC, or other criteria
       const queryNode = requisite as QueryNode;
       const completedSemesters = academicRecord.completedSemesters || [];
       const coursesUsed: Array<{
@@ -278,10 +282,16 @@ async function evaluateRequisiteDetailed(
         semester?: string;
       }> = [];
 
-      // Match courses by department if specified
+      // Match courses by department, SBC, level range, etc.
       for (const sem of completedSemesters) {
         if (typeof sem === "string") continue;
         const semesterIdValue = (sem as { semester?: number }).semester;
+
+        // Skip transfer courses (semester ID 67)
+        if (semesterIdValue === 67) {
+          continue;
+        }
+
         const semesterCourses = sem.courses || [];
 
         for (const c of semesterCourses) {
@@ -295,23 +305,91 @@ async function evaluateRequisiteDetailed(
             continue;
           }
 
+          // Match by course level range if specified
+          const courseNumber = parseInt(course._courseNumber?.toString() || "0", 10);
+          if (queryNode.minNumber && courseNumber < queryNode.minNumber) {
+            continue;
+          }
+          if (queryNode.maxNumber && courseNumber > queryNode.maxNumber) {
+            continue;
+          }
+
+          // Match by SBC if specified - need to check if course has the SBC
+          // SBC info is stored in the populated courseSection.course.sbcs array
+          if (queryNode.sbc) {
+            let courseSbcs: string[] = [];
+
+            // Try to access populated courseSection.course.sbcs
+            if (course.courseSection) {
+              const courseSection = course.courseSection;
+              // Check if courseSection is an object (populated) vs string (just ID)
+              // After .toObject(), if it's just an ID it might be a string or have only _id
+              const isCourseSectionObject =
+                typeof courseSection === "object" && courseSection !== null && "course" in courseSection;
+
+              if (isCourseSectionObject) {
+                const courseDoc = courseSection.course;
+                // Check if course is a populated object with sbcs field
+                const isCourseObject = typeof courseDoc === "object" && courseDoc !== null && "sbcs" in courseDoc;
+
+                if (isCourseObject) {
+                  courseSbcs = Array.isArray(courseDoc.sbcs) ? courseDoc.sbcs : [];
+                }
+              }
+            }
+
+            // Fallback: Query Course collection directly if we couldn't get SBCs from populated data
+            if (courseSbcs.length === 0 && course._department && course._courseNumber) {
+              try {
+                const { CourseModel } = await import("@/db/models");
+                const courseDoc = await CourseModel.findOne({
+                  department: course._department,
+                  number: course._courseNumber,
+                }).lean();
+                if (courseDoc && courseDoc.sbcs) {
+                  courseSbcs = Array.isArray(courseDoc.sbcs) ? courseDoc.sbcs : [];
+                }
+              } catch (err) {
+                // If query fails, just skip this course for SBC matching
+                console.error(`Failed to query course ${course._department} ${course._courseNumber}:`, err);
+              }
+            }
+
+            const hasSbc = courseSbcs.includes(queryNode.sbc);
+            if (!hasSbc) {
+              continue;
+            }
+          }
+          // Check exclusions
+          if (queryNode.exclusions && queryNode.exclusions.length > 0) {
+            const courseId = `${course._department} ${course._courseNumber}`;
+            if (queryNode.exclusions.includes(courseId)) {
+              continue;
+            }
+          }
+
           const courseId = `${course._department} ${course._courseNumber}`;
           const grade = course.gradeSymbol || "N/A";
           const credits = course.attemptedCredits || 0;
           const semester = formatSemesterDisplay(semesterIdValue || course._semester);
 
-          coursesUsed.push({
-            courseId,
-            courseName: courseId,
-            grade,
-            credits,
-            semester,
-          });
+          // Only include courses with passing grades
+          if (grade && grade !== "IP" && grade !== "R" && grade !== "W" && grade !== "N/A") {
+            coursesUsed.push({
+              courseId,
+              courseName: courseId,
+              grade,
+              credits,
+              semester,
+            });
+          }
         }
       }
 
-      // Don't populate coursesUsed for QUERY nodes - they aggregate many courses
-      // and would create visual clutter. Instead, just update the description.
+      // Populate coursesUsed for QUERY nodes to show which courses satisfy the requirement
+      if (coursesUsed.length > 0) {
+        result.coursesUsed = coursesUsed;
+      }
 
       // Check if requirements are met
       let requirementsMet = coursesUsed.length > 0;
@@ -330,16 +408,11 @@ async function evaluateRequisiteDetailed(
       result.satisfied = requirementsMet;
 
       // Update progress to show course count
-      if (coursesUsed.length > 0) {
-        // Store progress without overwriting the main description
-        if (!result.progress) {
-          result.progress = {
-            current: coursesUsed.length,
-            required: queryNode.minCount || 1,
-            unit: "courses",
-          };
-        }
-      }
+      result.progress = {
+        current: coursesUsed.length,
+        required: queryNode.minCount || 1,
+        unit: "courses",
+      };
       break;
     }
 
@@ -358,6 +431,12 @@ async function evaluateRequisiteDetailed(
             attrNode.comparison,
             attrNode.value as number,
           );
+          // Add progress tracking for credit requirements
+          result.progress = {
+            current: academicRecord.cumulativeEarnedCredits || 0,
+            required: attrNode.value as number,
+            unit: "credits",
+          };
           break;
         case "STANDING":
           result.satisfied = academicRecord.standing === attrNode.value;
@@ -371,7 +450,6 @@ async function evaluateRequisiteDetailed(
           break;
       }
 
-      // Description already set from nodeDescription or getRequisiteDescription
       break;
     }
 
@@ -382,11 +460,6 @@ async function evaluateRequisiteDetailed(
       if (constraintNode.child) {
         const childResult = await evaluateRequisiteDetailed(constraintNode.child, academicRecord, waivers);
         result.children = [childResult];
-
-        // Update description to include constraint info only if no description was provided
-        if (!nodeDescription && constraintNode.minGrade) {
-          result.description = `Maintain minimum grade of ${constraintNode.minGrade}`;
-        }
 
         // Inherit satisfied status and progress from child
         result.satisfied = childResult.satisfied;
@@ -618,7 +691,7 @@ export async function getStudentDegreeStatus(student: Student): Promise<ProgramS
 
   // Add university-wide graduation requirements
   try {
-    const universityReqs = await UniversityRequirementModel.find();
+    const universityReqs = await UniversityRequirementModel.find().lean();
 
     for (const req of universityReqs) {
       let programName = "University Requirements";
