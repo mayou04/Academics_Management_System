@@ -183,7 +183,7 @@ const CourseSearchForm = ({
           <div>
             <label className="text-sm font-medium mb-1 block">Corequisites</label>
             <Input
-              placeholder="e.g., CSE215"
+              placeholder="e.g., CSE 215"
               value={advanced.corequisites}
               onChange={(e) => setAdvanced({ ...advanced, corequisites: e.target.value })}
               className="bg-background"
@@ -193,7 +193,7 @@ const CourseSearchForm = ({
           <div>
             <label className="text-sm font-medium mb-1 block">Anti-requisites</label>
             <Input
-              placeholder="e.g., CSE220"
+              placeholder="e.g., CSE 220"
               value={advanced.antirequisites}
               onChange={(e) => setAdvanced({ ...advanced, antirequisites: e.target.value })}
               className="bg-background"
@@ -203,7 +203,7 @@ const CourseSearchForm = ({
           <div>
             <label className="text-sm font-medium mb-1 block">Advisory Prerequisites</label>
             <Input
-              placeholder="e.g., CSE101"
+              placeholder="e.g., CSE 101"
               value={advanced.advisoryPrerequisites}
               onChange={(e) => setAdvanced({ ...advanced, advisoryPrerequisites: e.target.value })}
               className="bg-background"
