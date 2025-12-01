@@ -90,6 +90,25 @@ export const StudentSemesterEntryZodSchema = z.object({
   timeConflictRequest: z.string().optional(), // ObjectId reference to CoursePermission
   class: z.string().optional(),
   university: z.string().optional(),
+  // Approval pipeline overrides
+  overrides: z
+    .object({
+      bypassPrereqs: z.boolean().optional(),
+      bypassTimeConflict: z.boolean().optional(),
+      bypassRegistrationWindow: z.boolean().optional(),
+      departmentPermission: z.boolean().optional(),
+    })
+    .optional(),
+  // Audit trail for pipeline
+  pipelineHistory: z
+    .array(
+      z.object({
+        status: z.nativeEnum(EnrollmentStatus),
+        timestamp: z.date(),
+        reason: z.string().optional(),
+      }),
+    )
+    .optional(),
 });
 
 /** Represents a student's academic performance and enrollment in a single semester */

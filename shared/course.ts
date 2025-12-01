@@ -6,6 +6,11 @@ export enum EnrollmentStatus {
   DROPPED = "Dropped",
   WITHDREW = "Withdrew",
   COMPLETED = "Completed",
+  // Approval pipeline states
+  PENDING_PREREQS = "Pending Prerequisites",
+  PENDING_TIME_CONFLICT = "Pending Time Conflict",
+  PENDING_DEPT_PERMISSION = "Pending Department Permission",
+  REJECTED = "Rejected",
 }
 
 /** Defines the different types of course sections (class), such as lectures or labs */

@@ -89,9 +89,29 @@ export async function getStudentRegistrationSummary(studentId: string, semesterI
 }
 
 /**
- * Enroll a student in a course section
+ * Enroll a student in a course section using approval pipeline approach
+ *
+ * Bypass flags for testing:
+ * - bypassRegistrationWindow: Skip registration date checks (feature 6.1)
+ * - bypassPrereqs: Skip prerequisite validation (feature 6.3)
+ * - bypassTimeConflict: Skip time conflict checks (feature 6.4)
  */
-export async function enrollStudent(studentId: string, classNumber: number) {
+export async function enrollStudent(
+  studentId: string,
+  classNumber: number,
+  options: {
+    bypassRegistrationWindow?: boolean;
+    bypassPrereqs?: boolean;
+    bypassTimeConflict?: boolean;
+  } = {},
+) {
+  const {
+    // TODO: Make it actually check
+    bypassRegistrationWindow = true, // Default to true for current testing
+    bypassPrereqs = true, // Default to true for current testing
+    bypassTimeConflict = true, // Default to true for current testing
+  } = options;
+
   const student = await UserModel.findById(studentId).populate("academicRecord");
 
   if (!student || student.role !== UserRole.Student) {
@@ -118,7 +138,7 @@ export async function enrollStudent(studentId: string, classNumber: number) {
     throw new Error("Academic record not found");
   }
 
-  // CRITICAL: Check for active account holds before allowing registration
+  // Step 1: Check for active account holds (ALWAYS checked - no bypass)
   const accountHolds = academicRecord.accountHolds || [];
   const activeHolds = accountHolds.filter((hold) => {
     if (typeof hold === "string" || !hold) return false;
@@ -137,7 +157,23 @@ export async function enrollStudent(studentId: string, classNumber: number) {
     throw new Error(`Cannot register: Active holds (${holdTypes}). Please contact your advisor or the registrar.`);
   }
 
-  // Find or create student semester for this term - MUST be owned by this student
+  // Step 2: Registration window check (feature 6.1 - can be bypassed)
+  if (!bypassRegistrationWindow) {
+    const semester = await SemesterModel.findOne({ semesterId: section.semesterId });
+    if (semester) {
+      const now = new Date();
+      const regStart = new Date(semester.advancedRegistrationBegins);
+      const regEnd = new Date(semester.lateRegistration);
+
+      if (now < regStart || now > regEnd) {
+        throw new Error(
+          `Registration is not open. Window: ${regStart.toLocaleDateString()} - ${regEnd.toLocaleDateString()}`,
+        );
+      }
+    }
+  }
+
+  // Step 3: Find or create student semester
   const allStudentSemesters = [...academicRecord.plannedSchedules, ...academicRecord.completedSemesters];
   let studentSemester = await StudentSemesterModel.findOne({
     _id: { $in: allStudentSemesters },
@@ -155,7 +191,7 @@ export async function enrollStudent(studentId: string, classNumber: number) {
     });
     await studentSemester.save();
 
-    // Add to planned schedules if not already there
+    // Add to planned schedules
     const semesterIdObj = studentSemester._id;
     const isAlreadyPlanned = academicRecord.plannedSchedules.some((id) => id.toString() === semesterIdObj.toString());
     if (!isAlreadyPlanned) {
@@ -164,7 +200,7 @@ export async function enrollStudent(studentId: string, classNumber: number) {
     }
   }
 
-  // Check if student is already enrolled/waitlisted in this section
+  // Step 4: Check if already enrolled/waitlisted
   const existingEntry = await StudentSemesterEntryModel.findOne({
     _id: { $in: studentSemester.courses },
     courseSection: section._id,
@@ -175,11 +211,29 @@ export async function enrollStudent(studentId: string, classNumber: number) {
     throw new Error("Already enrolled or waitlisted in this section");
   }
 
+  // Step 5: Prerequisite check (feature 6.3 - can be bypassed)
+  // TODO: Implement prerequisite validation when teammate completes feature 6.3
+  // For now, just log that we're bypassing if needed
+  if (!bypassPrereqs) {
+    // Placeholder for prerequisite checking
+    // This will be implemented by teammate handling feature 6.3
+    console.log("[TODO] Check prerequisites - feature 6.3");
+  }
+
+  // Step 6: Time conflict check (feature 6.4 - can be bypassed)
+  // TODO: Implement time conflict checking when teammate completes feature 6.4
+  // For now, just log that we're bypassing if needed
+  if (!bypassTimeConflict) {
+    // Placeholder for time conflict checking
+    // This will be implemented by teammate handling feature 6.4
+    console.log("[TODO] Check time conflicts - feature 6.4");
+  }
+
   // Get course credits
   const course = section.course as { credits?: number; department?: string; number?: number };
   const credits = course?.credits || 3;
 
-  // Count current enrolled students
+  // Step 7: Check class capacity (ALWAYS checked - no bypass)
   const enrolledCount = await StudentSemesterEntryModel.countDocuments({
     courseSection: section._id,
     status: EnrollmentStatus.ENROLLED,
@@ -206,7 +260,7 @@ export async function enrollStudent(studentId: string, classNumber: number) {
     waitlistPosition = waitlistCount + 1;
   }
 
-  // Create the enrollment entry
+  // Step 8: Create enrollment entry with overrides recorded
   const entry = new StudentSemesterEntryModel({
     courseSection: section._id,
     status: enrollmentStatus,
@@ -217,32 +271,49 @@ export async function enrollStudent(studentId: string, classNumber: number) {
     _department: course?.department,
     _courseNumber: course?.number,
     _sectionNumber: section.sectionNumber,
+    // Record which checks were bypassed
+    overrides: {
+      bypassPrereqs,
+      bypassTimeConflict,
+      bypassRegistrationWindow,
+      departmentPermission: false, // Not implemented yet
+    },
+    // Initialize pipeline history
+    pipelineHistory: [
+      {
+        status: enrollmentStatus,
+        timestamp: new Date(),
+        reason: enrollmentStatus === EnrollmentStatus.ENROLLED ? "Initial enrollment" : "Added to waitlist",
+      },
+    ],
   });
   await entry.save();
 
-  // Add to student semester
+  // Step 9: Add to student semester
   studentSemester.courses.push(entry._id);
   await studentSemester.save();
 
-  // Update StudentSemester credits if enrolled (not waitlisted)
+  // Step 10: Update StudentSemester credits if enrolled (not waitlisted)
   if (enrollmentStatus === EnrollmentStatus.ENROLLED) {
     studentSemester.credits = (studentSemester.credits || 0) + credits;
     studentSemester.attemptedCredits = (studentSemester.attemptedCredits || 0) + credits;
     await studentSemester.save();
   }
 
-  // Update course section status
+  // Step 11: Update course section status
   await updateCourseSectionStatus(section._id.toString());
 
   return {
     entry,
     status: enrollmentStatus,
     waitlistPosition,
+    overrides: entry.overrides,
   };
 }
 
 /**
  * Drop a student from a course section
+ * Updates pipeline history to track the status change
  */
 export async function dropStudent(studentId: string, classNumber: number) {
   const student = await UserModel.findById(studentId).populate("academicRecord");
@@ -291,12 +362,23 @@ export async function dropStudent(studentId: string, classNumber: number) {
   }
 
   const wasEnrolled = entry.status === EnrollmentStatus.ENROLLED;
+  const previousStatus = entry.status;
   const course = section.course as { credits?: number };
   const credits = course?.credits || 3;
 
-  // Update status to dropped
+  // Update status to dropped and add to pipeline history
   entry.status = EnrollmentStatus.DROPPED;
   entry.waitlistPosition = undefined;
+
+  // Add pipeline history entry (Mongoose will handle array initialization)
+  const historyEntry = {
+    status: EnrollmentStatus.DROPPED,
+    timestamp: new Date(),
+    reason: `Dropped from ${previousStatus}`,
+  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (entry as any).pipelineHistory.push(historyEntry);
+
   await entry.save();
 
   // Update StudentSemester credits if was enrolled

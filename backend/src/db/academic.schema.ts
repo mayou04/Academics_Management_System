@@ -160,6 +160,22 @@ const StudentSemesterEntrySchema = new Schema({
     university: { type: String },
     class: { type: String },
   },
+  // Approval pipeline overrides
+  overrides: {
+    bypassPrereqs: { type: Boolean, default: false },
+    bypassTimeConflict: { type: Boolean, default: false },
+    bypassRegistrationWindow: { type: Boolean, default: false },
+    departmentPermission: { type: Boolean, default: false },
+  },
+  // Audit trail for pipeline
+  // Hmmm I don't know why it's here but AI suggest this...
+  pipelineHistory: [
+    {
+      status: { type: String, enum: Object.values(EnrollmentStatus) },
+      timestamp: { type: Date, default: Date.now },
+      reason: { type: String },
+    },
+  ],
 });
 
 // Pre-save middleware: Calculate earnedCredits based on grade
