@@ -92,285 +92,253 @@ export async function getStudentRegistrationSummary(studentId: string, semesterI
  * Enroll a student in a course section
  */
 export async function enrollStudent(studentId: string, classNumber: number) {
-  // Use transaction to prevent race conditions during enrollment
-  const session = await mongoose.startSession();
-  session.startTransaction();
+  const student = await UserModel.findById(studentId).populate("academicRecord");
 
-  try {
-    const student = await UserModel.findById(studentId).populate("academicRecord").session(session);
-
-    if (!student || student.role !== UserRole.Student) {
-      throw new Error("Student not found");
-    }
-
-    // Get the course section
-    const section = await CourseSectionModel.findOne({ classNumber })
-      .populate("course")
-      .populate("meetingTimes.location")
-      .populate("instructors", "name SBU_ID")
-      .session(session);
-
-    if (!section) {
-      throw new Error("Course section not found");
-    }
-
-    // Type assertion for populated field
-    const studentData = student as unknown as { academicRecord: string | { _id: string } };
-    const academicRecordId =
-      typeof studentData.academicRecord === "string" ? studentData.academicRecord : studentData.academicRecord._id;
-
-    const academicRecord = await AcademicRecordModel.findById(academicRecordId)
-      .populate("accountHolds")
-      .session(session);
-    if (!academicRecord) {
-      throw new Error("Academic record not found");
-    }
-
-    // CRITICAL: Check for active account holds before allowing registration
-    const accountHolds = academicRecord.accountHolds || [];
-    const activeHolds = accountHolds.filter((hold) => {
-      if (typeof hold === "string" || !hold) return false;
-      // Check if hold has been removed
-      const holdObj = hold as { removedAt?: Date; type?: string };
-      return !holdObj.removedAt || new Date(holdObj.removedAt) > new Date();
-    });
-
-    if (activeHolds.length > 0) {
-      const holdTypes = activeHolds
-        .map((h) => {
-          if (typeof h === "string" || !h) return "unknown";
-          return (h as { type?: string }).type || "unknown";
-        })
-        .join(", ");
-      throw new Error(`Cannot register: Active holds (${holdTypes}). Please contact your advisor or the registrar.`);
-    }
-
-    // Find or create student semester for this term - MUST be owned by this student
-    const allStudentSemesters = [...academicRecord.plannedSchedules, ...academicRecord.completedSemesters];
-    let studentSemester = await StudentSemesterModel.findOne({
-      _id: { $in: allStudentSemesters },
-      semester: section.semesterId,
-    }).session(session);
-
-    if (!studentSemester) {
-      studentSemester = new StudentSemesterModel({
-        semester: section.semesterId,
-        courses: [],
-        termGpa: 0,
-        credits: 0,
-        attemptedCredits: 0,
-        earnedCredits: 0,
-      });
-      await studentSemester.save({ session });
-
-      // Add to planned schedules if not already there
-      const semesterIdObj = studentSemester._id;
-      const isAlreadyPlanned = academicRecord.plannedSchedules.some((id) => id.toString() === semesterIdObj.toString());
-      if (!isAlreadyPlanned) {
-        academicRecord.plannedSchedules.push(semesterIdObj as never);
-        await academicRecord.save({ session });
-      }
-    }
-
-    // Check if student is already enrolled/waitlisted in this section
-    const existingEntry = await StudentSemesterEntryModel.findOne({
-      _id: { $in: studentSemester.courses },
-      courseSection: section._id,
-      status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.WAITLISTED] },
-    }).session(session);
-
-    if (existingEntry) {
-      throw new Error("Already enrolled or waitlisted in this section");
-    }
-
-    // Get course credits
-    const course = section.course as { credits?: number; department?: string; number?: number };
-    const credits = course?.credits || 3;
-
-    // Count current enrolled students WITH SESSION for consistency
-    const enrolledCount = await StudentSemesterEntryModel.countDocuments({
-      courseSection: section._id,
-      status: EnrollmentStatus.ENROLLED,
-    }).session(session);
-
-    // Determine if should enroll or waitlist
-    let enrollmentStatus: EnrollmentStatus;
-    let waitlistPosition: number | undefined;
-
-    if (enrolledCount < section.capacity) {
-      enrollmentStatus = EnrollmentStatus.ENROLLED;
-    } else {
-      // Add to waitlist
-      const waitlistCount = await StudentSemesterEntryModel.countDocuments({
-        courseSection: section._id,
-        status: EnrollmentStatus.WAITLISTED,
-      }).session(session);
-
-      if (waitlistCount >= section.waitlistCapacity) {
-        throw new Error("Waitlist is full");
-      }
-
-      enrollmentStatus = EnrollmentStatus.WAITLISTED;
-      waitlistPosition = waitlistCount + 1;
-    }
-
-    // Create the enrollment entry
-    const entry = new StudentSemesterEntryModel({
-      courseSection: section._id,
-      status: enrollmentStatus,
-      attemptedCredits: credits,
-      earnedCredits: 0,
-      waitlistPosition,
-      _classNumber: classNumber,
-      _department: course?.department,
-      _courseNumber: course?.number,
-      _sectionNumber: section.sectionNumber,
-    });
-    await entry.save({ session });
-
-    // Add to student semester
-    studentSemester.courses.push(entry._id);
-    await studentSemester.save({ session });
-
-    // Update StudentSemester credits if enrolled (not waitlisted)
-    if (enrollmentStatus === EnrollmentStatus.ENROLLED) {
-      studentSemester.credits = (studentSemester.credits || 0) + credits;
-      studentSemester.attemptedCredits = (studentSemester.attemptedCredits || 0) + credits;
-      await studentSemester.save({ session });
-    }
-
-    // Update course section status
-    await updateCourseSectionStatus(section._id.toString(), session);
-
-    // Commit the transaction
-    await session.commitTransaction();
-
-    return {
-      entry,
-      status: enrollmentStatus,
-      waitlistPosition,
-    };
-  } catch (error) {
-    // Rollback on any error
-    await session.abortTransaction();
-    throw error;
-  } finally {
-    session.endSession();
+  if (!student || student.role !== UserRole.Student) {
+    throw new Error("Student not found");
   }
+
+  // Get the course section
+  const section = await CourseSectionModel.findOne({ classNumber })
+    .populate("course")
+    .populate("meetingTimes.location")
+    .populate("instructors", "name SBU_ID");
+
+  if (!section) {
+    throw new Error("Course section not found");
+  }
+
+  // Type assertion for populated field
+  const studentData = student as unknown as { academicRecord: string | { _id: string } };
+  const academicRecordId =
+    typeof studentData.academicRecord === "string" ? studentData.academicRecord : studentData.academicRecord._id;
+
+  const academicRecord = await AcademicRecordModel.findById(academicRecordId).populate("accountHolds");
+  if (!academicRecord) {
+    throw new Error("Academic record not found");
+  }
+
+  // CRITICAL: Check for active account holds before allowing registration
+  const accountHolds = academicRecord.accountHolds || [];
+  const activeHolds = accountHolds.filter((hold) => {
+    if (typeof hold === "string" || !hold) return false;
+    // Check if hold has been removed
+    const holdObj = hold as { removedAt?: Date; type?: string };
+    return !holdObj.removedAt || new Date(holdObj.removedAt) > new Date();
+  });
+
+  if (activeHolds.length > 0) {
+    const holdTypes = activeHolds
+      .map((h) => {
+        if (typeof h === "string" || !h) return "unknown";
+        return (h as { type?: string }).type || "unknown";
+      })
+      .join(", ");
+    throw new Error(`Cannot register: Active holds (${holdTypes}). Please contact your advisor or the registrar.`);
+  }
+
+  // Find or create student semester for this term - MUST be owned by this student
+  const allStudentSemesters = [...academicRecord.plannedSchedules, ...academicRecord.completedSemesters];
+  let studentSemester = await StudentSemesterModel.findOne({
+    _id: { $in: allStudentSemesters },
+    semester: section.semesterId,
+  });
+
+  if (!studentSemester) {
+    studentSemester = new StudentSemesterModel({
+      semester: section.semesterId,
+      courses: [],
+      termGpa: 0,
+      credits: 0,
+      attemptedCredits: 0,
+      earnedCredits: 0,
+    });
+    await studentSemester.save();
+
+    // Add to planned schedules if not already there
+    const semesterIdObj = studentSemester._id;
+    const isAlreadyPlanned = academicRecord.plannedSchedules.some((id) => id.toString() === semesterIdObj.toString());
+    if (!isAlreadyPlanned) {
+      academicRecord.plannedSchedules.push(semesterIdObj as never);
+      await academicRecord.save();
+    }
+  }
+
+  // Check if student is already enrolled/waitlisted in this section
+  const existingEntry = await StudentSemesterEntryModel.findOne({
+    _id: { $in: studentSemester.courses },
+    courseSection: section._id,
+    status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.WAITLISTED] },
+  });
+
+  if (existingEntry) {
+    throw new Error("Already enrolled or waitlisted in this section");
+  }
+
+  // Get course credits
+  const course = section.course as { credits?: number; department?: string; number?: number };
+  const credits = course?.credits || 3;
+
+  // Count current enrolled students
+  const enrolledCount = await StudentSemesterEntryModel.countDocuments({
+    courseSection: section._id,
+    status: EnrollmentStatus.ENROLLED,
+  });
+
+  // Determine if should enroll or waitlist
+  let enrollmentStatus: EnrollmentStatus;
+  let waitlistPosition: number | undefined;
+
+  if (enrolledCount < section.capacity) {
+    enrollmentStatus = EnrollmentStatus.ENROLLED;
+  } else {
+    // Add to waitlist
+    const waitlistCount = await StudentSemesterEntryModel.countDocuments({
+      courseSection: section._id,
+      status: EnrollmentStatus.WAITLISTED,
+    });
+
+    if (waitlistCount >= section.waitlistCapacity) {
+      throw new Error("Waitlist is full");
+    }
+
+    enrollmentStatus = EnrollmentStatus.WAITLISTED;
+    waitlistPosition = waitlistCount + 1;
+  }
+
+  // Create the enrollment entry
+  const entry = new StudentSemesterEntryModel({
+    courseSection: section._id,
+    status: enrollmentStatus,
+    attemptedCredits: credits,
+    earnedCredits: 0,
+    waitlistPosition,
+    _classNumber: classNumber,
+    _department: course?.department,
+    _courseNumber: course?.number,
+    _sectionNumber: section.sectionNumber,
+  });
+  await entry.save();
+
+  // Add to student semester
+  studentSemester.courses.push(entry._id);
+  await studentSemester.save();
+
+  // Update StudentSemester credits if enrolled (not waitlisted)
+  if (enrollmentStatus === EnrollmentStatus.ENROLLED) {
+    studentSemester.credits = (studentSemester.credits || 0) + credits;
+    studentSemester.attemptedCredits = (studentSemester.attemptedCredits || 0) + credits;
+    await studentSemester.save();
+  }
+
+  // Update course section status
+  await updateCourseSectionStatus(section._id.toString());
+
+  return {
+    entry,
+    status: enrollmentStatus,
+    waitlistPosition,
+  };
 }
 
 /**
  * Drop a student from a course section
  */
 export async function dropStudent(studentId: string, classNumber: number) {
-  // Use transaction to ensure atomicity when processing waitlist
-  const session = await mongoose.startSession();
-  session.startTransaction();
+  const student = await UserModel.findById(studentId).populate("academicRecord");
 
-  try {
-    const student = await UserModel.findById(studentId).populate("academicRecord").session(session);
-
-    if (!student || student.role !== UserRole.Student) {
-      throw new Error("Student not found");
-    }
-
-    // Get the course section
-    const section = await CourseSectionModel.findOne({ classNumber }).session(session);
-
-    if (!section) {
-      throw new Error("Course section not found");
-    }
-
-    // Type assertion for populated field
-    const studentData = student as unknown as { academicRecord: string | { _id: string } };
-    const academicRecordId =
-      typeof studentData.academicRecord === "string" ? studentData.academicRecord : studentData.academicRecord._id;
-
-    const academicRecord = await AcademicRecordModel.findById(academicRecordId).session(session);
-    if (!academicRecord) {
-      throw new Error("Academic record not found");
-    }
-
-    // Find student semester for this term - MUST be owned by this student
-    const allStudentSemesters = [...academicRecord.plannedSchedules, ...academicRecord.completedSemesters];
-    const studentSemester = await StudentSemesterModel.findOne({
-      _id: { $in: allStudentSemesters },
-      semester: section.semesterId,
-    }).session(session);
-
-    if (!studentSemester) {
-      throw new Error("Not enrolled in this semester");
-    }
-
-    // Find the enrollment entry
-    const entry = await StudentSemesterEntryModel.findOne({
-      _id: { $in: studentSemester.courses },
-      courseSection: section._id,
-      status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.WAITLISTED] },
-    }).session(session);
-
-    if (!entry) {
-      throw new Error("Not enrolled or waitlisted in this section");
-    }
-
-    const wasEnrolled = entry.status === EnrollmentStatus.ENROLLED;
-    const course = section.course as { credits?: number };
-    const credits = course?.credits || 3;
-
-    // Update status to dropped
-    entry.status = EnrollmentStatus.DROPPED;
-    entry.waitlistPosition = undefined;
-    await entry.save({ session });
-
-    // Update StudentSemester credits if was enrolled
-    if (wasEnrolled) {
-      studentSemester.credits = Math.max(0, (studentSemester.credits || 0) - credits);
-      studentSemester.attemptedCredits = Math.max(0, (studentSemester.attemptedCredits || 0) - credits);
-      await studentSemester.save({ session });
-    }
-
-    // If student was enrolled, process waitlist
-    if (wasEnrolled) {
-      await processWaitlist(section._id.toString(), session);
-    } else {
-      // If student was waitlisted, update positions for remaining waitlisted students
-      await updateWaitlistPositions(section._id.toString(), session);
-    }
-
-    // Update course section status
-    await updateCourseSectionStatus(section._id.toString(), session);
-
-    await session.commitTransaction();
-
-    return { entry };
-  } catch (error) {
-    await session.abortTransaction();
-    throw error;
-  } finally {
-    session.endSession();
+  if (!student || student.role !== UserRole.Student) {
+    throw new Error("Student not found");
   }
+
+  // Get the course section
+  const section = await CourseSectionModel.findOne({ classNumber });
+
+  if (!section) {
+    throw new Error("Course section not found");
+  }
+
+  // Type assertion for populated field
+  const studentData = student as unknown as { academicRecord: string | { _id: string } };
+  const academicRecordId =
+    typeof studentData.academicRecord === "string" ? studentData.academicRecord : studentData.academicRecord._id;
+
+  const academicRecord = await AcademicRecordModel.findById(academicRecordId);
+  if (!academicRecord) {
+    throw new Error("Academic record not found");
+  }
+
+  // Find student semester for this term - MUST be owned by this student
+  const allStudentSemesters = [...academicRecord.plannedSchedules, ...academicRecord.completedSemesters];
+  const studentSemester = await StudentSemesterModel.findOne({
+    _id: { $in: allStudentSemesters },
+    semester: section.semesterId,
+  });
+
+  if (!studentSemester) {
+    throw new Error("Not enrolled in this semester");
+  }
+
+  // Find the enrollment entry
+  const entry = await StudentSemesterEntryModel.findOne({
+    _id: { $in: studentSemester.courses },
+    courseSection: section._id,
+    status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.WAITLISTED] },
+  });
+
+  if (!entry) {
+    throw new Error("Not enrolled or waitlisted in this section");
+  }
+
+  const wasEnrolled = entry.status === EnrollmentStatus.ENROLLED;
+  const course = section.course as { credits?: number };
+  const credits = course?.credits || 3;
+
+  // Update status to dropped
+  entry.status = EnrollmentStatus.DROPPED;
+  entry.waitlistPosition = undefined;
+  await entry.save();
+
+  // Update StudentSemester credits if was enrolled
+  if (wasEnrolled) {
+    studentSemester.credits = Math.max(0, (studentSemester.credits || 0) - credits);
+    studentSemester.attemptedCredits = Math.max(0, (studentSemester.attemptedCredits || 0) - credits);
+    await studentSemester.save();
+  }
+
+  // If student was enrolled, process waitlist
+  if (wasEnrolled) {
+    await processWaitlist(section._id.toString());
+  } else {
+    // If student was waitlisted, update positions for remaining waitlisted students
+    await updateWaitlistPositions(section._id.toString());
+  }
+
+  // Update course section status
+  await updateCourseSectionStatus(section._id.toString());
+
+  return { entry };
 }
 
 /**
  * Process waitlist when a spot opens up (move first waitlisted student to enrolled)
  */
-async function processWaitlist(sectionId: string, session?: mongoose.ClientSession) {
+async function processWaitlist(sectionId: string) {
   // Find the first waitlisted student
-  const query = StudentSemesterEntryModel.findOne({
+  const firstWaitlisted = await StudentSemesterEntryModel.findOne({
     courseSection: sectionId,
     status: EnrollmentStatus.WAITLISTED,
     waitlistPosition: 1,
   });
-  const firstWaitlisted = session ? await query.session(session) : await query;
 
   if (firstWaitlisted) {
     // Move to enrolled
     firstWaitlisted.status = EnrollmentStatus.ENROLLED;
     firstWaitlisted.waitlistPosition = undefined;
-    await firstWaitlisted.save({ session });
+    await firstWaitlisted.save();
 
     // Update positions for remaining waitlisted students
-    await updateWaitlistPositions(sectionId, session);
+    await updateWaitlistPositions(sectionId);
   }
 }
 

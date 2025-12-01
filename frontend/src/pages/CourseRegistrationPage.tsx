@@ -241,6 +241,7 @@ const CourseRegistrationPage = () => {
       // Search by class number or department+course number
       const params = new URLSearchParams();
       params.set("semesterId", selectedSemester);
+      params.set("pageSize", "50");
 
       // If query is all digits, search by class number
       if (/^\d+$/.test(searchQuery.trim())) {
@@ -253,15 +254,19 @@ const CourseRegistrationPage = () => {
           params.set("course.number", parts[1]);
         }
       }
-      params.set("pageSize", "20");
 
-      const response = await apiFetch<ApiResponse<Array<unknown>>>(`/course-sections?${params.toString()}`);
+      const response = await apiFetch<ApiResponse<unknown>>(`/course-sections?${params.toString()}`);
 
-      if (response && "success" in response && response.success && response.type === "paginated") {
-        const data = Array.isArray(response.data) ? response.data.flat() : [];
-        setSearchResults(data as unknown as typeof searchResults);
+      if (response && "success" in response && response.success && response.type === "paginated" && response.data) {
+        // Backend returns paginated response with data: T[]
+        const items = Array.isArray(response.data) ? response.data : [];
+        setSearchResults(items as unknown as typeof searchResults);
+        if (items.length === 0) {
+          toast.info("No classes found. Try a different search term.");
+        }
       } else {
         setSearchResults([]);
+        toast.info("No classes found");
       }
     } catch (err) {
       toast.error("Failed to search classes");
@@ -486,7 +491,7 @@ const CourseRegistrationPage = () => {
                                 : "bg-red-100 text-red-800"
                           }`}
                         >
-                          {result.courseStatus.toUpperCase()}
+                          {result.courseStatus?.toUpperCase() || "UNKNOWN"}
                         </span>
                       </TableCell>
                       <TableCell>
