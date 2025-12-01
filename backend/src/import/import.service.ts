@@ -3,6 +3,7 @@ import yaml from "yaml";
 
 import {
   CourseModel,
+  CourseSectionModel,
   AcademicRecordModel,
   ProgramModel,
   UniversityRequirementModel,
@@ -38,7 +39,108 @@ import {
 } from "./import.repository";
 import { RawProgram } from "./import.types";
 import { relinkInstructorSchedules } from "../scraper/relink.service";
-import { linkStudentEntriesToCourseSections } from "@/db/referenceLinker";
+import { linkStudentEntriesToCourseSections, linkAcademicRecordPrograms } from "@/db/referenceLinker";
+
+/**
+ * Result of schedule inconsistency detection for a student
+ */
+interface ScheduleInconsistency {
+  sbuId: number;
+  studentName: string;
+  inconsistencies: {
+    classId: number;
+    department: string;
+    courseNumber: number;
+    section: string;
+    semester: number;
+    reason: string;
+  }[];
+}
+
+/**
+ * Detect inconsistencies between a student's imported class schedule and the course sections in the database.
+ * Checks each non-transfer class to see if:
+ * 1. The course section exists in the database for that term
+ * 2. The section details match (class number, department, course number, section)
+ *
+ * @param studentClasses - Array of imported class entries from YAML
+ * @param sbuId - Student's SBU ID for reporting
+ * @param studentName - Student's name for reporting
+ * @returns Object containing detected inconsistencies
+ */
+async function detectScheduleInconsistencies(
+  studentClasses: ImportClass[],
+  sbuId: number,
+  studentName: string,
+): Promise<ScheduleInconsistency | null> {
+  const inconsistencies: ScheduleInconsistency["inconsistencies"] = [];
+
+  for (const classEntry of studentClasses) {
+    const semesterId = getSemesterIdFromObj(classEntry);
+    const normalizedSection = normalizeSectionNumber(classEntry.section);
+
+    // First, check if this course exists for the given semester
+    const course = await CourseModel.findOne({
+      department: classEntry.department,
+      number: classEntry.course_num,
+      semesterId: semesterId,
+    });
+
+    if (!course) {
+      // Course doesn't exist for this semester - could be unscraped term
+      inconsistencies.push({
+        classId: classEntry.class_id,
+        department: classEntry.department,
+        courseNumber: classEntry.course_num,
+        section: normalizedSection,
+        semester: semesterId,
+        reason: `Course ${classEntry.department}${classEntry.course_num} not found in catalog for semester ${semesterId}`,
+      });
+      continue;
+    }
+
+    // Course exists, now check if the specific section exists
+    const section = await CourseSectionModel.findOne({
+      course: course._id,
+      semesterId: semesterId,
+      sectionNumber: normalizedSection,
+    });
+
+    if (!section) {
+      inconsistencies.push({
+        classId: classEntry.class_id,
+        department: classEntry.department,
+        courseNumber: classEntry.course_num,
+        section: normalizedSection,
+        semester: semesterId,
+        reason: `Section ${normalizedSection} of ${classEntry.department}${classEntry.course_num} not found in schedule for semester ${semesterId}`,
+      });
+      continue;
+    }
+
+    // Section exists, check if class number matches
+    if (section.classNumber !== classEntry.class_id) {
+      inconsistencies.push({
+        classId: classEntry.class_id,
+        department: classEntry.department,
+        courseNumber: classEntry.course_num,
+        section: normalizedSection,
+        semester: semesterId,
+        reason: `Class number mismatch for ${classEntry.department}${classEntry.course_num} section ${normalizedSection}: imported ${classEntry.class_id}, database has ${section.classNumber}`,
+      });
+    }
+  }
+
+  if (inconsistencies.length > 0) {
+    return {
+      sbuId,
+      studentName,
+      inconsistencies,
+    };
+  }
+
+  return null;
+}
 
 /**
  * Normalize section number to match PDF import format
@@ -271,6 +373,27 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             continue;
           }
 
+          // Detect schedule inconsistencies before creating student records
+          // Only check non-transfer classes
+          const studentName = `${student.first_name} ${student.last_name}`;
+          if (Array.isArray(student?.classes) && student.classes.length > 0) {
+            const scheduleCheck = await detectScheduleInconsistencies(
+              student.classes as ImportClass[],
+              student.SBU_ID,
+              studentName,
+            );
+
+            if (scheduleCheck && scheduleCheck.inconsistencies.length > 0) {
+              // Add detailed warnings for each inconsistency
+              warnings.push(
+                `[SCHEDULE INCONSISTENCY] Student ${studentName} (${student.SBU_ID}) has ${scheduleCheck.inconsistencies.length} schedule inconsistencies:`,
+              );
+              for (const inc of scheduleCheck.inconsistencies) {
+                warnings.push(`  - ${inc.reason}`);
+              }
+            }
+          }
+
           // Map course_plan YAML array to ImportPlannedClass[]
           const plannedEntries: ImportPlannedClass[] = [];
           if (Array.isArray(student?.course_plan)) {
@@ -459,6 +582,22 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
       errors.push(...relinkErrors.map((e: string) => `Relink: ${e}`));
     } catch (err) {
       errors.push(`Failed to relink instructor schedules: ${err instanceof Error ? err.message : String(err)}`);
+    }
+
+    // Link academic record programs to Program documents
+    try {
+      await linkAcademicRecordPrograms();
+    } catch (err) {
+      errors.push(`Failed to link academic record programs: ${err instanceof Error ? err.message : String(err)}`);
+    }
+
+    // Link student schedule entries to course sections
+    try {
+      await linkStudentEntriesToCourseSections();
+    } catch (err) {
+      errors.push(
+        `Failed to link student entries to course sections: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
 
     const message =

@@ -15,7 +15,45 @@ export function toCourse(doc: Record<string, unknown> | null): Course | null {
   } as Course;
 }
 
-export async function getCourses(options: QueryOptions<Partial<Course>>): Promise<PaginatedResult<Course>> {
+/**
+ * Find the nearest available semesterId in the database
+ * Prefers the closest term in the past, then falls back to future terms
+ * @param requestedSemesterId - The desired semesterId
+ * @returns The nearest available semesterId, or null if no courses exist
+ */
+async function findNearestSemesterId(requestedSemesterId: number): Promise<number | null> {
+  // Get all unique semesterIds in the database
+  const semesterIds = await CourseModel.distinct("semesterId");
+
+  if (semesterIds.length === 0) return null;
+
+  // Find the nearest semesterId
+  // Prefer past semesters (closest to requested), then future semesters
+  const sortedIds = semesterIds.sort((a: number, b: number) => {
+    const aDiff = Math.abs(a - requestedSemesterId);
+    const bDiff = Math.abs(b - requestedSemesterId);
+
+    // If both are past or both are future, choose closer one
+    if (
+      (a <= requestedSemesterId && b <= requestedSemesterId) ||
+      (a > requestedSemesterId && b > requestedSemesterId)
+    ) {
+      return aDiff - bDiff;
+    }
+
+    // Prefer past over future
+    if (a <= requestedSemesterId) return -1;
+    if (b <= requestedSemesterId) return 1;
+
+    return aDiff - bDiff;
+  });
+
+  return sortedIds[0];
+}
+
+export async function getCourses(
+  options: QueryOptions<Partial<Course> & { semesterId?: number }>,
+): Promise<PaginatedResult<Course>> {
   const { pagination, filter, search } = options;
 
   // Define field types for the query builder
@@ -137,55 +175,83 @@ export async function findCourseOfferings(term: Term, year: number): Promise<Cou
  * Finds a course by code, and optionally by term.
  * Supports case-insensitive term search to handle both "Fall 2025" and "fall 2025" formats.
  */
-export async function findCourseByCode(code: string, term?: string): Promise<Course | null> {
+export async function findCourseByCode(code: string, semesterId?: number): Promise<Course | null> {
   const query: Record<string, unknown> = { courseCode: code };
+  if (semesterId !== undefined) {
+    query.semesterId = semesterId;
+  }
   const result = await CourseModel.findOne(query).lean();
   return toCourse(result);
 }
 
 /**
- * Finds a course by code, or creates it if it does not exist.
- * Only use for courses imported from schedule data. (I guess, if have question, ask Wilson.)
+ * Finds a course by code and semesterId, or creates it if it does not exist.
+ * If the requested semesterId has no course, falls back to nearest available semester.
+ * Only use for courses imported from schedule data.
  * Uses atomic upsert to prevent race condition duplicates.
  * @param code - Course code (e.g., "CSE214")
  * @param department - Department code (e.g., "CSE")
  * @param number - Course number (e.g., 214)
- * @param term - Term from semester.term (capitalized from DB: "Fall", "Spring", "Summer I", etc.)
- * @param year - Year from semester.year (e.g., 2025)
+ * @param requestedSemesterId - The semester ID for the course section being imported
  * TP: Claude Sonnet 4.5
  */
 export async function findOrCreateCourse(
   code: string,
   department: string,
   number: number,
-  term: string,
-  year: number,
+  requestedSemesterId: number,
 ): Promise<Course> {
-  // Use semesterId instead of term string
-  // Assume getSemesterId utility is available to convert term/year to semesterId
-  // If not, fallback to a simple calculation or ask for it explicitly
-  // For now, use a placeholder calculation (should be replaced with real logic)
-  // Use the existing findCourseByCode function (without semesterId)
-  const existing = await findCourseByCode(code);
+  // First, check if a course exists for the requested semester
+  let existing = await findCourseByCode(code, requestedSemesterId);
   if (existing) return existing;
 
-  // Use findOneAndUpdate with upsert to atomically create if not exists (prevents race condition)
-  const result = await CourseModel.findOneAndUpdate(
-    { courseCode: code },
-    {
-      $setOnInsert: {
-        courseCode: code,
-        department,
-        number,
-        credits: 0,
-        requisite: {},
-        sbcs: [],
-        name: `${code} [IMPORTED]`,
-        description: "Imported from course section schedule",
-      },
-    },
-    { upsert: true, new: true },
-  ).lean();
+  // If not, check if course exists for ANY semester (fallback logic)
+  const anySemesterCourse = await findCourseByCode(code);
 
-  return toCourse(result) as Course;
+  if (anySemesterCourse) {
+    // Course exists for another semester - create a copy for this semester
+    // This allows Spring 2026 sections to link to Spring 2026 course entries
+    // (which are copies of Fall 2025 data)
+    const src = anySemesterCourse as any;
+    const result = await CourseModel.create({
+      courseCode: code,
+      department,
+      number,
+      semesterId: requestedSemesterId,
+      firstOfferedSemesterId: src.firstOfferedSemesterId ?? 1001,
+      lastOfferedSemesterId: requestedSemesterId,
+      credits: src.credits ?? 0,
+      requisite: src.requisite ?? {},
+      sbcs: src.sbcs ?? [],
+      name: src.name,
+      description: src.description ?? "Imported from course section schedule",
+      antirequisites: src.antirequisites,
+      prerequisites: src.prerequisites,
+      corequisites: src.corequisites,
+      advisoryPrerequisites: src.advisoryPrerequisites,
+      grading: src.grading,
+      notes: src.notes,
+    });
+    console.log(
+      `[Course Import] Created ${code} for semesterId ${requestedSemesterId} (copied from ${src.semesterId})`,
+    );
+    return toCourse(result.toObject()) as Course;
+  }
+
+  // No course exists anywhere - create a minimal stub
+  const result = await CourseModel.create({
+    courseCode: code,
+    department,
+    number,
+    semesterId: requestedSemesterId,
+    firstOfferedSemesterId: requestedSemesterId,
+    lastOfferedSemesterId: requestedSemesterId,
+    credits: 0,
+    requisite: {},
+    sbcs: [],
+    name: `${code} [IMPORTED]`,
+    description: "Imported from course section schedule",
+  });
+
+  return toCourse(result.toObject()) as Course;
 }

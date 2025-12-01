@@ -17,7 +17,6 @@ const tabRoutes = [
   { path: "enrollment", label: "Enrollment Periods" },
   { path: "roster", label: "Class Roster & Management" },
   { path: "holds", label: "Registration Holds" },
-  { path: "degrees", label: "Degree Requirement Management" },
 ];
 
 function getTabInfo(pathname: string) {
@@ -76,7 +75,6 @@ const ConsolePage = () => {
           <Route path="holds" element={<PlaceRegistrationHoldPage />} />
           {/* Enrollment and Degrees tabs to be implemented */}
           <Route path="enrollment" element={<div>Enrollment Periods management coming soon.</div>} />
-          <Route path="degrees" element={<div>Degree Requirement management coming soon.</div>} />
         </Route>
         <Route path="*" element={<Navigate to={`${basePath}/${activeTab}`} replace />} />
       </Routes>
