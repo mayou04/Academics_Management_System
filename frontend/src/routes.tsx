@@ -14,6 +14,7 @@ import AdvisorRosterPage from "@/pages/roster/AdvisorRosterPage";
 import DateSettingsPage from "@/pages/DateSettingsPage";
 import DeclareProgramPage from "@/pages/programs/DeclareProgramPage";
 import PlaceRegistrationHoldPage from "@/pages/holds/PlaceRegistrationHoldPage";
+import CourseRegistrationPage from "@/pages/CourseRegistrationPage";
 import NotFound from "@/pages/NotFound";
 
 const routes: RouteObject[] = [
@@ -54,6 +55,10 @@ const routes: RouteObject[] = [
           {
             path: "class-search",
             element: <ClassSearchPage />,
+          },
+          {
+            path: "course-registration",
+            element: <CourseRegistrationPage />,
           },
           {
             path: "my-class",
