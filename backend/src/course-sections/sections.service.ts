@@ -26,9 +26,9 @@ export async function getSectionRoster(
 ): Promise<ApiResponse<ApiRosterStudent[]>> {
   try {
     // Build query for the section
-    const sectionQuery: Record<string, unknown> = { classNbr };
+    const sectionQuery: Record<string, unknown> = { classNumber: classNbr };
     if (semesterId) {
-      sectionQuery.semester = semesterId;
+      sectionQuery.semesterId = semesterId;
     }
 
     // Find the course section and populate course to get subject
@@ -169,9 +169,9 @@ export async function getSectionRoster(
  */
 export async function getSectionEnrollmentCount(classNbr: number, semesterId?: number): Promise<number> {
   try {
-    const sectionQuery: Record<string, unknown> = { classNbr };
+    const sectionQuery: Record<string, unknown> = { classNumber: classNbr };
     if (semesterId) {
-      sectionQuery.semester = semesterId;
+      sectionQuery.semesterId = semesterId;
     }
 
     const section = await CourseSectionModel.findOne(sectionQuery).select("gradeEntries").lean().exec();

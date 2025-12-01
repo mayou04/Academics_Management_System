@@ -163,16 +163,21 @@ const DateController = () => {
         {settings.mode === "manual" && (
           <div className="space-y-3 p-4 border rounded-lg bg-card">
             <Label htmlFor="manual-date">Select Manual Date</Label>
+            <Input
+              id="manual-date"
+              type="date"
+              value={manualDateInput}
+              onChange={(e) => setManualDateInput(e.target.value)}
+              disabled={loading}
+              className="w-full"
+            />
             <div className="flex gap-2">
-              <Input
-                id="manual-date"
-                type="date"
-                value={manualDateInput}
-                onChange={(e) => setManualDateInput(e.target.value)}
-                disabled={loading}
-                className="flex-1"
-              />
-              <Button onClick={handleSetManualDate} disabled={loading || !manualDateInput}>
+              <Button
+                onClick={handleSetManualDate}
+                disabled={loading || !manualDateInput}
+                variant="secondary"
+                className="flex-1 border"
+              >
                 {loading ? (
                   <>
                     <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
@@ -182,10 +187,15 @@ const DateController = () => {
                   "Set Date"
                 )}
               </Button>
+              <Button
+                onClick={handleClearManual}
+                disabled={loading}
+                variant="outline"
+                className="flex-1 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
+              >
+                Clear Manual Override
+              </Button>
             </div>
-            <Button variant="outline" onClick={handleClearManual} disabled={loading} className="w-full">
-              Clear Manual Override
-            </Button>
           </div>
         )}
 

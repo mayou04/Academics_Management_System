@@ -7,6 +7,7 @@ import type {
 import { CourseSectionModel } from "@/db/models";
 import { filterCourseSectionsForAdvisor } from "@/utils/academicUnit.utils";
 import { normalizeSectionNumber } from "@/import/import.service";
+import { parseSemesterId } from "@/utils/semester.utils";
 
 import { Term } from "@shared/_legacy";
 import { CourseSectionType, InstructionMode, DayOfWeek, CourseStatus } from "@shared/course";
@@ -64,7 +65,7 @@ type PopulatedCourseSection = {
 
 export async function getCourseSections(
   options: QueryOptions<CourseSectionFilter>,
-  user?: User,
+  user?: User, // When provided, applies advisor scope filtering (for roster search mode)
 ): Promise<PaginatedResult<ApiCourseSectionCatalog>> {
   const { pagination, filter } = options;
 
@@ -247,36 +248,6 @@ export async function getCourseSections(
   // Execute aggregation
   const results = (await CourseSectionModel.aggregate(pipeline)) as PopulatedCourseSection[];
 
-  // Helper function to convert semesterId back to term and year
-  const parseSemesterId = (semesterId: number): { year: number; term: Term } => {
-    const year = Math.floor(semesterId / 10) + 1900;
-    const termNum = semesterId % 10;
-
-    // Convert numeric term to Term enum string
-    let term: Term;
-    switch (termNum) {
-      case 1:
-        term = Term.WINTER;
-        break;
-      case 5:
-        term = Term.SPRING;
-        break;
-      case 6:
-        term = Term.SUMMER_I;
-        break;
-      case 7:
-        term = Term.SUMMER_II;
-        break;
-      case 8:
-        term = Term.FALL;
-        break;
-      default:
-        term = Term.FALL; // Fallback
-    }
-
-    return { year, term };
-  };
-
   // Map to API type
   const data: ApiCourseSectionCatalog[] = results.map((section: PopulatedCourseSection) => {
     const { year, term } = section.semesterId ? parseSemesterId(section.semesterId) : { year: 0, term: Term.FALL };
@@ -319,7 +290,11 @@ export async function getCourseSections(
     };
   });
 
-  // TP: Claude Sonnet 4 - Filter results based on academic advisor scope
+  // TP: Claude Sonnet 4.5
+  //  Filter results based on academic advisor scope when user is provided
+  // Scope filtering is conditional:
+  // - Class Search: no user passed, no filtering (all courses visible)
+  // - Roster search: user passed, filtering applied (only in-scope sections visible)
   let finalData = data;
   if (user && user.role === UserRole.AcademicAdvisor) {
     const advisorLevel = user.level || "department";
@@ -329,7 +304,7 @@ export async function getCourseSections(
 
   return {
     data: finalData,
-    total: totalCount, // Use the count from aggregation pipeline
+    total: totalCount, // Use the count from aggregation pipeline (pre-filtering)
     page: pagination.page,
     pageSize: pagination.pageSize,
     totalPages: Math.ceil(totalCount / pagination.pageSize),
@@ -350,18 +325,21 @@ export async function getCourseSectionsByClassNumbers(classNumbers: number[]): P
   const sections = await CourseSectionModel.find({
     classNumber: { $in: classNumbers },
   })
-    .populate("semester")
     .populate("course")
+    .populate("instructors") // Populate instructor names
     .populate("meetingTimes.location") // Populate location references
     .lean<PopulatedCourseSection[]>();
 
   // Map to roster API format with enhanced details
-  return sections.map(
-    (section): ApiCourseSectionRoster => ({
+  return sections.map((section): ApiCourseSectionRoster => {
+    // Convert semesterId to term and year
+    const { year, term } = section.semesterId ? parseSemesterId(section.semesterId) : { year: 0, term: Term.FALL };
+
+    return {
       classNumber: section.classNumber,
       semester: {
-        term: section.semester?.term as Term,
-        year: Number(section.semester?.year),
+        term: term,
+        year: year,
       },
       course: {
         code: String(section.course?.courseCode),
@@ -396,13 +374,13 @@ export async function getCourseSectionsByClassNumbers(classNumbers: number[]): P
         waitlistCapacity: Number(section.waitlistCapacity) || 0,
         status: section.courseStatus as CourseStatus,
       },
-    }),
-  );
+    };
+  });
 }
 
 export async function getCourseSectionsGroupedByCourse(
   options: QueryOptions<CourseSectionFilter>,
-  user?: User,
+  user?: User, // When provided, applies advisor scope filtering (for roster search mode)
 ): Promise<PaginatedResult<ApiCourseSectionCatalogGroupedByCourse>> {
   // Get all matching sections (no pagination yet)
   const allSections = await getCourseSections(
@@ -410,7 +388,7 @@ export async function getCourseSectionsGroupedByCourse(
       ...options,
       pagination: { page: 1, pageSize: Number.MAX_SAFE_INTEGER },
     },
-    user, // Pass user for filtering
+    user, // Pass user for conditional filtering
   );
 
   // Group sections by course code

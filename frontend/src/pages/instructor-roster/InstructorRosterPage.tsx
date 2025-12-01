@@ -58,7 +58,10 @@ function formatSectionNameWithTerm(section: ApiCourseSectionRoster): string {
   };
 
   const prefix = prefixMap[section.section.type] ?? "";
-  const codeStr = `${prefix}${code}`;
+  // Avoid doubling the prefix when section.code already contains it (e.g., "L03")
+  const rawCode = String(code ?? "");
+  const hasPrefixAlready = prefix && rawCode.toUpperCase().startsWith(prefix.toUpperCase());
+  const codeStr = hasPrefixAlready ? rawCode : `${prefix}${rawCode}`;
 
   const baseName = name ? `${dept} ${num}.${codeStr}: ${name}` : `${dept} ${num}.${codeStr}`;
 
@@ -68,7 +71,8 @@ function formatSectionNameWithTerm(section: ApiCourseSectionRoster): string {
 /**
  * Capitalize first letter of a string
  */
-function capitalizeFirst(str: string): string {
+function capitalizeFirst(str: string | undefined): string {
+  if (!str) return "";
   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 }
 
