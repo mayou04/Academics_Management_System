@@ -50,7 +50,7 @@ const navLinks = {
     { text: "Course Catalog", icon: Book, path: "/course-catalog" },
     { text: "Class Search", icon: Search, path: "/class-search" },
     { text: "Date Settings", icon: Clock, path: "/settings/date" },
-    { text: "User Search", icon: Search, path: "/user-search" },
+    { text: "User Search", icon: User, path: "/user-search" },
   ],
 };
 
