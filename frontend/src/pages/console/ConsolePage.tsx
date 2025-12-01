@@ -4,7 +4,6 @@ import {
   ClassScheduleImportCard,
   AcademicCalendarImportCard,
   DegreeRequirementsImportCard,
-  RoomsImportCard,
 } from "@/pages/console/DataImportCards";
 import ScraperCatalogTab from "@/pages/console/ScraperCatalogTab";
 
@@ -66,7 +65,6 @@ const ConsolePage = () => {
                 <ClassScheduleImportCard />
                 <AcademicCalendarImportCard />
                 <DegreeRequirementsImportCard />
-                <RoomsImportCard />
               </div>
             }
           />
