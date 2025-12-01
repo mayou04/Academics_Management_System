@@ -173,10 +173,10 @@
             description: "Two introductory courses.",
             children:
               [
-                { courseId: "POL 101" },
-                { courseId: "POL 102" },
-                { courseId: "POL 103" },
-                { courseId: "POL 201" },
+                { type: COURSE, courseId: "POL 101" },
+                { type: COURSE, courseId: "POL 102" },
+                { type: COURSE, courseId: "POL 103" },
+                { type: COURSE, courseId: "POL 201" },
               ],
           }
         - {

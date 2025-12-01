@@ -123,5 +123,5 @@ export async function linkStudentEntriesToCourseSections() {
     }
   }
 
-  logger.info({ linked, notFound }, "Linked student entries to course sections");
+  // logger.info({ linked, notFound }, "Linked student entries to course sections");
 }

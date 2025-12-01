@@ -189,7 +189,7 @@ export async function evaluate(
         case "GPA":
           return compare(record.cumulativeGpa, requisite.comparison, requisite.value as number);
         case "CREDITS":
-          return compare(record.cumulativeCredits, requisite.comparison, requisite.value as number);
+          return compare(record.cumulativeEarnedCredits, requisite.comparison, requisite.value as number);
         case "STANDING":
           return record.standing === requisite.value;
         case "MAJOR":
@@ -246,12 +246,17 @@ export async function evaluate(
  * This allows waivers to satisfy course prerequisites and QUERY requisites.
  */
 async function createVirtualCourseEntryFromWaiver(waiver: Waiver): Promise<StudentSemesterEntry | null> {
-  // Only process waivers that target specific courses
-  if (!waiver.target || typeof waiver.target !== "object") return null;
+  // Check for courseId directly on the waiver (new format from waiver router)
+  let courseCode: string | undefined;
 
-  // The target should contain course information (courseCode at minimum)
-  const target = waiver.target as { courseCode?: string };
-  const courseCode = target.courseCode;
+  if ((waiver as any).courseId) {
+    courseCode = (waiver as any).courseId;
+  } else if (waiver.target && typeof waiver.target !== "string") {
+    // Legacy format: target object with courseCode
+    const target = waiver.target as { courseCode?: string };
+    courseCode = target.courseCode;
+  }
+
   if (!courseCode) return null;
 
   // Fetch the actual course from database to get full details
@@ -264,7 +269,7 @@ async function createVirtualCourseEntryFromWaiver(waiver: Waiver): Promise<Stude
     courseCode: courseDoc.courseCode,
     department: courseDoc.department,
     number: courseDoc.number,
-    credits: courseDoc.credits,
+    credits: (waiver as any).credits || courseDoc.credits, // Use waiver credits if specified
     name: courseDoc.name,
     description: courseDoc.description,
     sbcs: courseDoc.sbcs || [],
@@ -287,12 +292,14 @@ async function createVirtualCourseEntryFromWaiver(waiver: Waiver): Promise<Stude
   };
 
   // Create a virtual semester entry representing this waived course
-  // Use a passing grade (B) - waivers count as "adequate grade"
+  // Use the grade from waiver if specified, otherwise use "P" (passing)
+  const gradeSymbol = (waiver as any).grade || "P";
+
   const virtualEntry: StudentSemesterEntry = {
     _id: `waiver-${waiver._id}`,
     courseSection,
     status: EnrollmentStatus.COMPLETED,
-    gradeSymbol: "B",
+    gradeSymbol,
   };
 
   return virtualEntry;

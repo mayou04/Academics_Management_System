@@ -24,6 +24,10 @@ export const WaiverZodSchema = z.object({
   grantedAt: z.date(),
   note: z.string().optional(),
   target: z.any().optional(), // Mixed type - the thing being waived
+  // For degree requirement waivers
+  courseId: z.string().optional(), // e.g., "CSE 214"
+  credits: z.number().optional(),
+  grade: z.string().optional(),
 });
 
 /** Represents a student's declared academic program (e.g., major, minor) */
@@ -32,6 +36,7 @@ export const ProgramZodSchema = z.object({
   type: z.nativeEnum(ProgramType),
   name: z.string(),
   programCode: z.string().optional(),
+  degree: z.string().optional(), // e.g., "BS", "BA"
   admissionRequisite: RequisiteZodSchema.optional(),
   degreeRequisite: RequisiteZodSchema,
   effectiveSemester: z.number(), // Reference to semesterId

@@ -8,6 +8,14 @@ export interface RoleContextType {
 
 export const RoleContext = createContext<RoleContextType | undefined>(undefined);
 
+export const useRole = () => {
+  const context = React.useContext(RoleContext);
+  if (!context) {
+    throw new Error("useRole must be used within a RoleProvider");
+  }
+  return context;
+};
+
 export const RoleProvider = ({ children }: { children: React.ReactNode }) => {
   const [role, setRoleState] = useState<UserRole>(() => {
     try {

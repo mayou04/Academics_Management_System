@@ -133,13 +133,24 @@ const degreeYamlFiles = {
   graduation_requirements: "degrees/graduation_requirements.yaml",
 } as const;
 
+// Explicitly list all YAML files in backend/data/courses/
 const courseYamlFiles = {
   ams: "courses/ams-f25-courses.yaml",
+  arh: "courses/arh-f25-courses.yaml",
   bio: "courses/bio-f25-courses.yaml",
+  che: "courses/che-f25-courses.yaml",
+  chi: "courses/chi-f25-courses.yaml",
   cse: "courses/cse-f25-courses.yaml",
   eco: "courses/eco-f25-courses.yaml",
+  egl: "courses/egl-f25-courses.yaml",
+  his: "courses/his-f25-courses.yaml",
+  phi: "courses/phi-f25-courses.yaml",
+  phy: "courses/phy-f25-courses.yaml",
   pol: "courses/pol-f25-courses.yaml",
   psy: "courses/psy-f25-courses.yaml",
+  soc: "courses/soc-f25-courses.yaml",
+  spn: "courses/spn-f25-courses.yaml",
+  wrt: "courses/wrt-f25-courses.yaml",
 } as const;
 
 const courseSectionPdfFiles = {
@@ -200,17 +211,17 @@ async function importCourseSectionBatch(
       subjects: config.subjects,
       replaceExisting: config.replaceExisting ?? true,
     });
-    logger.info(
-      {
-        total: result.total,
-        upserted: result.upserted,
-        updated: result.updated,
-        skipped: result.skipped,
-        errors: result.errors.length,
-        warnings: result.warnings.length,
-      },
-      "Course section import completed",
-    );
+    // logger.info('
+    //   {
+    //     total: result.total,
+    //     upserted: result.upserted,
+    //     updated: result.updated,
+    //     skipped: result.skipped,
+    //     errors: result.errors.length,
+    //     warnings: result.warnings.length,
+    //   },
+    //   "Course section import completed",
+    // );'
   }
 }
 

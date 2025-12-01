@@ -156,7 +156,8 @@ function makeRecord(completedCourses: StudentSemesterEntry[] = []): AcademicReco
   return {
     _id: "mock-record",
     cumulativeGpa: 3.5,
-    cumulativeCredits: 60,
+    cumulativeEarnedCredits: 60,
+    cumulativeAttemptedCredits: 60,
     standing: Standing.Junior,
     graduationTerm: 1258, // Fall 2025 (1XXY)
     accountHolds: [],
@@ -302,7 +303,7 @@ describe("ATTRIBUTE Checks", () => {
 
   test("Credits requirement", async () => {
     const record = makeRecord([]);
-    record.cumulativeCredits = 60;
+    record.cumulativeEarnedCredits = 60;
 
     const req: Requisite = {
       type: "ATTRIBUTE",

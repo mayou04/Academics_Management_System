@@ -4,6 +4,7 @@ import { ComparisonOps } from "../shared/_legacy";
 // Base requisite schema
 const BaseRequisiteZodSchema = z.object({
   type: z.string(),
+  description: z.string().optional(), // Optional custom description for this requirement
 });
 
 // Simplified approach - let TypeScript infer the recursive types

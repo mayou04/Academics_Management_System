@@ -317,4 +317,76 @@ programRouter.get("/degree-status", requireRole(UserRole.Student), async (req: R
   }
 });
 
+/**
+ * GET /programs/degree-status/:sbuId
+ * Get detailed degree requirement status for a specific student by SBU_ID
+ * Returns admission and degree requirement status for all declared programs
+ * Accessible by advisors, registrars, or the student themselves
+ */
+programRouter.get("/degree-status/:sbuId", authenticate, async (req: Request, res: Response) => {
+  try {
+    const { sbuId } = req.params;
+    const currentUser = req.user!;
+
+    // Parse SBU_ID
+    const targetSbuId = parseInt(sbuId, 10);
+    if (isNaN(targetSbuId)) {
+      return res.status(400).json(ApiResponse.fail("Invalid SBU_ID", 400));
+    }
+
+    // Authorization: Students can only view their own, advisors/registrars can view anyone
+    const currentUserRole = String(currentUser.role).toLowerCase();
+    const isAuthorized =
+      currentUser.SBU_ID === targetSbuId ||
+      currentUserRole === UserRole.Registrar.toLowerCase() ||
+      currentUserRole === UserRole.AcademicAdvisor.toLowerCase();
+
+    if (!isAuthorized) {
+      return res.status(403).json(ApiResponse.fail("Access denied", 403));
+    }
+
+    // Fetch the target student
+    const { UserModel } = await import("@/db/models");
+    const targetUser = await UserModel.findOne({ SBU_ID: targetSbuId })
+      .populate({
+        path: "academicRecord",
+        populate: [
+          { path: "programs" },
+          { path: "plannedPrograms" },
+          { path: "degreeRequirementWaivers" },
+          {
+            path: "completedSemesters",
+            populate: {
+              path: "courses",
+              populate: {
+                path: "courseSection",
+                populate: {
+                  path: "course",
+                },
+              },
+            },
+          },
+        ],
+      })
+      .exec();
+
+    if (!targetUser || String(targetUser.role).toLowerCase() !== UserRole.Student.toLowerCase()) {
+      return res.status(404).json(ApiResponse.fail("Student not found", 404));
+    }
+
+    // Ensure plain object for Student type
+    const student: Student = (typeof targetUser.toObject === "function"
+      ? targetUser.toObject()
+      : targetUser) as unknown as Student;
+
+    // Get detailed degree status
+    const degreeStatus = await getStudentDegreeStatus(student);
+
+    return res.status(200).json(ApiResponse.success("Degree status retrieved successfully", degreeStatus, 200));
+  } catch (error) {
+    console.error("Error getting degree status:", error);
+    return res.status(500).json(ApiResponse.fail("Failed to retrieve degree status", 500));
+  }
+});
+
 export default programRouter;

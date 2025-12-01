@@ -630,7 +630,7 @@ export async function importGraduationRequirements(yamlContent: string): Promise
         type: "ATTRIBUTE",
         attribute: "CREDITS",
         value: gradReqs.minimum_credits || 120,
-        comparisonOps: ComparisonOps.gte,
+        comparison: ComparisonOps.gte,
       };
 
       await UniversityRequirementModel.updateOne(

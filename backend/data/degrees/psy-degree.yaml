@@ -47,7 +47,10 @@
                         type: MINIMUM_OF,
                         count: 1,
                         children:
-                          [{ courseId: "PSY 250" }, { courseId: "PSY 260" }],
+                          [
+                            { type: COURSE, courseId: "PSY 250" },
+                            { type: COURSE, courseId: "PSY 260" },
+                          ],
                       }
                 - type: AND
                   description: "One course from Group A and two from Group B."
@@ -62,7 +65,10 @@
                         type: MINIMUM_OF,
                         count: 2,
                         children:
-                          [{ courseId: "PSY 250" }, { courseId: "PSY 260" }],
+                          [
+                            { type: COURSE, courseId: "PSY 250" },
+                            { type: COURSE, courseId: "PSY 260" },
+                          ],
                       }
             - type: AND
               description: "Five additional PSY courses as specified for the B.A."

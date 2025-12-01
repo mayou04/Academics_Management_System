@@ -225,16 +225,20 @@
           children:
             - {
                 type: OR,
-                children: [{ courseId: "CSE 114" }, { courseId: "CSE 160" }],
+                children:
+                  [
+                    { type: COURSE, courseId: "CSE 114" },
+                    { type: COURSE, courseId: "CSE 160" },
+                  ],
               }
             - {
                 type: OR,
                 children:
                   [
-                    { courseId: "CSE 214" },
-                    { courseId: "CSE 260" },
-                    { courseId: "CSE 215" },
-                    { courseId: "CSE 150" },
+                    { type: COURSE, courseId: "CSE 214" },
+                    { type: COURSE, courseId: "CSE 260" },
+                    { type: COURSE, courseId: "CSE 215" },
+                    { type: COURSE, courseId: "CSE 150" },
                   ],
               }
       - type: ATTRIBUTE
@@ -252,7 +256,11 @@
         - { type: COURSE, courseId: "CSE 214" }
         - {
             type: OR,
-            children: [{ courseId: "CSE 216" }, { courseId: "CSE 220" }],
+            children:
+              [
+                { type: COURSE, courseId: "CSE 216" },
+                { type: COURSE, courseId: "CSE 220" },
+              ],
           }
         - type: QUERY
           description: "Four additional CSE courses, with three being upper division."
