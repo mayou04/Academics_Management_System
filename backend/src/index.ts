@@ -46,38 +46,44 @@ app.use(cookieParser());
 app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addRequestId]);
 
 await initMongoose();
-await setupDatabase({
-  users: ["default", "student_full_1"],
-  rooms: ["default"],
-  academicCalendars: ["default"],
-  degrees: ["ams_degree", "bio_degree", "cse_degree", "pol_degree", "psy_degree", "graduation_requirements"],
-  courses: [
-    "ams",
-    "arh",
-    "bio",
-    "che",
-    "chi",
-    "cse",
-    "eco",
-    "egl",
-    "his",
-    "phi",
-    "phy",
-    "pol",
-    "psy",
-    "soc",
-    "spn",
-    "wrt",
-  ],
-  courseSections: [
-    {
-      key: "fall2025",
-      semesterId: 1258, // Fall 2025
-      subjects: ["CSE", "AMS", "BIO", "ECO", "POL", "PSY"],
-      replaceExisting: true,
-    },
-  ],
-});
+// await setupDatabase({
+//   users: ["default", "student_full_1"],
+//   rooms: ["default"],
+//   academicCalendars: [1258, 1265],
+//   degrees: ["ams_degree", "bio_degree", "cse_degree", "pol_degree", "psy_degree", "graduation_requirements"],
+//   courses: [
+//     "ams",
+//     "arh",
+//     "bio",
+//     "che",
+//     "chi",
+//     "cse",
+//     "eco",
+//     "egl",
+//     "his",
+//     "phi",
+//     "phy",
+//     "pol",
+//     "psy",
+//     "soc",
+//     "spn",
+//     "wrt",
+//   ],
+//   courseSections: [
+//     {
+//       key: "fall2025",
+//       semesterId: 1258, // Fall 2025
+//       subjects: ["CSE", "AMS", "BIO", "ECO", "POL", "PSY"],
+//       replaceExisting: true,
+//     },
+//     {
+//       key: "spring2026",
+//       semesterId: 1265, // Spring 2026
+//       subjects: ["CSE", "AMS", "BIO", "ECO", "POL", "PSY"],
+//       replaceExisting: true,
+//     },
+//   ],
+// });
 
 // --- Routes ---
 const api = Router();
