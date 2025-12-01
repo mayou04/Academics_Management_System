@@ -149,6 +149,27 @@ export async function getCourseSections(
   pipeline.push({
     $unwind: { path: "$meetingTimes.location", preserveNullAndEmptyArrays: true },
   });
+
+  // Stage 3.7: Match on location fields BEFORE grouping (while data is unwound)
+  const locationMatchStage: Record<string, unknown> = {};
+  if (filter) {
+    if (filter["meeting.location.building"]) {
+      locationMatchStage["meetingTimes.location.building"] = {
+        $regex: filter["meeting.location.building"],
+        $options: "i",
+      };
+    }
+    if (filter["meeting.location.room"]) {
+      locationMatchStage["meetingTimes.location.room"] = {
+        $regex: String(filter["meeting.location.room"]),
+        $options: "i",
+      };
+    }
+  }
+  if (Object.keys(locationMatchStage).length > 0) {
+    pipeline.push({ $match: locationMatchStage });
+  }
+
   pipeline.push({
     $group: {
       _id: "$_id",
@@ -175,12 +196,15 @@ export async function getCourseSections(
     },
   });
 
-  // Stage 4: Match on populated course fields (after lookup)
+  // Stage 4: Match on populated course and section fields (after lookup)
   const populatedMatchStage: Record<string, unknown> = {};
 
   if (filter) {
     if (filter["course.department"]) {
       populatedMatchStage["course.department"] = { $regex: filter["course.department"], $options: "i" };
+    }
+    if (filter["section.instructors"]) {
+      populatedMatchStage["instructors.name"] = { $regex: filter["section.instructors"], $options: "i" };
     }
     if (filter["course.number"]) {
       const courseNumber = filter["course.number"];
