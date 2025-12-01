@@ -19,7 +19,8 @@ const waiverRequestSchema = z.object({
     credits: z.number().optional(),
     grade: z.string().optional().default("P"),
     description: z.string().optional(),
-    note: z.string().optional(),
+    note: z.string().optional().default(""),
+    registrarName: z.string(),
   }),
 });
 
@@ -28,6 +29,8 @@ const unwaiverRequestSchema = z.object({
   body: z.object({
     studentSbuId: z.number(),
     courseId: z.string(),
+    note: z.string().optional().default(""),
+    registrarName: z.string(),
   }),
 });
 
@@ -37,7 +40,7 @@ const unwaiverRequestSchema = z.object({
  */
 waiverRouter.post("/waive-course", validateRequest(waiverRequestSchema), async (req: Request, res: Response) => {
   try {
-    const { studentSbuId, courseId, credits, grade, description, note } = req.body;
+    const { studentSbuId, courseId, credits, grade, description, note, registrarName } = req.body;
 
     // Find student
     const student = await StudentModel.findOne({ SBU_ID: studentSbuId }).populate("academicRecord");
@@ -73,20 +76,11 @@ waiverRouter.post("/waive-course", validateRequest(waiverRequestSchema), async (
         .json(ApiResponse.fail("Course is already waived", StatusCodes.CONFLICT, {}));
     }
 
-    // Get registrar name
-    let registrarName = "Registrar";
-    if (req.body.registrarSbuId) {
-      const registrar = await UserModel.findOne({ SBU_ID: req.body.registrarSbuId });
-      if (registrar && "name" in registrar) {
-        registrarName = registrar.name;
-      }
-    }
-
     // Create waiver
     const waiver = await WaiverModel.create({
       type: WaiverType.DEGREEREQUIREMENT,
       description: description || "Waived course requirement: ",
-      grantedByUser: req.body.registrarSbuId || 0, // TODO: Get from auth session
+      grantedByUser: 0, // TODO: Get from auth session
       courseId,
       credits: credits || 3,
       grade: grade || "P",
@@ -133,7 +127,7 @@ waiverRouter.post("/waive-course", validateRequest(waiverRequestSchema), async (
  */
 waiverRouter.post("/unwaive-course", validateRequest(unwaiverRequestSchema), async (req: Request, res: Response) => {
   try {
-    const { studentSbuId, courseId } = req.body;
+    const { studentSbuId, courseId, note, registrarName } = req.body;
 
     // Find student
     const student = await StudentModel.findOne({ SBU_ID: studentSbuId }).populate("academicRecord");
@@ -172,17 +166,6 @@ waiverRouter.post("/unwaive-course", validateRequest(unwaiverRequestSchema), asy
       (w: Types.ObjectId) => w.toString() !== waiver._id.toString(),
     );
 
-    // Get registrar name
-    let registrarName = "Registrar";
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const registrarSbuId = req.body.registrarSbuId || (req as any).user?.SBU_ID;
-    if (registrarSbuId) {
-      const registrar = await UserModel.findOne({ SBU_ID: registrarSbuId });
-      if (registrar && "name" in registrar) {
-        registrarName = registrar.name;
-      }
-    }
-
     // Add audit log entry
     if (!academicRecord.auditLog) {
       academicRecord.auditLog = [];
@@ -195,7 +178,7 @@ waiverRouter.post("/unwaive-course", validateRequest(unwaiverRequestSchema), asy
       timestamp: new Date(),
       performedBy: registrarName,
       role: "registrar",
-      note: "",
+      note: note || "",
     });
 
     await academicRecord.save();

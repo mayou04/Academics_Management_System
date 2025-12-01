@@ -12,6 +12,16 @@ import { useRole } from "@/contexts/RoleContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiFetch } from "@/lib/utils";
 import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
 interface DegreeStatusTabProps {
   user: IUser;
@@ -25,6 +35,13 @@ const DegreeStatusTab = ({ user, onRefresh, refreshKey: externalRefreshKey = 0 }
   const isRegistrar = role === "Registrar";
   const [internalRefreshKey, setInternalRefreshKey] = useState(0);
   const [isWaiving, setIsWaiving] = useState<string | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogAction, setDialogAction] = useState<{
+    type: "waive" | "unwaive";
+    courseId: string;
+    credits?: number;
+  } | null>(null);
+  const [note, setNote] = useState("");
 
   // Combine external and internal refresh keys
   const refreshKey = externalRefreshKey + internalRefreshKey;
@@ -44,8 +61,8 @@ const DegreeStatusTab = ({ user, onRefresh, refreshKey: externalRefreshKey = 0 }
   }, []);
 
   const handleWaiveCourse = useCallback(
-    async (courseId: string, credits: number = 3) => {
-      if (!user?.SBU_ID || !currentUser?.SBU_ID) return;
+    async (courseId: string, credits: number = 3, note: string = "") => {
+      if (!user?.SBU_ID || !currentUser?.SBU_ID || !currentUser?.name) return;
 
       setIsWaiving(courseId);
       try {
@@ -58,7 +75,8 @@ const DegreeStatusTab = ({ user, onRefresh, refreshKey: externalRefreshKey = 0 }
             courseId,
             credits,
             grade: "P",
-            registrarSbuId: currentUser.SBU_ID,
+            note,
+            registrarName: currentUser.name,
           }),
         });
 
@@ -80,8 +98,8 @@ const DegreeStatusTab = ({ user, onRefresh, refreshKey: externalRefreshKey = 0 }
   );
 
   const handleUnwaiveCourse = useCallback(
-    async (courseId: string) => {
-      if (!user?.SBU_ID) return;
+    async (courseId: string, note: string = "") => {
+      if (!user?.SBU_ID || !currentUser?.SBU_ID || !currentUser?.name) return;
       setIsWaiving(courseId);
       try {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -91,6 +109,8 @@ const DegreeStatusTab = ({ user, onRefresh, refreshKey: externalRefreshKey = 0 }
           body: JSON.stringify({
             studentSbuId: user.SBU_ID,
             courseId,
+            note,
+            registrarName: currentUser.name,
           }),
         });
 
@@ -108,8 +128,37 @@ const DegreeStatusTab = ({ user, onRefresh, refreshKey: externalRefreshKey = 0 }
         setIsWaiving(null);
       }
     },
-    [user?.SBU_ID, handleWaiverUpdate],
+    [user?.SBU_ID, currentUser?.SBU_ID, handleWaiverUpdate, onRefresh],
   );
+
+  // Handle dialog confirm
+  const handleDialogConfirm = useCallback(async () => {
+    if (!dialogAction) return;
+
+    setDialogOpen(false);
+
+    if (dialogAction.type === "waive") {
+      await handleWaiveCourse(dialogAction.courseId, dialogAction.credits || 3, note);
+    } else {
+      await handleUnwaiveCourse(dialogAction.courseId, note);
+    }
+
+    setNote("");
+    setDialogAction(null);
+  }, [dialogAction, note, handleWaiveCourse, handleUnwaiveCourse]);
+
+  // Handle opening waive/unwaive dialog
+  const openWaiveDialog = useCallback((courseId: string, credits: number = 3) => {
+    setDialogAction({ type: "waive", courseId, credits });
+    setNote("");
+    setDialogOpen(true);
+  }, []);
+
+  const openUnwaiveDialog = useCallback((courseId: string) => {
+    setDialogAction({ type: "unwaive", courseId });
+    setNote("");
+    setDialogOpen(true);
+  }, []);
 
   // Extract the actual data from the API response
   // Handle both simple (data: ProgramStatus[]) and paginated (data: ProgramStatus[][]) responses
@@ -196,15 +245,20 @@ const DegreeStatusTab = ({ user, onRefresh, refreshKey: externalRefreshKey = 0 }
     const courseIdMatch = result.description?.match(/(?:Complete\s+)?([A-Z]{3}\s+\d{3})/);
     const isCourseRequirement = !!courseIdMatch;
     const requirementCourseId = courseIdMatch?.[1];
-    const isRequirementWaived = requirementCourseId ? waivedCourseIds.includes(requirementCourseId) : false;
+
+    // Check if waived either from waivers list OR from coursesUsed with "(Waived)" suffix
+    const hasWaivedCourse = hasCourses && result.coursesUsed!.some((c) => c.semester === "(Waived)");
+    const isRequirementWaived = requirementCourseId
+      ? waivedCourseIds.includes(requirementCourseId) || hasWaivedCourse
+      : false;
     const isCurrentlyWaivingRequirement = requirementCourseId ? isWaiving === requirementCourseId : false;
 
-    // Show waive button only if:
+    // Show waive/unwaive button if:
     // 1. It's a course requirement (has course ID)
-    // 2. It's not already satisfied
+    // 2. Either: not satisfied OR is waived (so we can unwaive)
     // 3. It's not pending (in progress)
     // 4. User is a registrar
-    const canWaive = isCourseRequirement && !result.satisfied && !isPending && isRegistrar;
+    const canWaive = isCourseRequirement && (!result.satisfied || isRequirementWaived) && !isPending && isRegistrar;
 
     return (
       <div className="space-y-2">
@@ -220,7 +274,7 @@ const DegreeStatusTab = ({ user, onRefresh, refreshKey: externalRefreshKey = 0 }
               ) : (
                 <ChevronRight className="h-4 w-4 text-muted-foreground" />
               ))}
-            {getStatusIcon(result.satisfied, result.waived || isRequirementWaived)}
+            {getStatusIcon(result.satisfied, result.waived || isRequirementWaived || false)}
             <div className="flex-1">
               <h4 className="font-medium text-sm">{result.description || "Requirement"}</h4>
               {result.progress && (
@@ -231,7 +285,7 @@ const DegreeStatusTab = ({ user, onRefresh, refreshKey: externalRefreshKey = 0 }
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {getStatusBadge(result.satisfied, result.waived || isRequirementWaived, isPending)}
+            {getStatusBadge(result.satisfied, result.waived || isRequirementWaived || false, isPending)}
             {canWaive && (
               <Button
                 variant="ghost"
@@ -240,9 +294,9 @@ const DegreeStatusTab = ({ user, onRefresh, refreshKey: externalRefreshKey = 0 }
                 onClick={(e) => {
                   e.stopPropagation();
                   if (isRequirementWaived) {
-                    handleUnwaiveCourse(requirementCourseId!);
+                    openUnwaiveDialog(requirementCourseId!);
                   } else {
-                    handleWaiveCourse(requirementCourseId!, 3);
+                    openWaiveDialog(requirementCourseId!, 3);
                   }
                 }}
                 disabled={isCurrentlyWaivingRequirement}
@@ -509,6 +563,42 @@ const DegreeStatusTab = ({ user, onRefresh, refreshKey: externalRefreshKey = 0 }
           </CardContent>
         </Card>
       ))}
+
+      {/* Waive/Unwaive Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="bg-white">
+          <DialogHeader>
+            <DialogTitle>
+              {dialogAction?.type === "waive" ? "Waive Course Requirement" : "Remove Course Waiver"}
+            </DialogTitle>
+            <DialogDescription>
+              {dialogAction?.type === "waive"
+                ? `You are about to waive ${dialogAction.courseId}. This will mark the requirement as satisfied.`
+                : `You are about to remove the waiver for ${dialogAction?.courseId}. This will revert the requirement status.`}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="note">Note (Optional)</Label>
+              <Textarea
+                id="note"
+                placeholder="Add a note explaining this action..."
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                rows={3}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="outline" onClick={handleDialogConfirm}>
+              Confirm
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

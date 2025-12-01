@@ -10,14 +10,21 @@ interface WaivedCoursesCardProps {
 }
 
 const WaivedCoursesCard = ({ user, refreshKey = 0 }: WaivedCoursesCardProps) => {
-  // Fetch waivers for the user
-  const waiversEndpoint = user?.SBU_ID ? `/waivers/student/${user.SBU_ID}?refresh=${refreshKey}` : null;
-  const { data: waiversResponse } = useAutoApiResource<ApiResponse<{ waivers: CourseWaiver[] }>>(waiversEndpoint);
+  // Fetch waivers for the user - refreshKey triggers re-render
+  const waiversEndpoint = user?.SBU_ID ? `/waivers/student/${user.SBU_ID}` : null;
+  const { data: waiversResponse } = useAutoApiResource<ApiResponse<{ waivers: CourseWaiver[] }>>(
+    waiversEndpoint,
+    undefined,
+    refreshKey,
+  );
 
-  const waivers = waiversResponse?.success && waiversResponse.data?.waivers ? waiversResponse.data.waivers : [];
+  const waivers: CourseWaiver[] =
+    waiversResponse?.success && waiversResponse.data && "waivers" in waiversResponse.data
+      ? waiversResponse.data.waivers
+      : [];
 
   // Calculate total waived credits (only from course waivers with credits)
-  const totalWaivedCredits = waivers.reduce((sum, w) => sum + (w.credits || 0), 0);
+  const totalWaivedCredits = waivers.reduce((sum: number, w: CourseWaiver) => sum + (w.credits || 0), 0);
 
   return (
     <div className="rounded-lg bg-background-card shadow-sm p-6 h-full">
@@ -29,7 +36,7 @@ const WaivedCoursesCard = ({ user, refreshKey = 0 }: WaivedCoursesCardProps) => 
         <p className="text-sm text-muted-foreground">No waivers.</p>
       ) : (
         <div className="space-y-3">
-          {waivers.map((waiver) => (
+          {waivers.map((waiver: CourseWaiver) => (
             <div key={waiver._id} className="p-3 bg-muted/50 rounded-md border-l-4 border-[#990000]">
               <div className="flex items-start justify-between mb-1">
                 <span className="font-bold text-[#990000]">{waiver.courseId || waiver.type}</span>
