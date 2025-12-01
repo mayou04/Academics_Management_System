@@ -1,23 +1,115 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { CheckCircle2, Circle, ShieldCheck, Clock, AlertCircle, ChevronDown, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CheckCircle2, Circle, ShieldCheck, Clock, AlertCircle, ChevronDown, ChevronRight, Undo2 } from "lucide-react";
 import { useAutoApiResource } from "@/hooks/api";
-import type { RequisiteEvaluationResult, ProgramStatus } from "@/types/degreeStatus";
+import type { RequisiteEvaluationResult, ProgramStatus, CourseWaiver } from "@/types/degreeStatus";
 import type { User as IUser } from "@app-types";
 import { ApiResponse } from "@shared/apiResponse";
-import { useState } from "react";
+import { useState, useCallback } from "react";
+import { useRole } from "@/contexts/RoleContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { apiFetch } from "@/lib/utils";
+import { toast } from "sonner";
 
 interface DegreeStatusTabProps {
   user: IUser;
+  onRefresh?: () => void;
+  refreshKey?: number;
 }
 
-const DegreeStatusTab = ({ user }: DegreeStatusTabProps) => {
+const DegreeStatusTab = ({ user, onRefresh, refreshKey: externalRefreshKey = 0 }: DegreeStatusTabProps) => {
+  const { role } = useRole();
+  const { user: currentUser } = useAuth();
+  const isRegistrar = role === "Registrar";
+  const [internalRefreshKey, setInternalRefreshKey] = useState(0);
+  const [isWaiving, setIsWaiving] = useState<string | null>(null);
+
+  // Combine external and internal refresh keys
+  const refreshKey = externalRefreshKey + internalRefreshKey;
+
   // Fetch detailed degree status from API using the user's SBU_ID
   // This ensures we always fetch the correct user's data regardless of how the page was accessed
-  const apiEndpoint = user?.SBU_ID ? `/programs/degree-status/${user.SBU_ID}` : null;
+  const apiEndpoint = user?.SBU_ID ? `/programs/degree-status/${user.SBU_ID}?refresh=${refreshKey}` : null;
 
   const { data: apiResponse, loading, error } = useAutoApiResource<ApiResponse<ProgramStatus[]>>(apiEndpoint);
+
+  // Fetch waivers for registrars
+  const waiversEndpoint = user?.SBU_ID && isRegistrar ? `/waivers/student/${user.SBU_ID}?refresh=${refreshKey}` : null;
+  const { data: waiversResponse } = useAutoApiResource<ApiResponse<{ waivers: CourseWaiver[] }>>(waiversEndpoint);
+
+  const handleWaiverUpdate = useCallback(() => {
+    setInternalRefreshKey((prev) => prev + 1);
+  }, []);
+
+  const handleWaiveCourse = useCallback(
+    async (courseId: string, credits: number = 3) => {
+      if (!user?.SBU_ID || !currentUser?.SBU_ID) return;
+
+      setIsWaiving(courseId);
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const data: any = await apiFetch("/waivers/waive-course", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            studentSbuId: user.SBU_ID,
+            courseId,
+            credits,
+            grade: "P",
+            registrarSbuId: currentUser.SBU_ID,
+          }),
+        });
+
+        if (data.success) {
+          toast.success(`Waived ${courseId}`);
+          handleWaiverUpdate();
+          onRefresh?.();
+        } else {
+          toast.error(data.message || "Failed to waive course");
+        }
+      } catch (err) {
+        console.error("Error waiving course:", err);
+        toast.error("Error waiving course");
+      } finally {
+        setIsWaiving(null);
+      }
+    },
+    [user?.SBU_ID, currentUser?.SBU_ID, handleWaiverUpdate],
+  );
+
+  const handleUnwaiveCourse = useCallback(
+    async (courseId: string) => {
+      if (!user?.SBU_ID) return;
+      setIsWaiving(courseId);
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const data: any = await apiFetch("/waivers/unwaive-course", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            studentSbuId: user.SBU_ID,
+            courseId,
+          }),
+        });
+
+        if (data.success) {
+          toast.success(`Removed waiver for ${courseId}`);
+          handleWaiverUpdate();
+          onRefresh?.();
+        } else {
+          toast.error(data.message || "Failed to remove waiver");
+        }
+      } catch (err) {
+        console.error("Error removing waiver:", err);
+        toast.error("Error removing waiver");
+      } finally {
+        setIsWaiving(null);
+      }
+    },
+    [user?.SBU_ID, handleWaiverUpdate],
+  );
 
   // Extract the actual data from the API response
   // Handle both simple (data: ProgramStatus[]) and paginated (data: ProgramStatus[][]) responses
@@ -94,6 +186,26 @@ const DegreeStatusTab = ({ user }: DegreeStatusTabProps) => {
       hasCourses && result.coursesUsed!.some((c) => c.grade === "IP" || c.grade === "R" || c.grade === "N/A");
     const isPending = !result.satisfied && !result.waived && hasInProgressCourses;
 
+    // Get list of waived course IDs
+    const waivedCourseIds =
+      waiversResponse?.type === "simple" ? (waiversResponse.data?.waivers || []).map((w) => w.courseId) : [];
+
+    // Check if this is a course requirement by looking for patterns like:
+    // - "Complete CSE 385"
+    // - "Complete CSE 312"
+    const courseIdMatch = result.description?.match(/(?:Complete\s+)?([A-Z]{3}\s+\d{3})/);
+    const isCourseRequirement = !!courseIdMatch;
+    const requirementCourseId = courseIdMatch?.[1];
+    const isRequirementWaived = requirementCourseId ? waivedCourseIds.includes(requirementCourseId) : false;
+    const isCurrentlyWaivingRequirement = requirementCourseId ? isWaiving === requirementCourseId : false;
+
+    // Show waive button only if:
+    // 1. It's a course requirement (has course ID)
+    // 2. It's not already satisfied
+    // 3. It's not pending (in progress)
+    // 4. User is a registrar
+    const canWaive = isCourseRequirement && !result.satisfied && !isPending && isRegistrar;
+
     return (
       <div className="space-y-2">
         <div
@@ -108,7 +220,7 @@ const DegreeStatusTab = ({ user }: DegreeStatusTabProps) => {
               ) : (
                 <ChevronRight className="h-4 w-4 text-muted-foreground" />
               ))}
-            {getStatusIcon(result.satisfied, result.waived)}
+            {getStatusIcon(result.satisfied, result.waived || isRequirementWaived)}
             <div className="flex-1">
               <h4 className="font-medium text-sm">{result.description || "Requirement"}</h4>
               {result.progress && (
@@ -118,42 +230,69 @@ const DegreeStatusTab = ({ user }: DegreeStatusTabProps) => {
               )}
             </div>
           </div>
-          {getStatusBadge(result.satisfied, result.waived, isPending)}
+          <div className="flex items-center gap-2">
+            {getStatusBadge(result.satisfied, result.waived || isRequirementWaived, isPending)}
+            {canWaive && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 w-7 p-0 ml-2"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (isRequirementWaived) {
+                    handleUnwaiveCourse(requirementCourseId!);
+                  } else {
+                    handleWaiveCourse(requirementCourseId!, 3);
+                  }
+                }}
+                disabled={isCurrentlyWaivingRequirement}
+                title={isRequirementWaived ? "Remove waiver" : "Waive requirement"}
+              >
+                {isRequirementWaived ? (
+                  <Undo2 className="h-3.5 w-3.5 text-blue-600" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5 text-blue-600 hover:text-blue-600" />
+                )}
+              </Button>
+            )}
+          </div>
         </div>
 
         {/* Show courses used for this requirement */}
         {isExpanded && hasCourses && (
           <div style={{ marginLeft: `${indent + 32}px` }} className="space-y-1">
-            {result.coursesUsed!.map((course, idx) => (
-              <div
-                key={idx}
-                className="flex items-center justify-between text-xs p-2 rounded bg-muted/50 border border-border"
-              >
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-3 w-3 text-green-600" />
-                  <span className="font-medium">{course.courseId}</span>
-                  {course.courseName && <span className="text-muted-foreground">- {course.courseName}</span>}
-                  {course.semester && <span className="text-muted-foreground text-[10px]">({course.semester})</span>}
+            {result.coursesUsed!.map((course, idx) => {
+              return (
+                <div
+                  key={idx}
+                  className="flex items-center justify-between text-xs p-2 rounded bg-muted/50 border border-border"
+                >
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="h-3 w-3 text-green-600" />
+                    <span className="font-medium">{course.courseId}</span>
+                    {course.courseName && <span className="text-muted-foreground">- {course.courseName}</span>}
+                    {course.semester && <span className="text-muted-foreground text-[10px]">({course.semester})</span>}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {course.credits && <span className="text-muted-foreground">{course.credits} cr</span>}
+                    {course.grade && (
+                      <Badge
+                        variant="outline"
+                        className={`text-xs ${
+                          course.grade === "IP" || course.grade === "R"
+                            ? "bg-yellow-100 text-yellow-800"
+                            : course.grade === "F" || course.grade === "D" || course.grade === "D+"
+                              ? "bg-red-100 text-red-800"
+                              : "bg-green-100 text-green-800"
+                        }`}
+                      >
+                        {course.grade}
+                      </Badge>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  {course.credits && <span className="text-muted-foreground">{course.credits} cr</span>}
-                  {course.grade && (
-                    <Badge
-                      variant="outline"
-                      className={`text-xs ${
-                        course.grade === "IP" || course.grade === "R"
-                          ? "bg-yellow-100 text-yellow-800"
-                          : course.grade === "F" || course.grade === "D" || course.grade === "D+"
-                            ? "bg-red-100 text-red-800"
-                            : "bg-green-100 text-green-800"
-                      }`}
-                    >
-                      {course.grade}
-                    </Badge>
-                  )}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
@@ -229,14 +368,21 @@ const DegreeStatusTab = ({ user }: DegreeStatusTabProps) => {
       <Card>
         <CardHeader>
           <CardTitle>Degree Progress Summary</CardTitle>
-          <CardDescription>Overview of all declared programs</CardDescription>
+          <CardDescription>Overview of all declared and planned programs</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {degreeStatusData.map((programStatus, idx) => (
               <div key={idx} className="p-4 border rounded-lg space-y-2">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-semibold">{programStatus.program.name}</h4>
+                  <div className="flex items-center gap-2">
+                    <h4 className="font-semibold">{programStatus.program.name}</h4>
+                    {programStatus.program.isPlanned && (
+                      <Badge variant="outline" className="text-xs bg-yellow-100 text-yellow-800 border-yellow-300">
+                        Planned
+                      </Badge>
+                    )}
+                  </div>
                   {programStatus.program.type && (
                     <Badge variant="secondary" className="text-xs">
                       {programStatus.program.type}
@@ -288,6 +434,11 @@ const DegreeStatusTab = ({ user }: DegreeStatusTabProps) => {
               <div>
                 <div className="flex items-center gap-2">
                   <CardTitle>{programStatus.program.name}</CardTitle>
+                  {programStatus.program.isPlanned && (
+                    <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">
+                      Planned
+                    </Badge>
+                  )}
                   {programStatus.program.type && <Badge variant="secondary">{programStatus.program.type}</Badge>}
                 </div>
                 <CardDescription>

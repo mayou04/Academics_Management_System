@@ -1,8 +1,8 @@
 students:
   - SBU_ID: 100999999
-    first_name: Martin
-    last_name: You
-    email: martin.you@stonybrook.edu
+    first_name: Big
+    last_name: Chungus
+    email: big.chungus@stonybrook.edu
     university_entry: { semester: Fall, year: 2023 }
     direct_admit: CSE
     AOI: CSE
@@ -362,3 +362,25 @@ students:
         performedBy: "Alan Turing"
         role: "instructor"
         note: ""
+
+registrars:
+  - SBU_ID: 200000001
+    first_name: Martin
+    last_name: You
+    email: martin.you@stonybrook.edu
+    role: registrar
+  - SBU_ID: 200000002
+    first_name: Wilson
+    last_name: Wuchen
+    email: wilson.wuchen@stonybrook.edu
+    role: registrar
+  - SBU_ID: 200000003
+    first_name: Tarlor
+    last_name: Zhao
+    email: tarlor.zhao@stonybrook.edu
+    role: registrar
+  - SBU_ID: 200000004
+    first_name: Yuqi
+    last_name: Zhang
+    email: yuqi.zhang.2@stonybrook.edu
+    role: registrar

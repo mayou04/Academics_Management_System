@@ -137,6 +137,7 @@ export interface ProgramStatus {
     code: string;
     type?: string;
     degree?: string;
+    isPlanned?: boolean;
   };
   /** Admission requirement evaluation */
   admissionStatus: {
@@ -190,6 +191,29 @@ async function evaluateRequisiteDetailed(
       // Find if this course has been completed
       const courseReq = requisite as CourseNode;
       const courseId = courseReq.courseId; // Format: "CSE 114", "AMS 151", etc.
+
+      // Check if this course is waived
+      const isWaivedCourse = waivers[courseId] === true;
+      if (isWaivedCourse) {
+        // Find the waiver details to get credits
+        const waiverDetails = academicRecord.degreeRequirementWaivers?.find(
+          (w) => typeof w !== "string" && w.courseId === courseId,
+        );
+
+        result.waived = true;
+        result.satisfied = true;
+        result.coursesUsed = [
+          {
+            courseId,
+            courseName: undefined,
+            grade: waiverDetails && typeof waiverDetails !== "string" ? waiverDetails.grade || "Waived" : "Waived",
+            credits: waiverDetails && typeof waiverDetails !== "string" ? waiverDetails.credits : undefined,
+            semester: "Waived",
+          },
+        ];
+        break;
+      }
+
       const completedSemesters = academicRecord.completedSemesters || [];
 
       // Parse courseId into department and number
@@ -441,6 +465,65 @@ async function evaluateRequisiteDetailed(
               semester,
             });
           }
+        }
+      }
+
+      // Add waived courses that match the QUERY criteria
+      if (academicRecord.degreeRequirementWaivers && Array.isArray(academicRecord.degreeRequirementWaivers)) {
+        for (const waiver of academicRecord.degreeRequirementWaivers) {
+          if (typeof waiver === "string" || !waiver.courseId) continue;
+
+          // Parse courseId (e.g., "CSE 312" -> department: "CSE", number: 312)
+          const parts = waiver.courseId.split(" ");
+          if (parts.length !== 2) continue;
+
+          const waiverDepartment = parts[0];
+          const waiverNumber = parseInt(parts[1], 10);
+
+          // Check if waiver matches query filters
+          if (queryNode.department && waiverDepartment !== queryNode.department) {
+            continue;
+          }
+
+          if (queryNode.minNumber && waiverNumber < queryNode.minNumber) {
+            continue;
+          }
+
+          if (queryNode.maxNumber && waiverNumber > queryNode.maxNumber) {
+            continue;
+          }
+
+          // Check exclusions
+          if (queryNode.exclusions && queryNode.exclusions.includes(waiver.courseId)) {
+            continue;
+          }
+
+          // Check SBC if specified - need to query the course
+          if (queryNode.sbc) {
+            try {
+              const { CourseModel } = await import("@/db/models");
+              const courseDoc = await CourseModel.findOne({
+                department: waiverDepartment,
+                number: waiverNumber,
+              }).lean();
+
+              if (!courseDoc || !courseDoc.sbcs || !courseDoc.sbcs.includes(queryNode.sbc)) {
+                continue;
+              }
+            } catch (err) {
+              console.error(`Failed to query course ${waiver.courseId} for SBC check:`, err);
+              continue;
+            }
+          }
+
+          // Add the waived course to coursesUsed
+          coursesUsed.push({
+            courseId: waiver.courseId,
+            courseName: waiver.courseId,
+            grade: waiver.grade || "Waived",
+            credits: waiver.credits || 0,
+            semester: "Waived",
+          });
         }
       }
 
@@ -770,15 +853,24 @@ export async function getStudentDegreeStatus(student: Student): Promise<ProgramS
 
   const academicRecord = student.academicRecord;
 
-  // Build waiver map from degreeRequirementWaivers (for now, empty - needs proper implementation)
-  // TODO: Once Waiver schema has a requisite reference field, populate this map
+  // Build waiver map from degreeRequirementWaivers
+  // Map courseId -> waiver object for checking if specific courses are waived
   const waivers: Record<string, boolean> = {};
+  if (academicRecord.degreeRequirementWaivers && Array.isArray(academicRecord.degreeRequirementWaivers)) {
+    for (const waiver of academicRecord.degreeRequirementWaivers) {
+      if (typeof waiver !== "string" && waiver.courseId) {
+        waivers[waiver.courseId] = true;
+      }
+    }
+  }
 
-  // Evaluate each program
-  const programs = academicRecord.programs || [];
+  // Evaluate both declared and planned programs
+  const declaredPrograms = academicRecord.programs || [];
+  const plannedPrograms = academicRecord.plannedPrograms || [];
   const statuses: ProgramStatus[] = [];
 
-  for (const prog of programs) {
+  // Process declared programs
+  for (const prog of declaredPrograms) {
     if (typeof prog === "string") continue;
 
     const programStatus: ProgramStatus = {
@@ -788,6 +880,54 @@ export async function getStudentDegreeStatus(student: Student): Promise<ProgramS
         code: prog.programCode || "",
         type: prog.type,
         degree: prog.degree,
+        isPlanned: false,
+      },
+      admissionStatus: {
+        satisfied: true,
+        waived: false,
+      },
+      degreeStatus: {
+        satisfied: false,
+        percentComplete: 0,
+      },
+    };
+
+    // Evaluate admission requirements
+    if (prog.admissionRequisite) {
+      const admissionResult = await evaluateRequisiteDetailed(prog.admissionRequisite, academicRecord, waivers);
+      programStatus.admissionStatus = {
+        satisfied: admissionResult.satisfied,
+        waived: admissionResult.waived,
+        details: admissionResult,
+      };
+    }
+
+    // Evaluate degree requirements
+    if (prog.degreeRequisite) {
+      const degreeResult = await evaluateRequisiteDetailed(prog.degreeRequisite, academicRecord, waivers);
+      const percentComplete = calculateCompletionPercentage(degreeResult);
+      programStatus.degreeStatus = {
+        satisfied: degreeResult.satisfied,
+        percentComplete,
+        details: degreeResult,
+      };
+    }
+
+    statuses.push(programStatus);
+  }
+
+  // Process planned programs
+  for (const prog of plannedPrograms) {
+    if (typeof prog === "string") continue;
+
+    const programStatus: ProgramStatus = {
+      program: {
+        _id: prog._id?.toString() || "",
+        name: prog.name,
+        code: prog.programCode || "",
+        type: prog.type,
+        degree: prog.degree,
+        isPlanned: true,
       },
       admissionStatus: {
         satisfied: true,

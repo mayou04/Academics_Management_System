@@ -5,7 +5,7 @@ import { useParams } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import ProfileHeader from "@/pages/profile/ProfileHeader";
 import AcademicInfoCard from "@/pages/profile/AcademicInfoCard";
-import WaivedTimeConflictsCard from "@/pages/profile/WaivedTimeConflictsCard";
+import WaivedCoursesCard from "@/pages/profile/WaivedCoursesCard";
 import HoldsCard from "@/pages/profile/HoldsCard";
 import NotificationsCard from "@/pages/profile/NotificationsCard";
 import ClassScheduleTab from "@/pages/profile/ClassScheduleTab";
@@ -19,15 +19,16 @@ import { useAuth } from "@/contexts/AuthContext";
 
 const ProfilePage = () => {
   const [tab, setTab] = useState("overview");
+  const [refreshKey, setRefreshKey] = useState(0);
   const { userId } = useParams<{ userId: string }>();
   const { user: currentUser } = useAuth();
 
   // Determine which user to fetch: route param (SBU_ID) or current user's email
   // Backend supports both /users/:sbuId (numeric) and /users/email?email=...
   const apiEndpoint = userId
-    ? `/users/${userId}`
+    ? `/users/${userId}?refresh=${refreshKey}`
     : currentUser?.email
-      ? `/users/email?email=${encodeURIComponent(currentUser.email)}`
+      ? `/users/email?email=${encodeURIComponent(currentUser.email)}&refresh=${refreshKey}`
       : null;
 
   const { data: apiResponse, loading, error } = useAutoApiResource<{ data: IUser } | null>(apiEndpoint);
@@ -126,7 +127,7 @@ const ProfilePage = () => {
                 <HoldsCard user={user} />
               </div>
               <div className="md:col-span-1">
-                <WaivedTimeConflictsCard user={user} />
+                <WaivedCoursesCard user={user} refreshKey={refreshKey} />
               </div>
               <div className="md:col-span-1">
                 <NotificationsCard />
@@ -140,10 +141,10 @@ const ProfilePage = () => {
             <AcademicHistoryTab user={user} />
           </TabsContent>
           <TabsContent value="degree" className="mt-4">
-            <DegreeStatusTab user={user} />
+            <DegreeStatusTab user={user} onRefresh={() => setRefreshKey((prev) => prev + 1)} refreshKey={refreshKey} />
           </TabsContent>
           <TabsContent value="audit" className="mt-4">
-            <AuditLogTab user={user} />
+            <AuditLogTab user={user} refreshKey={refreshKey} />
           </TabsContent>
         </Tabs>
       </div>

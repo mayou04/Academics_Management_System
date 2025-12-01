@@ -211,17 +211,17 @@ async function importCourseSectionBatch(
       subjects: config.subjects,
       replaceExisting: config.replaceExisting ?? true,
     });
-    logger.info(
-      {
-        total: result.total,
-        upserted: result.upserted,
-        updated: result.updated,
-        skipped: result.skipped,
-        errors: result.errors.length,
-        warnings: result.warnings.length,
-      },
-      "Course section import completed",
-    );
+    // logger.info('
+    //   {
+    //     total: result.total,
+    //     upserted: result.upserted,
+    //     updated: result.updated,
+    //     skipped: result.skipped,
+    //     errors: result.errors.length,
+    //     warnings: result.warnings.length,
+    //   },
+    //   "Course section import completed",
+    // );'
   }
 }
 

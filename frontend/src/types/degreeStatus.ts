@@ -41,6 +41,7 @@ export interface ProgramStatus {
     code: string;
     type?: string;
     degree?: string;
+    isPlanned?: boolean; // Whether this is a planned (not yet declared) program
   };
   /** Admission requirement evaluation */
   admissionStatus: {
@@ -54,4 +55,17 @@ export interface ProgramStatus {
     percentComplete: number;
     details?: RequisiteEvaluationResult;
   };
+}
+
+/** Waiver for a course requirement */
+export interface CourseWaiver {
+  _id: string;
+  type: string;
+  description: string;
+  grantedByUser?: number;
+  grantedAt: Date;
+  note?: string;
+  courseId?: string;
+  credits?: number;
+  grade?: string;
 }

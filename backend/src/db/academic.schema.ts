@@ -285,6 +285,12 @@ const WaiverSchema = new Schema({
   grantedAt: { type: Date, default: Date.now },
   note: String,
   target: { type: Schema.Types.Mixed },
+  // For degree requirement waivers: the course being waived (e.g., "CSE 214")
+  courseId: { type: String },
+  // For degree requirement waivers: credits associated with the waived course
+  credits: { type: Number },
+  // For degree requirement waivers: the grade to treat the waived course as having
+  grade: { type: String },
 });
 
 const LogEntrySchema = new Schema({

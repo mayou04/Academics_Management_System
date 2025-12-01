@@ -353,6 +353,7 @@ programRouter.get("/degree-status/:sbuId", authenticate, async (req: Request, re
         populate: [
           { path: "programs" },
           { path: "plannedPrograms" },
+          { path: "degreeRequirementWaivers" },
           {
             path: "completedSemesters",
             populate: {

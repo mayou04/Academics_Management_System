@@ -1,26 +1,47 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { User as IUser } from "@app-types";
 import { FileText, UserCheck, Clock } from "lucide-react";
+import { useAutoApiResource } from "@/hooks/api";
+import { ApiResponse } from "@shared/apiResponse";
+import { useEffect } from "react";
 
 interface AuditLogTabProps {
   user: IUser;
+  refreshKey?: number;
 }
 
 interface AuditEntry {
   action: string;
   field: string;
-  previousValue?: any;
-  newValue?: any;
+  previousValue?: unknown;
+  newValue?: unknown;
   timestamp: string;
   performedBy: string;
   role: string;
   note?: string;
 }
 
-const AuditLogTab = ({ user }: AuditLogTabProps) => {
-  // Only students have auditLog
-  const isStudent = user.role === "Student";
-  const auditEntries: AuditEntry[] = isStudent && Array.isArray(user.auditLog) ? user.auditLog : [];
+const AuditLogTab = ({ user, refreshKey = 0 }: AuditLogTabProps) => {
+  // Fetch fresh user data with audit log
+  const apiEndpoint = user?.SBU_ID ? `/users/${user.SBU_ID}` : null;
+  const { data: userResponse, fetchNow } = useAutoApiResource<ApiResponse<IUser>>(apiEndpoint);
+  const freshUser = userResponse?.success && userResponse.data ? userResponse.data : user;
+
+  // Only students have auditLog in their academicRecord
+  const isStudent = "role" in freshUser && freshUser.role === "Student";
+
+  // Access auditLog from academicRecord
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const academicRecord = (freshUser as any).academicRecord;
+  const auditEntries: AuditEntry[] =
+    isStudent && academicRecord && Array.isArray(academicRecord.auditLog) ? academicRecord.auditLog : [];
+
+  // Refetch when refreshKey changes
+  useEffect(() => {
+    if (refreshKey > 0 && fetchNow) {
+      fetchNow();
+    }
+  }, [refreshKey, fetchNow]);
 
   if (!isStudent) {
     return (
