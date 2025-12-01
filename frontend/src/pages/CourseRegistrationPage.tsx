@@ -559,8 +559,9 @@ const CourseRegistrationPage = () => {
                     const { timeStr, locationStr } = formatSchedule(section.meetingTimes);
                     const instructorName = section.instructors?.[0]?.name || "N/A";
 
-                    // Get actual enrollment count (you'll need to enhance the API to return this)
-                    const enrollmentText = `${section.capacity || "N/A"}`;
+                    // Display enrolled/capacity
+                    const enrolled = (section as { enrolled?: number }).enrolled ?? 0;
+                    const enrollmentText = `${enrolled}/${section.capacity || "N/A"}`;
 
                     return (
                       <TableRow key={entry._id}>

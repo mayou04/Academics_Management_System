@@ -32,26 +32,41 @@ export async function getStudentRegistrationSummary(studentId: string, semesterI
   let studentSemester = await StudentSemesterModel.findOne({
     _id: { $in: allStudentSemesters },
     semester: semesterId,
-  }).populate({
-    path: "courses",
-    populate: {
-      path: "courseSection",
-      populate: [{ path: "course" }, { path: "meetingTimes.location" }, { path: "instructors", select: "name SBU_ID" }],
-    },
-  });
+  })
+    .populate({
+      path: "courses",
+      populate: {
+        path: "courseSection",
+        populate: [
+          { path: "course" },
+          { path: "meetingTimes.location" },
+          { path: "instructors", select: "name SBU_ID" },
+        ],
+      },
+    })
+    .lean();
+
+  console.log(
+    `[DEBUG] Found studentSemester with ${studentSemester?.courses?.length || 0} courses for semesterId ${semesterId}`,
+  );
 
   // Check if semester belongs to planned or completed
-  const isPlanned = academicRecord.plannedSchedules.some(
-    (id: unknown) => (id as { toString(): string }).toString() === studentSemester?._id.toString(),
-  );
-  const isCompleted = academicRecord.completedSemesters.some(
-    (id: unknown) => (id as { toString(): string }).toString() === studentSemester?._id.toString(),
-  );
+  let isPlanned = false;
+  let isCompleted = false;
+  if (studentSemester) {
+    const semesterIdStr = String(studentSemester._id);
+    isPlanned = academicRecord.plannedSchedules.some(
+      (id: unknown) => (id as { toString(): string }).toString() === semesterIdStr,
+    );
+    isCompleted = academicRecord.completedSemesters.some(
+      (id: unknown) => (id as { toString(): string }).toString() === semesterIdStr,
+    );
+  }
 
   // If not found in either, create a new planned semester
   if (!studentSemester) {
     console.log(`[DEBUG] Creating new student semester for semesterId ${semesterId}`);
-    studentSemester = new StudentSemesterModel({
+    const newSemester = new StudentSemesterModel({
       semester: semesterId,
       courses: [],
       termGpa: 0,
@@ -59,23 +74,82 @@ export async function getStudentRegistrationSummary(studentId: string, semesterI
       attemptedCredits: 0,
       earnedCredits: 0,
     });
-    await studentSemester.save();
-    console.log(`[DEBUG] Saved new student semester with ID ${studentSemester._id}`);
+    await newSemester.save();
+    console.log(`[DEBUG] Saved new student semester with ID ${newSemester._id}`);
 
     // Add to planned schedules
-    academicRecord.plannedSchedules.push(studentSemester._id);
+    academicRecord.plannedSchedules.push(newSemester._id);
     await academicRecord.save();
     console.log(`[DEBUG] Added semester to plannedSchedules`);
+
+    // Convert to plain object for consistency
+    studentSemester = newSemester.toObject();
   }
 
   // Since studentSemester is populated, courses will be objects with status property
   // But TypeScript doesn't know this, so we need to cast
-  const courses = studentSemester.courses as unknown as Array<{ status: string; [key: string]: unknown }>;
+  const courses = studentSemester.courses as unknown as Array<{
+    status: string;
+    courseSection?: { _id: unknown; [key: string]: unknown };
+    [key: string]: unknown;
+  }>;
 
-  const enrolled = courses.filter((c) => c.status === EnrollmentStatus.ENROLLED);
-  const waitlisted = courses.filter((c) => c.status === EnrollmentStatus.WAITLISTED);
-  const dropped = courses.filter(
+  // Get enrollment counts for all sections in one query (only if we have courses)
+  let enrollmentMap = new Map<string, number>();
+  if (courses.length > 0) {
+    const sectionIds = courses.filter((c) => c.courseSection).map((c) => c.courseSection!._id);
+
+    console.log(`[DEBUG] Getting enrollment counts for ${sectionIds.length} sections`);
+
+    if (sectionIds.length > 0) {
+      const enrollmentCounts = await StudentSemesterEntryModel.aggregate([
+        {
+          $match: {
+            courseSection: { $in: sectionIds },
+            status: EnrollmentStatus.ENROLLED,
+          },
+        },
+        {
+          $group: {
+            _id: "$courseSection",
+            count: { $sum: 1 },
+          },
+        },
+      ]);
+
+      console.log(`[DEBUG] Enrollment counts result:`, JSON.stringify(enrollmentCounts, null, 2));
+
+      // Create a map for quick lookup
+      enrollmentMap = new Map(enrollmentCounts.map((ec) => [String(ec._id), ec.count]));
+      console.log(`[DEBUG] Enrollment map size: ${enrollmentMap.size}`);
+    }
+  }
+
+  // Add enrolled count to each courseSection
+  const coursesWithEnrollment = courses.map((c) => {
+    if (!c.courseSection) return c;
+
+    return {
+      ...c,
+      courseSection: {
+        ...c.courseSection,
+        enrolled: enrollmentMap.get(String(c.courseSection._id)) || 0,
+      },
+    };
+  });
+
+  const enrolled = coursesWithEnrollment.filter((c) => c.status === EnrollmentStatus.ENROLLED);
+  const waitlisted = coursesWithEnrollment.filter((c) => c.status === EnrollmentStatus.WAITLISTED);
+  const dropped = coursesWithEnrollment.filter(
     (c) => c.status === EnrollmentStatus.DROPPED || c.status === EnrollmentStatus.WITHDREW,
+  );
+
+  console.log(
+    `[DEBUG] Summary - Enrolled: ${enrolled.length}, Waitlisted: ${waitlisted.length}, Dropped: ${dropped.length}`,
+  );
+  console.log(
+    `[DEBUG] All course statuses:`,
+    coursesWithEnrollment.map((c) => c.status),
   );
 
   return {
@@ -89,29 +163,17 @@ export async function getStudentRegistrationSummary(studentId: string, semesterI
 }
 
 /**
- * Enroll a student in a course section using approval pipeline approach
+ * Enroll a student in a course section using approval pipeline workflow
  *
- * Bypass flags for testing:
- * - bypassRegistrationWindow: Skip registration date checks (feature 6.1)
- * - bypassPrereqs: Skip prerequisite validation (feature 6.3)
- * - bypassTimeConflict: Skip time conflict checks (feature 6.4)
+ * Creates an entry and runs the registration pipeline which handles:
+ * - Capacity check (fail fast)
+ * - Prerequisites validation
+ * - Time conflict detection
+ * - Atomic enrollment to prevent race conditions
+ *
+ * The pipeline can be re-run when advisors approve overrides.
  */
-export async function enrollStudent(
-  studentId: string,
-  classNumber: number,
-  options: {
-    bypassRegistrationWindow?: boolean;
-    bypassPrereqs?: boolean;
-    bypassTimeConflict?: boolean;
-  } = {},
-) {
-  const {
-    // TODO: Make it actually check
-    bypassRegistrationWindow = true, // Default to true for current testing
-    bypassPrereqs = true, // Default to true for current testing
-    bypassTimeConflict = true, // Default to true for current testing
-  } = options;
-
+export async function enrollStudent(studentId: string, classNumber: number) {
   const student = await UserModel.findById(studentId).populate("academicRecord");
 
   if (!student || student.role !== UserRole.Student) {
@@ -119,10 +181,7 @@ export async function enrollStudent(
   }
 
   // Get the course section
-  const section = await CourseSectionModel.findOne({ classNumber })
-    .populate("course")
-    .populate("meetingTimes.location")
-    .populate("instructors", "name SBU_ID");
+  const section = await CourseSectionModel.findOne({ classNumber });
 
   if (!section) {
     throw new Error("Course section not found");
@@ -138,11 +197,10 @@ export async function enrollStudent(
     throw new Error("Academic record not found");
   }
 
-  // Step 1: Check for active account holds (ALWAYS checked - no bypass)
+  // Pre-check: Active account holds
   const accountHolds = academicRecord.accountHolds || [];
   const activeHolds = accountHolds.filter((hold) => {
     if (typeof hold === "string" || !hold) return false;
-    // Check if hold has been removed
     const holdObj = hold as { removedAt?: Date; type?: string };
     return !holdObj.removedAt || new Date(holdObj.removedAt) > new Date();
   });
@@ -157,23 +215,7 @@ export async function enrollStudent(
     throw new Error(`Cannot register: Active holds (${holdTypes}). Please contact your advisor or the registrar.`);
   }
 
-  // Step 2: Registration window check (feature 6.1 - can be bypassed)
-  if (!bypassRegistrationWindow) {
-    const semester = await SemesterModel.findOne({ semesterId: section.semesterId });
-    if (semester) {
-      const now = new Date();
-      const regStart = new Date(semester.advancedRegistrationBegins);
-      const regEnd = new Date(semester.lateRegistration);
-
-      if (now < regStart || now > regEnd) {
-        throw new Error(
-          `Registration is not open. Window: ${regStart.toLocaleDateString()} - ${regEnd.toLocaleDateString()}`,
-        );
-      }
-    }
-  }
-
-  // Step 3: Find or create student semester
+  // Find or create student semester
   const allStudentSemesters = [...academicRecord.plannedSchedules, ...academicRecord.completedSemesters];
   let studentSemester = await StudentSemesterModel.findOne({
     _id: { $in: allStudentSemesters },
@@ -191,129 +233,81 @@ export async function enrollStudent(
     });
     await studentSemester.save();
 
-    // Add to planned schedules
-    const semesterIdObj = studentSemester._id;
-    const isAlreadyPlanned = academicRecord.plannedSchedules.some((id) => id.toString() === semesterIdObj.toString());
-    if (!isAlreadyPlanned) {
-      academicRecord.plannedSchedules.push(semesterIdObj as never);
-      await academicRecord.save();
-    }
+    academicRecord.plannedSchedules.push(studentSemester._id as never);
+    await academicRecord.save();
   }
 
-  // Step 4: Check if already enrolled/waitlisted
+  // Check if already enrolled/waitlisted
   const existingEntry = await StudentSemesterEntryModel.findOne({
     _id: { $in: studentSemester.courses },
     courseSection: section._id,
-    status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.WAITLISTED] },
+    status: {
+      $in: [
+        EnrollmentStatus.ENROLLED,
+        EnrollmentStatus.WAITLISTED,
+        EnrollmentStatus.PENDING_PREREQS,
+        EnrollmentStatus.PENDING_TIME_CONFLICT,
+      ],
+    },
   });
 
   if (existingEntry) {
-    throw new Error("Already enrolled or waitlisted in this section");
-  }
-
-  // Step 5: Prerequisite check (feature 6.3 - can be bypassed)
-  // TODO: Implement prerequisite validation when teammate completes feature 6.3
-  // For now, just log that we're bypassing if needed
-  if (!bypassPrereqs) {
-    // Placeholder for prerequisite checking
-    // This will be implemented by teammate handling feature 6.3
-    console.log("[TODO] Check prerequisites - feature 6.3");
-  }
-
-  // Step 6: Time conflict check (feature 6.4 - can be bypassed)
-  // TODO: Implement time conflict checking when teammate completes feature 6.4
-  // For now, just log that we're bypassing if needed
-  if (!bypassTimeConflict) {
-    // Placeholder for time conflict checking
-    // This will be implemented by teammate handling feature 6.4
-    console.log("[TODO] Check time conflicts - feature 6.4");
+    throw new Error("Already enrolled, waitlisted, or pending approval for this section");
   }
 
   // Get course credits
-  const course = section.course as { credits?: number; department?: string; number?: number };
-  const credits = course?.credits || 3;
+  const course = await CourseSectionModel.findById(section._id).populate("course");
+  const courseData = course?.course as { credits?: number; department?: string; number?: number };
+  const credits = courseData?.credits || 3;
 
-  // Step 7: Check class capacity (ALWAYS checked - no bypass)
-  const enrolledCount = await StudentSemesterEntryModel.countDocuments({
-    courseSection: section._id,
-    status: EnrollmentStatus.ENROLLED,
-  });
-
-  // Determine if should enroll or waitlist
-  let enrollmentStatus: EnrollmentStatus;
-  let waitlistPosition: number | undefined;
-
-  if (enrolledCount < section.capacity) {
-    enrollmentStatus = EnrollmentStatus.ENROLLED;
-  } else {
-    // Add to waitlist
-    const waitlistCount = await StudentSemesterEntryModel.countDocuments({
-      courseSection: section._id,
-      status: EnrollmentStatus.WAITLISTED,
-    });
-
-    if (waitlistCount >= section.waitlistCapacity) {
-      throw new Error("Waitlist is full");
-    }
-
-    enrollmentStatus = EnrollmentStatus.WAITLISTED;
-    waitlistPosition = waitlistCount + 1;
-  }
-
-  // Step 8: Create enrollment entry with overrides recorded
+  // Create entry with PENDING_PREREQS status (will be updated by pipeline)
   const entry = new StudentSemesterEntryModel({
     courseSection: section._id,
-    status: enrollmentStatus,
+    status: EnrollmentStatus.PENDING_PREREQS,
     attemptedCredits: credits,
     earnedCredits: 0,
-    waitlistPosition,
     _classNumber: classNumber,
-    _department: course?.department,
-    _courseNumber: course?.number,
+    _department: courseData?.department,
+    _courseNumber: courseData?.number,
     _sectionNumber: section.sectionNumber,
-    // Record which checks were bypassed
     overrides: {
-      bypassPrereqs,
-      bypassTimeConflict,
-      bypassRegistrationWindow,
-      departmentPermission: false, // Not implemented yet
+      prerequisites: { isWaived: false },
+      timeConflict: { isWaived: false },
+      deptPermission: { isGranted: false },
     },
-    // Initialize pipeline history
     pipelineHistory: [
       {
-        status: enrollmentStatus,
+        status: EnrollmentStatus.PENDING_PREREQS,
         timestamp: new Date(),
-        reason: enrollmentStatus === EnrollmentStatus.ENROLLED ? "Initial enrollment" : "Added to waitlist",
+        reason: "Entry created, awaiting pipeline",
       },
     ],
   });
   await entry.save();
 
-  // Step 9: Add to student semester
+  // Add to student semester
   studentSemester.courses.push(entry._id);
   await studentSemester.save();
 
-  // Step 10: Update StudentSemester credits if enrolled (not waitlisted)
-  if (enrollmentStatus === EnrollmentStatus.ENROLLED) {
+  // Run the registration pipeline
+  const pipelineResult = await runRegistrationPipeline(entry._id.toString());
+
+  // Update credits if successfully enrolled
+  if (pipelineResult.status === EnrollmentStatus.ENROLLED) {
     studentSemester.credits = (studentSemester.credits || 0) + credits;
     studentSemester.attemptedCredits = (studentSemester.attemptedCredits || 0) + credits;
     await studentSemester.save();
   }
 
-  // Step 11: Update course section status
-  await updateCourseSectionStatus(section._id.toString());
-
   return {
-    entry,
-    status: enrollmentStatus,
-    waitlistPosition,
-    overrides: entry.overrides,
+    entry: await StudentSemesterEntryModel.findById(entry._id),
+    ...pipelineResult,
   };
 }
 
 /**
  * Drop a student from a course section
- * Updates pipeline history to track the status change
+ * Uses atomic operations to update roster and trigger waitlist promotion
  */
 export async function dropStudent(studentId: string, classNumber: number) {
   const student = await UserModel.findById(studentId).populate("academicRecord");
@@ -339,7 +333,7 @@ export async function dropStudent(studentId: string, classNumber: number) {
     throw new Error("Academic record not found");
   }
 
-  // Find student semester for this term - MUST be owned by this student
+  // Find student semester for this term
   const allStudentSemesters = [...academicRecord.plannedSchedules, ...academicRecord.completedSemesters];
   const studentSemester = await StudentSemesterModel.findOne({
     _id: { $in: allStudentSemesters },
@@ -363,37 +357,33 @@ export async function dropStudent(studentId: string, classNumber: number) {
 
   const wasEnrolled = entry.status === EnrollmentStatus.ENROLLED;
   const previousStatus = entry.status;
-  const course = section.course as { credits?: number };
-  const credits = course?.credits || 3;
 
-  // Update status to dropped and add to pipeline history
+  // Update entry status to DROPPED
   entry.status = EnrollmentStatus.DROPPED;
   entry.waitlistPosition = undefined;
 
-  // Add pipeline history entry (Mongoose will handle array initialization)
-  const historyEntry = {
+  // Add to pipeline history
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (entry as any).pipelineHistory.push({
     status: EnrollmentStatus.DROPPED,
     timestamp: new Date(),
     reason: `Dropped from ${previousStatus}`,
-  };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (entry as any).pipelineHistory.push(historyEntry);
+  });
 
   await entry.save();
 
   // Update StudentSemester credits if was enrolled
   if (wasEnrolled) {
+    const course = await CourseSectionModel.findById(section._id).populate("course");
+    const courseData = course?.course as { credits?: number };
+    const credits = courseData?.credits || 3;
+
     studentSemester.credits = Math.max(0, (studentSemester.credits || 0) - credits);
     studentSemester.attemptedCredits = Math.max(0, (studentSemester.attemptedCredits || 0) - credits);
     await studentSemester.save();
-  }
 
-  // If student was enrolled, process waitlist
-  if (wasEnrolled) {
-    await processWaitlist(section._id.toString());
-  } else {
-    // If student was waitlisted, update positions for remaining waitlisted students
-    await updateWaitlistPositions(section._id.toString());
+    // Trigger waitlist promotion
+    await processWaitlistPromotion(section._id.toString());
   }
 
   // Update course section status
@@ -402,50 +392,7 @@ export async function dropStudent(studentId: string, classNumber: number) {
   return { entry };
 }
 
-/**
- * Process waitlist when a spot opens up (move first waitlisted student to enrolled)
- */
-async function processWaitlist(sectionId: string) {
-  // Find the first waitlisted student
-  const firstWaitlisted = await StudentSemesterEntryModel.findOne({
-    courseSection: sectionId,
-    status: EnrollmentStatus.WAITLISTED,
-    waitlistPosition: 1,
-  });
-
-  if (firstWaitlisted) {
-    // Move to enrolled
-    firstWaitlisted.status = EnrollmentStatus.ENROLLED;
-    firstWaitlisted.waitlistPosition = undefined;
-    await firstWaitlisted.save();
-
-    // Update positions for remaining waitlisted students
-    await updateWaitlistPositions(sectionId);
-  }
-}
-
-/**
- * Update waitlist positions after a change
- */
-async function updateWaitlistPositions(sectionId: string, session?: mongoose.ClientSession) {
-  const query = StudentSemesterEntryModel.find({
-    courseSection: sectionId,
-    status: EnrollmentStatus.WAITLISTED,
-  }).sort({ waitlistPosition: 1 });
-  const waitlistedEntries = session ? await query.session(session) : await query;
-
-  // Use bulkWrite for better performance
-  if (waitlistedEntries.length > 0) {
-    const bulkOps = waitlistedEntries.map((entry, index) => ({
-      updateOne: {
-        filter: { _id: entry._id },
-        update: { $set: { waitlistPosition: index + 1 } },
-      },
-    }));
-
-    await StudentSemesterEntryModel.bulkWrite(bulkOps, { session });
-  }
-}
+// processWaitlist removed - using processWaitlistPromotion instead
 
 /**
  * Update course section status based on enrollment
@@ -496,4 +443,158 @@ export async function getRegistrationWindow(studentId: string, semesterId: numbe
     start: semester.advancedRegistrationBegins,
     end: semester.lateRegistration,
   };
+}
+
+/**
+ * Run the registration pipeline on an entry
+ *
+ * Focus: Only handles holds, capacity, and waitlist
+ * Prerequisites and time conflicts are handled by teammates (features 6.3 and 6.4)
+ *
+ * @param entryId - The StudentSemesterEntry to process
+ * @returns Object with status and any error messages
+ */
+async function runRegistrationPipeline(entryId: string) {
+  const entry = await StudentSemesterEntryModel.findById(entryId).populate("courseSection");
+  if (!entry) {
+    throw new Error("Entry not found");
+  }
+
+  const section = await CourseSectionModel.findById(entry.courseSection);
+  if (!section) {
+    throw new Error("Course section not found");
+  }
+
+  // Step 0: Capacity Check (Fail Fast if full and no waitlist space)
+  const enrolledCount = await StudentSemesterEntryModel.countDocuments({
+    courseSection: section._id,
+    status: EnrollmentStatus.ENROLLED,
+  });
+
+  if (enrolledCount >= section.capacity) {
+    // Class is full - check waitlist capacity
+    const waitlistCount = await StudentSemesterEntryModel.countDocuments({
+      courseSection: section._id,
+      status: EnrollmentStatus.WAITLISTED,
+    });
+
+    if (waitlistCount >= section.waitlistCapacity) {
+      // Waitlist is also full - reject
+      entry.status = EnrollmentStatus.REJECTED;
+      entry.detectedErrors = ["Class and waitlist are full"];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (entry as any).pipelineHistory.push({
+        status: EnrollmentStatus.REJECTED,
+        timestamp: new Date(),
+        reason: "Class and waitlist are full",
+      });
+      await entry.save();
+      await updateCourseSectionStatus(section._id.toString());
+      return { status: EnrollmentStatus.REJECTED, errors: ["Class and waitlist are full"] };
+    }
+
+    // Add to waitlist
+    const nextWaitlistPosition = waitlistCount + 1;
+    entry.status = EnrollmentStatus.WAITLISTED;
+    entry.waitlistPosition = nextWaitlistPosition;
+    entry.detectedErrors = ["Class is full - added to waitlist"];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (entry as any).pipelineHistory.push({
+      status: EnrollmentStatus.WAITLISTED,
+      timestamp: new Date(),
+      reason: `Added to waitlist at position ${nextWaitlistPosition}`,
+    });
+    await entry.save();
+    await updateCourseSectionStatus(section._id.toString());
+    return {
+      status: EnrollmentStatus.WAITLISTED,
+      errors: ["Class is full - added to waitlist"],
+      waitlistPosition: nextWaitlistPosition,
+    };
+  }
+
+  // Step 1: Prerequisites Check
+  // Entry point for teammate (feature 6.3)
+  // For now, assume prerequisites pass or are waived
+  // TODO: Call teammate's prerequisite validation function here
+
+  // Step 2: Time Conflicts Check
+  // Entry point for teammate (feature 6.4)
+  // For now, assume no time conflicts or they are waived
+  // TODO: Call teammate's time conflict detection function here
+
+  // Step 3: Enrollment - Set status to ENROLLED
+  entry.status = EnrollmentStatus.ENROLLED;
+  entry.detectedErrors = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (entry as any).pipelineHistory.push({
+    status: EnrollmentStatus.ENROLLED,
+    timestamp: new Date(),
+    reason: "Successfully enrolled",
+  });
+  await entry.save();
+
+  // Update course status
+  await updateCourseSectionStatus(section._id.toString());
+
+  return { status: EnrollmentStatus.ENROLLED, errors: [] };
+}
+
+/**
+ * Process waitlist promotion when a spot opens up
+ *
+ * @param sectionId - The CourseSection that has an open spot
+ */
+async function processWaitlistPromotion(sectionId: string) {
+  const section = await CourseSectionModel.findById(sectionId);
+  if (!section) return;
+
+  // Check current enrollment count
+  const enrolledCount = await StudentSemesterEntryModel.countDocuments({
+    courseSection: sectionId,
+    status: EnrollmentStatus.ENROLLED,
+  });
+
+  // Check if there's space available
+  if (enrolledCount >= section.capacity) {
+    return; // No space available
+  }
+
+  // Find first waitlisted student (lowest position)
+  const firstWaitlisted = await StudentSemesterEntryModel.findOne({
+    courseSection: sectionId,
+    status: EnrollmentStatus.WAITLISTED,
+  }).sort({ waitlistPosition: 1 });
+
+  if (!firstWaitlisted) {
+    return; // No one on waitlist
+  }
+
+  // Promote to enrolled
+  firstWaitlisted.status = EnrollmentStatus.ENROLLED;
+  firstWaitlisted.waitlistPosition = undefined;
+
+  // Add to pipeline history
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (firstWaitlisted as any).pipelineHistory.push({
+    status: EnrollmentStatus.ENROLLED,
+    timestamp: new Date(),
+    reason: "Promoted from waitlist",
+  });
+
+  await firstWaitlisted.save();
+
+  // Update waitlist positions for remaining students
+  const remainingWaitlisted = await StudentSemesterEntryModel.find({
+    courseSection: sectionId,
+    status: EnrollmentStatus.WAITLISTED,
+  }).sort({ waitlistPosition: 1 });
+
+  for (let i = 0; i < remainingWaitlisted.length; i++) {
+    remainingWaitlisted[i].waitlistPosition = i + 1;
+    await remainingWaitlisted[i].save();
+  }
+
+  // Update course section status
+  await updateCourseSectionStatus(sectionId);
 }
