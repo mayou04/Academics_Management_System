@@ -31,6 +31,7 @@ import programRouter from "@/programs/programs.router";
 import advisorRouter from "@/advisor/advisor.route";
 import holdRouter from "@/holds/hold.router";
 import semesterRouter from "@/semester/semester.router";
+import registrationRouter from "@/registration/registration.router";
 
 const app: Express = express();
 const router = Router(); // root router - routed under the BASE env var
@@ -95,6 +96,7 @@ api.use("/programs", programRouter);
 api.use("/advisor", advisorRouter);
 api.use("/holds", holdRouter);
 api.use("/semesters", semesterRouter);
+api.use("/registration", registrationRouter);
 router.use("/api", api);
 app.use(env.BASE_PATH, router);
 

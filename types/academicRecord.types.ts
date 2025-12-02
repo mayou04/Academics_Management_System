@@ -90,6 +90,68 @@ export const StudentSemesterEntryZodSchema = z.object({
   timeConflictRequest: z.string().optional(), // ObjectId reference to CoursePermission
   class: z.string().optional(),
   university: z.string().optional(),
+  // The "Memory" of the system - approval pipeline overrides
+  overrides: z
+    .object({
+      prerequisites: z
+        .object({
+          isWaived: z.boolean().optional(),
+          waivedBy: z.string().optional(), // ObjectId reference to User
+          waivedAt: z.date().optional(),
+        })
+        .optional(),
+      timeConflict: z
+        .object({
+          // Master flag - true ONLY when all 3 approvals below are true
+          isWaived: z.boolean().optional(),
+          // Slot 1: Instructor of the course they want to ADD
+          newSectionApproval: z
+            .object({
+              isApproved: z.boolean().optional(),
+              approverId: z.string().optional(), // ObjectId reference to User
+              date: z.date().optional(),
+            })
+            .optional(),
+          // Slot 2: Instructor of the course they already HAVE (conflicting)
+          conflictingSectionApproval: z
+            .object({
+              isApproved: z.boolean().optional(),
+              approverId: z.string().optional(), // ObjectId reference to User
+              date: z.date().optional(),
+            })
+            .optional(),
+          // Slot 3: Department Advisor
+          advisorApproval: z
+            .object({
+              isApproved: z.boolean().optional(),
+              approverId: z.string().optional(), // ObjectId reference to User
+              date: z.date().optional(),
+            })
+            .optional(),
+        })
+        .optional(),
+      deptPermission: z
+        .object({
+          isGranted: z.boolean().optional(),
+          grantedBy: z.string().optional(), // ObjectId reference to User
+          grantedAt: z.date().optional(),
+        })
+        .optional(),
+    })
+    .optional(),
+  // Metadata for Advisors/Instructors
+  detectedErrors: z.array(z.string()).optional(),
+  conflictingSectionId: z.string().optional(), // ObjectId reference to CourseSection
+  // Audit trail for pipeline
+  pipelineHistory: z
+    .array(
+      z.object({
+        status: z.nativeEnum(EnrollmentStatus),
+        timestamp: z.date(),
+        reason: z.string().optional(),
+      }),
+    )
+    .optional(),
 });
 
 /** Represents a student's academic performance and enrollment in a single semester */

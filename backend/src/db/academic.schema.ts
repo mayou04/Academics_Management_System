@@ -160,6 +160,53 @@ const StudentSemesterEntrySchema = new Schema({
     university: { type: String },
     class: { type: String },
   },
+  // The "Memory" of the system - approval pipeline overrides
+  overrides: {
+    prerequisites: {
+      isWaived: { type: Boolean, default: false },
+      waivedBy: { type: Schema.Types.ObjectId, ref: "User" },
+      waivedAt: Date,
+    },
+    timeConflict: {
+      // Master flag - true ONLY when all 3 approvals below are true
+      isWaived: { type: Boolean, default: false },
+      // Slot 1: Instructor of the course they want to ADD
+      newSectionApproval: {
+        isApproved: { type: Boolean, default: false },
+        approverId: { type: Schema.Types.ObjectId, ref: "User" },
+        date: Date,
+      },
+      // Slot 2: Instructor of the course they already HAVE (conflicting)
+      conflictingSectionApproval: {
+        isApproved: { type: Boolean, default: false },
+        approverId: { type: Schema.Types.ObjectId, ref: "User" },
+        date: Date,
+      },
+      // Slot 3: Department Advisor
+      advisorApproval: {
+        isApproved: { type: Boolean, default: false },
+        approverId: { type: Schema.Types.ObjectId, ref: "User" },
+        date: Date,
+      },
+    },
+    deptPermission: {
+      isGranted: { type: Boolean, default: false },
+      grantedBy: { type: Schema.Types.ObjectId, ref: "User" },
+      grantedAt: Date,
+    },
+  },
+  // Metadata for Advisors/Instructors
+  detectedErrors: [String],
+  conflictingSectionId: { type: Schema.Types.ObjectId, ref: "CourseSection" },
+  // Audit trail for pipeline
+  // Hmmm I don't know why it's here but AI suggest this...delete it if u want
+  pipelineHistory: [
+    {
+      status: { type: String, enum: Object.values(EnrollmentStatus) },
+      timestamp: { type: Date, default: Date.now },
+      reason: { type: String },
+    },
+  ],
 });
 
 // Pre-save middleware: Calculate earnedCredits based on grade

@@ -1,5 +1,5 @@
 import express, { type Router, type Request, type Response } from "express";
-import { CourseSectionModel } from "@/db/models";
+import { CourseSectionModel, StudentSemesterEntryModel } from "@/db/models";
 import { authenticate, optionalAuthenticate } from "@/auth/auth.middleware";
 import {
   getCourseSections,
@@ -7,6 +7,7 @@ import {
   getCourseSectionsByClassNumbers,
 } from "./sections.repository";
 import { getSectionRoster, submitGrades, replaceIncompleteGrade, type GradeUpdate } from "./sections.service";
+import { EnrollmentStatus, CourseStatus } from "@shared/course";
 
 import { ApiResponse } from "@shared/apiResponse";
 import { SortItem } from "@shared/apiRequest";
@@ -247,19 +248,124 @@ courseSectionRouter.put("/:classNbr/capacity", async (req: Request, res: Respons
 
     // TODO: Add authorization check - only registrars should be able to update capacity
 
-    // Update the capacity
-    const updatedSection = await CourseSectionModel.findOneAndUpdate(
-      { classNumber: classNbr },
-      { capacity },
-      { new: true },
-    ).lean();
+    // Get the current section
+    const section = await CourseSectionModel.findOne({ classNumber: classNbr });
 
-    if (!updatedSection) {
+    if (!section) {
       res.status(404).json(ApiResponse.fail("Course section not found", 404));
       return;
     }
 
-    res.status(200).json(ApiResponse.success("Capacity updated successfully", { classNbr, capacity }));
+    const oldCapacity = section.capacity;
+
+    // Update the capacity
+    section.capacity = capacity;
+
+    // Update waitlist capacity (typically 20% of class capacity, minimum 1)
+    section.waitlistCapacity = Math.max(1, Math.floor(capacity * 0.2));
+
+    await section.save();
+
+    // Get current enrollment counts
+    const enrolledCount = await StudentSemesterEntryModel.countDocuments({
+      courseSection: section._id,
+      status: EnrollmentStatus.ENROLLED,
+    });
+
+    // Use section.waitlist.length for consistency (array is source of truth)
+    const waitlistCount = section.waitlist.length;
+
+    // Update course status based on new capacity
+    if (enrolledCount >= capacity) {
+      if (waitlistCount >= section.waitlistCapacity) {
+        section.courseStatus = CourseStatus.CLOSED;
+      } else {
+        section.courseStatus = CourseStatus.WAITLIST;
+      }
+    } else {
+      section.courseStatus = CourseStatus.OPEN;
+    }
+
+    // If capacity increased and there are waitlisted students, promote them
+    if (capacity > oldCapacity && section.waitlist.length > 0) {
+      const availableSpots = capacity - enrolledCount;
+      const studentsToPromoteCount = Math.min(availableSpots, section.waitlist.length);
+
+      if (studentsToPromoteCount > 0) {
+        // Get entries for first N students in waitlist (array is already ordered by position)
+        const studentsToPromote = await StudentSemesterEntryModel.find({
+          courseSection: section._id,
+          status: EnrollmentStatus.WAITLISTED,
+        })
+          .sort({ waitlistPosition: 1 })
+          .limit(studentsToPromoteCount);
+
+        for (const entry of studentsToPromote) {
+          entry.status = EnrollmentStatus.ENROLLED;
+          entry.waitlistPosition = undefined;
+
+          // Add to pipeline history
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (entry as any).pipelineHistory = (entry as any).pipelineHistory || [];
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (entry as any).pipelineHistory.push({
+            status: EnrollmentStatus.ENROLLED,
+            timestamp: new Date(),
+            reason: "Promoted from waitlist due to capacity increase",
+          });
+
+          await entry.save();
+        }
+
+        // Remove promoted students from waitlist array (first N elements)
+        section.waitlist.splice(0, studentsToPromoteCount);
+
+        // Update waitlist positions for remaining students
+        const remainingWaitlisted = await StudentSemesterEntryModel.find({
+          courseSection: section._id,
+          status: EnrollmentStatus.WAITLISTED,
+        }).sort({ waitlistPosition: 1 });
+
+        for (let i = 0; i < remainingWaitlisted.length; i++) {
+          remainingWaitlisted[i].waitlistPosition = i + 1;
+          await remainingWaitlisted[i].save();
+        }
+
+        // Recalculate status after promotions (use array length)
+        const newEnrolledCount = enrolledCount + studentsToPromoteCount;
+        const newWaitlistCount = section.waitlist.length;
+
+        if (newEnrolledCount >= capacity) {
+          if (newWaitlistCount >= section.waitlistCapacity) {
+            section.courseStatus = CourseStatus.CLOSED;
+          } else {
+            section.courseStatus = CourseStatus.WAITLIST;
+          }
+        } else {
+          section.courseStatus = CourseStatus.OPEN;
+        }
+      }
+    }
+
+    // Single save at the end
+    await section.save();
+
+    // Get final counts for response
+    const finalEnrolledCount = await StudentSemesterEntryModel.countDocuments({
+      courseSection: section._id,
+      status: EnrollmentStatus.ENROLLED,
+    });
+
+    res.status(200).json(
+      ApiResponse.success("Capacity updated successfully", {
+        classNbr,
+        capacity,
+        waitlistCapacity: section.waitlistCapacity,
+        courseStatus: section.courseStatus,
+        enrolledCount: finalEnrolledCount,
+        waitlistCount: section.waitlist.length,
+      }),
+    );
   } catch (error) {
     console.error("Error updating capacity:", error);
     res.status(500).json(ApiResponse.fail("Internal server error", 500));
