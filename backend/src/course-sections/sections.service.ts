@@ -8,7 +8,9 @@ import { UserRole } from "@shared/user";
 export type RosterStudent = ApiRosterStudent;
 
 export interface GradeUpdate {
-  gradeEntryId: string;
+  gradeEntryId?: string; // Optional - will be created if missing
+  studentSemesterEntryId: string; // Required - the enrollment record
+  studentId: string; // Required - the student user ID
   newGrade: string;
 }
 
@@ -109,38 +111,103 @@ export async function getSectionRoster(
       }
     }
 
-    // Fetch all grade entries for this section and populate student + studentSemesterEntry
-    const gradeEntries = await GradeEntryModel.find({
-      _id: { $in: section.gradeEntries || [] },
-    })
-      .populate({
-        path: "student",
-        select: "SBU_ID name email",
-      })
-      .populate({
-        path: "studentSemesterEntry",
-        select: "gradeSymbol",
-      })
-      .lean()
-      .exec();
+    // Fetch all enrolled students for this section using aggregation pipeline
+    // This includes students with and without grades
+    const enrolledEntries = await StudentSemesterEntryModel.aggregate([
+      {
+        $match: {
+          courseSection: section._id,
+          status: "Enrolled", // Only get enrolled students
+        },
+      },
+      {
+        // Find the StudentSemester that contains this entry
+        $lookup: {
+          from: "studentsemesters",
+          localField: "_id",
+          foreignField: "courses",
+          as: "studentSemester",
+        },
+      },
+      { $unwind: "$studentSemester" },
+      {
+        // Find the AcademicRecord that contains this StudentSemester
+        $lookup: {
+          from: "academicrecords",
+          localField: "studentSemester._id",
+          foreignField: "completedSemesters",
+          as: "academicRecordCompleted",
+        },
+      },
+      {
+        // Also check plannedSchedules
+        $lookup: {
+          from: "academicrecords",
+          localField: "studentSemester._id",
+          foreignField: "plannedSchedules",
+          as: "academicRecordPlanned",
+        },
+      },
+      {
+        // Combine both lookups
+        $addFields: {
+          academicRecord: {
+            $concatArrays: ["$academicRecordCompleted", "$academicRecordPlanned"],
+          },
+        },
+      },
+      { $unwind: "$academicRecord" },
+      {
+        // Find the User that has this AcademicRecord
+        $lookup: {
+          from: "users",
+          localField: "academicRecord._id",
+          foreignField: "academicRecord",
+          as: "user",
+        },
+      },
+      { $unwind: "$user" },
+      {
+        // Find the GradeEntry for this student (may not exist)
+        $lookup: {
+          from: "gradeentries",
+          let: { entryId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$studentSemesterEntry", "$$entryId"] },
+              },
+            },
+          ],
+          as: "gradeEntry",
+        },
+      },
+      {
+        $project: {
+          studentSemesterEntryId: "$_id", // Save this before changing _id
+          _id: "$user._id",
+          SBU_ID: "$user.SBU_ID",
+          name: "$user.name",
+          email: "$user.email",
+          gradeSymbol: "$gradeSymbol",
+          gradeEntryId: { $arrayElemAt: ["$gradeEntry._id", 0] },
+        },
+      },
+      {
+        $sort: { name: 1 }, // Sort alphabetically by name
+      },
+    ]);
 
     // Map to roster student format
-    const rosterStudents: RosterStudent[] = gradeEntries
-      .filter((entry) => entry.student) // Only include entries with valid student
-      .map((entry) => {
-        const student = entry.student as unknown as { _id: string; SBU_ID: number; name: string; email: string };
-        const semesterEntry = entry.studentSemesterEntry as { gradeSymbol?: string } | undefined;
-
-        return {
-          _id: String(student._id),
-          SBU_ID: student.SBU_ID,
-          name: student.name,
-          email: student.email,
-          gradeSymbol: semesterEntry?.gradeSymbol,
-          gradeEntryId: String(entry._id),
-        };
-      })
-      .sort((a, b) => a.name.localeCompare(b.name)); // Sort alphabetically by name
+    const rosterStudents: RosterStudent[] = enrolledEntries.map((entry) => ({
+      _id: String(entry._id),
+      SBU_ID: entry.SBU_ID,
+      name: entry.name,
+      email: entry.email,
+      gradeSymbol: entry.gradeSymbol,
+      gradeEntryId: entry.gradeEntryId ? String(entry.gradeEntryId) : undefined,
+      studentSemesterEntryId: String(entry.studentSemesterEntryId),
+    }));
 
     return {
       type: "simple",
@@ -203,15 +270,34 @@ export async function submitGrades(
     let updated = 0;
 
     for (const gradeUpdate of grades) {
-      // Find the grade entry
-      const gradeEntry = await GradeEntryModel.findById(gradeUpdate.gradeEntryId)
-        .populate("studentSemesterEntry")
-        .populate("student")
-        .exec();
+      let gradeEntry;
 
+      // Try to find existing grade entry
+      if (gradeUpdate.gradeEntryId) {
+        gradeEntry = await GradeEntryModel.findById(gradeUpdate.gradeEntryId)
+          .populate("studentSemesterEntry")
+          .populate("student")
+          .exec();
+      }
+
+      // If no grade entry exists, create one
       if (!gradeEntry) {
-        console.warn(`Grade entry ${gradeUpdate.gradeEntryId} not found, skipping`);
-        continue;
+        console.log(`Creating new GradeEntry for student ${gradeUpdate.studentId}`);
+        gradeEntry = await GradeEntryModel.create({
+          student: gradeUpdate.studentId,
+          studentSemesterEntry: gradeUpdate.studentSemesterEntryId,
+        });
+
+        // Populate the fields for consistency
+        gradeEntry = await GradeEntryModel.findById(gradeEntry._id)
+          .populate("studentSemesterEntry")
+          .populate("student")
+          .exec();
+
+        if (!gradeEntry) {
+          console.warn(`Failed to create grade entry for student ${gradeUpdate.studentId}, skipping`);
+          continue;
+        }
       }
 
       // Type guard for populated fields
@@ -223,10 +309,12 @@ export async function submitGrades(
       // const previousGrade = gradeEntry.studentSemesterEntry.gradeSymbol; // TODO: Use for audit log
 
       // Update the StudentSemesterEntry with the new grade
-      await StudentSemesterEntryModel.findByIdAndUpdate(gradeEntry.studentSemesterEntry._id, {
-        gradeSymbol: gradeUpdate.newGrade,
-        grade: gradeUpdate.newGrade,
-      });
+      // IMPORTANT: Use .save() to trigger middleware that recalculates GPA
+      const studentSemesterEntry = await StudentSemesterEntryModel.findById(gradeEntry.studentSemesterEntry._id);
+      if (studentSemesterEntry) {
+        studentSemesterEntry.gradeSymbol = gradeUpdate.newGrade as any; // Type validated by frontend
+        await studentSemesterEntry.save(); // This triggers pre-save and post-save middleware
+      }
 
       // TODO: Add audit log entry for grade change
       // Should create entry in student's academicRecord.auditLog:
@@ -330,10 +418,12 @@ export async function replaceIncompleteGrade(
     }
 
     // Update the StudentSemesterEntry with the new grade
-    await StudentSemesterEntryModel.findByIdAndUpdate(gradeEntry.studentSemesterEntry._id, {
-      gradeSymbol: newGrade,
-      grade: newGrade,
-    });
+    // IMPORTANT: Use .save() to trigger middleware that recalculates GPA
+    const studentSemesterEntry = await StudentSemesterEntryModel.findById(gradeEntry.studentSemesterEntry._id);
+    if (studentSemesterEntry) {
+      studentSemesterEntry.gradeSymbol = newGrade as any; // Type validated by caller
+      await studentSemesterEntry.save(); // This triggers pre-save and post-save middleware
+    }
 
     // Clear the incomplete deadline
     await GradeEntryModel.findByIdAndUpdate(gradeEntryId, {
