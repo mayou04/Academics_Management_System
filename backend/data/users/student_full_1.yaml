@@ -245,6 +245,24 @@ students:
         credits: 3
         GPNC: null
         grade: R # Registered
+      - class_id: 10023
+        department: CSE
+        course_num: 101
+        section: L04
+        semester: Fall
+        year: 2025
+        credits: 3
+        GPNC: null
+        grade: IP # In Progress
+      - class_id: 10023
+        department: CSE
+        course_num: 475
+        section: T03
+        semester: Fall
+        year: 2025
+        credits: 3
+        GPNC: null
+        grade: IP # In Progress
 
     course_plan:
       # === Spring 2026 (Junior year, second semester - PLANNED) ===

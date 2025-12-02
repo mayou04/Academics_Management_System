@@ -114,7 +114,8 @@ const userYamlFiles = {
 } as const;
 
 const roomYamlFiles = {
-  default: "rooms/rooms1.yaml",
+  room1: "rooms/rooms1.yaml",
+  room2: "rooms/rooms2.yaml",
 } as const;
 
 const academicCalendarYamlFiles = {
