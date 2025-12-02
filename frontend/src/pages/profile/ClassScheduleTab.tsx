@@ -128,7 +128,7 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
             }
 
             // Determine section type based on section number format
-            // R = REC (recitation), L = LAB (laboratory), T = TUT (tutorial), otherwise LEC (lecture)
+            // R = REC (recitation), L = LAB (laboratory), T = TUT (tutorial), S = SEM (seminar), otherwise LEC (lecture)
             const sectionUpperCase = sectionStr.toUpperCase();
             let expectedSectionType = "LEC";
             if (sectionUpperCase.startsWith("R")) {
@@ -137,6 +137,8 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
               expectedSectionType = "LAB";
             } else if (sectionUpperCase.startsWith("T")) {
               expectedSectionType = "TUT";
+            } else if (sectionUpperCase.startsWith("S")) {
+              expectedSectionType = "SEM";
             }
 
             // Use semesterId to filter by exact semester (prevents fetching sections from wrong term)
