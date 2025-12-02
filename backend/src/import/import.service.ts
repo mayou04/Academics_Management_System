@@ -467,6 +467,17 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
           const plannedStudentSemesterIds = await createPlannedStudentSemestersFromEntries(plannedEntries);
           const completedStudentSemesterIds = await createStudentSemestersFromEntries(allEntries);
 
+          // Create Semester documents for all semesters found in classes (so they appear in registration dropdown)
+          const allSemesterIds = new Set<number>();
+          for (const entry of [...allEntries, ...plannedEntries]) {
+            if (entry._semester && entry._semester !== SemesterTerm.Transfer) {
+              allSemesterIds.add(entry._semester);
+            }
+          }
+          for (const semesterId of allSemesterIds) {
+            await SemesterModel.findOneAndUpdate({ semesterId }, { semesterId }, { upsert: true, new: true });
+          }
+
           // Map account_holds YAML array to ImportAccountHold[]
           const accountHoldEntries: ImportAccountHold[] = [];
           if (Array.isArray(student?.account_holds)) {

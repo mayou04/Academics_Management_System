@@ -110,12 +110,12 @@ export async function getSectionRoster(
     }
 
     // Fetch all enrolled students for this section using aggregation pipeline
-    // This includes students with and without grades
+    // This includes students with and without grades (both Enrolled and Completed status)
     const enrolledEntries = await StudentSemesterEntryModel.aggregate([
       {
         $match: {
           courseSection: section._id,
-          status: "Enrolled", // Only get enrolled students
+          status: { $in: ["Enrolled", "Completed"] }, // Get both enrolled and completed students
         },
       },
       {
