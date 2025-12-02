@@ -106,7 +106,7 @@ export async function getStudentRegistrationSummary(studentId: string, semesterI
         {
           $match: {
             courseSection: { $in: sectionIds },
-            status: EnrollmentStatus.ENROLLED,
+            status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED] },
           },
         },
         {
@@ -480,7 +480,7 @@ async function updateCourseSectionStatus(sectionId: string, session?: mongoose.C
 
   const enrolledCountQuery = StudentSemesterEntryModel.countDocuments({
     courseSection: sectionId,
-    status: EnrollmentStatus.ENROLLED,
+    status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED] },
   });
   const enrolledCount = session ? await enrolledCountQuery.session(session) : await enrolledCountQuery;
 
@@ -541,7 +541,7 @@ async function runRegistrationPipeline(entryId: string, studentId: string) {
   // Step 0: Capacity Check (Fail Fast if full and no waitlist space)
   const enrolledCount = await StudentSemesterEntryModel.countDocuments({
     courseSection: section._id,
-    status: EnrollmentStatus.ENROLLED,
+    status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED] },
   });
 
   if (enrolledCount >= section.capacity) {
@@ -630,7 +630,7 @@ async function processWaitlistPromotion(sectionId: string) {
   // Check current enrollment count
   const enrolledCount = await StudentSemesterEntryModel.countDocuments({
     courseSection: sectionId,
-    status: EnrollmentStatus.ENROLLED,
+    status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED] },
   });
 
   // Check if there's space available

@@ -606,7 +606,13 @@ const CourseRegistrationPage = () => {
 
                     // If no courseSection (imported/historical), show basic info from _fields
                     if (!section) {
-                      const entryAny = entry as any;
+                      const entryAny = entry as {
+                        _department?: string;
+                        _courseNumber?: string;
+                        _sectionNumber?: string;
+                        _classNumber?: number;
+                        credits?: number;
+                      };
                       return (
                         <TableRow key={entry._id}>
                           <TableCell>

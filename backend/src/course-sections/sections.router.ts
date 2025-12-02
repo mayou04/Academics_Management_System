@@ -272,7 +272,7 @@ courseSectionRouter.put("/:classNbr/capacity", async (req: Request, res: Respons
     // Get current enrollment counts
     const enrolledCount = await StudentSemesterEntryModel.countDocuments({
       courseSection: section._id,
-      status: EnrollmentStatus.ENROLLED,
+      status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED] },
     });
 
     // Use section.waitlist.length for consistency (array is source of truth)
@@ -356,7 +356,7 @@ courseSectionRouter.put("/:classNbr/capacity", async (req: Request, res: Respons
     // Get final counts for response
     const finalEnrolledCount = await StudentSemesterEntryModel.countDocuments({
       courseSection: section._id,
-      status: EnrollmentStatus.ENROLLED,
+      status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED] },
     });
 
     res.status(200).json(

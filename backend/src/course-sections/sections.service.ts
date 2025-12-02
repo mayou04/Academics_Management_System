@@ -228,10 +228,10 @@ export async function getSectionEnrollmentCount(classNbr: number, semesterId?: n
       return 0;
     }
 
-    // Count enrolled students via StudentSemesterEntry
+    // Count enrolled students via StudentSemesterEntry (includes both Enrolled and Completed)
     const count = await StudentSemesterEntryModel.countDocuments({
       courseSection: section._id,
-      status: "Enrolled",
+      status: { $in: ["Enrolled", "Completed"] },
     });
 
     return count;
@@ -271,6 +271,9 @@ export async function submitGrades(
       // Update the grade
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       studentSemesterEntry.gradeSymbol = gradeUpdate.newGrade as any; // Type validated by frontend
+      
+      // Change status to Completed when grade is assigned
+      studentSemesterEntry.status = "Completed" as any;
 
       // IMPORTANT: Use .save() to trigger middleware that recalculates GPA
       await studentSemesterEntry.save(); // This triggers pre-save and post-save middleware
