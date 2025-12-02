@@ -34,7 +34,8 @@ interface RosterStudent {
   name: string;
   email: string;
   gradeSymbol?: string;
-  gradeEntryId: string;
+  gradeEntryId?: string; // Optional - students without grades won't have this yet
+  studentSemesterEntryId: string; // Always present - the enrollment record
 }
 
 /**
@@ -84,7 +85,9 @@ const InstructorRosterPage = () => {
   const [selectedSemesterId, setSelectedSemesterId] = useState<number | undefined>();
 
   // Grade management state
-  const [gradeChanges, setGradeChanges] = useState<Map<string, string>>(new Map());
+  const [gradeChanges, setGradeChanges] = useState<Map<string, { student: RosterStudent; newGrade: string }>>(
+    new Map(),
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Replace incomplete modal state (HIDDEN - using dropdown instead, but keeping state for commented code)
@@ -286,7 +289,7 @@ const InstructorRosterPage = () => {
   };
 
   // Handle grade change in dropdown
-  const handleGradeChange = (gradeEntryId: string, newGrade: string, currentGrade: string | undefined) => {
+  const handleGradeChange = (student: RosterStudent, newGrade: string, currentGrade: string | undefined) => {
     // According to requirements, grades can only be changed if current grade is undefined, null, or "I"
     // After grades are submitted, they cannot be changed (except "I" grades via the replace incomplete feature)
     if (currentGrade && currentGrade !== "I") {
@@ -294,9 +297,13 @@ const InstructorRosterPage = () => {
       return;
     }
 
+    // Use gradeEntryId if available, otherwise use student._id as unique key
+    // This prevents multiple students from sharing the same key when they don't have gradeEntries
+    const uniqueKey = student.gradeEntryId || `student-${student._id}`;
+
     setGradeChanges((prev) => {
       const updated = new Map(prev);
-      updated.set(gradeEntryId, newGrade);
+      updated.set(uniqueKey, { student, newGrade });
       return updated;
     });
   };
@@ -315,10 +322,20 @@ const InstructorRosterPage = () => {
     setIsSubmitting(true);
 
     try {
-      const grades = Array.from(gradeChanges.entries()).map(([gradeEntryId, newGrade]) => ({
-        gradeEntryId,
+      // Map all grade changes to submission format
+      // Backend will create GradeEntry if it doesn't exist
+      const grades = Array.from(gradeChanges.values()).map(({ student, newGrade }) => ({
+        gradeEntryId: student.gradeEntryId, // Optional - backend creates if missing
+        studentSemesterEntryId: student.studentSemesterEntryId,
+        studentId: student._id,
         newGrade,
       }));
+
+      if (grades.length === 0) {
+        toast.error("No grade changes to submit");
+        setIsSubmitting(false);
+        return;
+      }
 
       const response = await apiFetch<{ success: boolean; message: string; data: { updated: number } }>(
         `/course-sections/${selectedClassNbr}/grades`,
@@ -561,13 +578,15 @@ const InstructorRosterPage = () => {
                         <TableCell className="w-[200px]">
                           {canEditGrade ? (
                             <Select
-                              value={gradeChanges.get(student.gradeEntryId) || student.gradeSymbol || ""}
-                              onValueChange={(value) =>
-                                handleGradeChange(student.gradeEntryId, value, student.gradeSymbol)
+                              value={
+                                gradeChanges.get(student.gradeEntryId || `student-${student._id}`)?.newGrade ||
+                                student.gradeSymbol ||
+                                ""
                               }
+                              onValueChange={(value) => handleGradeChange(student, value, student.gradeSymbol)}
                             >
-                              <SelectTrigger className="w-[120px]">
-                                <SelectValue placeholder="Select grade" />
+                              <SelectTrigger className="w-[140px]">
+                                <SelectValue placeholder="Select Grade" />
                               </SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="A" className="hover:bg-gray-200 cursor-pointer">
@@ -630,7 +649,7 @@ const InstructorRosterPage = () => {
                               </SelectContent>
                             </Select>
                           ) : (
-                            <div className="w-[120px] px-3 py-2 border rounded-md bg-gray-100 text-gray-700 font-semibold">
+                            <div className="w-[140px] px-3 py-2 border rounded-md bg-gray-100 text-gray-700 font-semibold">
                               {student.gradeSymbol}
                             </div>
                           )}

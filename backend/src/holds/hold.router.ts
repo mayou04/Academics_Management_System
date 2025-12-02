@@ -139,16 +139,16 @@ holdRouter.post("/", authenticate, validateRequest(requestSchemas.placeHold), as
     });
 
     // Update student's academic record to include the hold
-    const academicRecord = await AcademicRecordModel.findByIdAndUpdate(
+    if (!studentData.academicRecord) {
+      const response = ApiResponse.fail("Student has no academic record", 400);
+      return res.status(response.statusCode).json(response);
+    }
+
+    await AcademicRecordModel.findByIdAndUpdate(
       studentData.academicRecord,
       { $addToSet: { accountHolds: hold._id } },
-      { new: true, upsert: true },
+      { new: true },
     );
-
-    // If academic record was created for this student, link it back to the student
-    if (!studentData.academicRecord) {
-      await UserModel.findOneAndUpdate({ SBU_ID: studentSBU_ID }, { academicRecord: academicRecord!._id });
-    }
 
     // Create audit log entry
     await LogEntryModel.create({
@@ -272,9 +272,16 @@ holdRouter.delete(
       }
 
       // Remove hold from student's academic record
-      await AcademicRecordModel.findByIdAndUpdate(studentData.academicRecord, {
-        $pull: { accountHolds: hold._id },
-      });
+      if (!studentData.academicRecord) {
+        const response = ApiResponse.fail("Student has no academic record", 400);
+        return res.status(response.statusCode).json(response);
+      }
+
+      await AcademicRecordModel.findByIdAndUpdate(
+        studentData.academicRecord,
+        { $pull: { accountHolds: hold._id } },
+        { new: true },
+      );
 
       // Delete the hold
       await AccountHoldModel.findByIdAndDelete(holdId);

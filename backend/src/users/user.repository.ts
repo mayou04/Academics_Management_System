@@ -478,7 +478,7 @@ export async function getUsers(
   if (filter) {
     if (filter.SBU_ID) match.SBU_ID = filter.SBU_ID;
     if (filter.name) match.name = { $regex: filter.name, $options: "i" };
-    if (filter.email) match.email = filter.email;
+    if (filter.email) match.email = { $regex: `^${filter.email}$`, $options: "i" }; // Case-insensitive exact match
     if (filter.role) match.role = filter.role;
   }
 
