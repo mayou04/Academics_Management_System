@@ -128,10 +128,16 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
             }
 
             // Determine section type based on section number format
-            // If section starts with "R" (like "R01"), it's a REC (recitation)
-            // Otherwise it's a LEC (lecture)
-            const isRecitation = sectionStr.toUpperCase().startsWith("R");
-            const expectedSectionType = isRecitation ? "REC" : "LEC";
+            // R = REC (recitation), L = LAB (laboratory), T = TUT (tutorial), otherwise LEC (lecture)
+            const sectionUpperCase = sectionStr.toUpperCase();
+            let expectedSectionType = "LEC";
+            if (sectionUpperCase.startsWith("R")) {
+              expectedSectionType = "REC";
+            } else if (sectionUpperCase.startsWith("L")) {
+              expectedSectionType = "LAB";
+            } else if (sectionUpperCase.startsWith("T")) {
+              expectedSectionType = "TUT";
+            }
 
             // Use semesterId to filter by exact semester (prevents fetching sections from wrong term)
             const apiUrl = `/api/course-sections?semesterId=${encodeURIComponent(String(selectedSemesterId))}&course.department=${encodeURIComponent(department)}&course.number=${encodeURIComponent(String(courseNumber))}&sectionNumber=${encodeURIComponent(normalizedSectionNumber)}&section.type=${encodeURIComponent(expectedSectionType)}`;
@@ -337,7 +343,10 @@ const ClassScheduleTab = ({ user }: ClassScheduleTabProps) => {
                           </Badge>
                         )}
                         {course.error && (
-                          <Badge variant="destructive" className="ml-2">
+                          <Badge
+                            variant="destructive"
+                            className="ml-2 bg-red-100 text-red-800 border-red-300 hover:bg-red-200"
+                          >
                             ⚠ {course.error}
                           </Badge>
                         )}
