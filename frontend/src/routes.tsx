@@ -1,6 +1,8 @@
 import { type RouteObject, Navigate } from "react-router-dom";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import RoleBasedRoute from "@/components/RoleBasedRoute";
 import Layout from "@/components/Layout";
+import { UserRole } from "@shared/user";
 import LoginPage from "@/pages/login/LoginPage";
 import CourseCatalogPage from "@/pages/course-catalog/CourseCatalogPage";
 import AdvisorDashboardPage from "@/pages/advisory/AdvisorDashboardPage";
@@ -48,58 +50,82 @@ const routes: RouteObject[] = [
             element: <ClassSearchPage />,
           },
           {
-            path: "course-registration",
-            element: <CourseRegistrationPage />,
-          },
-          {
-            path: "my-class",
-            element: <MyClassPage />,
-          },
-          {
-            path: "instructor/roster",
-            element: <InstructorRosterPage />,
-          },
-          {
-            path: "advisor/roster",
-            element: <AdvisorRosterPage />,
-          },
-          {
-            path: "console/*",
-            element: <ConsolePage />,
-          },
-
-          {
-            path: "search",
+            element: <RoleBasedRoute allowedRoles={[UserRole.Student]} />,
             children: [
               {
-                index: true,
-                element: <UserSearchPage />,
+                path: "course-registration",
+                element: <CourseRegistrationPage />,
               },
               {
-                path: ":sbuid",
-                element: <ProfilePage />,
+                path: "programs/declare",
+                element: <DeclareProgramPage />,
               },
             ],
           },
           {
-            path: "advisor/review",
-            element: <AdvisorDashboardPage />,
+            element: <RoleBasedRoute allowedRoles={[UserRole.Instructor]} />,
+            children: [
+              {
+                path: "my-class",
+                element: <MyClassPage />,
+              },
+              {
+                path: "instructor/roster",
+                element: <InstructorRosterPage />,
+              },
+            ],
           },
           {
-            path: "advisor/requests",
-            element: <AdvisorDashboardPage />,
+            element: <RoleBasedRoute allowedRoles={[UserRole.Registrar]} />,
+            children: [
+              {
+                path: "console/*",
+                element: <ConsolePage />,
+              },
+              {
+                path: "settings/date",
+                element: <DateSettingsPage />,
+              },
+            ],
           },
           {
-            path: "advisor/holds",
-            element: <PlaceRegistrationHoldPage />,
+            element: <RoleBasedRoute allowedRoles={[UserRole.AcademicAdvisor, UserRole.Registrar]} />,
+            children: [
+              {
+                path: "search",
+                children: [
+                  {
+                    index: true,
+                    element: <UserSearchPage />,
+                  },
+                  {
+                    path: ":sbuid",
+                    element: <ProfilePage />,
+                  },
+                ],
+              },
+            ],
           },
           {
-            path: "programs/declare",
-            element: <DeclareProgramPage />,
-          },
-          {
-            path: "settings/date",
-            element: <DateSettingsPage />,
+            element: <RoleBasedRoute allowedRoles={[UserRole.AcademicAdvisor, UserRole.Registrar]} />,
+            children: [
+              {
+                path: "advisor/review",
+                element: <AdvisorDashboardPage />,
+              },
+              {
+                path: "advisor/requests",
+                element: <AdvisorDashboardPage />,
+              },
+              {
+                path: "advisor/holds",
+                element: <PlaceRegistrationHoldPage />,
+              },
+              {
+                path: "advisor/roster",
+                element: <AdvisorRosterPage />,
+              },
+            ],
           },
         ],
       },

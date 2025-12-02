@@ -3,7 +3,6 @@ import { NavLink } from "react-router-dom";
 import { UserRole } from "@shared/user";
 import { useAuth } from "@/contexts/AuthContext";
 import { RoleContext, type RoleContextType } from "@/contexts/RoleContext";
-import RoleSwitcher from "@/components/RoleSwitcher";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
@@ -128,7 +127,6 @@ const Sidebar = () => {
             </div>
           )}
         </div>
-        {!collapsed && <RoleSwitcher />}
         <Button
           variant="ghost"
           className={`w-full mt-1 flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium ${collapsed ? "justify-center" : "justify-start"}`}
