@@ -35,6 +35,7 @@ interface CourseEnrollment {
     _id: string;
     classNumber: number;
     sectionNumber: string;
+    type: string;
     course: {
       department: string;
       number: number;
@@ -88,7 +89,7 @@ function formatSchedule(meetingTimes: CourseEnrollment["courseSection"]["meeting
   locationStr: string;
 } {
   if (!meetingTimes || meetingTimes.length === 0) {
-    return { timeStr: "-", locationStr: "-" };
+    return { timeStr: "TBA", locationStr: "TBA" };
   }
 
   const dayAbbreviations: Record<string, string> = {
@@ -101,29 +102,74 @@ function formatSchedule(meetingTimes: CourseEnrollment["courseSection"]["meeting
     SUNDAY: "Su",
   };
 
-  const firstMeeting = meetingTimes[0];
-  const weekdays = firstMeeting.weekdays || [];
-  const timeStart = formatTime(firstMeeting.timeStart);
-  const timeEnd = formatTime(firstMeeting.timeEnd);
-  const location = firstMeeting.location;
+  // Handle multiple meeting times - join them with semicolons
+  const timeStrings: string[] = [];
+  const locationStrings: string[] = [];
 
-  const daysStr = weekdays.length > 0 ? weekdays.map((day) => dayAbbreviations[day] || day).join("") : "";
+  for (const meeting of meetingTimes) {
+    const weekdays = meeting.weekdays || [];
+    const timeStart = formatTime(meeting.timeStart);
+    const timeEnd = formatTime(meeting.timeEnd);
+    const location = meeting.location;
 
-  let timeStr = "";
-  if (daysStr && timeStart && timeEnd) {
-    timeStr = `${daysStr} ${timeStart} – ${timeEnd}`;
-  } else if (daysStr) {
-    timeStr = daysStr;
-  } else if (timeStart && timeEnd) {
-    timeStr = `${timeStart} – ${timeEnd}`;
-  } else {
-    timeStr = "-";
+    const daysStr = weekdays.length > 0 ? weekdays.map((day) => dayAbbreviations[day] || day).join("") : "";
+
+    let timeStr = "";
+    if (daysStr && timeStart && timeEnd) {
+      timeStr = `${daysStr} ${timeStart} – ${timeEnd}`;
+    } else if (daysStr) {
+      timeStr = daysStr;
+    } else if (timeStart && timeEnd) {
+      timeStr = `${timeStart} – ${timeEnd}`;
+    } else {
+      timeStr = "TBA";
+    }
+
+    // Handle location display
+    // Note: Online classes have no location in the database (location is undefined)
+    // because "ONLINE" locations are not created as Location documents
+    let locationStr = "TBA";
+    if (location && location.building && location.room) {
+      // Has a real location
+      locationStr = `${location.building} ${location.room}`.trim();
+    } else if (!location && weekdays.length === 0) {
+      // No location and no weekdays = online asynchronous
+      locationStr = "Online";
+    } else if (!location && (timeStart || timeEnd)) {
+      // No location but has time = online synchronous
+      locationStr = "Online";
+    }
+
+    timeStrings.push(timeStr);
+    locationStrings.push(locationStr);
   }
 
-  const locationStr =
-    location && (location.building || location.room) ? `${location.building} ${location.room}`.trim() : "-";
+  return {
+    timeStr: timeStrings.join("; "),
+    locationStr: locationStrings.join("; "),
+  };
+}
 
-  return { timeStr, locationStr };
+function formatSectionNumber(sectionNumber: string, type: string): string {
+  const prefixMap: Record<string, string> = {
+    LEC: "",
+    LAB: "L",
+    REC: "R",
+    SEM: "S",
+    TUT: "T",
+  };
+  const prefix = prefixMap[type] || "";
+  const rawCode = String(sectionNumber);
+  const hasPrefixAlready = prefix && rawCode.toUpperCase().startsWith(prefix.toUpperCase());
+  return hasPrefixAlready ? rawCode : `${prefix}${rawCode}`;
+}
+
+function formatInstructors(instructors?: Array<{ _id: string; name: string }>): string {
+  if (!instructors || instructors.length === 0) {
+    return "Staff";
+  }
+  // Join multiple instructors with commas
+  return instructors.map((inst) => inst.name).join(", ");
 }
 
 // ============================================================================
@@ -145,9 +191,8 @@ const CourseRegistrationPage = () => {
     Array<{
       classNumber: number;
       course: { department: string; number: number; name: string; credits: number };
-      sectionNumber: string;
-      capacity: number;
-      courseStatus: string;
+      section: { code: string; type: string };
+      enrollment: { status: string };
     }>
   >([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -473,25 +518,26 @@ const CourseRegistrationPage = () => {
                     <TableRow key={result.classNumber}>
                       <TableCell>
                         <div className="font-bold">
-                          {result.course.department} {result.course.number}.{result.sectionNumber}
+                          {result.course.department} {result.course.number}.
+                          {formatSectionNumber(result.section.code, result.section.type)}
                           <span className="ml-2 text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded">
                             {result.course.credits} Credits
                           </span>
                         </div>
                         <div className="text-sm text-gray-600">{result.course.name}</div>
                       </TableCell>
-                      <TableCell className="font-mono text-sm">{result.classNumber}</TableCell>
+                      <TableCell className="text-sm">{result.classNumber}</TableCell>
                       <TableCell>
                         <span
                           className={`text-xs px-2 py-1 rounded ${
-                            result.courseStatus === "open"
+                            result.enrollment.status === "open"
                               ? "bg-green-100 text-green-800"
-                              : result.courseStatus === "waitlist"
+                              : result.enrollment.status === "waitlist"
                                 ? "bg-yellow-100 text-yellow-800"
                                 : "bg-red-100 text-red-800"
                           }`}
                         >
-                          {result.courseStatus?.toUpperCase() || "UNKNOWN"}
+                          {result.enrollment.status?.toUpperCase() || "UNKNOWN"}
                         </span>
                       </TableCell>
                       <TableCell>
@@ -539,6 +585,7 @@ const CourseRegistrationPage = () => {
               <TableHeader>
                 <TableRow>
                   <TableHead>Course</TableHead>
+                  <TableHead>Class #</TableHead>
                   <TableHead>Instructor</TableHead>
                   <TableHead>Schedule</TableHead>
                   <TableHead>Capacity</TableHead>
@@ -548,7 +595,7 @@ const CourseRegistrationPage = () => {
               <TableBody>
                 {enrolled.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center text-gray-500 italic">
+                    <TableCell colSpan={6} className="text-center text-gray-500 italic">
                       No enrolled classes
                     </TableCell>
                   </TableRow>
@@ -557,7 +604,7 @@ const CourseRegistrationPage = () => {
                     const section = entry.courseSection;
                     const course = section.course;
                     const { timeStr, locationStr } = formatSchedule(section.meetingTimes);
-                    const instructorName = section.instructors?.[0]?.name || "N/A";
+                    const instructorName = formatInstructors(section.instructors);
 
                     // Display enrolled/capacity
                     const enrolled = (section as { enrolled?: number }).enrolled ?? 0;
@@ -567,20 +614,22 @@ const CourseRegistrationPage = () => {
                       <TableRow key={entry._id}>
                         <TableCell>
                           <div className="font-bold">
-                            {course.department} {course.number}.{section.sectionNumber}
+                            {course.department} {course.number}.
+                            {formatSectionNumber(section.sectionNumber, section.type)}
                             <span className="ml-2 text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded">
                               {course.credits} Credits
                             </span>
                           </div>
-                          <div className="text-sm text-gray-600">{course.name}</div>
+                          <div className="text-sm text-gray-900">{course.name}</div>
                         </TableCell>
-                        <TableCell className="text-gray-600">{instructorName}</TableCell>
+                        <TableCell className="text-sm text-gray-800">{section.classNumber || "N/A"}</TableCell>
+                        <TableCell className="text-gray-800">{instructorName}</TableCell>
                         <TableCell>
                           <div className="font-bold">{timeStr}</div>
                           <div className="text-sm text-gray-600">{locationStr}</div>
                         </TableCell>
                         <TableCell>
-                          <div className="text-gray-600">{enrollmentText}</div>
+                          <div className="text-gray-900 text-sm">{enrollmentText}</div>
                         </TableCell>
                         <TableCell>
                           <Button
@@ -615,6 +664,7 @@ const CourseRegistrationPage = () => {
               <TableHeader>
                 <TableRow>
                   <TableHead>Course</TableHead>
+                  <TableHead>Class #</TableHead>
                   <TableHead>Instructor</TableHead>
                   <TableHead>Schedule</TableHead>
                   <TableHead>Position</TableHead>
@@ -626,20 +676,21 @@ const CourseRegistrationPage = () => {
                   const section = entry.courseSection;
                   const course = section.course;
                   const { timeStr, locationStr } = formatSchedule(section.meetingTimes);
-                  const instructorName = section.instructors?.[0]?.name || "N/A";
+                  const instructorName = formatInstructors(section.instructors);
 
                   return (
                     <TableRow key={entry._id}>
                       <TableCell>
                         <div className="font-bold">
-                          {course.department} {course.number}.{section.sectionNumber}
+                          {course.department} {course.number}.{formatSectionNumber(section.sectionNumber, section.type)}
                           <span className="ml-2 text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded">
                             {course.credits} Credits
                           </span>
                         </div>
-                        <div className="text-sm text-gray-600">{course.name}</div>
+                        <div className="text-sm text-gray-900">{course.name}</div>
                       </TableCell>
-                      <TableCell className="text-gray-600">{instructorName}</TableCell>
+                      <TableCell className="text-sm text-gray-800">{section.classNumber || "N/A"}</TableCell>
+                      <TableCell className="text-gray-800">{instructorName}</TableCell>
                       <TableCell>
                         <div className="font-bold">{timeStr}</div>
                         <div className="text-sm text-gray-600">{locationStr}</div>
@@ -681,6 +732,7 @@ const CourseRegistrationPage = () => {
               <TableHeader>
                 <TableRow>
                   <TableHead>Course</TableHead>
+                  <TableHead>Class #</TableHead>
                   <TableHead>Instructor</TableHead>
                   <TableHead>Schedule</TableHead>
                 </TableRow>
@@ -690,20 +742,21 @@ const CourseRegistrationPage = () => {
                   const section = entry.courseSection;
                   const course = section.course;
                   const { timeStr, locationStr } = formatSchedule(section.meetingTimes);
-                  const instructorName = section.instructors?.[0]?.name || "N/A";
+                  const instructorName = formatInstructors(section.instructors);
 
                   return (
                     <TableRow key={entry._id}>
                       <TableCell>
                         <div className="font-bold">
-                          {course.department} {course.number}.{section.sectionNumber}
+                          {course.department} {course.number}.{formatSectionNumber(section.sectionNumber, section.type)}
                           <span className="ml-2 text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded">
                             {course.credits} Credits
                           </span>
                         </div>
-                        <div className="text-sm text-gray-600">{course.name}</div>
+                        <div className="text-sm text-gray-900">{course.name}</div>
                       </TableCell>
-                      <TableCell className="text-gray-600">{instructorName}</TableCell>
+                      <TableCell className="text-sm text-gray-800">{section.classNumber || "N/A"}</TableCell>
+                      <TableCell className="text-gray-800">{instructorName}</TableCell>
                       <TableCell>
                         <div className="font-bold">{timeStr}</div>
                         <div className="text-sm text-gray-600">{locationStr}</div>
