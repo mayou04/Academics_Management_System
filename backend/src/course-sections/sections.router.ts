@@ -272,10 +272,8 @@ courseSectionRouter.put("/:classNbr/capacity", async (req: Request, res: Respons
       status: EnrollmentStatus.ENROLLED,
     });
 
-    const waitlistCount = await StudentSemesterEntryModel.countDocuments({
-      courseSection: section._id,
-      status: EnrollmentStatus.WAITLISTED,
-    });
+    // Use section.waitlist.length for consistency (array is source of truth)
+    const waitlistCount = section.waitlist.length;
 
     // Update course status based on new capacity
     if (enrolledCount >= capacity) {
@@ -288,19 +286,19 @@ courseSectionRouter.put("/:classNbr/capacity", async (req: Request, res: Respons
       section.courseStatus = CourseStatus.OPEN;
     }
 
-    await section.save();
-
     // If capacity increased and there are waitlisted students, promote them
-    if (capacity > oldCapacity && waitlistCount > 0) {
+    if (capacity > oldCapacity && section.waitlist.length > 0) {
       const availableSpots = capacity - enrolledCount;
-      if (availableSpots > 0) {
-        // Promote students from waitlist in order
+      const studentsToPromoteCount = Math.min(availableSpots, section.waitlist.length);
+
+      if (studentsToPromoteCount > 0) {
+        // Get entries for first N students in waitlist (array is already ordered by position)
         const studentsToPromote = await StudentSemesterEntryModel.find({
           courseSection: section._id,
           status: EnrollmentStatus.WAITLISTED,
         })
           .sort({ waitlistPosition: 1 })
-          .limit(availableSpots);
+          .limit(studentsToPromoteCount);
 
         for (const entry of studentsToPromote) {
           entry.status = EnrollmentStatus.ENROLLED;
@@ -317,22 +315,10 @@ courseSectionRouter.put("/:classNbr/capacity", async (req: Request, res: Respons
           });
 
           await entry.save();
-
-          // Remove from section's waitlist array
-          const { StudentSemesterModel, AcademicRecordModel, UserModel } = await import("@/db/models");
-          const studentSemester = await StudentSemesterModel.findOne({ courses: entry._id });
-          if (studentSemester) {
-            const academicRecord = await AcademicRecordModel.findOne({
-              $or: [{ plannedSchedules: studentSemester._id }, { completedSemesters: studentSemester._id }],
-            });
-            if (academicRecord) {
-              const studentUser = await UserModel.findOne({ academicRecord: academicRecord._id });
-              if (studentUser) {
-                section.waitlist = section.waitlist.filter((id) => id.toString() !== studentUser._id.toString());
-              }
-            }
-          }
         }
+
+        // Remove promoted students from waitlist array (first N elements)
+        section.waitlist.splice(0, studentsToPromoteCount);
 
         // Update waitlist positions for remaining students
         const remainingWaitlisted = await StudentSemesterEntryModel.find({
@@ -345,18 +331,9 @@ courseSectionRouter.put("/:classNbr/capacity", async (req: Request, res: Respons
           await remainingWaitlisted[i].save();
         }
 
-        await section.save();
-
-        // Recalculate status after promotions
-        const newEnrolledCount = await StudentSemesterEntryModel.countDocuments({
-          courseSection: section._id,
-          status: EnrollmentStatus.ENROLLED,
-        });
-
-        const newWaitlistCount = await StudentSemesterEntryModel.countDocuments({
-          courseSection: section._id,
-          status: EnrollmentStatus.WAITLISTED,
-        });
+        // Recalculate status after promotions (use array length)
+        const newEnrolledCount = enrolledCount + studentsToPromoteCount;
+        const newWaitlistCount = section.waitlist.length;
 
         if (newEnrolledCount >= capacity) {
           if (newWaitlistCount >= section.waitlistCapacity) {
@@ -367,10 +344,17 @@ courseSectionRouter.put("/:classNbr/capacity", async (req: Request, res: Respons
         } else {
           section.courseStatus = CourseStatus.OPEN;
         }
-
-        await section.save();
       }
     }
+
+    // Single save at the end
+    await section.save();
+
+    // Get final counts for response
+    const finalEnrolledCount = await StudentSemesterEntryModel.countDocuments({
+      courseSection: section._id,
+      status: EnrollmentStatus.ENROLLED,
+    });
 
     res.status(200).json(
       ApiResponse.success("Capacity updated successfully", {
@@ -378,8 +362,8 @@ courseSectionRouter.put("/:classNbr/capacity", async (req: Request, res: Respons
         capacity,
         waitlistCapacity: section.waitlistCapacity,
         courseStatus: section.courseStatus,
-        enrolledCount,
-        waitlistCount,
+        enrolledCount: finalEnrolledCount,
+        waitlistCount: section.waitlist.length,
       }),
     );
   } catch (error) {

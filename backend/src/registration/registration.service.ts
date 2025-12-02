@@ -270,42 +270,67 @@ export async function enrollStudent(studentId: string, classNumber: number) {
     throw new Error(message);
   }
 
+  // Check for dropped entry - reuse it instead of creating a new one
+  const droppedEntry = await StudentSemesterEntryModel.findOne({
+    _id: { $in: studentSemester.courses },
+    courseSection: section._id,
+    status: { $in: [EnrollmentStatus.DROPPED, EnrollmentStatus.WITHDREW] },
+  });
+
   // Get course credits
   const course = await CourseSectionModel.findById(section._id).populate("course");
   const courseData = course?.course as { credits?: number; department?: string; number?: number };
   const credits = courseData?.credits || 3;
 
-  // Create entry with PENDING_PREREQS status (will be updated by pipeline)
-  const entry = new StudentSemesterEntryModel({
-    courseSection: section._id,
-    status: EnrollmentStatus.PENDING_PREREQS,
-    attemptedCredits: credits,
-    earnedCredits: 0,
-    _classNumber: classNumber,
-    _department: courseData?.department,
-    _courseNumber: courseData?.number,
-    _sectionNumber: section.sectionNumber,
-    overrides: {
-      prerequisites: { isWaived: false },
-      timeConflict: { isWaived: false },
-      deptPermission: { isGranted: false },
-    },
-    pipelineHistory: [
-      {
-        status: EnrollmentStatus.PENDING_PREREQS,
-        timestamp: new Date(),
-        reason: "Entry created, awaiting pipeline",
+  let entry;
+  if (droppedEntry) {
+    // Reuse the dropped entry
+    entry = droppedEntry;
+    entry.status = EnrollmentStatus.PENDING_PREREQS;
+    entry.attemptedCredits = credits;
+    entry.earnedCredits = 0;
+    entry.detectedErrors = [];
+    entry.waitlistPosition = undefined;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (entry as any).pipelineHistory.push({
+      status: EnrollmentStatus.PENDING_PREREQS,
+      timestamp: new Date(),
+      reason: "Re-enrolling after drop, awaiting pipeline",
+    });
+    await entry.save();
+  } else {
+    // Create new entry with PENDING_PREREQS status (will be updated by pipeline)
+    entry = new StudentSemesterEntryModel({
+      courseSection: section._id,
+      status: EnrollmentStatus.PENDING_PREREQS,
+      attemptedCredits: credits,
+      earnedCredits: 0,
+      _classNumber: classNumber,
+      _department: courseData?.department,
+      _courseNumber: courseData?.number,
+      _sectionNumber: section.sectionNumber,
+      overrides: {
+        prerequisites: { isWaived: false },
+        timeConflict: { isWaived: false },
+        deptPermission: { isGranted: false },
       },
-    ],
-  });
-  await entry.save();
+      pipelineHistory: [
+        {
+          status: EnrollmentStatus.PENDING_PREREQS,
+          timestamp: new Date(),
+          reason: "Entry created, awaiting pipeline",
+        },
+      ],
+    });
+    await entry.save();
 
-  // Add to student semester
-  studentSemester.courses.push(entry._id);
-  await studentSemester.save();
+    // Add to student semester (only if new entry)
+    studentSemester.courses.push(entry._id);
+    await studentSemester.save();
+  }
 
   // Run the registration pipeline
-  const pipelineResult = await runRegistrationPipeline(entry._id.toString());
+  const pipelineResult = await runRegistrationPipeline(entry._id.toString(), studentId);
 
   // Update credits if successfully enrolled
   if (pipelineResult.status === EnrollmentStatus.ENROLLED) {
@@ -387,6 +412,23 @@ export async function dropStudent(studentId: string, classNumber: number) {
 
   await entry.save();
 
+  // Remove student from section's waitlist array if they were waitlisted
+  if (previousStatus === EnrollmentStatus.WAITLISTED) {
+    section.waitlist = section.waitlist.filter((id) => id.toString() !== studentId.toString());
+    await section.save();
+
+    // Update waitlist positions for all remaining students
+    const remainingWaitlisted = await StudentSemesterEntryModel.find({
+      courseSection: section._id,
+      status: EnrollmentStatus.WAITLISTED,
+    }).sort({ waitlistPosition: 1 });
+
+    for (let i = 0; i < remainingWaitlisted.length; i++) {
+      remainingWaitlisted[i].waitlistPosition = i + 1;
+      await remainingWaitlisted[i].save();
+    }
+  }
+
   // Update StudentSemester credits if was enrolled
   if (wasEnrolled) {
     const course = await CourseSectionModel.findById(section._id).populate("course");
@@ -423,13 +465,10 @@ async function updateCourseSectionStatus(sectionId: string, session?: mongoose.C
   });
   const enrolledCount = session ? await enrolledCountQuery.session(session) : await enrolledCountQuery;
 
-  if (enrolledCount >= section.capacity) {
-    const waitlistCountQuery = StudentSemesterEntryModel.countDocuments({
-      courseSection: sectionId,
-      status: EnrollmentStatus.WAITLISTED,
-    });
-    const waitlistCount = session ? await waitlistCountQuery.session(session) : await waitlistCountQuery;
+  // Use section.waitlist array length for efficient waitlist count
+  const waitlistCount = section.waitlist.length;
 
+  if (enrolledCount >= section.capacity) {
     if (waitlistCount >= section.waitlistCapacity) {
       section.courseStatus = CourseStatus.CLOSED;
     } else {
@@ -469,7 +508,7 @@ export async function getRegistrationWindow(studentId: string, semesterId: numbe
  * @param entryId - The StudentSemesterEntry to process
  * @returns Object with status and any error messages
  */
-async function runRegistrationPipeline(entryId: string) {
+async function runRegistrationPipeline(entryId: string, studentId: string) {
   const entry = await StudentSemesterEntryModel.findById(entryId).populate("courseSection");
   if (!entry) {
     throw new Error("Entry not found");
@@ -488,10 +527,7 @@ async function runRegistrationPipeline(entryId: string) {
 
   if (enrolledCount >= section.capacity) {
     // Class is full - check waitlist capacity
-    const waitlistCount = await StudentSemesterEntryModel.countDocuments({
-      courseSection: section._id,
-      status: EnrollmentStatus.WAITLISTED,
-    });
+    const waitlistCount = section.waitlist.length;
 
     if (waitlistCount >= section.waitlistCapacity) {
       // Waitlist is also full - reject
@@ -520,6 +556,14 @@ async function runRegistrationPipeline(entryId: string) {
       reason: `Added to waitlist at position ${nextWaitlistPosition}`,
     });
     await entry.save();
+
+    // Add student to section's waitlist array (position = array length)
+    const studentObjectId = new mongoose.Types.ObjectId(studentId);
+    if (!section.waitlist.includes(studentObjectId)) {
+      section.waitlist.push(studentObjectId);
+      await section.save();
+    }
+
     await updateCourseSectionStatus(section._id.toString());
     return {
       status: EnrollmentStatus.WAITLISTED,
@@ -598,6 +642,10 @@ async function processWaitlistPromotion(sectionId: string) {
   });
 
   await firstWaitlisted.save();
+
+  // Remove first student from waitlist array (they've been promoted)
+  section.waitlist.shift(); // Remove first element
+  await section.save();
 
   // Update waitlist positions for remaining students
   const remainingWaitlisted = await StudentSemesterEntryModel.find({
