@@ -37,16 +37,7 @@ const routes: RouteObject[] = [
           },
           {
             path: "profile",
-            children: [
-              {
-                index: true,
-                element: <ProfilePage />,
-              },
-              {
-                path: ":userId",
-                element: <ProfilePage />,
-              },
-            ],
+            element: <ProfilePage />,
           },
           {
             path: "course-catalog",
@@ -78,8 +69,17 @@ const routes: RouteObject[] = [
           },
 
           {
-            path: "user-search",
-            element: <UserSearchPage />,
+            path: "search",
+            children: [
+              {
+                index: true,
+                element: <UserSearchPage />,
+              },
+              {
+                path: ":sbuid",
+                element: <ProfilePage />,
+              },
+            ],
           },
           {
             path: "advisor/review",
