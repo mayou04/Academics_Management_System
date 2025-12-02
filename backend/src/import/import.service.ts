@@ -3,6 +3,7 @@ import yaml from "yaml";
 
 import {
   CourseModel,
+  CourseSectionModel,
   AcademicRecordModel,
   ProgramModel,
   UniversityRequirementModel,
@@ -38,7 +39,124 @@ import {
 } from "./import.repository";
 import { RawProgram } from "./import.types";
 import { relinkInstructorSchedules } from "../scraper/relink.service";
-import { linkStudentEntriesToCourseSections } from "@/db/referenceLinker";
+import { linkStudentEntriesToCourseSections, linkAcademicRecordPrograms } from "@/db/referenceLinker";
+
+/**
+ * Result of schedule inconsistency detection for a student
+ */
+interface ScheduleInconsistency {
+  sbuId: number;
+  studentName: string;
+  inconsistencies: {
+    classId: number;
+    department: string;
+    courseNumber: number;
+    section: string;
+    semester: number;
+    reason: string;
+  }[];
+}
+
+/**
+ * Detect inconsistencies between a student's imported class schedule and the course sections in the database.
+ * Checks each non-transfer class to see if:
+ * 1. The course section exists in the database for that term
+ * 2. The section details match (class number, department, course number, section)
+ *
+ * Note: If a course isn't found for the requested semester but exists for another semester,
+ * the import process will automatically create a copy via findOrCreateCourse fallback logic.
+ * We only report inconsistencies if NO version of the course exists anywhere.
+ *
+ * @param studentClasses - Array of imported class entries from YAML
+ * @param sbuId - Student's SBU ID for reporting
+ * @param studentName - Student's name for reporting
+ * @returns Object containing detected inconsistencies
+ */
+async function detectScheduleInconsistencies(
+  studentClasses: ImportClass[],
+  sbuId: number,
+  studentName: string,
+): Promise<ScheduleInconsistency | null> {
+  const inconsistencies: ScheduleInconsistency["inconsistencies"] = [];
+
+  for (const classEntry of studentClasses) {
+    const semesterId = getSemesterIdFromObj(classEntry);
+    const normalizedSection = normalizeSectionNumber(classEntry.section);
+
+    // First, check if this course exists for the given semester
+    let course = await CourseModel.findOne({
+      department: classEntry.department,
+      number: classEntry.course_num,
+      semesterId: semesterId,
+    });
+
+    if (!course) {
+      // Check if course exists for ANY semester (fallback check)
+      const anySemesterCourse = await CourseModel.findOne({
+        department: classEntry.department,
+        number: classEntry.course_num,
+      });
+
+      if (anySemesterCourse) {
+        // Course exists for another semester - import process will auto-create for this semester
+        // This is expected behavior, not an inconsistency - skip to next class
+        continue;
+      }
+
+      // Course doesn't exist anywhere - this is a real inconsistency
+      inconsistencies.push({
+        classId: classEntry.class_id,
+        department: classEntry.department,
+        courseNumber: classEntry.course_num,
+        section: normalizedSection,
+        semester: semesterId,
+        reason: `Course ${classEntry.department}${classEntry.course_num} not found in catalog (checked all semesters)`,
+      });
+      continue;
+    }
+
+    // Course exists for this semester, now check if the specific section exists
+    const section = await CourseSectionModel.findOne({
+      course: course._id,
+      semesterId: semesterId,
+      sectionNumber: normalizedSection,
+    });
+
+    if (!section) {
+      inconsistencies.push({
+        classId: classEntry.class_id,
+        department: classEntry.department,
+        courseNumber: classEntry.course_num,
+        section: normalizedSection,
+        semester: semesterId,
+        reason: `Section ${normalizedSection} of ${classEntry.department}${classEntry.course_num} not found in schedule for semester ${semesterId}`,
+      });
+      continue;
+    }
+
+    // Section exists, check if class number matches
+    if (section.classNumber !== classEntry.class_id) {
+      inconsistencies.push({
+        classId: classEntry.class_id,
+        department: classEntry.department,
+        courseNumber: classEntry.course_num,
+        section: normalizedSection,
+        semester: semesterId,
+        reason: `Class number mismatch for ${classEntry.department}${classEntry.course_num} section ${normalizedSection}: imported ${classEntry.class_id}, database has ${section.classNumber}`,
+      });
+    }
+  }
+
+  if (inconsistencies.length > 0) {
+    return {
+      sbuId,
+      studentName,
+      inconsistencies,
+    };
+  }
+
+  return null;
+}
 
 /**
  * Normalize section number to match PDF import format
@@ -271,6 +389,27 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             continue;
           }
 
+          // Detect schedule inconsistencies before creating student records
+          // Only check non-transfer classes
+          const studentName = `${student.first_name} ${student.last_name}`;
+          if (Array.isArray(student?.classes) && student.classes.length > 0) {
+            const scheduleCheck = await detectScheduleInconsistencies(
+              student.classes as ImportClass[],
+              student.SBU_ID,
+              studentName,
+            );
+
+            if (scheduleCheck && scheduleCheck.inconsistencies.length > 0) {
+              // Add detailed warnings for each inconsistency
+              warnings.push(
+                `[SCHEDULE INCONSISTENCY] Student ${studentName} (${student.SBU_ID}) has ${scheduleCheck.inconsistencies.length} schedule inconsistencies:`,
+              );
+              for (const inc of scheduleCheck.inconsistencies) {
+                warnings.push(`  - ${inc.reason}`);
+              }
+            }
+          }
+
           // Map course_plan YAML array to ImportPlannedClass[]
           const plannedEntries: ImportPlannedClass[] = [];
           if (Array.isArray(student?.course_plan)) {
@@ -295,21 +434,29 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
                 _sectionNumber: normalizeSectionNumber(_class.section), // Normalize to match PDF format
                 _semester: getSemesterIdFromObj(_class),
                 credits: _class.credits,
-                GPNC: _class.GPNC ? parseGradeString(_class.GPNC) : undefined,
-                grade: _class.grade ? parseGradeString(_class.grade) : undefined,
+                GPNC: _class.GPNC ? parseGradeString(String(_class.GPNC)) : undefined,
+                grade: _class.grade ? parseGradeString(String(_class.grade)) : undefined,
                 isTransfer: false,
               });
             }
           }
           if (Array.isArray(student?.transfer_courses)) {
             for (const _class of student.transfer_courses as ImportTransferClass[]) {
+              // Handle non-numeric course numbers (e.g., placement tests like LVL9)
+              let courseNumber = _class.course_num;
+              if (_class.course_num && typeof _class.course_num !== "number" && isNaN(Number(_class.course_num))) {
+                console.warn(
+                  `[importUsers] Non-numeric course_num "${_class.course_num}" for student ${student.SBU_ID} - storing as 0 with original in class field`,
+                );
+                courseNumber = 0; // Use 0 as placeholder for non-numeric course numbers
+              }
               allEntries.push({
                 _department: _class.department,
-                _courseNumber: _class.course_num,
+                _courseNumber: courseNumber,
                 _semester: SemesterTerm.Transfer,
                 credits: _class.credits,
                 GPNC: undefined,
-                grade: _class.grade ? parseGradeString(_class.grade) : undefined,
+                grade: _class.grade ? parseGradeString(String(_class.grade)) : undefined,
                 class: _class.class ?? undefined,
                 university: _class.university ?? undefined,
                 isTransfer: true,
@@ -359,44 +506,112 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
           const programs: RawProgram[] = [];
           const plannedPrograms: RawProgram[] = [];
 
+          // Helper to ensure we have clean arrays and filter out null/undefined values
+          const ensureArray = (val: unknown): unknown[] => {
+            if (val === undefined || val === null) return [];
+            if (Array.isArray(val)) {
+              return val.filter((v) => v !== null && v !== undefined);
+            }
+            return [];
+          };
+
+          // Get all program-related arrays with safe defaults
+          const majorsArray = ensureArray(student.majors);
+          const degreesArray = ensureArray(student.degrees);
+          const majorReqVersions = ensureArray(student.major_requirement_versions);
+          const minorsArray = ensureArray(student.minors);
+          const minorReqVersions = ensureArray(student.minor_requirement_versions);
+          const plannedMajorsArray = ensureArray(student.planned_majors);
+          const plannedDegreesArray = ensureArray(student.planned_degrees);
+          const plannedMajorReqVersions = ensureArray(student.planned_major_requirement_versions);
+          const plannedMinorsArray = ensureArray(student.planned_minors);
+          const plannedMinorReqVersions = ensureArray(student.planned_minor_requirement_versions);
+
+          // If student has majors/minors but no requirement versions, use university_entry as default
+          const defaultReqVersion = student.university_entry || null;
+
           [
             {
               type: ProgramType.Major,
-              codes: student.majors,
-              degrees: student.degrees,
-              requirementVersions: student.major_requirement_versions,
+              codes: majorsArray,
+              degrees: degreesArray,
+              requirementVersions: majorReqVersions,
+              defaultVersion: defaultReqVersion,
               out: programs,
             },
             {
               type: ProgramType.Minor,
-              codes: student.minors,
+              codes: minorsArray,
               degrees: undefined,
-              requirementVersions: student.minor_requirement_versions,
+              requirementVersions: minorReqVersions,
+              defaultVersion: defaultReqVersion,
               out: programs,
             },
             {
               type: ProgramType.Major,
-              codes: student.planned_majors,
-              degrees: student.planned_degrees,
-              requirementVersions: student.planned_major_requirement_versions,
+              codes: plannedMajorsArray,
+              degrees: plannedDegreesArray,
+              requirementVersions: plannedMajorReqVersions,
+              defaultVersion: defaultReqVersion,
               out: plannedPrograms,
             },
             {
               type: ProgramType.Minor,
-              codes: student.planned_minors,
+              codes: plannedMinorsArray,
               degrees: undefined,
-              requirementVersions: student.planned_minor_requirement_versions,
+              requirementVersions: plannedMinorReqVersions,
+              defaultVersion: defaultReqVersion,
               out: plannedPrograms,
             },
-          ].forEach(({ type, codes, degrees, requirementVersions, out }) => {
-            [...Array(codes.length).keys()].forEach((i) =>
+          ].forEach(({ type, codes, degrees, requirementVersions, defaultVersion, out }) => {
+            // Skip if no codes to process
+            if (codes.length === 0) return;
+
+            // Warn if there's a mismatch between codes and requirement versions
+            if (codes.length !== requirementVersions.length) {
+              console.warn(
+                `[importUsers] ${type} count (${codes.length}) does not match requirement versions count (${requirementVersions.length}) for student ${student.SBU_ID}`,
+              );
+
+              // If we have codes but missing requirement versions, use default
+              if (requirementVersions.length === 0 && defaultVersion) {
+                console.warn(
+                  `[importUsers] Using university_entry as default requirement version for ${type}s of student ${student.SBU_ID}`,
+                );
+                for (let i = 0; i < codes.length; i++) {
+                  requirementVersions.push(defaultVersion);
+                }
+              }
+            }
+
+            // Process each program entry
+            const maxLength = Math.max(codes.length, requirementVersions.length);
+            for (let i = 0; i < maxLength; i++) {
+              const code = codes[i];
+              const reqVersion = requirementVersions[i] || defaultVersion;
+
+              if (!code) {
+                continue;
+              }
+
+              if (!reqVersion) {
+                console.warn(
+                  `[importUsers] Skipping ${type} "${code}" for student ${student.SBU_ID} - no requirement version available (not in YAML and no university_entry fallback)`,
+                );
+                continue;
+              }
+
+              // Type assertions after null checks
+              const codeStr = String(code);
+              const degreeStr = degrees?.[i] ? String(degrees[i]) : "";
+
               out.push({
                 type,
-                code: codes[i],
-                degree: degrees?.[i] || "",
-                requirementVersion: getSemesterIdFromObj(requirementVersions[i]),
-              }),
-            );
+                code: codeStr,
+                degree: degreeStr,
+                requirementVersion: getSemesterIdFromObj(reqVersion as { year: number | string; semester: string }),
+              });
+            }
           });
 
           // --- Create academic record with all populated data ---
@@ -422,7 +637,7 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
             _plannedPrograms: plannedPrograms,
             completedSemesters: completedStudentSemesterIds,
             plannedSchedules: plannedStudentSemesterIds,
-            graduationSemester: student.graduation ?? null,
+            graduationSemester: student.graduation ? getSemesterIdFromObj(student.graduation) : null,
             accountHolds: accountHoldIds,
             waivedTimeConflicts: waiverIds,
             universityEntry: student?.university_entry ? getSemesterIdFromObj(student.university_entry) : undefined,
@@ -459,6 +674,22 @@ export async function importUsers(yamlContent: string): Promise<ReturnType<typeo
       errors.push(...relinkErrors.map((e: string) => `Relink: ${e}`));
     } catch (err) {
       errors.push(`Failed to relink instructor schedules: ${err instanceof Error ? err.message : String(err)}`);
+    }
+
+    // Link academic record programs to Program documents
+    try {
+      await linkAcademicRecordPrograms();
+    } catch (err) {
+      errors.push(`Failed to link academic record programs: ${err instanceof Error ? err.message : String(err)}`);
+    }
+
+    // Link student schedule entries to course sections
+    try {
+      await linkStudentEntriesToCourseSections();
+    } catch (err) {
+      errors.push(
+        `Failed to link student entries to course sections: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
 
     const message =

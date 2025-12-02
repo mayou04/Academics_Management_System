@@ -208,7 +208,7 @@ students:
         year: 2025
         credits: 3
         GPNC: null
-        grade: IP # In Progress
+        grade: null
       - class_id: 10021
         department: CSE
         course_num: 320
@@ -217,7 +217,7 @@ students:
         year: 2025
         credits: 3
         GPNC: null
-        grade: IP # In Progress
+        grade: null
       - class_id: 10022
         department: CSE
         course_num: 373
@@ -226,7 +226,7 @@ students:
         year: 2025
         credits: 3
         GPNC: null
-        grade: R # Registered
+        grade: null
       - class_id: 10023
         department: AMS
         course_num: 315
@@ -235,7 +235,7 @@ students:
         year: 2025
         credits: 3
         GPNC: null
-        grade: IP # In Progress
+        grade: null
       - class_id: 10024
         department: ECO
         course_num: 108
@@ -244,7 +244,25 @@ students:
         year: 2025
         credits: 3
         GPNC: null
-        grade: R # Registered
+        grade: null
+      - class_id: 10023
+        department: CSE
+        course_num: 101
+        section: L04
+        semester: Fall
+        year: 2025
+        credits: 3
+        GPNC: null
+        grade: null
+      - class_id: 10023
+        department: CSE
+        course_num: 475
+        section: T03
+        semester: Fall
+        year: 2025
+        credits: 3
+        GPNC: null
+        grade: null
 
     course_plan:
       # === Spring 2026 (Junior year, second semester - PLANNED) ===

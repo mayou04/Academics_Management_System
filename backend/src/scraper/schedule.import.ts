@@ -209,8 +209,7 @@ export async function importScheduleFromPdf(options: ImportOptions): Promise<Imp
             courseCode,
             section.subject,
             Number(section.courseNumber),
-            String(semester.semesterId),
-            0,
+            semesterId,
           );
           const courseId = courseDoc._id;
 

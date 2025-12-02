@@ -114,11 +114,13 @@ const userYamlFiles = {
 } as const;
 
 const roomYamlFiles = {
-  default: "rooms/rooms1.yaml",
+  room1: "rooms/rooms1.yaml",
+  room2: "rooms/rooms2.yaml",
 } as const;
 
 const academicCalendarYamlFiles = {
-  default: "academic_calendars/academic_calendar_Fall2025.yaml",
+  1258: "academic_calendars/academic_calendar_Fall2025.yaml",
+  1265: "academic_calendars/academic_calendar_Spring2026.yaml",
 } as const;
 
 const degreeYamlFiles = {
@@ -155,6 +157,7 @@ const courseYamlFiles = {
 
 const courseSectionPdfFiles = {
   fall2025: "course_sections/Fall 2025 UGRD.pdf",
+  spring2026: "course_sections/Spring 2026 UGRD.pdf",
 } as const;
 
 export type SetupDBOptions = {
