@@ -27,7 +27,8 @@ interface RosterStudent {
   name: string;
   email: string;
   gradeSymbol?: string;
-  gradeEntryId: string;
+  gradeEntryId?: string; // Optional - students without grades won't have this yet
+  studentSemesterEntryId: string; // Always present - the enrollment record
 }
 
 /**

@@ -456,7 +456,7 @@ const CourseRegistrationPage = () => {
             <h2 className="font-bold text-base">Registration Time</h2>
           </div>
           {registrationWindow ? (
-            <p className="text-gray-600 text-sm">
+            <p className="text-gray-800 text-lg">
               {new Date(registrationWindow.start).toLocaleDateString("en-US", {
                 month: "short",
                 day: "numeric",

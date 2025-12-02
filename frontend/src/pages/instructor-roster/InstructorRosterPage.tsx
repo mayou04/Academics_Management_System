@@ -566,8 +566,8 @@ const InstructorRosterPage = () => {
                                 handleGradeChange(student.gradeEntryId, value, student.gradeSymbol)
                               }
                             >
-                              <SelectTrigger className="w-[120px]">
-                                <SelectValue placeholder="Select grade" />
+                              <SelectTrigger className="w-[140px]">
+                                <SelectValue placeholder="Select Grade" />
                               </SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="A" className="hover:bg-gray-200 cursor-pointer">
@@ -630,7 +630,7 @@ const InstructorRosterPage = () => {
                               </SelectContent>
                             </Select>
                           ) : (
-                            <div className="w-[120px] px-3 py-2 border rounded-md bg-gray-100 text-gray-700 font-semibold">
+                            <div className="w-[140px] px-3 py-2 border rounded-md bg-gray-100 text-gray-700 font-semibold">
                               {student.gradeSymbol}
                             </div>
                           )}

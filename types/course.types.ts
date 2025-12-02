@@ -219,5 +219,6 @@ export type ApiRosterStudent = {
   name: string;
   email: string;
   gradeSymbol?: string;
-  gradeEntryId: string;
+  gradeEntryId?: string; // Optional - students without grades won't have a gradeEntry yet
+  studentSemesterEntryId: string; // Always present - the enrollment record
 };
