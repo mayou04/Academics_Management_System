@@ -404,14 +404,91 @@ export async function getCourseSectionsByClassNumbers(classNumbers: number[]): P
     return [];
   }
 
-  // Query using MongoDB $in operator for efficient batch lookup
-  const sections = await CourseSectionModel.find({
-    classNumber: { $in: classNumbers },
-  })
-    .populate("course")
-    .populate("instructors") // Populate instructor names
-    .populate("meetingTimes.location") // Populate location references
-    .lean<PopulatedCourseSection[]>();
+  const sections = await CourseSectionModel.aggregate([
+    {
+      $match: {
+        classNumber: { $in: classNumbers },
+      },
+    },
+    {
+      $lookup: {
+        from: "courses",
+        localField: "course",
+        foreignField: "_id",
+        as: "course",
+      },
+    },
+    { $unwind: { path: "$course", preserveNullAndEmptyArrays: true } },
+    {
+      $lookup: {
+        from: "users",
+        localField: "instructors",
+        foreignField: "_id",
+        as: "instructors",
+      },
+    },
+    {
+      $unwind: { path: "$meetingTimes", preserveNullAndEmptyArrays: true },
+    },
+    {
+      $lookup: {
+        from: "locations",
+        localField: "meetingTimes.location",
+        foreignField: "_id",
+        as: "meetingTimes.location",
+      },
+    },
+    {
+      $unwind: { path: "$meetingTimes.location", preserveNullAndEmptyArrays: true },
+    },
+    {
+      $group: {
+        _id: "$_id",
+        classNumber: { $first: "$classNumber" },
+        semesterId: { $first: "$semesterId" },
+        course: { $first: "$course" },
+        sectionNumber: { $first: "$sectionNumber" },
+        type: { $first: "$type" },
+        instructionMode: { $first: "$instructionMode" },
+        courseStatus: { $first: "$courseStatus" },
+        capacity: { $first: "$capacity" },
+        waitlist: { $first: "$waitlist" },
+        waitlistCapacity: { $first: "$waitlistCapacity" },
+        instructors: { $first: "$instructors" },
+        meetingTimes: {
+          $push: {
+            timeStart: "$meetingTimes.timeStart",
+            timeEnd: "$meetingTimes.timeEnd",
+            weekdays: "$meetingTimes.weekdays",
+            location: "$meetingTimes.location",
+          },
+        },
+      },
+    },
+    {
+      // Lookup enrolled count from StudentSemesterEntry
+      $lookup: {
+        from: "studentsemesterentries",
+        let: { sectionId: "$_id" },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [{ $eq: ["$courseSection", "$$sectionId"] }, { $eq: ["$status", "Enrolled"] }],
+              },
+            },
+          },
+          { $count: "count" },
+        ],
+        as: "enrolledCountLookup",
+      },
+    },
+    {
+      $addFields: {
+        enrolledCount: { $ifNull: [{ $arrayElemAt: ["$enrolledCountLookup.count", 0] }, 0] },
+      },
+    },
+  ]);
 
   // Map to roster API format with enhanced details
   return sections.map((section): ApiCourseSectionRoster => {
@@ -435,12 +512,12 @@ export async function getCourseSectionsByClassNumbers(classNumbers: number[]): P
         code: `${String(section.sectionNumber).padStart(2, "0")}`,
         type: section.type as CourseSectionType,
         number: Number(section.sectionNumber),
-        instructors: section.instructors?.map((i) => String(i.name)) || [],
+        instructors: section.instructors?.map((i: { name: string }) => String(i.name)) || [],
       },
       meeting: {
         mode: section.instructionMode as InstructionMode,
         times:
-          section.meetingTimes?.map((mt) => ({
+          section.meetingTimes?.map((mt: { weekdays?: string[]; timeStart?: Date; timeEnd?: Date }) => ({
             days: (mt.weekdays ?? []) as DayOfWeek[],
             startTime: mt.timeStart ?? new Date(0),
             endTime: mt.timeEnd ?? new Date(0),
@@ -452,7 +529,7 @@ export async function getCourseSectionsByClassNumbers(classNumbers: number[]): P
       },
       enrollment: {
         capacity: Number(section.capacity) || 0,
-        enrolled: Array.isArray(section.gradeEntries) ? section.gradeEntries.length : 0,
+        enrolled: section.enrolledCount || 0,
         waitlisted: Array.isArray(section.waitlist) ? section.waitlist.length : 0,
         waitlistCapacity: Number(section.waitlistCapacity) || 0,
         status: section.courseStatus as CourseStatus,
