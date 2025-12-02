@@ -252,7 +252,22 @@ export async function enrollStudent(studentId: string, classNumber: number) {
   });
 
   if (existingEntry) {
-    throw new Error("Already enrolled, waitlisted, or pending approval for this section");
+    // Generate specific error message based on status
+    // TP: Claude Sonnet 4.5 - Prompt: Generate better eror message
+    const status = existingEntry.status;
+    let message = "You are already registered for this class";
+
+    if (status === EnrollmentStatus.ENROLLED) {
+      message = "You are already enrolled in this class";
+    } else if (status === EnrollmentStatus.WAITLISTED) {
+      message = "You are already on the waitlist for this class";
+    } else if (status === EnrollmentStatus.PENDING_PREREQS) {
+      message = "Your enrollment is pending prerequisite approval for this class";
+    } else if (status === EnrollmentStatus.PENDING_TIME_CONFLICT) {
+      message = "Your enrollment is pending time conflict resolution for this class";
+    }
+
+    throw new Error(message);
   }
 
   // Get course credits
