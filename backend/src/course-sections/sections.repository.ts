@@ -196,6 +196,65 @@ export async function getCourseSections(
     },
   });
 
+  // Lookup enrolled count to calculate accurate status
+  pipeline.push({
+    $lookup: {
+      from: "studentsemesterentries",
+      let: { sectionId: "$_id" },
+      pipeline: [
+        {
+          $match: {
+            $expr: {
+              $and: [{ $eq: ["$courseSection", "$$sectionId"] }, { $eq: ["$status", "Enrolled"] }],
+            },
+          },
+        },
+        { $count: "count" },
+      ],
+      as: "enrolledCountLookup",
+    },
+  });
+
+  // Lookup waitlisted count to calculate accurate status
+  pipeline.push({
+    $lookup: {
+      from: "studentsemesterentries",
+      let: { sectionId: "$_id" },
+      pipeline: [
+        {
+          $match: {
+            $expr: {
+              $and: [{ $eq: ["$courseSection", "$$sectionId"] }, { $eq: ["$status", "Waitlisted"] }],
+            },
+          },
+        },
+        { $count: "count" },
+      ],
+      as: "waitlistedCountLookup",
+    },
+  });
+
+  // Add computed status field based on actual enrollment counts from database
+  pipeline.push({
+    $addFields: {
+      courseStatus: {
+        $cond: {
+          if: { $lt: [{ $ifNull: [{ $arrayElemAt: ["$enrolledCountLookup.count", 0] }, 0] }, "$capacity"] },
+          then: "open",
+          else: {
+            $cond: {
+              if: {
+                $lt: [{ $ifNull: [{ $arrayElemAt: ["$waitlistedCountLookup.count", 0] }, 0] }, "$waitlistCapacity"],
+              },
+              then: "waitlist",
+              else: "closed",
+            },
+          },
+        },
+      },
+    },
+  });
+
   // Stage 4: Match on populated course and section fields (after lookup)
   const populatedMatchStage: Record<string, unknown> = {};
 
