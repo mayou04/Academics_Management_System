@@ -380,25 +380,3 @@ students:
         performedBy: "Alan Turing"
         role: "instructor"
         note: ""
-
-registrars:
-  - SBU_ID: 200000001
-    first_name: Martin
-    last_name: You
-    email: martin.you@stonybrook.edu
-    role: registrar
-  - SBU_ID: 200000002
-    first_name: Wilson
-    last_name: Wuchen
-    email: wilson.wuchen@stonybrook.edu
-    role: registrar
-  - SBU_ID: 200000003
-    first_name: Tarlor
-    last_name: Zhao
-    email: tarlor.zhao@stonybrook.edu
-    role: registrar
-  - SBU_ID: 200000004
-    first_name: Yuqi
-    last_name: Zhang
-    email: yuqi.zhang.2@stonybrook.edu
-    role: registrar

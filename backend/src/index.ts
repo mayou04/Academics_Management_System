@@ -48,7 +48,7 @@ app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addReques
 
 await initMongoose();
 await setupDatabase({
-  users: ["default", "student_full_1"],
+  users: ["default", "student_full_1", "registrars"],
   rooms: ["room1", "room2"],
   academicCalendars: [1258, 1265],
   degrees: ["ams_degree", "bio_degree", "cse_degree", "pol_degree", "psy_degree", "graduation_requirements"],
