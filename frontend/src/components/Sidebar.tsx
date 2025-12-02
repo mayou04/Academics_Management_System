@@ -24,7 +24,6 @@ import {
 // Define navigation links for each role
 const navLinks = {
   [UserRole.Student]: [
-    { text: "My Profile", icon: User, path: "/profile" },
     { text: "Course Catalog", icon: Book, path: "/course-catalog" },
     { text: "Class Search", icon: Search, path: "/class-search" },
     { text: "Schedule Planner", icon: Calendar, path: "/schedule-planner" },
@@ -112,7 +111,10 @@ const Sidebar = () => {
       </div>
       <div className="p-4 mt-auto">
         <Separator className="my-2" />
-        <div className="flex items-center gap-2 mb-2">
+        <NavLink
+          to={user?.SBU_ID ? `/search/${user.SBU_ID}` : "/profile"}
+          className="flex items-center gap-2 mb-2 p-2 rounded-lg hover:bg-secondary-light transition-colors"
+        >
           <Avatar>
             {user?.picture ? (
               <img src={user.picture} alt={user?.name || "?"} />
@@ -126,7 +128,7 @@ const Sidebar = () => {
               <div className="text-xs text-text-light">{user?.email || ""}</div>
             </div>
           )}
-        </div>
+        </NavLink>
         <Button
           variant="ghost"
           className={`w-full mt-1 flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium ${collapsed ? "justify-center" : "justify-start"}`}
