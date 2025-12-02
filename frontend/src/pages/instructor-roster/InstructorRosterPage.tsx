@@ -34,8 +34,7 @@ interface RosterStudent {
   name: string;
   email: string;
   gradeSymbol?: string;
-  gradeEntryId?: string; // Optional - students without grades won't have this yet
-  studentSemesterEntryId: string; // Always present - the enrollment record
+  studentSemesterEntryId: string; // The enrollment record ID used for grade submission
 }
 
 /**
@@ -94,12 +93,12 @@ const InstructorRosterPage = () => {
   const [replaceIncompleteModal, setReplaceIncompleteModal] = useState<{
     open: boolean;
     studentName: string;
-    gradeEntryId: string;
+    studentSemesterEntryId: string;
     newGrade: string;
   }>({
     open: false,
     studentName: "",
-    gradeEntryId: "",
+    studentSemesterEntryId: "",
     newGrade: "A",
   });
 
@@ -297,9 +296,8 @@ const InstructorRosterPage = () => {
       return;
     }
 
-    // Use gradeEntryId if available, otherwise use student._id as unique key
-    // This prevents multiple students from sharing the same key when they don't have gradeEntries
-    const uniqueKey = student.gradeEntryId || `student-${student._id}`;
+    // Use studentSemesterEntryId as unique key (always present)
+    const uniqueKey = student.studentSemesterEntryId;
 
     setGradeChanges((prev) => {
       const updated = new Map(prev);
@@ -323,11 +321,8 @@ const InstructorRosterPage = () => {
 
     try {
       // Map all grade changes to submission format
-      // Backend will create GradeEntry if it doesn't exist
       const grades = Array.from(gradeChanges.values()).map(({ student, newGrade }) => ({
-        gradeEntryId: student.gradeEntryId, // Optional - backend creates if missing
         studentSemesterEntryId: student.studentSemesterEntryId,
-        studentId: student._id,
         newGrade,
       }));
 
@@ -387,11 +382,11 @@ const InstructorRosterPage = () => {
   };
 
   // Open replace incomplete modal (HIDDEN - using dropdown instead, kept for commented code)
-  // const handleOpenReplaceIncomplete = (studentName: string, gradeEntryId: string) => {
+  // const handleOpenReplaceIncomplete = (studentName: string, studentSemesterEntryId: string) => {
   //   setReplaceIncompleteModal({
   //     open: true,
   //     studentName,
-  //     gradeEntryId,
+  //     studentSemesterEntryId,
   //     newGrade: "A",
   //   });
   // };
@@ -399,11 +394,11 @@ const InstructorRosterPage = () => {
   // Submit replacement for incomplete grade (HIDDEN - using dropdown instead, kept for commented code)
 
   // const handleReplaceIncomplete = async () => {
-  //   const { gradeEntryId, newGrade } = replaceIncompleteModal;
+  //   const { studentSemesterEntryId, newGrade } = replaceIncompleteModal;
 
   //   try {
   //     const response = await apiFetch<{ success: boolean; message: string }>(
-  //       `/course-sections/grade-entries/${gradeEntryId}/replace-incomplete`,
+  //       `/course-sections/student-semester-entries/${studentSemesterEntryId}/replace-incomplete`,
   //       {
   //         method: "PUT",
   //         body: JSON.stringify({ newGrade }),
@@ -422,7 +417,7 @@ const InstructorRosterPage = () => {
 
   //     if (apiResponse.success) {
   //       toast.success(apiResponse.message || "Incomplete grade replaced");
-  //       setReplaceIncompleteModal({ open: false, studentName: "", gradeEntryId: "", newGrade: "A" });
+  //       setReplaceIncompleteModal({ open: false, studentName: "", studentSemesterEntryId: "", newGrade: "A" });
   //       // Refresh roster
   //       window.location.reload();
   //     } else {
@@ -579,9 +574,7 @@ const InstructorRosterPage = () => {
                           {canEditGrade ? (
                             <Select
                               value={
-                                gradeChanges.get(student.gradeEntryId || `student-${student._id}`)?.newGrade ||
-                                student.gradeSymbol ||
-                                ""
+                                gradeChanges.get(student.studentSemesterEntryId)?.newGrade || student.gradeSymbol || ""
                               }
                               onValueChange={(value) => handleGradeChange(student, value, student.gradeSymbol)}
                             >
@@ -670,7 +663,7 @@ const InstructorRosterPage = () => {
                                 variant="outline"
                                 size="sm"
                                 className="hover:shadow-md hover:bg-gray-100 hover: transition-transform duration-150"
-                                onClick={() => handleOpenReplaceIncomplete(student.name, student.gradeEntryId)}
+                                onClick={() => handleOpenReplaceIncomplete(student.name, student.studentSemesterEntryId)}
                               >
                                 REPLACE I GRADE
                               </Button>
@@ -733,7 +726,7 @@ const InstructorRosterPage = () => {
               variant="outline"
               className="hover:shadow-md hover:bg-gray-100 hover: transition-transform duration-100"
               onClick={() =>
-                setReplaceIncompleteModal({ open: false, studentName: "", gradeEntryId: "", newGrade: "A" })
+                setReplaceIncompleteModal({ open: false, studentName: "", studentSemesterEntryId: "", newGrade: "A" })
               }
             >
               Cancel

@@ -601,7 +601,35 @@ const CourseRegistrationPage = () => {
                   </TableRow>
                 ) : (
                   enrolled.map((entry) => {
+                    // Handle both regular enrollments and imported/historical courses
                     const section = entry.courseSection;
+
+                    // If no courseSection (imported/historical), show basic info from _fields
+                    if (!section) {
+                      const entryAny = entry as any;
+                      return (
+                        <TableRow key={entry._id}>
+                          <TableCell>
+                            <div className="font-bold">
+                              {entryAny._department} {entryAny._courseNumber}
+                              {entryAny._sectionNumber ? `.${entryAny._sectionNumber}` : ""}
+                              <span className="ml-2 text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">Imported</span>
+                            </div>
+                            <div className="text-sm text-gray-500">Historical/Imported Course</div>
+                          </TableCell>
+                          <TableCell className="text-sm text-gray-800">{entryAny._classNumber || "N/A"}</TableCell>
+                          <TableCell className="text-gray-500">N/A</TableCell>
+                          <TableCell className="text-gray-500">N/A</TableCell>
+                          <TableCell className="text-gray-500">N/A</TableCell>
+                          <TableCell>
+                            <Button variant="ghost" size="sm" disabled>
+                              Cannot Drop
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    }
+
                     const course = section.course;
                     const { timeStr, locationStr } = formatSchedule(section.meetingTimes);
                     const instructorName = formatInstructors(section.instructors);

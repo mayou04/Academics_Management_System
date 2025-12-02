@@ -126,17 +126,36 @@ export async function getStudentRegistrationSummary(studentId: string, semesterI
   }
 
   // Add enrolled count to each courseSection
-  const coursesWithEnrollment = courses.map((c) => {
-    if (!c.courseSection) return c;
+  // Note: Imported/historical records may not have courseSection populated
+  // We only filter out entries that HAVE a courseSection but it's missing course data
+  const coursesWithEnrollment = courses
+    .filter((c) => {
+      // If courseSection exists but course isn't populated, filter it out
+      if (c.courseSection) {
+        const section = c.courseSection as { course?: unknown };
+        if (!section.course) {
+          console.log(`[DEBUG] Filtering out entry with courseSection but without populated course`);
+          return false;
+        }
+      }
+      // If courseSection is null/undefined (imported records), keep it - will be handled by frontend
+      return true;
+    })
+    .map((c) => {
+      // Only add enrollment count if courseSection exists
+      if (!c.courseSection) {
+        return c;
+      }
 
-    return {
-      ...c,
-      courseSection: {
-        ...c.courseSection,
-        enrolled: enrollmentMap.get(String(c.courseSection._id)) || 0,
-      },
-    };
-  });
+      const courseSection = c.courseSection!;
+      return {
+        ...c,
+        courseSection: {
+          ...courseSection,
+          enrolled: enrollmentMap.get(String(courseSection._id)) || 0,
+        },
+      };
+    });
 
   const enrolled = coursesWithEnrollment.filter((c) => c.status === EnrollmentStatus.ENROLLED);
   const waitlisted = coursesWithEnrollment.filter((c) => c.status === EnrollmentStatus.WAITLISTED);
