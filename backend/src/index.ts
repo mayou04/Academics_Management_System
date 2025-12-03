@@ -19,7 +19,6 @@ import cookieParser from "cookie-parser";
 // Routers
 import healthRouter from "@/health/health.router";
 import userRouter from "@/users/user.router";
-import waiverRouter from "@/users/waiver.router";
 import scheduleRouter from "@/schedule/schedule.router";
 import importRouter from "@/import/import.router";
 import authRouter from "@/auth/auth.router";
@@ -48,28 +47,11 @@ app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addReques
 
 await initMongoose();
 await setupDatabase({
-  users: ["default", "student_full_1", "registrars"],
-  rooms: ["room1", "room2"],
-  academicCalendars: [1258, 1265],
-  degrees: ["ams_degree", "bio_degree", "cse_degree", "pol_degree", "psy_degree", "graduation_requirements"],
-  courses: [
-    "ams",
-    "arh",
-    "bio",
-    "che",
-    "chi",
-    "cse",
-    "eco",
-    "egl",
-    "his",
-    "phi",
-    "phy",
-    "pol",
-    "psy",
-    "soc",
-    "spn",
-    "wrt",
-  ],
+  users: ["default" /*, "student_full_1" */],
+  rooms: ["default"],
+  academicCalendars: ["default"],
+  degrees: ["all", "graduation_requirements"],
+  courses: ["cse", "ams", "bio", "eco", "pol", "psy"],
   courseSections: [
     {
       key: "fall2025",
@@ -85,12 +67,10 @@ await setupDatabase({
     },
   ],
 });
-
 // --- Routes ---
 const api = Router();
 api.use("/health", healthRouter);
 api.use("/users", userRouter);
-api.use("/waivers", waiverRouter);
 api.use("/schedule", scheduleRouter);
 api.use("/import", importRouter);
 api.use("/auth", authRouter);

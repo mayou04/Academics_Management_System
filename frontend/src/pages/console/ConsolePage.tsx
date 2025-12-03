@@ -9,6 +9,7 @@ import ScraperCatalogTab from "@/pages/console/ScraperCatalogTab";
 
 import RegistrarRosterPage from "@/pages/roster/RegistrarRosterPage";
 import PlaceRegistrationHoldPage from "@/pages/holds/PlaceRegistrationHoldPage";
+import EnrollmentDatesPage from "./EnrollmentDatesPage";
 
 const tabRoutes = [
   { path: "import", label: "Data Import" },
@@ -72,7 +73,8 @@ const ConsolePage = () => {
           <Route path="roster" element={<RegistrarRosterPage />} />
           <Route path="holds" element={<PlaceRegistrationHoldPage />} />
           {/* Enrollment and Degrees tabs to be implemented */}
-          <Route path="enrollment" element={<div>Enrollment Periods management coming soon.</div>} />
+          <Route path="enrollment" element={<EnrollmentDatesPage />} />
+          <Route path="degrees" element={<div>Degree Requirement management coming soon.</div>} />
         </Route>
         <Route path="*" element={<Navigate to={`${basePath}/${activeTab}`} replace />} />
       </Routes>

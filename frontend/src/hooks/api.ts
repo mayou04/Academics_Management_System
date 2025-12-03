@@ -17,7 +17,7 @@ interface ApiResourceState<T> {
   data: T | null;
   loading: boolean;
   error: string | null;
-  fetchResource: (path: string | null | undefined, options?: RequestInit) => Promise<void>;
+  fetchResource: (path: string | null | undefined, options?: RequestInit) => Promise<T | null | undefined>;
 }
 
 function useApiResourceState<T = unknown>(): ApiResourceState<T> {
@@ -41,10 +41,12 @@ function useApiResourceState<T = unknown>(): ApiResourceState<T> {
 
       const result = (await apiFetch<T>(path, fetchOptions)) as T;
       setData(result);
+      return result;
     } catch (e) {
       const errorMessage = e instanceof Error ? e.message : "An unknown error occurred";
       setError(errorMessage);
       setData(null);
+      return null;
     } finally {
       setLoading(false);
     }
@@ -104,7 +106,7 @@ interface ManualApiResourceReturn<T> {
   data: T | null;
   loading: boolean;
   error: string | null;
-  fetchNow: (newPath?: string, newOptions?: RequestInit) => Promise<void>;
+  fetchNow: (newPath?: string, newOptions?: RequestInit) => Promise<T | null | undefined>;
 }
 
 export function useManualApiResource<T = unknown>(): ManualApiResourceReturn<T> {
@@ -113,7 +115,7 @@ export function useManualApiResource<T = unknown>(): ManualApiResourceReturn<T> 
   const fetchNow = useCallback(
     async (newPath?: string, newOptions?: RequestInit) => {
       if (newPath === null || newPath === undefined) return;
-      await fetchResource(newPath, newOptions);
+      return await fetchResource(newPath, newOptions);
     },
     [fetchResource],
   );
