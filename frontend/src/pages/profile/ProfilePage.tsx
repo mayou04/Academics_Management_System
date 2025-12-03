@@ -20,13 +20,13 @@ import { useAuth } from "@/contexts/AuthContext";
 const ProfilePage = () => {
   const [tab, setTab] = useState("overview");
   const [refreshKey, setRefreshKey] = useState(0);
-  const { userId } = useParams<{ userId: string }>();
+  const { sbuid } = useParams<{ sbuid: string }>();
   const { user: currentUser } = useAuth();
 
   // Determine which user to fetch: route param (SBU_ID) or current user's email
   // Backend supports both /users/:sbuId (numeric) and /users/email?email=...
-  const apiEndpoint = userId
-    ? `/users/${userId}?refresh=${refreshKey}`
+  const apiEndpoint = sbuid
+    ? `/users/${sbuid}?refresh=${refreshKey}`
     : currentUser?.email
       ? `/users/email?email=${encodeURIComponent(currentUser.email)}&refresh=${refreshKey}`
       : null;

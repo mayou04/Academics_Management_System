@@ -1,3 +1,7 @@
+/**
+ * User Repository - Database operations for users (students, instructors, advisors, registrars)
+ * TP: GPT-4.1 - Fixed import/export and user search functionality
+ */
 import YAML from "yaml";
 import { Types, type Model, type UpdateQuery } from "mongoose";
 import {
