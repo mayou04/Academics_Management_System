@@ -140,7 +140,7 @@ const RegistrarRosterPage = () => {
   // Navigate to student profile using SBU_ID
   // TP: Claude Sonnet 4 - Added view profile navigation for registrar roster
   const handleViewProfile = (sbuId: number) => {
-    navigate(`/search/${sbuId}`);
+    navigate(`/user-search/${sbuId}`);
   };
 
   // Sort rosters when rosters or sort preferences change

@@ -48,7 +48,7 @@ const UserSearchPage = () => {
   };
 
   const handleUserClick = (sbuId: number) => {
-    navigate(`/search/${sbuId}`);
+    navigate(`/user-search/${sbuId}`);
   };
 
   // Export user YAML by SBU ID

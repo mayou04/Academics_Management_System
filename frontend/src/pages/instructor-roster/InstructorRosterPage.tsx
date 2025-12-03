@@ -492,7 +492,7 @@ const InstructorRosterPage = () => {
   // Navigate to student profile using SBU_ID (not MongoDB _id)
   // TP: Claude Sonnet 4 - Fixed profile navigation to use SBU_ID instead of MongoDB ObjectId
   const handleViewProfile = (sbuId: number) => {
-    navigate(`/search/${sbuId}`);
+    navigate(`/user-search/${sbuId}`);
   };
 
   const selectedSection = sections.find((s) => String(s.classNumber) === selectedSectionId);
