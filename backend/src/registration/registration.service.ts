@@ -549,7 +549,10 @@ export async function getRegistrationWindow(studentId: string, semesterId: numbe
     throw new Error("Enrollment information not found for the student in this semester");
   }
 
-  return enrollmentInfo;
+  return {
+    start: enrollmentInfo.startDate,
+    end: enrollmentInfo.endDate,
+  };
 }
 
 /**
