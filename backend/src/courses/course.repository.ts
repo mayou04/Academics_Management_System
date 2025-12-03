@@ -25,6 +25,7 @@ export function toCourse(doc: Record<string, unknown> | null): Course | null {
  * @param requestedSemesterId - The desired semesterId
  * @returns The nearest available semesterId, or null if no courses exist
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 async function findNearestSemesterId(requestedSemesterId: number): Promise<number | null> {
   // Get all unique semesterIds in the database
   const semesterIds = await CourseModel.distinct("semesterId");

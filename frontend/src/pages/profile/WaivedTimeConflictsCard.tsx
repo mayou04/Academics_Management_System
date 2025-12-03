@@ -1,6 +1,7 @@
 import React from "react";
 
 // Accepts any object for waived time conflicts, not just IWaiver
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const WaivedTimeConflictsCard: React.FC<{ user: any }> = ({ user }) => {
   // Try both academicRecord.waivedTimeConflicts and user.waived_time_conflicts for flexibility
   const waived = user.academicRecord?.waivedTimeConflicts || user.waived_time_conflicts || [];
@@ -11,6 +12,7 @@ const WaivedTimeConflictsCard: React.FC<{ user: any }> = ({ user }) => {
         <p className="text-gray-500 text-sm">No waived time conflicts.</p>
       ) : (
         <ul className="pl-2 text-sm">
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {waived.map((conflict: any, idx: number) => {
             // TP: Copilot. Support both array and object targets
             let courses = "(No courses listed)";

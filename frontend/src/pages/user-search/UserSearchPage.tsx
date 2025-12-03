@@ -28,6 +28,7 @@ const UserSearchPage = () => {
   const [hasSearched, setHasSearched] = useState(false);
   const navigate = useNavigate();
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: users, loading, error, fetchNow } = useManualApiResource<any>();
   // Extract user list from ApiResponse envelope
   const userList: IUser[] = users && Array.isArray(users.data) ? users.data : [];

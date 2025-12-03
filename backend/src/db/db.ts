@@ -209,7 +209,8 @@ async function importCourseSectionBatch(
       { pdfPath, semesterId: config.semesterId, subjects: config.subjects },
       "Importing course sections from PDF",
     );
-    const result = await importScheduleFromPdfFile({
+    // const result = await importScheduleFromPdfFile({
+    await importScheduleFromPdfFile({
       semesterId: config.semesterId,
       pdfPath,
       subjects: config.subjects,

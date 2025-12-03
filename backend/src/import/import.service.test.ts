@@ -11,7 +11,7 @@ describe("importAcademicCalendar integration (Fall 2025)", () => {
   beforeAll(
     async () =>
       await setupTestDatabase({
-        academicCalendars: ["default"],
+        academicCalendars: [1258],
       }),
   );
 
@@ -22,14 +22,17 @@ describe("importAcademicCalendar integration (Fall 2025)", () => {
     expect(semester.length).toBe(1);
     const s = semester[0];
     expect(s.semesterId).toBe(1258);
-    expect(s.GPNCSelectionEnd?.toISOString()).toBe("2025-10-24T00:00:00.000Z");
-    expect(s.advancedRegistrationBegins?.toISOString()).toBe("2025-11-03T00:00:00.000Z");
-    expect(s.courseWithdrawalEnd?.toISOString()).toBe("2025-10-24T00:00:00.000Z");
-    expect(s.majorMinorChangeEnd?.toISOString()).toBe("2025-08-29T00:00:00.000Z");
-    expect(s.majorMinorChangeStart?.toISOString()).toBe("2025-10-27T00:00:00.000Z");
-    expect(s.semesterEnd?.toISOString()).toBe("2025-12-18T00:00:00.000Z");
-    expect(s.waitlistDate?.toISOString()).toBe("2025-08-29T00:00:00.000Z");
-    expect(s.waitlistProcessEnd?.toISOString()).toBe("2025-09-05T00:00:00.000Z");
+    // Dates are stored in UTC. YAML dates are NY time (midnight), converted to UTC:
+    // - EDT (UTC-4): Aug 29, Sep 5, Oct 24, Oct 27 → add 4 hours
+    // - EST (UTC-5): Nov 3, Dec 18 → add 5 hours
+    expect(s.GPNCSelectionEnd?.toISOString()).toBe("2025-10-24T04:00:00.000Z"); // Oct 24 EDT
+    expect(s.advancedRegistrationBegins?.toISOString()).toBe("2025-11-03T05:00:00.000Z"); // Nov 3 EST
+    expect(s.courseWithdrawalEnd?.toISOString()).toBe("2025-10-24T04:00:00.000Z"); // Oct 24 EDT
+    expect(s.majorMinorChangeEnd?.toISOString()).toBe("2025-08-29T04:00:00.000Z"); // Aug 29 EDT
+    expect(s.majorMinorChangeStart?.toISOString()).toBe("2025-10-27T04:00:00.000Z"); // Oct 27 EDT
+    expect(s.semesterEnd?.toISOString()).toBe("2025-12-18T05:00:00.000Z"); // Dec 18 EST
+    expect(s.waitlistDate?.toISOString()).toBe("2025-08-29T04:00:00.000Z"); // Aug 29 EDT
+    expect(s.waitlistProcessEnd?.toISOString()).toBe("2025-09-05T04:00:00.000Z"); // Sep 5 EDT
   });
 });
 
@@ -114,7 +117,7 @@ describe("importUsers integration (users1.yaml)", () => {
     async () =>
       await setupTestDatabase({
         users: ["default"],
-        academicCalendars: ["default"],
+        academicCalendars: [1258],
         degrees: ["all", "graduation_requirements"],
         // courses: ["cse", "ams", "bio", "eco", "pol", "psy"],
         // courseSections: [
@@ -291,7 +294,7 @@ describe("importCourse integration (core 6 - Fall 2025)", () => {
 
 describe("importRooms integration (rooms1.yaml)", () => {
   beforeAll(async () => {
-    await setupTestDatabase({ rooms: ["default"] });
+    await setupTestDatabase({ rooms: ["room1"] });
   });
 
   afterAll(async () => await clearDatabase());
