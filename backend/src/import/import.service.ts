@@ -799,12 +799,56 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Retur
     const yearLastTwo = year % 100;
     const semId = 1000 + yearLastTwo * 10 + semCode;
 
-    // Helper to parse dates
+    // Helper to parse dates as New York timezone
+    // The dates in the YAML are in New York time (EST/EDT), not UTC
     const asDate = (val: unknown) => {
       if (val === undefined || val === null) return null;
-      const d = new Date(String(val));
+      const dateStr = String(val);
+
+      // Parse as YYYY-MM-DD format and treat as New York timezone
+      // The input like "2025-10-24" represents midnight in New York time
+      // We need to convert this to the equivalent UTC time for storage
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        const [year, month, day] = dateStr.split("-").map(Number);
+
+        // Create a temporary date to check if this date falls in DST
+        // We create it as if it were UTC first, just to determine the month/day
+        const checkDate = new Date(Date.UTC(year, month - 1, day));
+
+        // Determine offset: EDT is UTC-4 (April-October), EST is UTC-5 (November-March)
+        const offsetHours = isDST(checkDate) ? 4 : 5;
+
+        // Now create the actual UTC date representing midnight in NY
+        // If it's midnight in NY and NY is UTC-4, then UTC time is 4 hours ahead
+        // Example: 2025-10-24 00:00 EDT = 2025-10-24 04:00 UTC
+        const utcDate = new Date(Date.UTC(year, month - 1, day, offsetHours, 0, 0));
+        return isNaN(utcDate.getTime()) ? null : utcDate;
+      }
+
+      // Fallback for other date formats
+      const d = new Date(dateStr);
       return isNaN(d.getTime()) ? null : d;
     };
+
+    // Helper to determine if a date is in Daylight Saving Time for US Eastern timezone
+    function isDST(date: Date): boolean {
+      // DST in US: second Sunday in March to first Sunday in November
+      const year = date.getFullYear();
+
+      // Find second Sunday in March
+      const marchFirst = new Date(year, 2, 1); // March is month 2
+      const marchFirstDay = marchFirst.getDay();
+      const secondSundayMarch = 8 + ((7 - marchFirstDay) % 7);
+      const dstStart = new Date(year, 2, secondSundayMarch, 2); // 2 AM
+
+      // Find first Sunday in November
+      const novFirst = new Date(year, 10, 1); // November is month 10
+      const novFirstDay = novFirst.getDay();
+      const firstSundayNov = 1 + ((7 - novFirstDay) % 7);
+      const dstEnd = new Date(year, 10, firstSundayNov, 2); // 2 AM
+
+      return date >= dstStart && date < dstEnd;
+    }
 
     // Map possible YAML keys to schema fields, accept alternate names
     const mappedDates: Record<string, Date | null> = {
