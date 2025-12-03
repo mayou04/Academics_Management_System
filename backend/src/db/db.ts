@@ -111,6 +111,7 @@ const userYamlFiles = {
   default: "users/users1.yaml",
   student_full_1: "users/student_full_1.yaml",
   student_full_2: "users/student_full_2.yaml",
+  registrars: "users/registrars.yaml",
 } as const;
 
 const roomYamlFiles = {

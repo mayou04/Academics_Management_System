@@ -1,3 +1,7 @@
+/**
+ * Course Sections Repository - Database operations for class schedules
+ * TP: GPT-4.1 - Fixed class search functionality
+ */
 import type {
   ApiCourseSectionCatalog,
   ApiCourseSectionCatalogGroupedByCourse,

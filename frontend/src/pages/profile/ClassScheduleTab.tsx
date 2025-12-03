@@ -1,3 +1,8 @@
+/**
+ * Class Schedule Tab - Displays student class schedules with meeting times and locations
+ * TP: Claude Sonnet 4.5 - Generated algorithm to search for courses + search components
+ * TP: GPT-4.1 - Fixed TUT and LAB not showing in class schedule, added SEM section type
+ */
 import React from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -5,7 +10,6 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@
 import type { User as IUser } from "@app-types";
 import type { CourseSection as ICourseSection } from "@app-types";
 import { UserRole } from "@shared/user";
-// TP: Claude to generate the algorithm to search for courses + the search components
 interface ClassScheduleTabProps {
   user: IUser;
 }

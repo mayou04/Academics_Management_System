@@ -1,3 +1,7 @@
+/**
+ * Course Repository - Database operations for course catalog
+ * TP: GPT-4.1 - Fixed course search functionality
+ */
 import { CourseModel } from "@/db/models";
 import { applyFilters } from "@/utils/queryBuilder";
 import type { Course } from "@app-types";

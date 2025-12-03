@@ -1,3 +1,7 @@
+/**
+ * User Search Page - Search for users by various criteria
+ * TP: GPT-4.1 - Fixed import/export and user search functionality
+ */
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useManualApiResource } from "@/hooks/api";
@@ -43,7 +47,7 @@ const UserSearchPage = () => {
   };
 
   const handleUserClick = (sbuId: number) => {
-    navigate(`/profile/${sbuId}`);
+    navigate(`/search/${sbuId}`);
   };
 
   // Export user YAML by SBU ID

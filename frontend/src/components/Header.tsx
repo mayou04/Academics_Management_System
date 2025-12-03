@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { Home } from "lucide-react";
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 const breadcrumbNameMap: { [key: string]: string } = {
   profile: "Profile",
@@ -10,17 +10,40 @@ const breadcrumbNameMap: { [key: string]: string } = {
   instructor: "Instructor",
   roster: "Roster",
   console: "Console",
-  "user-search": "User Search",
   advisor: "Advisor",
   review: "Review",
   sample: "Sample",
   test: "Test",
   users: "Users",
+  search: "Search",
 };
 
 const Header = () => {
   const location = useLocation();
   const pathnames = location.pathname.split("/").filter((x) => x);
+  const [userName, setUserName] = useState<string | null>(null);
+
+  // Extract SBU_ID from path if present
+  const sbuId = pathnames.find((segment) => /^\d+$/.test(segment));
+
+  // Fetch user name when viewing a profile
+  useEffect(() => {
+    if (sbuId) {
+      fetch(`/api/users/${sbuId}`)
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && data.data?.name) {
+            setUserName(data.data.name);
+          }
+        })
+        .catch(() => {
+          // Silently fail if user fetch fails
+          setUserName(null);
+        });
+    } else {
+      setUserName(null);
+    }
+  }, [sbuId]);
 
   return (
     <header className="w-full bg-background-header border-b border-border">
@@ -31,8 +54,23 @@ const Header = () => {
           </Link>
           {pathnames.map((value, index) => {
             const last = index === pathnames.length - 1;
+            // Check if this is a numeric SBU_ID
+            const isNumericId = /^\d+$/.test(value);
+
+            if (isNumericId) {
+              // Show user name instead of SBU_ID
+              return (
+                <React.Fragment key={value}>
+                  <span className="mx-1">/</span>
+                  <span>{userName || "Loading..."}</span>
+                </React.Fragment>
+              );
+            }
+
             const to = `/${pathnames.slice(0, index + 1).join("/")}`;
             const name = breadcrumbNameMap[value] || value.charAt(0).toUpperCase() + value.slice(1);
+            // 'search' always links back to /search (the search page)
+            const linkTo = value === "search" && !last ? "/search" : to;
 
             return (
               <React.Fragment key={to}>
@@ -40,7 +78,7 @@ const Header = () => {
                 {last ? (
                   <span>{name}</span>
                 ) : (
-                  <Link to={to} className="hover:underline">
+                  <Link to={linkTo} className="hover:underline">
                     {name}
                   </Link>
                 )}

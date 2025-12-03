@@ -1,3 +1,7 @@
+/**
+ * Routes configuration for the application
+ * TP: GPT-4.1 - Updated navigation to use /search for user profiles and adjusted routes accordingly
+ */
 import { type RouteObject, Navigate } from "react-router-dom";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Layout from "@/components/Layout";
@@ -37,16 +41,7 @@ const routes: RouteObject[] = [
           },
           {
             path: "profile",
-            children: [
-              {
-                index: true,
-                element: <ProfilePage />,
-              },
-              {
-                path: ":userId",
-                element: <ProfilePage />,
-              },
-            ],
+            element: <ProfilePage />,
           },
           {
             path: "course-catalog",
@@ -78,8 +73,17 @@ const routes: RouteObject[] = [
           },
 
           {
-            path: "user-search",
-            element: <UserSearchPage />,
+            path: "search",
+            children: [
+              {
+                index: true,
+                element: <UserSearchPage />,
+              },
+              {
+                path: ":sbuid",
+                element: <ProfilePage />,
+              },
+            ],
           },
           {
             path: "advisor/review",

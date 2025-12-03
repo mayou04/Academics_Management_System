@@ -149,6 +149,20 @@ scraperRouter.post("/scrape", validateRequest(scrapeSchema), async (req: Request
                     const number = m ? parseInt(m[2], 10) : parseInt(codeStr.replace(/[^0-9]/g, "")) || 0;
                     const credits = parseInt(String(c.credits || "").match(/\d+/)?.[0] || "0", 10);
 
+                    // Check for placement exam references in prerequisites and log warning
+                    const prereqText = String(c.prerequisites || "");
+                    const hasPlacementExam =
+                      /placement\s+(?:exam|test|examination)|(?:math|mathematics)\s+placement|level\s+\d+.*?(?:on|in)\s+(?:the\s+)?(?:math|placement)|MPE\s+level/i.test(
+                        prereqText,
+                      );
+
+                    if (hasPlacementExam) {
+                      log += `\n[${subj}] ⚠ ${rawCode} - Prerequisite contains placement exam reference that cannot be automatically verified:\n`;
+                      log += `     "${prereqText.substring(0, 150)}${prereqText.length > 150 ? "..." : ""}"\n`;
+                      lastScrapeLog = log;
+                      console.log(`[WARN] ${rawCode}: Prerequisites contain placement exam reference`);
+                    }
+
                     // Use sbcs array if present, fallback to c.sbc string
                     let sbcs: string[] = [];
                     if (Array.isArray(c.sbcs)) {

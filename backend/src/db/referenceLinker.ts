@@ -63,11 +63,16 @@ export async function linkAcademicRecordPrograms(): Promise<void> {
 
 /**
  * Link StudentSemesterEntry.courseSection to CourseSection after import
+ * This function handles both initial linking and relinking after course section updates.
+ * If a student entry already has a courseSection reference, it will verify that the
+ * referenced section still exists. If not, it will clear the invalid reference and
+ * attempt to relink using the department, course number, and section number.
  */
 export async function linkStudentEntriesToCourseSections() {
   // Get all semesters with their entries
   const semesters = await StudentSemesterModel.find({}).populate("courses");
   let linked = 0;
+  let relinked = 0;
   let notFound = 0;
 
   for (const semester of semesters) {
@@ -87,14 +92,22 @@ export async function linkStudentEntriesToCourseSections() {
         courseSection?: unknown;
       };
 
-      // Skip if already linked
-      if (entry.courseSection) continue;
-
       const dept = entry._department;
       const num = entry._courseNumber;
       const sec = entry._sectionNumber;
 
       if (!dept || !num || !sec) continue;
+
+      // If already linked, verify the referenced section still exists
+      if (entry.courseSection) {
+        const existingSection = await CourseSectionModel.findById(entry.courseSection);
+        if (existingSection) {
+          // Valid reference, skip relinking
+          continue;
+        }
+        // Invalid reference (section was deleted), clear it and relink below
+        await StudentSemesterEntryModel.updateOne({ _id: entry._id }, { $unset: { courseSection: "" } });
+      }
 
       // First, find the Course by department and number
       const course = await CourseModel.findOne({
@@ -116,12 +129,16 @@ export async function linkStudentEntriesToCourseSections() {
 
       if (section) {
         await StudentSemesterEntryModel.updateOne({ _id: entry._id }, { $set: { courseSection: section._id } });
-        linked++;
+        if (entry.courseSection) {
+          relinked++;
+        } else {
+          linked++;
+        }
       } else {
         notFound++;
       }
     }
   }
 
-  // logger.info({ linked, notFound }, "Linked student entries to course sections");
+  // logger.info({ linked, relinked, notFound }, "Linked student entries to course sections");
 }
