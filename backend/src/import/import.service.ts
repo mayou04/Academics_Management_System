@@ -44,6 +44,7 @@ import {
 import { RawProgram } from "./import.types";
 import { relinkInstructorSchedules } from "../scraper/relink.service";
 import { linkStudentEntriesToCourseSections, linkAcademicRecordPrograms } from "@/db/referenceLinker";
+import { parseRequisite, setRequisiteFlags, createLogicalNode } from "../parser/course-parser";
 
 /**
  * Result of schedule inconsistency detection for a student
@@ -229,6 +230,27 @@ export async function importCourses(
         // const lastOfferedSemesterId = c.lastOfferedSemesterId ? Number(c.lastOfferedSemesterId) : 9998;
         // Read semesterId from YAML, fallback to undefined
         const semesterId = c.semesterId ? Number(c.semesterId) : undefined;
+
+        // Parse requisites
+        const prereqStr = String(c.prerequisites || "");
+        const coreqStr = String(c.corequisites || "");
+        const preOrCoreqStr = String(c.preOrCorequisite || c.preOrCore || "");
+
+        const prereqNode = parseRequisite(prereqStr);
+        if (prereqNode) setRequisiteFlags(prereqNode, true, false);
+
+        const coreqNode = parseRequisite(coreqStr);
+        if (coreqNode) setRequisiteFlags(coreqNode, false, true);
+
+        const preOrCoreqNode = parseRequisite(preOrCoreqStr);
+        if (preOrCoreqNode) setRequisiteFlags(preOrCoreqNode, true, true);
+
+        const children = [prereqNode, coreqNode, preOrCoreqNode].filter((n): n is Requisite => n !== null);
+        let finalRequisite = null;
+        if (children.length > 0) {
+          finalRequisite = createLogicalNode("AND", children);
+        }
+
         const filter = { department, number };
         const update = {
           $set: {
@@ -236,7 +258,7 @@ export async function importCourses(
             department,
             number,
             credits,
-            requisite: {},
+            requisite: finalRequisite || {},
             sbcs,
             name: c.title || norm,
             description: c.description || "",

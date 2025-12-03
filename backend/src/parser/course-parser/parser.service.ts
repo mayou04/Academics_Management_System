@@ -28,13 +28,18 @@ export function deepFlatten(item: unknown): unknown {
  * ========== LOGICAL NODE CREATOR ==========
  * Creates AND/OR nodes that conform to AndOrNodeSchema in Mongoose.
  */
-export function createLogicalNode(type: "AND" | "OR", children: Requisite[]): AndNode | OrNode {
+export function createLogicalNode(type: "AND" | "OR", children: Requisite[]): Requisite {
   const flattened = deepFlatten(children);
   const childArray = Array.isArray(flattened) ? flattened : [flattened];
+  const filtered = childArray.filter(Boolean);
+
+  if (filtered.length === 1) {
+    return filtered[0];
+  }
 
   return {
     type,
-    children: childArray.filter(Boolean), // Remove nulls and undefined
+    children: filtered, // Remove nulls and undefined
   } as AndNode | OrNode;
 }
 
@@ -161,6 +166,32 @@ export function parsePrerequisiteWithNotes(parseResult: unknown): {
           // Logical operations - process all children recursively
           const children = Array.isArray(parsedResult.children) ? parsedResult.children : [parsedResult.children];
           const processedChildren = children.map(processNode).filter(Boolean) as Requisite[];
+
+          // --- POST-PROCESSING FOR "COURSE OR NUMBER" PATTERN ---
+          // If we have an OR node, check if any child is a "Number-only Course" (e.g. "326")
+          // and try to back-fill the department from a previous sibling.
+          if (parsedResult.type === "OR" && processedChildren.length > 1) {
+            for (let i = 1; i < processedChildren.length; i++) {
+              const current = processedChildren[i];
+              const prev = processedChildren[i - 1];
+
+              // Check if current is a CourseNode with only a number (e.g. "326")
+              if (current.type === "COURSE" && /^\d+$/.test(current.courseId)) {
+                // Try to find department in previous sibling
+                let dept = null;
+                if (prev.type === "COURSE") {
+                  dept = prev.courseId.split(" ")[0];
+                } else if (prev.type === "CONSTRAINT" && prev.child && prev.child.type === "COURSE") {
+                  dept = prev.child.courseId.split(" ")[0];
+                }
+
+                if (dept) {
+                  current.courseId = `${dept} ${current.courseId}`;
+                }
+              }
+            }
+          }
+
           return processedChildren.length > 0
             ? createLogicalNode(parsedResult.type as "AND" | "OR", processedChildren)
             : null;
@@ -245,4 +276,85 @@ export function parsePrerequisiteWithNotes(parseResult: unknown): {
   // Process the root node and return both AST and unknown phrases
   const ast = processNode(parseResult);
   return { ast, unknownPhrases };
+}
+
+/**
+ * ========== CONSTRAINT SCORE CALCULATOR ==========
+ * Heuristic: Prefer parses where constraints cover more courses.
+ * E.g. "C or higher in A or B" -> CONSTRAINT(OR(A, B)) [Score 2]
+ *      vs OR(CONSTRAINT(A), B) [Score 1]
+ */
+function calculateConstraintScore(node: any): number {
+  if (!node) return 0;
+  let score = 0;
+
+  if (node.type === "CONSTRAINT") {
+    score += countCourses(node.child);
+  }
+
+  if (node.children && Array.isArray(node.children)) {
+    node.children.forEach((c: any) => (score += calculateConstraintScore(c)));
+  } else if (node.child) {
+    score += calculateConstraintScore(node.child);
+  }
+
+  return score;
+}
+
+function countCourses(node: any): number {
+  if (!node) return 0;
+  if (node.type === "COURSE") return 1;
+
+  let count = 0;
+  if (node.children && Array.isArray(node.children)) {
+    node.children.forEach((c: any) => (count += countCourses(c)));
+  } else if (node.child) {
+    count += countCourses(node.child);
+  }
+  return count;
+}
+
+/**
+ * ========== BEST PARSE SELECTOR ==========
+ * When Nearley returns ambiguous results, this function picks the best one.
+ * Criteria:
+ * 1. Fewest unknown phrases
+ * 2. Valid AST (not null)
+ * 3. Highest Constraint Score (heuristic for "C or higher in A or B")
+ * 4. Most complex AST (heuristic: JSON string length)
+ */
+export function selectBestParseResult(results: unknown[]): {
+  ast: Requisite | null;
+  unknownPhrases: string[];
+} {
+  if (!results || results.length === 0) {
+    return { ast: null, unknownPhrases: [] };
+  }
+
+  const candidates = results.map(parsePrerequisiteWithNotes);
+
+  candidates.sort((a, b) => {
+    // 1. Fewest unknown phrases
+    if (a.unknownPhrases.length !== b.unknownPhrases.length) {
+      return a.unknownPhrases.length - b.unknownPhrases.length;
+    }
+
+    // 2. Prefer ASTs that are not null
+    if (a.ast && !b.ast) return -1;
+    if (!a.ast && b.ast) return 1;
+
+    // 3. Prefer higher Constraint Score
+    const scoreA = calculateConstraintScore(a.ast);
+    const scoreB = calculateConstraintScore(b.ast);
+    if (scoreA !== scoreB) {
+      return scoreB - scoreA;
+    }
+
+    // 4. Prefer larger ASTs (more structure)
+    const lenA = a.ast ? JSON.stringify(a.ast).length : 0;
+    const lenB = b.ast ? JSON.stringify(b.ast).length : 0;
+    return lenB - lenA;
+  });
+
+  return candidates[0];
 }

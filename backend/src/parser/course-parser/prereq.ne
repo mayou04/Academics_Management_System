@@ -49,7 +49,7 @@
     createConstraintNode,
     createAttributeNode,
     deepFlatten,
-  } from "./requisite.service";
+  } from "./parser.service";
 
   // ========== CHAIN BUILDER HELPER ==========
   // Nearley's repetition syntax produces: [first, [[op1, item1], [op2, item2], ...]]

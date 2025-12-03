@@ -1,5 +1,5 @@
 # ==============================================================================
-# UNIFIED PREREQUISITE GRAMMAR v10 (Syntax & List Safety Fixes)
+# UNIFIED PREREQUISITE GRAMMAR v19
 # File: backend/src/parser/course-parser/new_prereq.ne
 # ==============================================================================
 
@@ -13,65 +13,90 @@
     createCourseNode,
     createConstraintNode,
     createAttributeNode,
-    deepFlatten,
     createQueryNode,
+    deepFlatten,
   } from "./parser.service";
 
-  // --- CHAIN PROCESSOR ---
-  // converting flat lists "A, B, or C" into logical trees
-  function processChain(head: any, tail: any[]) {
+  // --- HELPER: Safe Token Accessor ---
+  const getVal = (d: any) => {
+    if (!d) return null;
+    if (Array.isArray(d) && d.length > 0) return getVal(d[0]);
+    if (d && d.value) return d.value;
+    if (d && d.text) return d.text;
+    return d;
+  };
+
+  // --- HELPER: Logic Processor with Department Back-filling ---
+  // Handles: "CHE 332 or 326" -> CHE 326
+  function processGradeChain(head: any, tail: any[]) {
     if (!tail || tail.length === 0) return head;
+
+    // Attempt to extract department from head if it is a course node
+    let lastDept = null;
+    if (head && head.type === 'COURSE' && head.courseId) {
+        lastDept = head.courseId.split(' ')[0];
+    }
+
     const items = [head];
     const ops = [];
 
     for (const t of tail) {
-      // tail element is: [ _, Separator, _, Atom ]
       const opToken = t[1];
-      const item = t[3];
+      let item = getVal(t[3]);
 
-      let type = 'COMMA';
+      // If item is just a number (e.g. "326") and we have a dept, convert to CourseNode
+      if (typeof item === 'string' && /^\d+$/.test(item) && lastDept) {
+          item = createCourseNode(`${lastDept} ${item}`);
+      }
 
-      // robustly determine if separator is AND, OR, or COMMA
-      if (opToken && opToken.type) type = opToken.type;
-      else if (Array.isArray(opToken)) {
-         const flatOp = deepFlatten(opToken);
-         if (flatOp && typeof flatOp === 'object' && flatOp.type) type = flatOp.type;
-         else if (Array.isArray(flatOp)) {
-            const last = flatOp.find((x: any) => x && (x.type === 'and' || x.type === 'or'));
-            type = last ? last.type : 'comma';
-         }
+      // Update department for next iteration if current item is a course
+      if (item && item.type === 'COURSE' && item.courseId) {
+         lastDept = item.courseId.split(' ')[0];
+      }
+
+      let type = 'comma';
+      if (opToken) {
+         const raw = getVal(opToken);
+         if (raw === ',' || raw === ';') type = 'and';
+         if (raw && /or/i.test(raw)) type = 'or';
+         if (raw && /and/i.test(raw)) type = 'and';
       }
       ops.push(type);
       items.push(item);
     }
 
     const hasOr = ops.some(o => o === 'or');
-    const hasAnd = ops.some(o => o === 'and');
+    let res;
+    if (hasOr) res = createLogicalNode('OR', items);
+    else res = createLogicalNode('AND', items);
 
-    // "A, B, or C" -> OR
-    if (hasOr && !hasAnd) return createLogicalNode('OR', items);
+    return res;
+  }
 
-    // "A, B, and C" -> AND
-    if ((hasAnd && !hasOr) || (!hasAnd && !hasOr)) return createLogicalNode('AND', items);
+  // --- STANDARD LOGIC PROCESSOR ---
+  function processChain(head: any, tail: any[]) {
+    if (!tail || tail.length === 0) return head;
+    const items = [head];
+    const ops = [];
 
-    // "A and B or C" -> Mixed logic split by OR
-    if (hasOr && hasAnd) {
-      let currentAndGroup = [items[0]];
-      const orGroups = [];
-      for (let i = 0; i < ops.length; i++) {
-        if (ops[i] === 'or') {
-          if (currentAndGroup.length === 1) orGroups.push(currentAndGroup[0]);
-          else orGroups.push(createLogicalNode('AND', currentAndGroup));
-          currentAndGroup = [items[i+1]];
-        } else {
-          currentAndGroup.push(items[i+1]);
-        }
+    for (const t of tail) {
+      const opToken = t[1];
+      const item = t[3];
+      let type = 'comma';
+
+      if (opToken) {
+         const raw = getVal(opToken);
+         if (raw === ',' || raw === ';') type = 'and';
+         if (raw && /or/i.test(raw)) type = 'or';
+         if (raw && /and/i.test(raw)) type = 'and';
       }
-      if (currentAndGroup.length === 1) orGroups.push(currentAndGroup[0]);
-      else orGroups.push(createLogicalNode('AND', currentAndGroup));
-      return createLogicalNode('OR', orGroups);
+
+      ops.push(type);
+      items.push(item);
     }
 
+    const hasOr = ops.some(o => o === 'or');
+    if (hasOr) return createLogicalNode('OR', items);
     return createLogicalNode('AND', items);
   }
 %}
@@ -80,194 +105,228 @@
 # 1. ENTRY POINT
 # ==============================================================================
 
-Main -> _ SemicolonExpr _ {% d => deepFlatten(d[1]) %}
+Main -> _ SemicolonExpr _ {% d => d[1] %}
 
-# Semicolons are the strongest separator (Level 0)
-SemicolonExpr -> SemicolonExpr _ ";" (_ %and):? _ ChainExpr {%
-    d => createLogicalNode('AND', [d[0], d[5]])
-  %}
-  | ChainExpr {% d => d[0] %}
+# Handle "; and" / "; or" pattern
+SemicolonExpr ->
+    ChainExpr _ ";" _ (%and | %or):? _ SemicolonExpr {% d => createLogicalNode('AND', [d[0], d[6]]) %}
+  | ChainExpr                       {% d => d[0] %}
 
 # ==============================================================================
-# 2. CHAIN EXPRESSION
+# 2. LOGIC CHAIN
 # ==============================================================================
 
-# Structure: Atom ( _ Separator _ Atom )*
-ChainExpr -> Atom ( _ Separator _ Atom ):* {%
-  d => processChain(d[0], d[1])
+ChainExpr ->
+    PreNoise:? Atom ( _ Separator _ Atom ):* PostNoise:? {%
+  d => processChain(d[1], d[2])
 %}
 
+# Swallow "One of the following:" or "Prerequisites:"
+PreNoise -> ( %NOISE_PHRASE | %COREQ_KW ) _ (":" | _ ) _ {% () => null %}
+PostNoise -> _ "." {% () => null %}
+
 Separator ->
-    ","                 {% d => ({ type: 'comma' }) %}
-  | %and                {% d => ({ type: 'and' }) %}
-  | %or                 {% d => ({ type: 'or' }) %}
-  | "," _ %and          {% d => ({ type: 'and' }) %}
-  | "," _ %or           {% d => ({ type: 'or' }) %}
+    ","             {% d => ({ type: 'comma', value: ',' }) %}
+  | %and            {% d => ({ type: 'and', value: 'and' }) %}
+  | %or             {% d => ({ type: 'or', value: 'or' }) %}
+  | "," _ %and      {% d => ({ type: 'and', value: 'and' }) %}
+  | "," _ %or       {% d => ({ type: 'or', value: 'or' }) %}
+  | "/"             {% d => ({ type: 'or', value: 'or' }) %}
 
 # ==============================================================================
-# 3. ATOMS
+# 3. ATOMS (The Islands)
 # ==============================================================================
 
 Atom ->
-    "(" _ SemicolonExpr _ ")"   {% d => d[2] %}
-  | GradeRequirement            {% d => d[0] %}
-  | MajorRequirement            {% d => d[0] %}
-  | StandingRequirement         {% d => d[0] %}
-  | QuantifiedReq               {% d => d[0] %}
-  | QuantifiedDept              {% d => d[0] %}
-  | SlashNotation               {% d => d[0] %}
-  | Course                      {% d => d[0] %}
+    "(" _ SemicolonExpr _ ")"   {% d => d[2] %}          # Strict Logic Parentheses
+  | StandingRequirement         {% d => d[0] %}          # U3/U4 Standing
+  | PlacementRequirement        {% d => d[0] %}          # "Level 4 on Math Placement"
+  | GradeRequirement            {% d => d[0] %}          # "C or higher"
+  | MajorRequirement            {% d => d[0] %}          # Major/Minor
+  | SlashNotation               {% d => d[0] %}          # "PHY 122/124"
+  | CourseOrHigher              {% d => d[0] %}          # "MAT 126 or higher"
+  | Course                      {% d => d[0] %}          # "CSE 101"
+  | Corequisite                 {% d => d[0] %}          # "Corequisite CSE 101"
+  | %NUMBER                     {% d => createCourseNode(getVal(d[0])) %} # "326" (Partial Course)
+  | CatchAllText                {% d => d[0] %}          # Fallback
 
-  # --- IGNORED / UNKNOWN ---
-  | IgnoredRequirement          {% d => d[0] %}
-  | UnknownPhrase               {% d => d[0] %}
+Corequisite ->
+    %COREQ_KW _ Course {%
+      d => {
+        const c = d[2];
+        c.isCorequisite = true;
+        return c;
+      }
+    %}
 
 # ==============================================================================
-# 4. SPECIFIC REQUIREMENTS
+# 4. STRICT RULES
 # ==============================================================================
 
-# Grade Req ("C or higher in CSE 101, CSE 102")
-GradeRequirement -> %GRADE _ %or _ (%higher | %better) _ (%IN_KW | ":") _ GradeCourseList {%
-  d => createConstraintNode(d[0].value, d[7])
-%}
+# --- Grade Req: "C or higher in CHE 129 or CHE 131" ---
+# Handles implicit department logic via GradeCourseList
+GradeRequirement ->
+    %GRADE _ (%OR_HIGHER | %OR_BETTER) _ GradeConnector _ GradeCourseList  {%
+      d => createConstraintNode(getVal(d[0]), d[6])
+    %}
+  | Course _ "(" _ %GRADE _ (%OR_HIGHER | %OR_BETTER) _ ")"      {% d => createConstraintNode(getVal(d[4]), d[0]) %}
 
-# Safe List Handling for Grade Courses
-GradeCourseList -> Course ( _ ("," | %or | %and) _ Course ):* {%
+GradeConnector ->
+    %IN_KW
+  | ":"
+  | %NOISE_PHRASE
+  | %IN_KW _ %NOISE_PHRASE
+  | %IN_KW _ ":"
+
+# Accepts Course OR Number (e.g. "CHE 332 or 326")
+GradeCourseList -> (Course | %NUMBER) ( _ ("," | %or | %and) _ (Course | %NUMBER) ):* {%
   d => {
-    const first = d[0];
-    const rest = d[1];
-    if (!rest || rest.length === 0) return first;
-
-    const ops = rest.map((r: any) => {
-       const op = r[1][0];
-       return op.type || op.text;
-    });
-
-    const hasOr = ops.some((o: string) => o && o.toLowerCase().includes('or'));
-    const courses = [first, ...rest.map((r: any) => r[3])];
-
-    return createLogicalNode(hasOr ? 'OR' : 'AND', courses);
+    const head = Array.isArray(d[0]) ? getVal(d[0]) : d[0];
+    const tail = d[1];
+    if (!tail || tail.length === 0) return head;
+    return processGradeChain(head, tail);
   }
 %}
 
-# Major Req
-MajorRequirement -> MajorList _ (%major | %minor) {%
+# --- Placement Exams (AMS 103/104 Fix) ---
+# Handles "Level 2+", "or higher"
+PlacementRequirement ->
+    ("Level" | "level") _ %NUMBER _ ("+" _):? (%OR_HIGHER _):? ("on" | "in") _ ("the" _):? CatchAllText {% () => null %}
+  | ("Placement" | "placement") _ ("Level" | "level") _ %NUMBER _ ("+" _):? (%OR_HIGHER _):? ("on" | "in") _ ("the" _):? CatchAllText {% () => null %}
+  | %NUMBER _ "+" _ ("on" | "in") _ ("the" _):? CatchAllText {% () => null %}
+
+# --- Course or higher (e.g., "MAT 126 or higher") ---
+CourseOrHigher -> Course _ (%OR_HIGHER | %OR_BETTER) {%
+  d => {
+    const course = d[0];
+    const parts = course.courseId.split(" ");
+    const dept = parts[0];
+    const num = parseInt(parts[1], 10);
+    return createQueryNode({
+        department: dept,
+        minNumber: num,
+        minCount: 1
+    });
+  }
+%}
+
+# --- Major Req (EGL 204 Fix) ---
+MajorRequirement -> MajorList _ MajorSuffix {%
   d => {
     const majors = d[0];
-    const type = d[2].value.toUpperCase();
-    if (majors.length === 1) return createAttributeNode(type, majors[0]);
-    return createLogicalNode("OR", majors.map((m: string) => createAttributeNode(type, m)));
+    const type = d[2];
+
+    if (type === "MAJOR" || type === "MINOR") {
+        if (majors.length === 1) return createAttributeNode(type, majors[0]);
+        return createLogicalNode("OR", majors.map((m: string) => createAttributeNode(type, m)));
+    }
+
+    // "Major or Minor" logic
+    if (type === "MAJOR_OR_MINOR") {
+        const nodes = majors.map((m: string) =>
+            createLogicalNode("OR", [
+                createAttributeNode("MAJOR", m),
+                createAttributeNode("MINOR", m)
+            ])
+        );
+        if (nodes.length === 1) return nodes[0];
+        return createLogicalNode("OR", nodes);
+    }
   }
 %}
 
-MajorList -> %MAJOR_CODE ( _ ("," | %or) _ %MAJOR_CODE ):* {%
+MajorSuffix ->
+    (%major | "Program")          {% () => "MAJOR" %}
+  | %minor                        {% () => "MINOR" %}
+  | %major _ "or" _ %minor        {% () => "MAJOR_OR_MINOR" %}
+  | %minor _ "or" _ %major        {% () => "MAJOR_OR_MINOR" %}
+
+MajorList -> %MAJOR_CODE ( _ ("," | %or | "/") _ %MAJOR_CODE ):* {%
   d => {
-    const first = d[0].value;
-    const rest = d[1].map((r: any) => r[3].value);
+    const first = getVal(d[0]);
+    const rest = d[1].map((r: any) => getVal(r[3]));
     return [first, ...rest];
   }
 %}
 
-# Standing Req
-StandingRequirement -> StandingList _ (%standing | %status) {%
+# --- Standing Req ---
+StandingRequirement -> StandingList _ (%OR_HIGHER _):? ("academic" _):? (%standing | %status) (_ CatchAllText):? {%
   d => {
     const codes = d[0];
-    if (codes.length === 1) return createAttributeNode("STANDING", codes[0], ">=");
-    return createLogicalNode("OR", codes.map((c: string) => createAttributeNode("STANDING", c, "=")));
+    const unknownPhrase = d[4] ? d[4][1] : null;
+
+    let standingResult;
+    if (codes.length === 1) standingResult = createAttributeNode("STANDING", codes[0], ">=");
+    else standingResult = createLogicalNode("OR", codes.map((c: string) => createAttributeNode("STANDING", c, "=")));
+
+    if (unknownPhrase) {
+        return createLogicalNode("AND", [standingResult, unknownPhrase]);
+    }
+    return standingResult;
   }
 %}
 
 StandingList -> %STANDING_CODE ( _ ("," | %or) _ %STANDING_CODE ):* {%
   d => {
-    const first = d[0].value;
-    const rest = d[1].map((r: any) => r[3].value);
+    const first = getVal(d[0]);
+    const rest = d[1].map((r: any) => getVal(r[3]));
     return [first, ...rest];
   }
 %}
 
-# Quantified ("One of the following...")
-QuantifiedReq -> NumberWord _ %of _ (%the _ %following):? ":":? _ MixedList {%
-  d => ({ type: 'MINIMUM_OF', count: d[0], children: d[7].children || [d[7]] })
-%}
-
-QuantifiedDept -> NumberWord _ %MAJOR_CODE _ %courses {%
-  d => createQueryNode({
-    department: d[2].value,
-    minCount: d[0]
-  })
-%}
-
-# Mixed List (Courses OR Ignored Phrases) with SAFE EXTRACTION
-MixedList -> (Course | IgnoredRequirement) ( _ ("," | %or) _ (Course | IgnoredRequirement) ):* {%
+# --- Slash Notation ---
+SlashNotation -> %COURSE_CODE ( _ "/" _ ( %COURSE_CODE | %NUMBER ) ):+ {%
   d => {
-     // d[0] is [Atom] (from sub-rule parenthesis) -> extract index 0
-     const head = d[0][0];
-     const tail = d[1];
-     const items = [head];
-
-     if (tail && tail.length > 0) {
-        tail.forEach((t: any) => {
-           // t is [_, Separator, _, [Atom]] -> extract Atom at index 3
-           if (t && t[3]) {
-             items.push(t[3][0]);
-           }
-        });
-     }
-
-     // Mixed lists in "One of the following" are implicitly OR
-     return createLogicalNode('OR', items);
-  }
-%}
-
-# Slash
-SlashNotation -> %COURSE_CODE ( "/" %NUMBER ):+ {%
-  d => {
-    const firstFull = d[0].value;
+    const firstFull = getVal(d[0]);
     const parts = firstFull.split(" ");
     const dept = parts[0];
-    const numbers = d[1].map((r: any) => r[1].value);
-    const courses = [firstFull, ...numbers.map((n: string) => `${dept} ${n}`)].map(c => createCourseNode(c));
+    const rest = d[1].map((r: any) => {
+        const val = getVal(r[3]);
+        return /^\d+/.test(val) ? `${dept} ${val}` : val;
+    });
+    const courses = [firstFull, ...rest].map(c => createCourseNode(c));
     return createLogicalNode('OR', courses);
   }
 %}
 
-# Basics
-Course -> %COURSE_CODE {% d => createCourseNode(d[0].value) %}
-
-NumberWord ->
-    %one {% () => 1 %} | %two {% () => 2 %} | %three {% () => 3 %} | %four {% () => 4 %} | %five {% () => 5 %}
+# --- Basic Course ---
+Course -> %COURSE_CODE {% d => createCourseNode(getVal(d[0])) %}
 
 # ==============================================================================
-# 5. IGNORED / UNKNOWN HANDLERS
+# 5. THE CATCH-ALL
 # ==============================================================================
 
-IgnoredRequirement ->
-    # 1. Permissions (Fixed: added : before +)
-    %permission _ (%of _):? (%instructor | %department | %coordinator | %director | %program):+
-    {% d => ({ type: 'UNKNOWN', text: "Permission Requirement" }) %}
+CatchAllText -> NonLogicWord ( _ NonLogicWord ):* {%
+  d => {
+    const first = d[0];
+    const rest = d[1].map((r: any) => r[1]).join(" ");
+    const fullText = rest ? first + " " + rest : first;
+    return { type: 'UNKNOWN', text: fullText.trim() };
+  }
+%}
 
-  | # 2. Placement Scores (Fixed: added : before +, replaced %in with %IN_KW)
-    (%level | %score) _ %NUMBER (_ %or _ (%higher | %better)):? _ (%on | %IN_KW | %of) _ (%the):? _ (%math | %writing | %chemistry | %placement | %exam):+
-    {% d => ({ type: 'UNKNOWN', text: "Placement Exam Score" }) %}
-
-  | (%math | %writing | %chemistry) _ %placement _ (%level | %score) _ %NUMBER
-    {% d => ({ type: 'UNKNOWN', text: "Placement Exam Score" }) %}
-  | %MPE _ %level _ %NUMBER
-    {% d => ({ type: 'UNKNOWN', text: "MPE Score" }) %}
-
-  | # 3. GenEds
-    (%DEC | %SBC) _ %WORD
-    {% d => ({ type: 'UNKNOWN', text: "GenEd Requirement" }) %}
-  | %satisfaction _ %of _ %entry _ %skill
-    {% d => ({ type: 'UNKNOWN', text: "Entry Skill Requirement" }) %}
-  | %Any _ %NUMBER _ %level _ %course
-    {% d => ({ type: 'UNKNOWN', text: "Any Level Course" }) %}
-
-  | # 4. Stray Keywords
-    (%major | %minor | %standing | %status | %IN_KW)
-    {% d => ({ type: 'UNKNOWN', text: d[0][0].value }) %}
-
-UnknownPhrase -> %UNKNOWN_PHRASE {% d => ({ type: 'UNKNOWN', text: d[0].value }) %}
+NonLogicWord ->
+    %WORD           {% d => getVal(d[0]) %}
+  | %NUMBER         {% d => getVal(d[0]) %}
+  | %URL            {% d => "LINK" %}
+  | %major          {% d => "major" %}
+  | %minor          {% d => "minor" %}
+  | %standing       {% d => "standing" %}
+  | %status         {% d => "status" %}
+  | %higher         {% d => "higher" %}
+  | %better         {% d => "better" %}
+  | %OR_HIGHER      {% d => "or higher" %}
+  | %OR_BETTER      {% d => "or better" %}
+  | %IN_KW          {% d => "in" %}
+  | %GRADE          {% d => getVal(d[0]) %}
+  | %MAJOR_CODE     {% d => getVal(d[0]) %}
+  | %UNKNOWN_CHAR   {% d => getVal(d[0]) %}
+  | ":"             {% d => ":" %}
+  | "+"             {% d => "+" %}
+  | "-"             {% d => "-" %}
+  | "."             {% d => "." %}
+  | "("             {% d => "(" %}
+  | ")"             {% d => ")" %}
 
 _ -> %WS:* {% () => null %}
 
@@ -280,8 +339,24 @@ import moo from "moo";
 const lexer = moo.compile({
   WS:      /[ \t\u00A0]+/,
 
+  URL:     /https?:\/\/[^\s]+/,
+
+  // 1. LOGIC OPERATORS
+  "OR_HIGHER": { match: /\b[Oo][Rr]\s+[Hh][Ii][Gg][Hh][Ee][Rr]\b/, value: s => "OR_HIGHER" },
+  "OR_BETTER": { match: /\b[Oo][Rr]\s+[Bb][Ee][Tt][Tt][Ee][Rr]\b/, value: s => "OR_BETTER" },
   "or":        /\b[Oo][Rr]\b/,
   "and":       /\b[Aa][Nn][Dd]\b/,
+  ",":         ",",
+  ";":         ";",
+  "(":         "(",
+  ")":         ")",
+  "/":         "/",
+
+  // 2. NOISE PHRASES
+  NOISE_PHRASE: /[Oo]ne [Oo]f [Tt]he [Ff]ollowing|[Tt]wo [Oo]f [Tt]he [Ff]ollowing|[Aa]ny [Oo]ne [Oo]f [Tt]he [Ff]ollowing|[Tt]he [Ff]ollowing/,
+  COREQ_KW:    /\b[Cc]orequisite:?|\b[Cc]o-requisite:?/,
+
+  // 3. STRICT KEYWORDS
   "better":    /\b[Bb][Ee][Tt][Tt][Ee][Rr]\b/,
   "higher":    /\b[Hh][Ii][Gg][Hh][Ee][Rr]\b/,
   "IN_KW":     /\b[Ii][Nn]\b/,
@@ -289,64 +364,18 @@ const lexer = moo.compile({
   "minor":     /\b[Mm][Ii][Nn][Oo][Rr]\b/,
   "standing":  /\b[Ss][Tt][Aa][Nn][Dd][Ii][Nn][Gg]\b/,
   "status":    /\b[Ss][Tt][Aa][Tt][Uu][Ss]\b/,
-  "of":        /\b[Oo][Ff]\b/,
-  "the":       /\b[Tt][Hh][Ee]\b/,
-  "following": /\b[Ff][Oo][Ll][Ll][Oo][Ww][Ii][Nn][Gg]\b/,
-  "courses":   /\b[Cc][Oo][Uu][Rr][Ss][Ee][Ss]?\b/,
-  "Any":       /\b[Aa][Nn][Yy]\b/,
 
-  // Permission Keywords
-  "permission": /\b[Pp][Ee][Rr][Mm][Ii][Ss][Ss][Ii][Oo][Nn]\b/,
-  "instructor": /\b[Ii][Nn][Ss][Tt][Rr][Uu][Cc][Tt][Oo][Rr]\b/,
-  "department": /\b[Dd][Ee][Pp][Aa][Rr][Tt][Mm][Ee][Nn][Tt]\b/,
-  "director":   /\b[Dd][Ii][Rr][Ee][Cc][Tt][Oo][Rr]\b/,
-  "coordinator":/\b[Cc][Oo][Oo][Rr][Dd][Ii][Nn][Aa][Tt][Oo][Rr]\b/,
-  "program":    /\b[Pp][Rr][Oo][Gg][Rr][Aa][Mm]\b/,
+  // 4. DATA TOKENS
+  COURSE_CODE: /[A-Z]{3}\s+\d{3}[A-Z]?/,
+  GRADE:       { match: /\b[A-DF][+-]?\b/, value: x => x.toUpperCase() },
+  MAJOR_CODE:  /\b[A-Z]{3}\b/,
+  STANDING_CODE: /\b[Uu][1-4]\b/,
 
-  // Placement/Score Keywords
-  "level":     /\b[Ll][Ee][Vv][Ee][Ll]\b/,
-  "score":     /\b[Ss][Cc][Oo][Rr][Ee]\b/,
-  "on":        /\b[Oo][Nn]\b/,
-  "math":      /\b(?:[Mm][Aa][Tt][Hh]|[Mm][Aa][Tt][Hh][Ee][Mm][Aa][Tt][Ii][Cc][Ss])\b/,
-  "writing":   /\b[Ww][Rr][Ii][Tt][Ii][Nn][Gg]\b/,
-  "chemistry": /\b[Cc][Hh][Ee][Mm][Ii][Ss][Tt][Rr][Yy]\b/,
-  "placement": /\b[Pp][Ll][Aa][Cc][Ee][Mm][Ee][Nn][Tt]\b/,
-  "exam":      /\b(?:[Ee][Xx][Aa][Mm]|[Ee][Xx][Aa][Mm][Ii][Nn][Aa][Tt][Ii][Oo][Nn])\b/,
-  "MPE":       /\bMPE\b/,
-  "DEC":       /D\.?E\.?C\.?/,
-  "SBC":       /\bSBC\b/,
-  "satisfaction": /\b[Ss][Aa][Tt][Ii][Ss][Ff][Aa][Cc][Tt][Ii][Oo][Nn]\b/,
-  "entry":     /\b[Ee][Nn][Tt][Rr][Yy]\b/,
-  "skill":     /\b[Ss][Kk][Ii][Ll][Ll]\b/,
+  // 5. GENERIC WORDS
+  NUMBER:      { match: /[0-9]+/, value: s => s },
+  WORD:        { match: /[a-zA-Z_]+/, value: s => s },
 
-  "one":   /\b[Oo][Nn][Ee]\b/,
-  "two":   /\b[Tt][Ww][Oo]\b/,
-  "three": /\b[Tt][Hh][Rr][Ee][Ee]\b/,
-  "four":  /\b[Ff][Oo][Uu][Rr]\b/,
-  "five":  /\b[Ff][Ii][Vv][Ee]\b/,
-
-  ",": ",",
-  ";": ";",
-  ":": ":",
-  "/": "/",
-  "(": "(",
-  ")": ")",
-
-  COURSE_CODE: /[A-Za-z]{3}\s+\d{3}[A-Za-z]?/,
-
-  NUMBER:      { match: /[0-9]+(?:\+)?/, value: (s: any) => s },
-
-  GRADE:       { match: /[A-DF][+-]?(?=\s+[Oo][Rr]\s+(?:[Hh][Ii][Gg][Hh][Ee][Rr]|[Bb][Ee][Tt][Tt][Ee][Rr]))/, value: (x: any) => x.toUpperCase() },
-  MAJOR_CODE:  /[A-Z]{3}(?=\s+(?:[Mm][Aa][Jj][Oo][Rr]|[Mm][Ii][Nn][Oo][Rr]|[Oo][Rr])|,|\s*$)/,
-  STANDING_CODE: /[Uu]\d+(?=\s+(?:[Ss][Tt][Aa][Nn][Dd][Ii][Nn][Gg]|[Ss][Tt][Aa][Tt][Uu][Ss])|\s*,|\s+[Oo][Rr])/,
-  WORD:        /[A-Z]+/,
-
-  UNKNOWN_PHRASE: {
-    match: /(?:https?:\/\/[^\s,;)]+|[^,;()]+?)(?=\s*(?:,|$|;|\bor\b|\band\b))/,
-    value: (s: any) => s.trim(),
-    lineBreaks: true
-  },
-
-  UNEXPECTED: { match: /./, lineBreaks: true }
+  // 6. SYMBOLS
+  UNKNOWN_CHAR: { match: /[^,;()\/ \t\u00A0\n\r]+/, value: s => s },
 });
 %}

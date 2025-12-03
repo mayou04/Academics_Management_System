@@ -5,9 +5,12 @@
 function id(d: any[]): any { return d[0]; }
 declare var and: any;
 declare var or: any;
+declare var NOISE_PHRASE: any;
+declare var COREQ_KW: any;
+declare var NUMBER: any;
 declare var GRADE: any;
-declare var higher: any;
-declare var better: any;
+declare var OR_HIGHER: any;
+declare var OR_BETTER: any;
 declare var IN_KW: any;
 declare var major: any;
 declare var minor: any;
@@ -15,41 +18,12 @@ declare var MAJOR_CODE: any;
 declare var standing: any;
 declare var status: any;
 declare var STANDING_CODE: any;
-declare var of: any;
-declare var the: any;
-declare var following: any;
-declare var courses: any;
 declare var COURSE_CODE: any;
-declare var NUMBER: any;
-declare var one: any;
-declare var two: any;
-declare var three: any;
-declare var four: any;
-declare var five: any;
-declare var permission: any;
-declare var instructor: any;
-declare var department: any;
-declare var coordinator: any;
-declare var director: any;
-declare var program: any;
-declare var level: any;
-declare var score: any;
-declare var on: any;
-declare var math: any;
-declare var writing: any;
-declare var chemistry: any;
-declare var placement: any;
-declare var exam: any;
-declare var MPE: any;
-declare var DEC: any;
-declare var SBC: any;
 declare var WORD: any;
-declare var satisfaction: any;
-declare var entry: any;
-declare var skill: any;
-declare var Any: any;
-declare var course: any;
-declare var UNKNOWN_PHRASE: any;
+declare var URL: any;
+declare var higher: any;
+declare var better: any;
+declare var UNKNOWN_CHAR: any;
 declare var WS: any;
 
   import {
@@ -57,65 +31,90 @@ declare var WS: any;
     createCourseNode,
     createConstraintNode,
     createAttributeNode,
-    deepFlatten,
     createQueryNode,
+    deepFlatten,
   } from "./parser.service";
 
-  // --- CHAIN PROCESSOR ---
-  // converting flat lists "A, B, or C" into logical trees
-  function processChain(head: any, tail: any[]) {
+  // --- HELPER: Safe Token Accessor ---
+  const getVal = (d: any) => {
+    if (!d) return null;
+    if (Array.isArray(d) && d.length > 0) return getVal(d[0]);
+    if (d && d.value) return d.value;
+    if (d && d.text) return d.text;
+    return d;
+  };
+
+  // --- HELPER: Logic Processor with Department Back-filling ---
+  // Handles: "CHE 332 or 326" -> CHE 326
+  function processGradeChain(head: any, tail: any[]) {
     if (!tail || tail.length === 0) return head;
+
+    // Attempt to extract department from head if it is a course node
+    let lastDept = null;
+    if (head && head.type === 'COURSE' && head.courseId) {
+        lastDept = head.courseId.split(' ')[0];
+    }
+
     const items = [head];
     const ops = [];
 
     for (const t of tail) {
-      // tail element is: [ _, Separator, _, Atom ]
       const opToken = t[1];
-      const item = t[3];
+      let item = getVal(t[3]);
 
-      let type = 'COMMA';
+      // If item is just a number (e.g. "326") and we have a dept, convert to CourseNode
+      if (typeof item === 'string' && /^\d+$/.test(item) && lastDept) {
+          item = createCourseNode(`${lastDept} ${item}`);
+      }
 
-      // robustly determine if separator is AND, OR, or COMMA
-      if (opToken && opToken.type) type = opToken.type;
-      else if (Array.isArray(opToken)) {
-         const flatOp = deepFlatten(opToken);
-         if (flatOp && typeof flatOp === 'object' && flatOp.type) type = flatOp.type;
-         else if (Array.isArray(flatOp)) {
-            const last = flatOp.find((x: any) => x && (x.type === 'and' || x.type === 'or'));
-            type = last ? last.type : 'comma';
-         }
+      // Update department for next iteration if current item is a course
+      if (item && item.type === 'COURSE' && item.courseId) {
+         lastDept = item.courseId.split(' ')[0];
+      }
+
+      let type = 'comma';
+      if (opToken) {
+         const raw = getVal(opToken);
+         if (raw === ',' || raw === ';') type = 'and';
+         if (raw && /or/i.test(raw)) type = 'or';
+         if (raw && /and/i.test(raw)) type = 'and';
       }
       ops.push(type);
       items.push(item);
     }
 
     const hasOr = ops.some(o => o === 'or');
-    const hasAnd = ops.some(o => o === 'and');
+    let res;
+    if (hasOr) res = createLogicalNode('OR', items);
+    else res = createLogicalNode('AND', items);
+    
+    return res;
+  }
 
-    // "A, B, or C" -> OR
-    if (hasOr && !hasAnd) return createLogicalNode('OR', items);
+  // --- STANDARD LOGIC PROCESSOR ---
+  function processChain(head: any, tail: any[]) {
+    if (!tail || tail.length === 0) return head;
+    const items = [head];
+    const ops = [];
 
-    // "A, B, and C" -> AND
-    if ((hasAnd && !hasOr) || (!hasAnd && !hasOr)) return createLogicalNode('AND', items);
+    for (const t of tail) {
+      const opToken = t[1];
+      const item = t[3];
+      let type = 'comma';
 
-    // "A and B or C" -> Mixed logic split by OR
-    if (hasOr && hasAnd) {
-      let currentAndGroup = [items[0]];
-      const orGroups = [];
-      for (let i = 0; i < ops.length; i++) {
-        if (ops[i] === 'or') {
-          if (currentAndGroup.length === 1) orGroups.push(currentAndGroup[0]);
-          else orGroups.push(createLogicalNode('AND', currentAndGroup));
-          currentAndGroup = [items[i+1]];
-        } else {
-          currentAndGroup.push(items[i+1]);
-        }
+      if (opToken) {
+         const raw = getVal(opToken);
+         if (raw === ',' || raw === ';') type = 'and';
+         if (raw && /or/i.test(raw)) type = 'or';
+         if (raw && /and/i.test(raw)) type = 'and';
       }
-      if (currentAndGroup.length === 1) orGroups.push(currentAndGroup[0]);
-      else orGroups.push(createLogicalNode('AND', currentAndGroup));
-      return createLogicalNode('OR', orGroups);
+
+      ops.push(type);
+      items.push(item);
     }
 
+    const hasOr = ops.some(o => o === 'or');
+    if (hasOr) return createLogicalNode('OR', items);
     return createLogicalNode('AND', items);
   }
 
@@ -125,8 +124,24 @@ import moo from "moo";
 const lexer = moo.compile({
   WS:      /[ \t\u00A0]+/,
 
+  URL:     /https?:\/\/[^\s]+/,
+
+  // 1. LOGIC OPERATORS
+  "OR_HIGHER": { match: /\b[Oo][Rr]\s+[Hh][Ii][Gg][Hh][Ee][Rr]\b/, value: s => "OR_HIGHER" },
+  "OR_BETTER": { match: /\b[Oo][Rr]\s+[Bb][Ee][Tt][Tt][Ee][Rr]\b/, value: s => "OR_BETTER" },
   "or":        /\b[Oo][Rr]\b/,
   "and":       /\b[Aa][Nn][Dd]\b/,
+  ",":         ",",
+  ";":         ";",
+  "(":         "(",
+  ")":         ")",
+  "/":         "/",
+
+  // 2. NOISE PHRASES
+  NOISE_PHRASE: /[Oo]ne [Oo]f [Tt]he [Ff]ollowing|[Tt]wo [Oo]f [Tt]he [Ff]ollowing|[Aa]ny [Oo]ne [Oo]f [Tt]he [Ff]ollowing|[Tt]he [Ff]ollowing/,
+  COREQ_KW:    /\b[Cc]orequisite:?|\b[Cc]o-requisite:?/,
+
+  // 3. STRICT KEYWORDS
   "better":    /\b[Bb][Ee][Tt][Tt][Ee][Rr]\b/,
   "higher":    /\b[Hh][Ii][Gg][Hh][Ee][Rr]\b/,
   "IN_KW":     /\b[Ii][Nn]\b/,
@@ -134,65 +149,19 @@ const lexer = moo.compile({
   "minor":     /\b[Mm][Ii][Nn][Oo][Rr]\b/,
   "standing":  /\b[Ss][Tt][Aa][Nn][Dd][Ii][Nn][Gg]\b/,
   "status":    /\b[Ss][Tt][Aa][Tt][Uu][Ss]\b/,
-  "of":        /\b[Oo][Ff]\b/,
-  "the":       /\b[Tt][Hh][Ee]\b/,
-  "following": /\b[Ff][Oo][Ll][Ll][Oo][Ww][Ii][Nn][Gg]\b/,
-  "courses":   /\b[Cc][Oo][Uu][Rr][Ss][Ee][Ss]?\b/,
-  "Any":       /\b[Aa][Nn][Yy]\b/,
 
-  // Permission Keywords
-  "permission": /\b[Pp][Ee][Rr][Mm][Ii][Ss][Ss][Ii][Oo][Nn]\b/,
-  "instructor": /\b[Ii][Nn][Ss][Tt][Rr][Uu][Cc][Tt][Oo][Rr]\b/,
-  "department": /\b[Dd][Ee][Pp][Aa][Rr][Tt][Mm][Ee][Nn][Tt]\b/,
-  "director":   /\b[Dd][Ii][Rr][Ee][Cc][Tt][Oo][Rr]\b/,
-  "coordinator":/\b[Cc][Oo][Oo][Rr][Dd][Ii][Nn][Aa][Tt][Oo][Rr]\b/,
-  "program":    /\b[Pp][Rr][Oo][Gg][Rr][Aa][Mm]\b/,
+  // 4. DATA TOKENS
+  COURSE_CODE: /[A-Z]{3}\s+\d{3}[A-Z]?/,
+  GRADE:       { match: /\b[A-DF][+-]?\b/, value: x => x.toUpperCase() },
+  MAJOR_CODE:  /\b[A-Z]{3}\b/,
+  STANDING_CODE: /\b[Uu][1-4]\b/,
 
-  // Placement/Score Keywords
-  "level":     /\b[Ll][Ee][Vv][Ee][Ll]\b/,
-  "score":     /\b[Ss][Cc][Oo][Rr][Ee]\b/,
-  "on":        /\b[Oo][Nn]\b/,
-  "math":      /\b(?:[Mm][Aa][Tt][Hh]|[Mm][Aa][Tt][Hh][Ee][Mm][Aa][Tt][Ii][Cc][Ss])\b/,
-  "writing":   /\b[Ww][Rr][Ii][Tt][Ii][Nn][Gg]\b/,
-  "chemistry": /\b[Cc][Hh][Ee][Mm][Ii][Ss][Tt][Rr][Yy]\b/,
-  "placement": /\b[Pp][Ll][Aa][Cc][Ee][Mm][Ee][Nn][Tt]\b/,
-  "exam":      /\b(?:[Ee][Xx][Aa][Mm]|[Ee][Xx][Aa][Mm][Ii][Nn][Aa][Tt][Ii][Oo][Nn])\b/,
-  "MPE":       /\bMPE\b/,
-  "DEC":       /D\.?E\.?C\.?/,
-  "SBC":       /\bSBC\b/,
-  "satisfaction": /\b[Ss][Aa][Tt][Ii][Ss][Ff][Aa][Cc][Tt][Ii][Oo][Nn]\b/,
-  "entry":     /\b[Ee][Nn][Tt][Rr][Yy]\b/,
-  "skill":     /\b[Ss][Kk][Ii][Ll][Ll]\b/,
+  // 5. GENERIC WORDS
+  NUMBER:      { match: /[0-9]+/, value: s => s },
+  WORD:        { match: /[a-zA-Z_]+/, value: s => s },
 
-  "one":   /\b[Oo][Nn][Ee]\b/,
-  "two":   /\b[Tt][Ww][Oo]\b/,
-  "three": /\b[Tt][Hh][Rr][Ee][Ee]\b/,
-  "four":  /\b[Ff][Oo][Uu][Rr]\b/,
-  "five":  /\b[Ff][Ii][Vv][Ee]\b/,
-
-  ",": ",",
-  ";": ";",
-  ":": ":",
-  "/": "/",
-  "(": "(",
-  ")": ")",
-
-  COURSE_CODE: /[A-Za-z]{3}\s+\d{3}[A-Za-z]?/,
-
-  NUMBER:      { match: /[0-9]+(?:\+)?/, value: (s: any) => s },
-
-  GRADE:       { match: /[A-DF][+-]?(?=\s+[Oo][Rr]\s+(?:[Hh][Ii][Gg][Hh][Ee][Rr]|[Bb][Ee][Tt][Tt][Ee][Rr]))/, value: (x: any) => x.toUpperCase() },
-  MAJOR_CODE:  /[A-Z]{3}(?=\s+(?:[Mm][Aa][Jj][Oo][Rr]|[Mm][Ii][Nn][Oo][Rr]|[Oo][Rr])|,|\s*$)/,
-  STANDING_CODE: /[Uu]\d+(?=\s+(?:[Ss][Tt][Aa][Nn][Dd][Ii][Nn][Gg]|[Ss][Tt][Aa][Tt][Uu][Ss])|\s*,|\s+[Oo][Rr])/,
-  WORD:        /[A-Z]+/,
-
-  UNKNOWN_PHRASE: {
-    match: /(?:https?:\/\/[^\s,;)]+|[^,;()]+?)(?=\s*(?:,|$|;|\bor\b|\band\b))/,
-    value: (s: any) => s.trim(),
-    lineBreaks: true
-  },
-
-  UNEXPECTED: { match: /./, lineBreaks: true }
+  // 6. SYMBOLS
+  UNKNOWN_CHAR: { match: /[^,;()\/ \t\u00A0\n\r]+/, value: s => s },
 });
 
 interface NearleyToken {
@@ -225,94 +194,201 @@ interface Grammar {
 const grammar: Grammar = {
   Lexer: lexer,
   ParserRules: [
-    {"name": "Main", "symbols": ["_", "SemicolonExpr", "_"], "postprocess": d => deepFlatten(d[1])},
-    {"name": "SemicolonExpr$ebnf$1$subexpression$1", "symbols": ["_", (lexer.has("and") ? {type: "and"} : and)]},
+    {"name": "Main", "symbols": ["_", "SemicolonExpr", "_"], "postprocess": d => d[1]},
+    {"name": "SemicolonExpr$ebnf$1$subexpression$1", "symbols": [(lexer.has("and") ? {type: "and"} : and)]},
+    {"name": "SemicolonExpr$ebnf$1$subexpression$1", "symbols": [(lexer.has("or") ? {type: "or"} : or)]},
     {"name": "SemicolonExpr$ebnf$1", "symbols": ["SemicolonExpr$ebnf$1$subexpression$1"], "postprocess": id},
     {"name": "SemicolonExpr$ebnf$1", "symbols": [], "postprocess": () => null},
-    {"name": "SemicolonExpr", "symbols": ["SemicolonExpr", "_", {"literal":";"}, "SemicolonExpr$ebnf$1", "_", "ChainExpr"], "postprocess": 
-        d => createLogicalNode('AND', [d[0], d[5]])
-          },
+    {"name": "SemicolonExpr", "symbols": ["ChainExpr", "_", {"literal":";"}, "_", "SemicolonExpr$ebnf$1", "_", "SemicolonExpr"], "postprocess": d => createLogicalNode('AND', [d[0], d[6]])},
     {"name": "SemicolonExpr", "symbols": ["ChainExpr"], "postprocess": d => d[0]},
-    {"name": "ChainExpr$ebnf$1", "symbols": []},
-    {"name": "ChainExpr$ebnf$1$subexpression$1", "symbols": ["_", "Separator", "_", "Atom"]},
-    {"name": "ChainExpr$ebnf$1", "symbols": ["ChainExpr$ebnf$1", "ChainExpr$ebnf$1$subexpression$1"], "postprocess": (d) => d[0].concat([d[1]])},
-    {"name": "ChainExpr", "symbols": ["Atom", "ChainExpr$ebnf$1"], "postprocess": 
-        d => processChain(d[0], d[1])
+    {"name": "ChainExpr$ebnf$1", "symbols": ["PreNoise"], "postprocess": id},
+    {"name": "ChainExpr$ebnf$1", "symbols": [], "postprocess": () => null},
+    {"name": "ChainExpr$ebnf$2", "symbols": []},
+    {"name": "ChainExpr$ebnf$2$subexpression$1", "symbols": ["_", "Separator", "_", "Atom"]},
+    {"name": "ChainExpr$ebnf$2", "symbols": ["ChainExpr$ebnf$2", "ChainExpr$ebnf$2$subexpression$1"], "postprocess": (d) => d[0].concat([d[1]])},
+    {"name": "ChainExpr$ebnf$3", "symbols": ["PostNoise"], "postprocess": id},
+    {"name": "ChainExpr$ebnf$3", "symbols": [], "postprocess": () => null},
+    {"name": "ChainExpr", "symbols": ["ChainExpr$ebnf$1", "Atom", "ChainExpr$ebnf$2", "ChainExpr$ebnf$3"], "postprocess": 
+        d => processChain(d[1], d[2])
         },
-    {"name": "Separator", "symbols": [{"literal":","}], "postprocess": d => ({ type: 'comma' })},
-    {"name": "Separator", "symbols": [(lexer.has("and") ? {type: "and"} : and)], "postprocess": d => ({ type: 'and' })},
-    {"name": "Separator", "symbols": [(lexer.has("or") ? {type: "or"} : or)], "postprocess": d => ({ type: 'or' })},
-    {"name": "Separator", "symbols": [{"literal":","}, "_", (lexer.has("and") ? {type: "and"} : and)], "postprocess": d => ({ type: 'and' })},
-    {"name": "Separator", "symbols": [{"literal":","}, "_", (lexer.has("or") ? {type: "or"} : or)], "postprocess": d => ({ type: 'or' })},
+    {"name": "PreNoise$subexpression$1", "symbols": [(lexer.has("NOISE_PHRASE") ? {type: "NOISE_PHRASE"} : NOISE_PHRASE)]},
+    {"name": "PreNoise$subexpression$1", "symbols": [(lexer.has("COREQ_KW") ? {type: "COREQ_KW"} : COREQ_KW)]},
+    {"name": "PreNoise$subexpression$2", "symbols": [{"literal":":"}]},
+    {"name": "PreNoise$subexpression$2", "symbols": ["_"]},
+    {"name": "PreNoise", "symbols": ["PreNoise$subexpression$1", "_", "PreNoise$subexpression$2", "_"], "postprocess": () => null},
+    {"name": "PostNoise", "symbols": ["_", {"literal":"."}], "postprocess": () => null},
+    {"name": "Separator", "symbols": [{"literal":","}], "postprocess": d => ({ type: 'comma', value: ',' })},
+    {"name": "Separator", "symbols": [(lexer.has("and") ? {type: "and"} : and)], "postprocess": d => ({ type: 'and', value: 'and' })},
+    {"name": "Separator", "symbols": [(lexer.has("or") ? {type: "or"} : or)], "postprocess": d => ({ type: 'or', value: 'or' })},
+    {"name": "Separator", "symbols": [{"literal":","}, "_", (lexer.has("and") ? {type: "and"} : and)], "postprocess": d => ({ type: 'and', value: 'and' })},
+    {"name": "Separator", "symbols": [{"literal":","}, "_", (lexer.has("or") ? {type: "or"} : or)], "postprocess": d => ({ type: 'or', value: 'or' })},
+    {"name": "Separator", "symbols": [{"literal":"/"}], "postprocess": d => ({ type: 'or', value: 'or' })},
     {"name": "Atom", "symbols": [{"literal":"("}, "_", "SemicolonExpr", "_", {"literal":")"}], "postprocess": d => d[2]},
+    {"name": "Atom", "symbols": ["StandingRequirement"], "postprocess": d => d[0]},
+    {"name": "Atom", "symbols": ["PlacementRequirement"], "postprocess": d => d[0]},
     {"name": "Atom", "symbols": ["GradeRequirement"], "postprocess": d => d[0]},
     {"name": "Atom", "symbols": ["MajorRequirement"], "postprocess": d => d[0]},
-    {"name": "Atom", "symbols": ["StandingRequirement"], "postprocess": d => d[0]},
-    {"name": "Atom", "symbols": ["QuantifiedReq"], "postprocess": d => d[0]},
-    {"name": "Atom", "symbols": ["QuantifiedDept"], "postprocess": d => d[0]},
     {"name": "Atom", "symbols": ["SlashNotation"], "postprocess": d => d[0]},
+    {"name": "Atom", "symbols": ["CourseOrHigher"], "postprocess": d => d[0]},
     {"name": "Atom", "symbols": ["Course"], "postprocess": d => d[0]},
-    {"name": "Atom", "symbols": ["IgnoredRequirement"], "postprocess": d => d[0]},
-    {"name": "Atom", "symbols": ["UnknownPhrase"], "postprocess": d => d[0]},
-    {"name": "GradeRequirement$subexpression$1", "symbols": [(lexer.has("higher") ? {type: "higher"} : higher)]},
-    {"name": "GradeRequirement$subexpression$1", "symbols": [(lexer.has("better") ? {type: "better"} : better)]},
-    {"name": "GradeRequirement$subexpression$2", "symbols": [(lexer.has("IN_KW") ? {type: "IN_KW"} : IN_KW)]},
-    {"name": "GradeRequirement$subexpression$2", "symbols": [{"literal":":"}]},
-    {"name": "GradeRequirement", "symbols": [(lexer.has("GRADE") ? {type: "GRADE"} : GRADE), "_", (lexer.has("or") ? {type: "or"} : or), "_", "GradeRequirement$subexpression$1", "_", "GradeRequirement$subexpression$2", "_", "GradeCourseList"], "postprocess": 
-        d => createConstraintNode(d[0].value, d[7])
-        },
+    {"name": "Atom", "symbols": ["Corequisite"], "postprocess": d => d[0]},
+    {"name": "Atom", "symbols": [(lexer.has("NUMBER") ? {type: "NUMBER"} : NUMBER)], "postprocess": d => createCourseNode(getVal(d[0]))},
+    {"name": "Atom", "symbols": ["CatchAllText"], "postprocess": d => d[0]},
+    {"name": "Corequisite", "symbols": [(lexer.has("COREQ_KW") ? {type: "COREQ_KW"} : COREQ_KW), "_", "Course"], "postprocess": 
+        d => {
+          const c = d[2];
+          c.isCorequisite = true;
+          return c;
+        }
+            },
+    {"name": "GradeRequirement$subexpression$1", "symbols": [(lexer.has("OR_HIGHER") ? {type: "OR_HIGHER"} : OR_HIGHER)]},
+    {"name": "GradeRequirement$subexpression$1", "symbols": [(lexer.has("OR_BETTER") ? {type: "OR_BETTER"} : OR_BETTER)]},
+    {"name": "GradeRequirement", "symbols": [(lexer.has("GRADE") ? {type: "GRADE"} : GRADE), "_", "GradeRequirement$subexpression$1", "_", "GradeConnector", "_", "GradeCourseList"], "postprocess": 
+        d => createConstraintNode(getVal(d[0]), d[6])
+            },
+    {"name": "GradeRequirement$subexpression$2", "symbols": [(lexer.has("OR_HIGHER") ? {type: "OR_HIGHER"} : OR_HIGHER)]},
+    {"name": "GradeRequirement$subexpression$2", "symbols": [(lexer.has("OR_BETTER") ? {type: "OR_BETTER"} : OR_BETTER)]},
+    {"name": "GradeRequirement", "symbols": ["Course", "_", {"literal":"("}, "_", (lexer.has("GRADE") ? {type: "GRADE"} : GRADE), "_", "GradeRequirement$subexpression$2", "_", {"literal":")"}], "postprocess": d => createConstraintNode(getVal(d[4]), d[0])},
+    {"name": "GradeConnector", "symbols": [(lexer.has("IN_KW") ? {type: "IN_KW"} : IN_KW)]},
+    {"name": "GradeConnector", "symbols": [{"literal":":"}]},
+    {"name": "GradeConnector", "symbols": [(lexer.has("NOISE_PHRASE") ? {type: "NOISE_PHRASE"} : NOISE_PHRASE)]},
+    {"name": "GradeConnector", "symbols": [(lexer.has("IN_KW") ? {type: "IN_KW"} : IN_KW), "_", (lexer.has("NOISE_PHRASE") ? {type: "NOISE_PHRASE"} : NOISE_PHRASE)]},
+    {"name": "GradeConnector", "symbols": [(lexer.has("IN_KW") ? {type: "IN_KW"} : IN_KW), "_", {"literal":":"}]},
+    {"name": "GradeCourseList$subexpression$1", "symbols": ["Course"]},
+    {"name": "GradeCourseList$subexpression$1", "symbols": [(lexer.has("NUMBER") ? {type: "NUMBER"} : NUMBER)]},
     {"name": "GradeCourseList$ebnf$1", "symbols": []},
     {"name": "GradeCourseList$ebnf$1$subexpression$1$subexpression$1", "symbols": [{"literal":","}]},
     {"name": "GradeCourseList$ebnf$1$subexpression$1$subexpression$1", "symbols": [(lexer.has("or") ? {type: "or"} : or)]},
     {"name": "GradeCourseList$ebnf$1$subexpression$1$subexpression$1", "symbols": [(lexer.has("and") ? {type: "and"} : and)]},
-    {"name": "GradeCourseList$ebnf$1$subexpression$1", "symbols": ["_", "GradeCourseList$ebnf$1$subexpression$1$subexpression$1", "_", "Course"]},
+    {"name": "GradeCourseList$ebnf$1$subexpression$1$subexpression$2", "symbols": ["Course"]},
+    {"name": "GradeCourseList$ebnf$1$subexpression$1$subexpression$2", "symbols": [(lexer.has("NUMBER") ? {type: "NUMBER"} : NUMBER)]},
+    {"name": "GradeCourseList$ebnf$1$subexpression$1", "symbols": ["_", "GradeCourseList$ebnf$1$subexpression$1$subexpression$1", "_", "GradeCourseList$ebnf$1$subexpression$1$subexpression$2"]},
     {"name": "GradeCourseList$ebnf$1", "symbols": ["GradeCourseList$ebnf$1", "GradeCourseList$ebnf$1$subexpression$1"], "postprocess": (d) => d[0].concat([d[1]])},
-    {"name": "GradeCourseList", "symbols": ["Course", "GradeCourseList$ebnf$1"], "postprocess": 
+    {"name": "GradeCourseList", "symbols": ["GradeCourseList$subexpression$1", "GradeCourseList$ebnf$1"], "postprocess": 
         d => {
-          const first = d[0];
-          const rest = d[1];
-          if (!rest || rest.length === 0) return first;
-        
-          const ops = rest.map((r: any) => {
-             const op = r[1][0];
-             return op.type || op.text;
-          });
-        
-          const hasOr = ops.some((o: string) => o && o.toLowerCase().includes('or'));
-          const courses = [first, ...rest.map((r: any) => r[3])];
-        
-          return createLogicalNode(hasOr ? 'OR' : 'AND', courses);
+          const head = Array.isArray(d[0]) ? getVal(d[0]) : d[0];
+          const tail = d[1];
+          if (!tail || tail.length === 0) return head;
+          return processGradeChain(head, tail);
         }
         },
-    {"name": "MajorRequirement$subexpression$1", "symbols": [(lexer.has("major") ? {type: "major"} : major)]},
-    {"name": "MajorRequirement$subexpression$1", "symbols": [(lexer.has("minor") ? {type: "minor"} : minor)]},
-    {"name": "MajorRequirement", "symbols": ["MajorList", "_", "MajorRequirement$subexpression$1"], "postprocess": 
+    {"name": "PlacementRequirement$subexpression$1", "symbols": [{"literal":"Level"}]},
+    {"name": "PlacementRequirement$subexpression$1", "symbols": [{"literal":"level"}]},
+    {"name": "PlacementRequirement$ebnf$1$subexpression$1", "symbols": [{"literal":"+"}, "_"]},
+    {"name": "PlacementRequirement$ebnf$1", "symbols": ["PlacementRequirement$ebnf$1$subexpression$1"], "postprocess": id},
+    {"name": "PlacementRequirement$ebnf$1", "symbols": [], "postprocess": () => null},
+    {"name": "PlacementRequirement$ebnf$2$subexpression$1", "symbols": [(lexer.has("OR_HIGHER") ? {type: "OR_HIGHER"} : OR_HIGHER), "_"]},
+    {"name": "PlacementRequirement$ebnf$2", "symbols": ["PlacementRequirement$ebnf$2$subexpression$1"], "postprocess": id},
+    {"name": "PlacementRequirement$ebnf$2", "symbols": [], "postprocess": () => null},
+    {"name": "PlacementRequirement$subexpression$2", "symbols": [{"literal":"on"}]},
+    {"name": "PlacementRequirement$subexpression$2", "symbols": [{"literal":"in"}]},
+    {"name": "PlacementRequirement$ebnf$3$subexpression$1", "symbols": [{"literal":"the"}, "_"]},
+    {"name": "PlacementRequirement$ebnf$3", "symbols": ["PlacementRequirement$ebnf$3$subexpression$1"], "postprocess": id},
+    {"name": "PlacementRequirement$ebnf$3", "symbols": [], "postprocess": () => null},
+    {"name": "PlacementRequirement", "symbols": ["PlacementRequirement$subexpression$1", "_", (lexer.has("NUMBER") ? {type: "NUMBER"} : NUMBER), "_", "PlacementRequirement$ebnf$1", "PlacementRequirement$ebnf$2", "PlacementRequirement$subexpression$2", "_", "PlacementRequirement$ebnf$3", "CatchAllText"], "postprocess": () => null},
+    {"name": "PlacementRequirement$subexpression$3", "symbols": [{"literal":"Placement"}]},
+    {"name": "PlacementRequirement$subexpression$3", "symbols": [{"literal":"placement"}]},
+    {"name": "PlacementRequirement$subexpression$4", "symbols": [{"literal":"Level"}]},
+    {"name": "PlacementRequirement$subexpression$4", "symbols": [{"literal":"level"}]},
+    {"name": "PlacementRequirement$ebnf$4$subexpression$1", "symbols": [{"literal":"+"}, "_"]},
+    {"name": "PlacementRequirement$ebnf$4", "symbols": ["PlacementRequirement$ebnf$4$subexpression$1"], "postprocess": id},
+    {"name": "PlacementRequirement$ebnf$4", "symbols": [], "postprocess": () => null},
+    {"name": "PlacementRequirement$ebnf$5$subexpression$1", "symbols": [(lexer.has("OR_HIGHER") ? {type: "OR_HIGHER"} : OR_HIGHER), "_"]},
+    {"name": "PlacementRequirement$ebnf$5", "symbols": ["PlacementRequirement$ebnf$5$subexpression$1"], "postprocess": id},
+    {"name": "PlacementRequirement$ebnf$5", "symbols": [], "postprocess": () => null},
+    {"name": "PlacementRequirement$subexpression$5", "symbols": [{"literal":"on"}]},
+    {"name": "PlacementRequirement$subexpression$5", "symbols": [{"literal":"in"}]},
+    {"name": "PlacementRequirement$ebnf$6$subexpression$1", "symbols": [{"literal":"the"}, "_"]},
+    {"name": "PlacementRequirement$ebnf$6", "symbols": ["PlacementRequirement$ebnf$6$subexpression$1"], "postprocess": id},
+    {"name": "PlacementRequirement$ebnf$6", "symbols": [], "postprocess": () => null},
+    {"name": "PlacementRequirement", "symbols": ["PlacementRequirement$subexpression$3", "_", "PlacementRequirement$subexpression$4", "_", (lexer.has("NUMBER") ? {type: "NUMBER"} : NUMBER), "_", "PlacementRequirement$ebnf$4", "PlacementRequirement$ebnf$5", "PlacementRequirement$subexpression$5", "_", "PlacementRequirement$ebnf$6", "CatchAllText"], "postprocess": () => null},
+    {"name": "PlacementRequirement$subexpression$6", "symbols": [{"literal":"on"}]},
+    {"name": "PlacementRequirement$subexpression$6", "symbols": [{"literal":"in"}]},
+    {"name": "PlacementRequirement$ebnf$7$subexpression$1", "symbols": [{"literal":"the"}, "_"]},
+    {"name": "PlacementRequirement$ebnf$7", "symbols": ["PlacementRequirement$ebnf$7$subexpression$1"], "postprocess": id},
+    {"name": "PlacementRequirement$ebnf$7", "symbols": [], "postprocess": () => null},
+    {"name": "PlacementRequirement", "symbols": [(lexer.has("NUMBER") ? {type: "NUMBER"} : NUMBER), "_", {"literal":"+"}, "_", "PlacementRequirement$subexpression$6", "_", "PlacementRequirement$ebnf$7", "CatchAllText"], "postprocess": () => null},
+    {"name": "CourseOrHigher$subexpression$1", "symbols": [(lexer.has("OR_HIGHER") ? {type: "OR_HIGHER"} : OR_HIGHER)]},
+    {"name": "CourseOrHigher$subexpression$1", "symbols": [(lexer.has("OR_BETTER") ? {type: "OR_BETTER"} : OR_BETTER)]},
+    {"name": "CourseOrHigher", "symbols": ["Course", "_", "CourseOrHigher$subexpression$1"], "postprocess": 
+        d => {
+          const course = d[0];
+          const parts = course.courseId.split(" ");
+          const dept = parts[0];
+          const num = parseInt(parts[1], 10);
+          return createQueryNode({
+              department: dept,
+              minNumber: num,
+              minCount: 1
+          });
+        }
+        },
+    {"name": "MajorRequirement", "symbols": ["MajorList", "_", "MajorSuffix"], "postprocess": 
         d => {
           const majors = d[0];
-          const type = d[2].value.toUpperCase();
-          if (majors.length === 1) return createAttributeNode(type, majors[0]);
-          return createLogicalNode("OR", majors.map((m: string) => createAttributeNode(type, m)));
+          const type = d[2];
+        
+          if (type === "MAJOR" || type === "MINOR") {
+              if (majors.length === 1) return createAttributeNode(type, majors[0]);
+              return createLogicalNode("OR", majors.map((m: string) => createAttributeNode(type, m)));
+          }
+        
+          // "Major or Minor" logic
+          if (type === "MAJOR_OR_MINOR") {
+              const nodes = majors.map((m: string) =>
+                  createLogicalNode("OR", [
+                      createAttributeNode("MAJOR", m),
+                      createAttributeNode("MINOR", m)
+                  ])
+              );
+              if (nodes.length === 1) return nodes[0];
+              return createLogicalNode("OR", nodes);
+          }
         }
         },
+    {"name": "MajorSuffix$subexpression$1", "symbols": [(lexer.has("major") ? {type: "major"} : major)]},
+    {"name": "MajorSuffix$subexpression$1", "symbols": [{"literal":"Program"}]},
+    {"name": "MajorSuffix", "symbols": ["MajorSuffix$subexpression$1"], "postprocess": () => "MAJOR"},
+    {"name": "MajorSuffix", "symbols": [(lexer.has("minor") ? {type: "minor"} : minor)], "postprocess": () => "MINOR"},
+    {"name": "MajorSuffix", "symbols": [(lexer.has("major") ? {type: "major"} : major), "_", {"literal":"or"}, "_", (lexer.has("minor") ? {type: "minor"} : minor)], "postprocess": () => "MAJOR_OR_MINOR"},
+    {"name": "MajorSuffix", "symbols": [(lexer.has("minor") ? {type: "minor"} : minor), "_", {"literal":"or"}, "_", (lexer.has("major") ? {type: "major"} : major)], "postprocess": () => "MAJOR_OR_MINOR"},
     {"name": "MajorList$ebnf$1", "symbols": []},
     {"name": "MajorList$ebnf$1$subexpression$1$subexpression$1", "symbols": [{"literal":","}]},
     {"name": "MajorList$ebnf$1$subexpression$1$subexpression$1", "symbols": [(lexer.has("or") ? {type: "or"} : or)]},
+    {"name": "MajorList$ebnf$1$subexpression$1$subexpression$1", "symbols": [{"literal":"/"}]},
     {"name": "MajorList$ebnf$1$subexpression$1", "symbols": ["_", "MajorList$ebnf$1$subexpression$1$subexpression$1", "_", (lexer.has("MAJOR_CODE") ? {type: "MAJOR_CODE"} : MAJOR_CODE)]},
     {"name": "MajorList$ebnf$1", "symbols": ["MajorList$ebnf$1", "MajorList$ebnf$1$subexpression$1"], "postprocess": (d) => d[0].concat([d[1]])},
     {"name": "MajorList", "symbols": [(lexer.has("MAJOR_CODE") ? {type: "MAJOR_CODE"} : MAJOR_CODE), "MajorList$ebnf$1"], "postprocess": 
         d => {
-          const first = d[0].value;
-          const rest = d[1].map((r: any) => r[3].value);
+          const first = getVal(d[0]);
+          const rest = d[1].map((r: any) => getVal(r[3]));
           return [first, ...rest];
         }
         },
+    {"name": "StandingRequirement$ebnf$1$subexpression$1", "symbols": [(lexer.has("OR_HIGHER") ? {type: "OR_HIGHER"} : OR_HIGHER), "_"]},
+    {"name": "StandingRequirement$ebnf$1", "symbols": ["StandingRequirement$ebnf$1$subexpression$1"], "postprocess": id},
+    {"name": "StandingRequirement$ebnf$1", "symbols": [], "postprocess": () => null},
+    {"name": "StandingRequirement$ebnf$2$subexpression$1", "symbols": [{"literal":"academic"}, "_"]},
+    {"name": "StandingRequirement$ebnf$2", "symbols": ["StandingRequirement$ebnf$2$subexpression$1"], "postprocess": id},
+    {"name": "StandingRequirement$ebnf$2", "symbols": [], "postprocess": () => null},
     {"name": "StandingRequirement$subexpression$1", "symbols": [(lexer.has("standing") ? {type: "standing"} : standing)]},
     {"name": "StandingRequirement$subexpression$1", "symbols": [(lexer.has("status") ? {type: "status"} : status)]},
-    {"name": "StandingRequirement", "symbols": ["StandingList", "_", "StandingRequirement$subexpression$1"], "postprocess": 
+    {"name": "StandingRequirement$ebnf$3$subexpression$1", "symbols": ["_", "CatchAllText"]},
+    {"name": "StandingRequirement$ebnf$3", "symbols": ["StandingRequirement$ebnf$3$subexpression$1"], "postprocess": id},
+    {"name": "StandingRequirement$ebnf$3", "symbols": [], "postprocess": () => null},
+    {"name": "StandingRequirement", "symbols": ["StandingList", "_", "StandingRequirement$ebnf$1", "StandingRequirement$ebnf$2", "StandingRequirement$subexpression$1", "StandingRequirement$ebnf$3"], "postprocess": 
         d => {
           const codes = d[0];
-          if (codes.length === 1) return createAttributeNode("STANDING", codes[0], ">=");
-          return createLogicalNode("OR", codes.map((c: string) => createAttributeNode("STANDING", c, "=")));
+          const unknownPhrase = d[4] ? d[4][1] : null;
+        
+          let standingResult;
+          if (codes.length === 1) standingResult = createAttributeNode("STANDING", codes[0], ">=");
+          else standingResult = createLogicalNode("OR", codes.map((c: string) => createAttributeNode("STANDING", c, "=")));
+        
+          if (unknownPhrase) {
+              return createLogicalNode("AND", [standingResult, unknownPhrase]);
+          }
+          return standingResult;
         }
         },
     {"name": "StandingList$ebnf$1", "symbols": []},
@@ -322,135 +398,65 @@ const grammar: Grammar = {
     {"name": "StandingList$ebnf$1", "symbols": ["StandingList$ebnf$1", "StandingList$ebnf$1$subexpression$1"], "postprocess": (d) => d[0].concat([d[1]])},
     {"name": "StandingList", "symbols": [(lexer.has("STANDING_CODE") ? {type: "STANDING_CODE"} : STANDING_CODE), "StandingList$ebnf$1"], "postprocess": 
         d => {
-          const first = d[0].value;
-          const rest = d[1].map((r: any) => r[3].value);
+          const first = getVal(d[0]);
+          const rest = d[1].map((r: any) => getVal(r[3]));
           return [first, ...rest];
         }
         },
-    {"name": "QuantifiedReq$ebnf$1$subexpression$1", "symbols": [(lexer.has("the") ? {type: "the"} : the), "_", (lexer.has("following") ? {type: "following"} : following)]},
-    {"name": "QuantifiedReq$ebnf$1", "symbols": ["QuantifiedReq$ebnf$1$subexpression$1"], "postprocess": id},
-    {"name": "QuantifiedReq$ebnf$1", "symbols": [], "postprocess": () => null},
-    {"name": "QuantifiedReq$ebnf$2", "symbols": [{"literal":":"}], "postprocess": id},
-    {"name": "QuantifiedReq$ebnf$2", "symbols": [], "postprocess": () => null},
-    {"name": "QuantifiedReq", "symbols": ["NumberWord", "_", (lexer.has("of") ? {type: "of"} : of), "_", "QuantifiedReq$ebnf$1", "QuantifiedReq$ebnf$2", "_", "MixedList"], "postprocess": 
-        d => ({ type: 'MINIMUM_OF', count: d[0], children: d[7].children || [d[7]] })
-        },
-    {"name": "QuantifiedDept", "symbols": ["NumberWord", "_", (lexer.has("MAJOR_CODE") ? {type: "MAJOR_CODE"} : MAJOR_CODE), "_", (lexer.has("courses") ? {type: "courses"} : courses)], "postprocess": 
-        d => createQueryNode({
-          department: d[2].value,
-          minCount: d[0]
-        })
-        },
-    {"name": "MixedList$subexpression$1", "symbols": ["Course"]},
-    {"name": "MixedList$subexpression$1", "symbols": ["IgnoredRequirement"]},
-    {"name": "MixedList$ebnf$1", "symbols": []},
-    {"name": "MixedList$ebnf$1$subexpression$1$subexpression$1", "symbols": [{"literal":","}]},
-    {"name": "MixedList$ebnf$1$subexpression$1$subexpression$1", "symbols": [(lexer.has("or") ? {type: "or"} : or)]},
-    {"name": "MixedList$ebnf$1$subexpression$1$subexpression$2", "symbols": ["Course"]},
-    {"name": "MixedList$ebnf$1$subexpression$1$subexpression$2", "symbols": ["IgnoredRequirement"]},
-    {"name": "MixedList$ebnf$1$subexpression$1", "symbols": ["_", "MixedList$ebnf$1$subexpression$1$subexpression$1", "_", "MixedList$ebnf$1$subexpression$1$subexpression$2"]},
-    {"name": "MixedList$ebnf$1", "symbols": ["MixedList$ebnf$1", "MixedList$ebnf$1$subexpression$1"], "postprocess": (d) => d[0].concat([d[1]])},
-    {"name": "MixedList", "symbols": ["MixedList$subexpression$1", "MixedList$ebnf$1"], "postprocess": 
-        d => {
-           // d[0] is [Atom] (from sub-rule parenthesis) -> extract index 0
-           const head = d[0][0];
-           const tail = d[1];
-           const items = [head];
-        
-           if (tail && tail.length > 0) {
-              tail.forEach((t: any) => {
-                 // t is [_, Separator, _, [Atom]] -> extract Atom at index 3
-                 if (t && t[3]) {
-                   items.push(t[3][0]);
-                 }
-              });
-           }
-        
-           // Mixed lists in "One of the following" are implicitly OR
-           return createLogicalNode('OR', items);
-        }
-        },
-    {"name": "SlashNotation$ebnf$1$subexpression$1", "symbols": [{"literal":"/"}, (lexer.has("NUMBER") ? {type: "NUMBER"} : NUMBER)]},
+    {"name": "SlashNotation$ebnf$1$subexpression$1$subexpression$1", "symbols": [(lexer.has("COURSE_CODE") ? {type: "COURSE_CODE"} : COURSE_CODE)]},
+    {"name": "SlashNotation$ebnf$1$subexpression$1$subexpression$1", "symbols": [(lexer.has("NUMBER") ? {type: "NUMBER"} : NUMBER)]},
+    {"name": "SlashNotation$ebnf$1$subexpression$1", "symbols": ["_", {"literal":"/"}, "_", "SlashNotation$ebnf$1$subexpression$1$subexpression$1"]},
     {"name": "SlashNotation$ebnf$1", "symbols": ["SlashNotation$ebnf$1$subexpression$1"]},
-    {"name": "SlashNotation$ebnf$1$subexpression$2", "symbols": [{"literal":"/"}, (lexer.has("NUMBER") ? {type: "NUMBER"} : NUMBER)]},
+    {"name": "SlashNotation$ebnf$1$subexpression$2$subexpression$1", "symbols": [(lexer.has("COURSE_CODE") ? {type: "COURSE_CODE"} : COURSE_CODE)]},
+    {"name": "SlashNotation$ebnf$1$subexpression$2$subexpression$1", "symbols": [(lexer.has("NUMBER") ? {type: "NUMBER"} : NUMBER)]},
+    {"name": "SlashNotation$ebnf$1$subexpression$2", "symbols": ["_", {"literal":"/"}, "_", "SlashNotation$ebnf$1$subexpression$2$subexpression$1"]},
     {"name": "SlashNotation$ebnf$1", "symbols": ["SlashNotation$ebnf$1", "SlashNotation$ebnf$1$subexpression$2"], "postprocess": (d) => d[0].concat([d[1]])},
     {"name": "SlashNotation", "symbols": [(lexer.has("COURSE_CODE") ? {type: "COURSE_CODE"} : COURSE_CODE), "SlashNotation$ebnf$1"], "postprocess": 
         d => {
-          const firstFull = d[0].value;
+          const firstFull = getVal(d[0]);
           const parts = firstFull.split(" ");
           const dept = parts[0];
-          const numbers = d[1].map((r: any) => r[1].value);
-          const courses = [firstFull, ...numbers.map((n: string) => `${dept} ${n}`)].map(c => createCourseNode(c));
+          const rest = d[1].map((r: any) => {
+              const val = getVal(r[3]);
+              return /^\d+/.test(val) ? `${dept} ${val}` : val;
+          });
+          const courses = [firstFull, ...rest].map(c => createCourseNode(c));
           return createLogicalNode('OR', courses);
         }
         },
-    {"name": "Course", "symbols": [(lexer.has("COURSE_CODE") ? {type: "COURSE_CODE"} : COURSE_CODE)], "postprocess": d => createCourseNode(d[0].value)},
-    {"name": "NumberWord", "symbols": [(lexer.has("one") ? {type: "one"} : one)], "postprocess": () => 1},
-    {"name": "NumberWord", "symbols": [(lexer.has("two") ? {type: "two"} : two)], "postprocess": () => 2},
-    {"name": "NumberWord", "symbols": [(lexer.has("three") ? {type: "three"} : three)], "postprocess": () => 3},
-    {"name": "NumberWord", "symbols": [(lexer.has("four") ? {type: "four"} : four)], "postprocess": () => 4},
-    {"name": "NumberWord", "symbols": [(lexer.has("five") ? {type: "five"} : five)], "postprocess": () => 5},
-    {"name": "IgnoredRequirement$ebnf$1$subexpression$1", "symbols": [(lexer.has("of") ? {type: "of"} : of), "_"]},
-    {"name": "IgnoredRequirement$ebnf$1", "symbols": ["IgnoredRequirement$ebnf$1$subexpression$1"], "postprocess": id},
-    {"name": "IgnoredRequirement$ebnf$1", "symbols": [], "postprocess": () => null},
-    {"name": "IgnoredRequirement$ebnf$2$subexpression$1", "symbols": [(lexer.has("instructor") ? {type: "instructor"} : instructor)]},
-    {"name": "IgnoredRequirement$ebnf$2$subexpression$1", "symbols": [(lexer.has("department") ? {type: "department"} : department)]},
-    {"name": "IgnoredRequirement$ebnf$2$subexpression$1", "symbols": [(lexer.has("coordinator") ? {type: "coordinator"} : coordinator)]},
-    {"name": "IgnoredRequirement$ebnf$2$subexpression$1", "symbols": [(lexer.has("director") ? {type: "director"} : director)]},
-    {"name": "IgnoredRequirement$ebnf$2$subexpression$1", "symbols": [(lexer.has("program") ? {type: "program"} : program)]},
-    {"name": "IgnoredRequirement$ebnf$2", "symbols": ["IgnoredRequirement$ebnf$2$subexpression$1"]},
-    {"name": "IgnoredRequirement$ebnf$2$subexpression$2", "symbols": [(lexer.has("instructor") ? {type: "instructor"} : instructor)]},
-    {"name": "IgnoredRequirement$ebnf$2$subexpression$2", "symbols": [(lexer.has("department") ? {type: "department"} : department)]},
-    {"name": "IgnoredRequirement$ebnf$2$subexpression$2", "symbols": [(lexer.has("coordinator") ? {type: "coordinator"} : coordinator)]},
-    {"name": "IgnoredRequirement$ebnf$2$subexpression$2", "symbols": [(lexer.has("director") ? {type: "director"} : director)]},
-    {"name": "IgnoredRequirement$ebnf$2$subexpression$2", "symbols": [(lexer.has("program") ? {type: "program"} : program)]},
-    {"name": "IgnoredRequirement$ebnf$2", "symbols": ["IgnoredRequirement$ebnf$2", "IgnoredRequirement$ebnf$2$subexpression$2"], "postprocess": (d) => d[0].concat([d[1]])},
-    {"name": "IgnoredRequirement", "symbols": [(lexer.has("permission") ? {type: "permission"} : permission), "_", "IgnoredRequirement$ebnf$1", "IgnoredRequirement$ebnf$2"], "postprocess": d => ({ type: 'UNKNOWN', text: "Permission Requirement" })},
-    {"name": "IgnoredRequirement$subexpression$1", "symbols": [(lexer.has("level") ? {type: "level"} : level)]},
-    {"name": "IgnoredRequirement$subexpression$1", "symbols": [(lexer.has("score") ? {type: "score"} : score)]},
-    {"name": "IgnoredRequirement$ebnf$3$subexpression$1$subexpression$1", "symbols": [(lexer.has("higher") ? {type: "higher"} : higher)]},
-    {"name": "IgnoredRequirement$ebnf$3$subexpression$1$subexpression$1", "symbols": [(lexer.has("better") ? {type: "better"} : better)]},
-    {"name": "IgnoredRequirement$ebnf$3$subexpression$1", "symbols": ["_", (lexer.has("or") ? {type: "or"} : or), "_", "IgnoredRequirement$ebnf$3$subexpression$1$subexpression$1"]},
-    {"name": "IgnoredRequirement$ebnf$3", "symbols": ["IgnoredRequirement$ebnf$3$subexpression$1"], "postprocess": id},
-    {"name": "IgnoredRequirement$ebnf$3", "symbols": [], "postprocess": () => null},
-    {"name": "IgnoredRequirement$subexpression$2", "symbols": [(lexer.has("on") ? {type: "on"} : on)]},
-    {"name": "IgnoredRequirement$subexpression$2", "symbols": [(lexer.has("IN_KW") ? {type: "IN_KW"} : IN_KW)]},
-    {"name": "IgnoredRequirement$subexpression$2", "symbols": [(lexer.has("of") ? {type: "of"} : of)]},
-    {"name": "IgnoredRequirement$ebnf$4$subexpression$1", "symbols": [(lexer.has("the") ? {type: "the"} : the)]},
-    {"name": "IgnoredRequirement$ebnf$4", "symbols": ["IgnoredRequirement$ebnf$4$subexpression$1"], "postprocess": id},
-    {"name": "IgnoredRequirement$ebnf$4", "symbols": [], "postprocess": () => null},
-    {"name": "IgnoredRequirement$ebnf$5$subexpression$1", "symbols": [(lexer.has("math") ? {type: "math"} : math)]},
-    {"name": "IgnoredRequirement$ebnf$5$subexpression$1", "symbols": [(lexer.has("writing") ? {type: "writing"} : writing)]},
-    {"name": "IgnoredRequirement$ebnf$5$subexpression$1", "symbols": [(lexer.has("chemistry") ? {type: "chemistry"} : chemistry)]},
-    {"name": "IgnoredRequirement$ebnf$5$subexpression$1", "symbols": [(lexer.has("placement") ? {type: "placement"} : placement)]},
-    {"name": "IgnoredRequirement$ebnf$5$subexpression$1", "symbols": [(lexer.has("exam") ? {type: "exam"} : exam)]},
-    {"name": "IgnoredRequirement$ebnf$5", "symbols": ["IgnoredRequirement$ebnf$5$subexpression$1"]},
-    {"name": "IgnoredRequirement$ebnf$5$subexpression$2", "symbols": [(lexer.has("math") ? {type: "math"} : math)]},
-    {"name": "IgnoredRequirement$ebnf$5$subexpression$2", "symbols": [(lexer.has("writing") ? {type: "writing"} : writing)]},
-    {"name": "IgnoredRequirement$ebnf$5$subexpression$2", "symbols": [(lexer.has("chemistry") ? {type: "chemistry"} : chemistry)]},
-    {"name": "IgnoredRequirement$ebnf$5$subexpression$2", "symbols": [(lexer.has("placement") ? {type: "placement"} : placement)]},
-    {"name": "IgnoredRequirement$ebnf$5$subexpression$2", "symbols": [(lexer.has("exam") ? {type: "exam"} : exam)]},
-    {"name": "IgnoredRequirement$ebnf$5", "symbols": ["IgnoredRequirement$ebnf$5", "IgnoredRequirement$ebnf$5$subexpression$2"], "postprocess": (d) => d[0].concat([d[1]])},
-    {"name": "IgnoredRequirement", "symbols": ["IgnoredRequirement$subexpression$1", "_", (lexer.has("NUMBER") ? {type: "NUMBER"} : NUMBER), "IgnoredRequirement$ebnf$3", "_", "IgnoredRequirement$subexpression$2", "_", "IgnoredRequirement$ebnf$4", "_", "IgnoredRequirement$ebnf$5"], "postprocess": d => ({ type: 'UNKNOWN', text: "Placement Exam Score" })},
-    {"name": "IgnoredRequirement$subexpression$3", "symbols": [(lexer.has("math") ? {type: "math"} : math)]},
-    {"name": "IgnoredRequirement$subexpression$3", "symbols": [(lexer.has("writing") ? {type: "writing"} : writing)]},
-    {"name": "IgnoredRequirement$subexpression$3", "symbols": [(lexer.has("chemistry") ? {type: "chemistry"} : chemistry)]},
-    {"name": "IgnoredRequirement$subexpression$4", "symbols": [(lexer.has("level") ? {type: "level"} : level)]},
-    {"name": "IgnoredRequirement$subexpression$4", "symbols": [(lexer.has("score") ? {type: "score"} : score)]},
-    {"name": "IgnoredRequirement", "symbols": ["IgnoredRequirement$subexpression$3", "_", (lexer.has("placement") ? {type: "placement"} : placement), "_", "IgnoredRequirement$subexpression$4", "_", (lexer.has("NUMBER") ? {type: "NUMBER"} : NUMBER)], "postprocess": d => ({ type: 'UNKNOWN', text: "Placement Exam Score" })},
-    {"name": "IgnoredRequirement", "symbols": [(lexer.has("MPE") ? {type: "MPE"} : MPE), "_", (lexer.has("level") ? {type: "level"} : level), "_", (lexer.has("NUMBER") ? {type: "NUMBER"} : NUMBER)], "postprocess": d => ({ type: 'UNKNOWN', text: "MPE Score" })},
-    {"name": "IgnoredRequirement$subexpression$5", "symbols": [(lexer.has("DEC") ? {type: "DEC"} : DEC)]},
-    {"name": "IgnoredRequirement$subexpression$5", "symbols": [(lexer.has("SBC") ? {type: "SBC"} : SBC)]},
-    {"name": "IgnoredRequirement", "symbols": ["IgnoredRequirement$subexpression$5", "_", (lexer.has("WORD") ? {type: "WORD"} : WORD)], "postprocess": d => ({ type: 'UNKNOWN', text: "GenEd Requirement" })},
-    {"name": "IgnoredRequirement", "symbols": [(lexer.has("satisfaction") ? {type: "satisfaction"} : satisfaction), "_", (lexer.has("of") ? {type: "of"} : of), "_", (lexer.has("entry") ? {type: "entry"} : entry), "_", (lexer.has("skill") ? {type: "skill"} : skill)], "postprocess": d => ({ type: 'UNKNOWN', text: "Entry Skill Requirement" })},
-    {"name": "IgnoredRequirement", "symbols": [(lexer.has("Any") ? {type: "Any"} : Any), "_", (lexer.has("NUMBER") ? {type: "NUMBER"} : NUMBER), "_", (lexer.has("level") ? {type: "level"} : level), "_", (lexer.has("course") ? {type: "course"} : course)], "postprocess": d => ({ type: 'UNKNOWN', text: "Any Level Course" })},
-    {"name": "IgnoredRequirement$subexpression$6", "symbols": [(lexer.has("major") ? {type: "major"} : major)]},
-    {"name": "IgnoredRequirement$subexpression$6", "symbols": [(lexer.has("minor") ? {type: "minor"} : minor)]},
-    {"name": "IgnoredRequirement$subexpression$6", "symbols": [(lexer.has("standing") ? {type: "standing"} : standing)]},
-    {"name": "IgnoredRequirement$subexpression$6", "symbols": [(lexer.has("status") ? {type: "status"} : status)]},
-    {"name": "IgnoredRequirement$subexpression$6", "symbols": [(lexer.has("IN_KW") ? {type: "IN_KW"} : IN_KW)]},
-    {"name": "IgnoredRequirement", "symbols": ["IgnoredRequirement$subexpression$6"], "postprocess": d => ({ type: 'UNKNOWN', text: d[0][0].value })},
-    {"name": "UnknownPhrase", "symbols": [(lexer.has("UNKNOWN_PHRASE") ? {type: "UNKNOWN_PHRASE"} : UNKNOWN_PHRASE)], "postprocess": d => ({ type: 'UNKNOWN', text: d[0].value })},
+    {"name": "Course", "symbols": [(lexer.has("COURSE_CODE") ? {type: "COURSE_CODE"} : COURSE_CODE)], "postprocess": d => createCourseNode(getVal(d[0]))},
+    {"name": "CatchAllText$ebnf$1", "symbols": []},
+    {"name": "CatchAllText$ebnf$1$subexpression$1", "symbols": ["_", "NonLogicWord"]},
+    {"name": "CatchAllText$ebnf$1", "symbols": ["CatchAllText$ebnf$1", "CatchAllText$ebnf$1$subexpression$1"], "postprocess": (d) => d[0].concat([d[1]])},
+    {"name": "CatchAllText", "symbols": ["NonLogicWord", "CatchAllText$ebnf$1"], "postprocess": 
+        d => {
+          const first = d[0];
+          const rest = d[1].map((r: any) => r[1]).join(" ");
+          const fullText = rest ? first + " " + rest : first;
+          return { type: 'UNKNOWN', text: fullText.trim() };
+        }
+        },
+    {"name": "NonLogicWord", "symbols": [(lexer.has("WORD") ? {type: "WORD"} : WORD)], "postprocess": d => getVal(d[0])},
+    {"name": "NonLogicWord", "symbols": [(lexer.has("NUMBER") ? {type: "NUMBER"} : NUMBER)], "postprocess": d => getVal(d[0])},
+    {"name": "NonLogicWord", "symbols": [(lexer.has("URL") ? {type: "URL"} : URL)], "postprocess": d => "LINK"},
+    {"name": "NonLogicWord", "symbols": [(lexer.has("major") ? {type: "major"} : major)], "postprocess": d => "major"},
+    {"name": "NonLogicWord", "symbols": [(lexer.has("minor") ? {type: "minor"} : minor)], "postprocess": d => "minor"},
+    {"name": "NonLogicWord", "symbols": [(lexer.has("standing") ? {type: "standing"} : standing)], "postprocess": d => "standing"},
+    {"name": "NonLogicWord", "symbols": [(lexer.has("status") ? {type: "status"} : status)], "postprocess": d => "status"},
+    {"name": "NonLogicWord", "symbols": [(lexer.has("higher") ? {type: "higher"} : higher)], "postprocess": d => "higher"},
+    {"name": "NonLogicWord", "symbols": [(lexer.has("better") ? {type: "better"} : better)], "postprocess": d => "better"},
+    {"name": "NonLogicWord", "symbols": [(lexer.has("OR_HIGHER") ? {type: "OR_HIGHER"} : OR_HIGHER)], "postprocess": d => "or higher"},
+    {"name": "NonLogicWord", "symbols": [(lexer.has("OR_BETTER") ? {type: "OR_BETTER"} : OR_BETTER)], "postprocess": d => "or better"},
+    {"name": "NonLogicWord", "symbols": [(lexer.has("IN_KW") ? {type: "IN_KW"} : IN_KW)], "postprocess": d => "in"},
+    {"name": "NonLogicWord", "symbols": [(lexer.has("GRADE") ? {type: "GRADE"} : GRADE)], "postprocess": d => getVal(d[0])},
+    {"name": "NonLogicWord", "symbols": [(lexer.has("MAJOR_CODE") ? {type: "MAJOR_CODE"} : MAJOR_CODE)], "postprocess": d => getVal(d[0])},
+    {"name": "NonLogicWord", "symbols": [(lexer.has("UNKNOWN_CHAR") ? {type: "UNKNOWN_CHAR"} : UNKNOWN_CHAR)], "postprocess": d => getVal(d[0])},
+    {"name": "NonLogicWord", "symbols": [{"literal":":"}], "postprocess": d => ":"},
+    {"name": "NonLogicWord", "symbols": [{"literal":"+"}], "postprocess": d => "+"},
+    {"name": "NonLogicWord", "symbols": [{"literal":"-"}], "postprocess": d => "-"},
+    {"name": "NonLogicWord", "symbols": [{"literal":"."}], "postprocess": d => "."},
+    {"name": "NonLogicWord", "symbols": [{"literal":"("}], "postprocess": d => "("},
+    {"name": "NonLogicWord", "symbols": [{"literal":")"}], "postprocess": d => ")"},
     {"name": "_$ebnf$1", "symbols": []},
     {"name": "_$ebnf$1", "symbols": ["_$ebnf$1", (lexer.has("WS") ? {type: "WS"} : WS)], "postprocess": (d) => d[0].concat([d[1]])},
     {"name": "_", "symbols": ["_$ebnf$1"], "postprocess": () => null}
