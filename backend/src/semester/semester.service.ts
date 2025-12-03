@@ -2,43 +2,53 @@ import dateService from "@/date/date.service";
 import { SemesterModel, UserModel } from "@/db/models";
 import { Student } from "@app-types";
 import { calculateStanding } from "../../../shared/academic";
+import { getPreviousSemester } from "./semester.repository";
 
-export const findEnrollmentDate = async (semesterId: number, student: Student) => {
+export type EnrollmentDateRange = {
+  startDate: Date | null | undefined;
+  endDate: Date | null | undefined;
+};
+
+export const findEnrollmentDate = async (
+  semesterId: number,
+  studentId: string,
+): Promise<EnrollmentDateRange | null> => {
+  const student = (await UserModel.findById(studentId).populate("academicRecord")) as unknown as Student;
+
   if (!student.academicRecord || typeof student.academicRecord === "string") return null;
 
   const standing = calculateStanding(student.academicRecord.cumulativeEarnedCredits);
 
   const semester = await SemesterModel.findOne({ semesterId });
+  const previousSemester = await getPreviousSemester(semesterId);
 
-  if (!semester) return null;
+  if (!semester || !previousSemester) return null;
 
   const enrollmentInfo = semester.enrollmentDates.find((ed) => ed.standing === standing);
-
-  if (!enrollmentInfo) return null;
+  const prevEnrollmentInfo = previousSemester.enrollmentDates.find((ed) => ed.standing === standing);
+  if (!enrollmentInfo || !prevEnrollmentInfo) return null;
 
   if (student.academicRecord.cumulativeEarnedCredits >= enrollmentInfo.priorityCreditThreshold) {
     return {
-      ...enrollmentInfo.highPriorityWindow,
-      lateRegistrationDate: semester.lateRegistration,
+      startDate: prevEnrollmentInfo.highPriorityWindow.startDate,
+      endDate: semester.lateRegistration,
     };
   } else {
     return {
-      ...enrollmentInfo.lowPriorityWindow,
-      lateRegistrationDate: semester.lateRegistration,
+      startDate: prevEnrollmentInfo.lowPriorityWindow.startDate,
+      endDate: semester.lateRegistration,
     };
   }
 };
 
-export const withinEnrollmentWindow = async (semesterId: number, studentId: string) => {
-  const student = (await UserModel.findById(studentId).populate("academicRecord")) as unknown as Student;
-
-  const enrollmentDate = await findEnrollmentDate(semesterId, student);
+export const withinEnrollmentWindow = async (classSemesterId: number, studentId: string): Promise<boolean> => {
+  const enrollmentDate = await findEnrollmentDate(classSemesterId, studentId);
 
   if (!enrollmentDate) return false;
 
-  if (!enrollmentDate.startDate) return false;
+  if (!enrollmentDate.startDate || !enrollmentDate.endDate) return false;
 
-  if (dateService.now() >= enrollmentDate.startDate || dateService.now() <= enrollmentDate.lateRegistrationDate) {
+  if (dateService.now() >= enrollmentDate.startDate && dateService.now() <= enrollmentDate.endDate) {
     return true;
   }
 

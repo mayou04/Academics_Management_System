@@ -51,3 +51,13 @@ export const setEnrollmentDate = async (
   // Save the updated semester back to the database
   await semester.save();
 };
+
+export const getPreviousSemester = async (semesterId: number): Promise<Semester | null> => {
+  // Find the semester with the next lower semesterId
+  // Find the largest semesterId smaller than the given semesterId
+  const previousSemester = await SemesterModel.findOne({ semesterId: { $lt: semesterId } })
+    .sort({ semesterId: -1 })
+    .lean();
+
+  return toSemester(previousSemester);
+};

@@ -216,7 +216,7 @@ export async function enrollStudent(studentId: string, classNumber: number) {
     throw new Error("Semester not found");
   }
 
-  if (!withinEnrollmentWindow(section.semesterId, studentId)) {
+  if (!(await withinEnrollmentWindow(section.semesterId, studentId))) {
     throw new Error(
       "The late registration deadline has passed. You can no longer enroll in courses for this semester.",
     );
@@ -543,17 +543,13 @@ async function updateCourseSectionStatus(sectionId: string, session?: mongoose.C
  * Get registration window for a student
  */
 export async function getRegistrationWindow(studentId: string, semesterId: number) {
-  const student = (await UserModel.findById(studentId).populate("academicRecord")) as unknown as Student;
-  const enrollmentInfo = await findEnrollmentDate(semesterId, student);
+  const enrollmentInfo = await findEnrollmentDate(semesterId, studentId);
 
   if (!enrollmentInfo) {
     throw new Error("Enrollment information not found for the student in this semester");
   }
 
-  return {
-    start: enrollmentInfo.startDate,
-    end: enrollmentInfo.lateRegistrationDate,
-  };
+  return enrollmentInfo;
 }
 
 /**
