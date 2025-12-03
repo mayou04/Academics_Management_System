@@ -249,7 +249,9 @@ async function createVirtualCourseEntryFromWaiver(waiver: Waiver): Promise<Stude
   // Check for courseId directly on the waiver (new format from waiver router)
   let courseCode: string | undefined;
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   if ((waiver as any).courseId) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     courseCode = (waiver as any).courseId;
   } else if (waiver.target && typeof waiver.target !== "string") {
     // Legacy format: target object with courseCode
@@ -269,6 +271,7 @@ async function createVirtualCourseEntryFromWaiver(waiver: Waiver): Promise<Stude
     courseCode: courseDoc.courseCode,
     department: courseDoc.department,
     number: courseDoc.number,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     credits: (waiver as any).credits || courseDoc.credits, // Use waiver credits if specified
     name: courseDoc.name,
     description: courseDoc.description,

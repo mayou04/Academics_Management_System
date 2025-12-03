@@ -5,6 +5,9 @@ import nodePlugin from "eslint-plugin-node";
 export default [
   ...baseConfig,
   {
+    ignores: ["**/coverage/**", "**/dist/**", "**/*.test.ts", "**/*.spec.ts"],
+  },
+  {
     files: ["backend/src/**/*.{ts,tsx}"],
     plugins: {
       node: nodePlugin,
