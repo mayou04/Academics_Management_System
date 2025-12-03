@@ -1,3 +1,7 @@
+/**
+ * Import Service - Handles importing users, courses, schedules, and academic calendars
+ * TP: GPT-4.1 - Fixed user import consistency, schedule inconsistency detection, improved course import logic
+ */
 import { StatusCodes } from "http-status-codes";
 import yaml from "yaml";
 

@@ -1,3 +1,7 @@
+/**
+ * Routes configuration for the application
+ * TP: GPT-4.1 - Updated navigation to use /search for user profiles and adjusted routes accordingly
+ */
 import { type RouteObject, Navigate } from "react-router-dom";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Layout from "@/components/Layout";

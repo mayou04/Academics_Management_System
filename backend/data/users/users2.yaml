@@ -5,6 +5,12 @@ academic_advisors:
   email: AMS.Advisor@stonybrook.edu
   level: department
   academic_unit: [AMS]
+- SBU_ID: 100000021
+  first_name: AMS
+  last_name: Advisor2
+  email: AMS.Advisor2@stonybrook.edu
+  level: department
+  academic_unit: [AMS]
 - SBU_ID: 100000002
   first_name: CEAS
   last_name: Advisor
@@ -15,6 +21,12 @@ academic_advisors:
   first_name: CSE
   last_name: Advisor
   email: CSE.Advisor@stonybrook.edu
+  level: department
+  academic_unit: [CSE]
+- SBU_ID: 100000014
+  first_name: CSE
+  last_name: Advisor2
+  email: CSE.Advisor2@stonybrook.edu
   level: department
   academic_unit: [CSE]
 - SBU_ID: 100000013
@@ -139,7 +151,6 @@ students:
     - {class_id: 51973, department: AMS, course_num: 311, section: 01, semester: Spring, year: 2025, credits: 3, GPNC: null, grade: A}
     - {class_id: 53869, department: AMS, course_num: 326, section: 01, semester: Spring, year: 2025, credits: 3, GPNC: null, grade: A}
     - {class_id: 41507, department: CHE, course_num: 131, section: R01, semester: Spring, year: 2025, credits: 4, GPNC: null, grade: A}
-    -
     - {class_id: 57105, department: CSE, course_num: 323, section: 01, semester: Spring, year: 2025, credits: 3, GPNC: null, grade: A}
     - {class_id: 47733, department: EGL, course_num: 130, section: 01, semester: Spring, year: 2025, credits: 3, GPNC: null, grade: A}
 - SBU_ID: 100000006
@@ -191,7 +202,6 @@ students:
     - {class_id: 51973, department: AMS, course_num: 311, section: 01, semester: Spring, year: 2025, credits: 3, GPNC: null, grade: A}
     - {class_id: 53869, department: AMS, course_num: 326, section: 01, semester: Spring, year: 2025, credits: 3, GPNC: null, grade: A}
     - {class_id: 41507, department: CHE, course_num: 131, section: R01, semester: Spring, year: 2025, credits: 4, GPNC: null, grade: A}
-    -
     - {class_id: 57105, department: CSE, course_num: 323, section: 01, semester: Spring, year: 2025, credits: 3, GPNC: null, grade: A}
     - {class_id: 47733, department: EGL, course_num: 130, section: 01, semester: Spring, year: 2025, credits: 3, GPNC: null, grade: A}
     - {class_id: 89292, department: AMS, course_num: 316, section: 01, semester: Fall, year: 2025, credits: 3, GPNC: null, grade: null}
@@ -255,7 +265,6 @@ students:
     - {class_id: 51973, department: AMS, course_num: 311, section: 01, semester: Spring, year: 2025, credits: 3, GPNC: null, grade: A}
     - {class_id: 53869, department: AMS, course_num: 326, section: 01, semester: Spring, year: 2025, credits: 3, GPNC: null, grade: A}
     - {class_id: 41507, department: CHE, course_num: 131, section: R01, semester: Spring, year: 2025, credits: 4, GPNC: null, grade: A}
-    -
     - {class_id: 57105, department: CSE, course_num: 323, section: 01, semester: Spring, year: 2025, credits: 3, GPNC: null, grade: A}
     - {class_id: 47733, department: EGL, course_num: 130, section: 01, semester: Spring, year: 2025, credits: 3, GPNC: null, grade: A}
     - {class_id: 89292, department: AMS, course_num: 316, section: 01, semester: Fall, year: 2025, credits: 3, GPNC: null, grade: null}
@@ -293,7 +302,7 @@ students:
     - {class_id: 85033, department: BIO, course_num: 204, section: "L01", semester: Fall, year: 2023, credits: 2, GPNC: null, grade: A-}
     - {class_id: 95772, department: ARH, course_num: 201, section: "01", semester: Fall, year: 2023, credits: 3, GPNC: null, grade: A-}
     - {class_id: 87151, department: PHY, course_num: 121, section: "L01", semester: Fall, year: 2023, credits: 4, GPNC: null, grade: B+}
-    - {class_id: 47113, department: BIO, course_num: 202, section: "01", semester: Spring, year: 2024, credits: 3, GPNC: null, grade: null}
+    - {class_id: 47113, department: BIO, course_num: 202, section: "01", semester: Spring, year: 2024, credits: 3, GPNC: null, grade: A}
 - SBU_ID: 116632630
   first_name: BIO
   last_name: Three
@@ -372,8 +381,8 @@ students:
     - {department: BIO, course_num: 353, semester: Spring, year: 2027, credits: 3}
 - SBU_ID: 116632654
   first_name: BIO
-  last_name: CalcA
-  email: BIO.CalcA@stonybrook.edu
+  last_name: Calc
+  email: BIO.Calc@stonybrook.edu
   university_entry: {semester: Fall, year: 2022}
   direct_admit: null
   AOI: BIO
@@ -677,9 +686,9 @@ students:
   major_requirement_versions: [{semester: Fall, year: 2025}]
   minors: [AMS]
   minor_requirement_versions: [{semester: Fall, year: 2025}]
-  planned_majors : null
-  planned_major_requirement_versions : null
-  planned_degrees : null
+  planned_majors: []
+  planned_major_requirement_versions: []
+  planned_degrees: []
   planned_minors: []
   planned_minor_requirement_versions : []
   graduation: null
@@ -718,9 +727,9 @@ students:
   major_requirement_versions: [{semester: Fall, year: 2025}]
   minors: [AMS]
   minor_requirement_versions: [{semester: Fall, year: 2025}]
-  planned_majors : null
-  planned_major_requirement_versions : null
-  planned_degrees : null
+  planned_majors: []
+  planned_major_requirement_versions: []
+  planned_degrees: []
   planned_minors: []
   planned_minor_requirement_versions : []
   graduation: null
@@ -768,9 +777,9 @@ students:
   major_requirement_versions: [{semester: Fall, year: 2025}]
   minors: [AMS]
   minor_requirement_versions: [{semester: Fall, year: 2025}]
-  planned_majors : null
-  planned_major_requirement_versions : null
-  planned_degrees : null
+  planned_majors: []
+  planned_major_requirement_versions: []
+  planned_degrees: []
   planned_minors: []
   planned_minor_requirement_versions : []
   graduation: null
@@ -808,7 +817,7 @@ students:
    - {class_id: 95064, department: POL, course_num: 375, section: S01, semester: Fall, year: 2025, credits: 3, GPNC: null, grade: null}
    - {class_id: 86106, department: ECO, course_num: 475, section: T12, semester: Fall, year: 2025, credits: 3, GPNC: null, grade: null}
    - {class_id: 86632, department: ECO, course_num: 487, section: T03, semester: Fall, year: 2025, credits: 6, GPNC: null, grade: null}
-   - {class_id: 88168, department: AMS, course_num: 361, section: R05, semester: Fall, year: 2025, credits: 4, GPNC: null, grade: null}
+   - {class_id: 89827, department: AMS, course_num: 361, section: R05, semester: Fall, year: 2025, credits: 4, GPNC: null, grade: null}
    - {class_id: 45015, department: ECO, course_num: 476, section: T12, semester: Spring, year: 2026, credits: 3, GPNC: null, grade: null}
   course_plan:
    - {department: AMS, course_num: 380, semester: Spring, year: 2026, credits: 3}
@@ -827,9 +836,9 @@ students:
   major_requirement_versions: [{semester: Fall, year: 2025}]
   minors: [AMS]
   minor_requirement_versions: [{semester: Fall, year: 2025}]
-  planned_majors : null
-  planned_major_requirement_versions : null
-  planned_degrees : null
+  planned_majors: []
+  planned_major_requirement_versions: []
+  planned_degrees: []
   planned_minors: []
   planned_minor_requirement_versions : []
   graduation: null
@@ -872,7 +881,7 @@ students:
    - {class_id: 95064, department: POL, course_num: 375, section: S01, semester: Fall, year: 2025, credits: 3, GPNC: null, grade: null}
    - {class_id: 86626, department: ECO, course_num: 476, section: T03, semester: Fall, year: 2025, credits: 3, GPNC: null, grade: null}
    - {class_id: 86632, department: ECO, course_num: 487, section: T03, semester: Fall, year: 2025, credits: 6, GPNC: null, grade: null}
-   - {class_id: 88168, department: AMS, course_num: 361, section: R01, semester: Fall, year: 2025, credits: 4, GPNC: null, grade: null}
+   - {class_id: 89827, department: AMS, course_num: 361, section: R01, semester: Fall, year: 2025, credits: 4, GPNC: null, grade: null}
   course_plan:
    - {department: AMS, course_num: 380, semester: Spring, year: 2026, credits: 3}
    - {department: AMS, course_num: 315, semester: Spring, year: 2026, credits: 3}
@@ -889,9 +898,9 @@ students:
   majors: [POL]
   degrees: [BA]
   major_requirement_versions: [{semester: Fall, year: 2025}]
-  planned_majors : null
-  planned_major_requirement_versions : null
-  planned_degrees : null
+  planned_majors: []
+  planned_major_requirement_versions: []
+  planned_degrees: []
   minors: []
   minor_requirement_versions: []
   planned_minors: []
@@ -932,9 +941,9 @@ students:
   majors: [POL]
   degrees: [BA]
   major_requirement_versions: [{semester: Fall, year: 2025}]
-  planned_majors : null
-  planned_major_requirement_versions : null
-  planned_degrees : null
+  planned_majors: []
+  planned_major_requirement_versions: []
+  planned_degrees: []
   minors: []
   minor_requirement_versions: []
   planned_minors: []
@@ -985,11 +994,11 @@ students:
   majors: [POL]
   degrees: [BA]
   major_requirement_versions: [{semester: Fall, year: 2025}]
-  planned_majors : null
-  planned_major_requirement_versions : null
-  planned_degrees : null
   minors: []
   minor_requirement_versions: []
+  planned_majors: []
+  planned_major_requirement_versions: []
+  planned_degrees: []
   planned_minors: []
   planned_minor_requirement_versions : []
   graduation: null
@@ -1049,9 +1058,9 @@ students:
   majors: [POL]
   degrees: [BA]
   major_requirement_versions: [{semester: Fall, year: 2025}]
-  planned_majors : null
-  planned_major_requirement_versions : null
-  planned_degrees : null
+  planned_majors: []
+  planned_major_requirement_versions: []
+  planned_degrees: []
   minors: []
   minor_requirement_versions: []
   planned_minors: []
@@ -1071,14 +1080,14 @@ students:
     - {class_id: 40318, department: POL, course_num: 102, section: 30, semester: Spring, year: 2023, credits: 3, GPNC: null, grade: A}
     - {class_id: 47241, department: EGL, course_num: 112, section: 01, semester: Spring, year: 2023, credits: 4, GPNC: null, grade: A}
     - {class_id: 49268, department: AMS, course_num: 151, section: 01, semester: Spring, year: 2023, credits: 3, GPNC: null, grade: A}
-    - {class_id: 80631, department: POL, course_num: 201, section: 01, semester: Fall, year: 2023, credits: 3, GPNC: null, grade: A}
+    - {class_id: 80631, department: POL, course_num: 201, section: 01, semester: Fall, year: 2023, credits: 3, GPNC: null, grade: C-}
     - {class_id: 96013, department: POL, course_num: 270, section: 01, semester: Fall, year: 2023, credits: 3, GPNC: null, grade: A}
     - {class_id: 91319, department: CSE, course_num: 101, section: L01, semester: Fall, year: 2023, credits: 3, GPNC: null, grade: A}
     - {class_id: 87350, department: POL, course_num: 332, section: 30, semester: Fall, year: 2023, credits: 3, GPNC: null, grade: A}
     - {class_id: 96159, department: WRT, course_num: 201, section: 01, semester: Fall, year: 2023, credits: 3, GPNC: null, grade: A}
     - {class_id: 40161, department: PSY, course_num: 103, section: 01, semester: Spring, year: 2024, credits: 3, GPNC: null, grade: A}
     - {class_id: 49360, department: AMS, course_num: 310, section: 02, semester: Spring, year: 2024, credits: 3, GPNC: null, grade: A}
-    - {class_id: 48125, department: POL, course_num: 323, section: 01, semester: Spring, year: 2024, credits: 3, GPNC: null, grade: C-}
+    - {class_id: 48125, department: POL, course_num: 323, section: 01, semester: Spring, year: 2024, credits: 3, GPNC: null, grade: C}
     - {class_id: 48521, department: POL, course_num: 353, section: 01, semester: Spring, year: 2024, credits: 3, GPNC: null, grade: A}
     - {class_id: 56606, department: POL, course_num: 369, section: 01, semester: Spring, year: 2024, credits: 3, GPNC: null, grade: A}
     - {class_id: 81529, department: POL, course_num: 287, section: T01, semester: Fall, year: 2024, credits: 3, GPNC: null, grade: A}
@@ -1130,8 +1139,8 @@ students:
     - {class_id: 47820, department: BIO, course_num: 204, section: "L02", semester: Spring, year: 2023, credits: 2, GPNC: null, grade: A-}
     - {class_id: 42003, department: AMS, course_num: 102, section: "01", semester: Fall, year: 2023, credits: 3, GPNC: null, grade: B+}
     - {class_id: 42007, department: PSY, course_num: 201, section: "01", semester: Fall, year: 2023, credits: 3, GPNC: null, grade: B+}
-    - {class_id: 42004, department: ARH, course_num: 201, section: "01", semester: Spring, year: 2024, credits: 3, GPNC: null, grade: null}
-    - {class_id: 57952, department: BIO, course_num: 353, section: "01", semester: Spring, year: 2024, credits: 3, GPNC: null, grade: null}
+    - {class_id: 42004, department: ARH, course_num: 201, section: "01", semester: Spring, year: 2024, credits: 3, GPNC: null, grade: B-}
+    - {class_id: 57952, department: BIO, course_num: 353, section: "01", semester: Spring, year: 2024, credits: 3, GPNC: null, grade: C+}
 - SBU_ID: 116632631
   first_name: PSY_bio
   last_name: Three
@@ -1140,7 +1149,9 @@ students:
   AOI: PSY
   majors: [PSY]
   degrees: [BA]
+  major_requirement_versions: [{semester: Fall, year: 2025}]
   minors: [BIO]
+  minor_requirement_versions: [{semester: Fall, year: 2025}]
   graduation: null
   transfer_courses:
     - {class: PSY101, university: SCCC, credits: 3, department: PSY, course_num: 101, grade: A}
@@ -1158,16 +1169,16 @@ students:
     - {class_id: 47820, department: BIO, course_num: 204, section: "L02", semester: Spring, year: 2023, credits: 2, GPNC: null, grade: A-}
     - {class_id: 42003, department: AMS, course_num: 102, section: "01", semester: Fall, year: 2023, credits: 3, GPNC: null, grade: B+}
     - {class_id: 42007, department: PSY, course_num: 201, section: "01", semester: Fall, year: 2023, credits: 3, GPNC: null, grade: B+}
-    - {class_id: 42004, department: ARH, course_num: 201, section: "01", semester: Spring, year: 2024, credits: 3, GPNC: null, grade: A}
+    - {class_id: 42004, department: ARH, course_num: 201, section: "01", semester: Spring, year: 2024, credits: 3, GPNC: null, grade: B-}
     - {class_id: 47280, department: PSY, course_num: 333, section: "01", semester: Spring, year: 2024, credits: 3, GPNC: null, grade: A-}
     - {class_id: 86554, department: PSY, course_num: 103, section: "01", semester: Fall, year: 2024, credits: 3, GPNC: null, grade: B}
     - {class_id: 94837, department: PSY, course_num: 220, section: "01", semester: Fall, year: 2024, credits: 3, GPNC: null, grade: B+}
     - {class_id: 81410, department: SOC, course_num: 201, section: "01", semester: Fall, year: 2024, credits: 3, GPNC: null, grade: A-}
     - {class_id: 40882, department: SOC, course_num: 105, section: "01", semester: Spring, year: 2025, credits: 3, GPNC: null, grade: B}
-    - {class_id: 40987, department: PSY, course_num: 310, section: "R01", semester: Spring, year: 2025, credits: 4, GPNC: null, grade: null}
+    - {class_id: 40987, department: PSY, course_num: 310, section: "R01", semester: Spring, year: 2025, credits: 4, GPNC: null, grade: A}
     - {class_id: 57805, department: PSY, course_num: 301, section: "01", semester: Spring, year: 2025, credits: 3, GPNC: null, grade: null}
-    - {class_id: 56991, department: ARH, course_num: 334, section: "01", semester: Spring, year: 2025, credits: 3, GPNC: null, grade: null}
-    - {class_id: 56992, department: ARH, course_num: 339, section: "S01", semester: Spring, year: 2025, credits: 3, GPNC: null, grade: null}
+    - {class_id: 56991, department: ARH, course_num: 334, section: "01", semester: Spring, year: 2025, credits: 3, GPNC: null, grade: B}
+    - {class_id: 56992, department: ARH, course_num: 339, section: "S01", semester: Spring, year: 2025, credits: 3, GPNC: null, grade: A}
 - SBU_ID: 116632641
   first_name: PSY_bio
   last_name: Four

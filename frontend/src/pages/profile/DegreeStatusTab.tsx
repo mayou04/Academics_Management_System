@@ -1,3 +1,7 @@
+/**
+ * Degree Status Tab - Shows admission and degree requirements with course waiver functionality
+ * TP: GPT-4.1 - Implemented course waiver management, enhanced waiver dialog with registrar name support
+ */
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";

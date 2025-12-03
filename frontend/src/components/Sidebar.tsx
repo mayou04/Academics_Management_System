@@ -1,3 +1,7 @@
+/**
+ * Sidebar Component - Navigation sidebar for all user roles
+ * TP: Claude Sonnet 4.5 - Made avatar/name clickable for profile navigation, removed "My Profile" tab for students
+ */
 import { useContext, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { UserRole } from "@shared/user";

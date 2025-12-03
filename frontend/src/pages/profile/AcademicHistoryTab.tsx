@@ -1,11 +1,16 @@
-// All GPA and credit calculations are done in backend middleware (see StudentSemesterSchema.post('save')).
-// Definitions:
-// - credits: total credits for the semester (may be earned or attempted, depending on context)
-// - attemptedCredits: credits for all courses attempted in the semester
-// - earnedCredits: credits for courses passed (per SBU rules, includes P/S grades)
-// - termGpa: GPA for that semester, calculated by backend using only GPA-eligible grades
-// - cumulativeGpa: weighted average GPA across all semesters, calculated by backend
-// - cumulativeEarnedCredits: sum of all earned credits across semesters (plus transfer credits if you want)
+/**
+ * Academic History Tab - Displays term GPA, cumulative GPA, and cumulative credits
+ * TP: GPT-4.1 - Fixed GPA calculation and credits display
+ *
+ * All GPA and credit calculations are done in backend middleware (see StudentSemesterSchema.post('save')).
+ * Definitions:
+ * - credits: total credits for the semester (may be earned or attempted, depending on context)
+ * - attemptedCredits: credits for all courses attempted in the semester
+ * - earnedCredits: credits for courses passed (per SBU rules, includes P/S grades)
+ * - termGpa: GPA for that semester, calculated by backend using only GPA-eligible grades
+ * - cumulativeGpa: weighted average GPA across all semesters, calculated by backend
+ * - cumulativeEarnedCredits: sum of all earned credits across semesters (plus transfer credits if you want)
+ */
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { User as IUser } from "@app-types";
