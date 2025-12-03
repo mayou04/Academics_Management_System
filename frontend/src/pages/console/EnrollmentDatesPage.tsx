@@ -27,31 +27,31 @@ const getDefaultEnrollmentDates = () => [
   {
     standing: Standing.Senior,
     priorityCreditThreshold: 100,
-    highPriorityWindow: { startDate: "", endDate: "" },
-    lowPriorityWindow: { startDate: "", endDate: "" },
+    highPriorityWindow: { startDate: "" },
+    lowPriorityWindow: { startDate: "" },
   },
   {
     standing: Standing.Junior,
     priorityCreditThreshold: 57,
-    highPriorityWindow: { startDate: "", endDate: "" },
-    lowPriorityWindow: { startDate: "", endDate: "" },
+    highPriorityWindow: { startDate: "" },
+    lowPriorityWindow: { startDate: "" },
   },
   {
     standing: Standing.Sophomore,
     priorityCreditThreshold: 24,
-    highPriorityWindow: { startDate: "", endDate: "" },
-    lowPriorityWindow: { startDate: "", endDate: "" },
+    highPriorityWindow: { startDate: "" },
+    lowPriorityWindow: { startDate: "" },
   },
   {
     standing: Standing.Freshman,
     priorityCreditThreshold: 0,
-    highPriorityWindow: { startDate: "", endDate: "" },
-    lowPriorityWindow: { startDate: "", endDate: "" },
+    highPriorityWindow: { startDate: "" },
+    lowPriorityWindow: { startDate: "" },
   },
 ];
 
 // Helper: Converts Date object or ISO string to "YYYY-MM-DDTHH:mm" for HTML inputs
-const toInputString = (dateVal: Date | string | undefined): string => {
+const toInputString = (dateVal: Date | string | undefined | null): string => {
   if (!dateVal) return "";
   const d = new Date(dateVal);
   return d.toISOString().slice(0, 16);
@@ -126,11 +126,9 @@ const EnrollmentDatesPage = () => {
             ...existingDate,
             highPriorityWindow: {
               startDate: toInputString(existingDate.highPriorityWindow.startDate),
-              endDate: toInputString(existingDate.highPriorityWindow.endDate),
             },
             lowPriorityWindow: {
               startDate: toInputString(existingDate.lowPriorityWindow.startDate),
-              endDate: toInputString(existingDate.lowPriorityWindow.endDate),
             },
           };
         }
@@ -320,7 +318,7 @@ function StandingRuleCard({ index, form }: { index: number; form: UseFormReturn<
           {/* High Priority */}
           <div className="p-4 bg-green-50/50 dark:bg-green-950/20 rounded-lg border space-y-3">
             <div className="font-semibold text-green-700 dark:text-green-400 text-sm">High Priority Window</div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2">
               <FormField
                 control={form.control}
                 name={`enrollmentDates.${index}.highPriorityWindow.startDate`}
@@ -334,45 +332,19 @@ function StandingRuleCard({ index, form }: { index: number; form: UseFormReturn<
                   </FormItem>
                 )}
               />
-              <FormField
-                control={form.control}
-                name={`enrollmentDates.${index}.highPriorityWindow.endDate`}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs">End Date</FormLabel>
-                    <FormControl>
-                      <Input {...field} type="datetime-local" className="h-8 text-xs" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
             </div>
           </div>
 
           {/* Low Priority */}
           <div className="p-4 bg-green-50/50 dark:bg-green-950/20 rounded-lg border space-y-3">
             <div className="font-semibold text-green-700 dark:text-green-400 text-sm">Low Priority Window</div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2">
               <FormField
                 control={form.control}
                 name={`enrollmentDates.${index}.lowPriorityWindow.startDate`}
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-xs">Start Date</FormLabel>
-                    <FormControl>
-                      <Input {...field} type="datetime-local" className="h-8 text-xs" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name={`enrollmentDates.${index}.lowPriorityWindow.endDate`}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs">End Date</FormLabel>
                     <FormControl>
                       <Input {...field} type="datetime-local" className="h-8 text-xs" />
                     </FormControl>
