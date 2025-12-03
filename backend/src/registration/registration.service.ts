@@ -1,18 +1,17 @@
+import dateService from "@/date/date.service";
 import {
   AcademicRecordModel,
-  StudentSemesterModel,
-  StudentSemesterEntryModel,
   CourseSectionModel,
-  UserModel,
   SemesterModel,
+  StudentSemesterEntryModel,
+  StudentSemesterModel,
+  UserModel,
 } from "@/db/models";
-import { EnrollmentStatus, CourseStatus } from "@shared/course";
+import { findEnrollmentDate, withinEnrollmentWindow } from "@/semester/semester.service";
+import { CourseStatus, EnrollmentStatus } from "@shared/course";
 import { UserRole } from "@shared/user";
 import mongoose from "mongoose";
 import { isGPNCAllowed } from "../../data/no-gpnc-courses";
-import dateService from "@/date/date.service";
-import { findEnrollmentDate, withinEnrollmentWindow } from "@/semester/semester.service";
-import { Student } from "@app-types";
 
 /**
  * Get student's registration summary for a semester
