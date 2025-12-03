@@ -851,15 +851,16 @@ export async function importAcademicCalendar(yamlContent: string): Promise<Retur
     }
 
     // Map possible YAML keys to schema fields, accept alternate names
+    // Order matches the schema definition in semester.schema.ts
     const mappedDates: Record<string, Date | null> = {
       majorMinorChangeStart: asDate(calendar.major_and_minor_changes_start || calendar.major_and_minor_changes_begin),
       majorMinorChangeEnd: asDate(calendar.major_and_minor_changes_end || calendar.major_and_minor_changes_finish),
       semesterEnd: asDate(calendar.semester_end),
       courseWithdrawalEnd: asDate(calendar.course_withdrawal_ends || calendar.course_withdrawal_end),
-      waitlistProcessEnd: asDate(calendar.waitlist_process_ends || calendar.waitlist_process_end),
       waitlistDate: asDate(calendar.waitlist || calendar.waitlist_date),
+      waitlistProcessEnd: asDate(calendar.waitlist_process_ends || calendar.waitlist_process_end),
       GPNCSelectionEnd: asDate(calendar.GPNC_selection_ends || calendar.GPNC_selection_end),
-      lateRegistrationEnd: asDate(calendar.late_registration_ends || calendar.late_registration_end),
+      lateRegistration: asDate(calendar.late_registration_ends || calendar.late_registration_end),
       advancedRegistrationBegins: asDate(calendar.advanced_registration_begins || calendar.advanced_registration_begin),
     };
 

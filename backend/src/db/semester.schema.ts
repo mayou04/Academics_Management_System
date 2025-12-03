@@ -8,11 +8,11 @@ const SemesterSchema = new Schema({
   majorMinorChangeEnd: { type: Date, required: true },
   semesterStart: { type: Date, required: true },
   semesterEnd: { type: Date, required: true },
-  courseWithdrawalEnd: { type: Date, required: true },
-  waitlistProcessEnd: { type: Date, required: true },
-  waitlistDate: { type: Date, required: true },
+  courseWithdrawalEnd: { type: Date, required: true }, // Last day to withdraw from courses (no drops/withdrawals after this)
+  waitlistDate: { type: Date, required: true }, // Last day students can be added to a waitlist
+  waitlistProcessEnd: { type: Date, required: true }, // Last day to be enrolled from waitlist
   GPNCSelectionEnd: { type: Date, required: true },
-  lateRegistration: { type: Date, required: true },
+  lateRegistration: { type: Date, required: true }, // Last day to add/drop without withdrawal (after this, drops become withdrawals)
   advancedRegistrationBegins: { type: Date, required: true },
 });
 

@@ -208,6 +208,19 @@ export async function enrollStudent(studentId: string, classNumber: number) {
     throw new Error("Course section not found");
   }
 
+  // Check if late registration deadline has passed
+  const semester = await SemesterModel.findOne({ semesterId: section.semesterId });
+  if (!semester) {
+    throw new Error("Semester not found");
+  }
+
+  const currentDate = dateService.now();
+  if (currentDate > semester.lateRegistration) {
+    throw new Error(
+      "The late registration deadline has passed. You can no longer enroll in courses for this semester.",
+    );
+  }
+
   // Type assertion for populated field
   const studentData = student as unknown as { academicRecord: string | { _id: string } };
   const academicRecordId =
@@ -416,19 +429,42 @@ export async function dropStudent(studentId: string, classNumber: number) {
     throw new Error("Not enrolled or waitlisted in this section");
   }
 
+  // Get semester to check deadlines
+  const semester = await SemesterModel.findOne({ semesterId: section.semesterId });
+  if (!semester) {
+    throw new Error("Semester not found");
+  }
+
+  // Check if dropping/withdrawing is still allowed
+  const currentDate = dateService.now();
+  if (currentDate > semester.courseWithdrawalEnd) {
+    throw new Error("The withdrawal deadline has passed. You can no longer drop or withdraw from this course.");
+  }
+
   const wasEnrolled = entry.status === EnrollmentStatus.ENROLLED;
   const previousStatus = entry.status;
 
-  // Update entry status to DROPPED
-  entry.status = EnrollmentStatus.DROPPED;
+  // Determine if this is a drop or withdrawal based on deadline
+  // After lateRegistration (after the last second of that day), it becomes a withdrawal
+  const isWithdrawal = currentDate > semester.lateRegistration;
+  const newStatus = isWithdrawal ? EnrollmentStatus.WITHDREW : EnrollmentStatus.DROPPED;
+
+  // Update entry status
+  entry.status = newStatus;
   entry.waitlistPosition = undefined;
+
+  // If withdrawal, automatically assign grade "W"
+  if (isWithdrawal) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    entry.gradeSymbol = "W" as any;
+  }
 
   // Add to pipeline history
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (entry as any).pipelineHistory.push({
-    status: EnrollmentStatus.DROPPED,
+    status: newStatus,
     timestamp: new Date(),
-    reason: `Dropped from ${previousStatus}`,
+    reason: isWithdrawal ? `Withdrew from ${previousStatus}` : `Dropped from ${previousStatus}`,
   });
 
   await entry.save();
@@ -540,6 +576,12 @@ async function runRegistrationPipeline(entryId: string, studentId: string) {
     throw new Error("Course section not found");
   }
 
+  // Get semester to check deadlines
+  const semester = await SemesterModel.findOne({ semesterId: section.semesterId });
+  if (!semester) {
+    throw new Error("Semester not found");
+  }
+
   // Step 0: Capacity Check (Fail Fast if full and no waitlist space)
   const enrolledCount = await StudentSemesterEntryModel.countDocuments({
     courseSection: section._id,
@@ -547,7 +589,24 @@ async function runRegistrationPipeline(entryId: string, studentId: string) {
   });
 
   if (enrolledCount >= section.capacity) {
-    // Class is full - check waitlist capacity
+    // Class is full - check waitlist capacity and deadline
+    const currentDate = dateService.now();
+
+    // Check if waitlist deadline has passed
+    if (currentDate > semester.waitlistDate) {
+      entry.status = EnrollmentStatus.REJECTED;
+      entry.detectedErrors = ["Class is full and waitlist deadline has passed"];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (entry as any).pipelineHistory.push({
+        status: EnrollmentStatus.REJECTED,
+        timestamp: new Date(),
+        reason: "Class is full and waitlist deadline has passed",
+      });
+      await entry.save();
+      await updateCourseSectionStatus(section._id.toString());
+      return { status: EnrollmentStatus.REJECTED, errors: ["Class is full and waitlist deadline has passed"] };
+    }
+
     const waitlistCount = section.waitlist.length;
 
     if (waitlistCount >= section.waitlistCapacity) {
@@ -628,6 +687,16 @@ async function runRegistrationPipeline(entryId: string, studentId: string) {
 async function processWaitlistPromotion(sectionId: string) {
   const section = await CourseSectionModel.findById(sectionId);
   if (!section) return;
+
+  // Get semester to check waitlist process deadline
+  const semester = await SemesterModel.findOne({ semesterId: section.semesterId });
+  if (!semester) return;
+
+  // Check if waitlist process deadline has passed
+  const currentDate = dateService.now();
+  if (currentDate > semester.waitlistProcessEnd) {
+    return; // Cannot promote from waitlist after deadline
+  }
 
   // Check current enrollment count
   const enrolledCount = await StudentSemesterEntryModel.countDocuments({
