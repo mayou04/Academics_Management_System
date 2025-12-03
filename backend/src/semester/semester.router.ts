@@ -1,7 +1,11 @@
-import { Router, type Request, type Response } from "express";
+import { authenticate, requireRole } from "@/auth/auth.middleware";
 import { SemesterModel } from "@/db/models";
-import { ApiResponse } from "@shared/apiResponse";
 import { parseSemesterId } from "@/utils/semester.utils";
+import { EnrollmentFormSchema, Registrar } from "@app-types";
+import { ApiResponse } from "@shared/apiResponse";
+import { UserRole } from "@shared/user";
+import { Router, type Request, type Response } from "express";
+import { getSemesterById, setEnrollmentDate } from "./semester.repository";
 
 const router = Router();
 
@@ -32,30 +36,38 @@ router.get("/", async (_req: Request, res: Response) => {
   }
 });
 
-/**
- * GET /semesters/:semesterId
- * Returns detailed semester information including all dates
- */
 router.get("/:semesterId", async (req: Request, res: Response) => {
   try {
     const semesterId = parseInt(req.params.semesterId, 10);
-
-    if (isNaN(semesterId)) {
-      const apiResponse = ApiResponse.fail("Invalid semester ID", 400);
-      return res.status(apiResponse.statusCode).json(apiResponse);
-    }
-
-    const semester = await SemesterModel.findOne({ semesterId }).lean();
+    const semester = await getSemesterById(semesterId);
 
     if (!semester) {
       const apiResponse = ApiResponse.fail("Semester not found", 404);
       return res.status(apiResponse.statusCode).json(apiResponse);
     }
-
     const apiResponse = ApiResponse.success("Semester retrieved successfully", semester);
     res.status(apiResponse.statusCode).json(apiResponse);
   } catch (error) {
     const apiResponse = ApiResponse.fail(error instanceof Error ? error.message : "Failed to fetch semester", 500);
+    res.status(apiResponse.statusCode).json(apiResponse);
+  }
+});
+
+router.put("/:semesterId/enrollment-dates", authenticate, requireRole(UserRole.Registrar), async (req, res) => {
+  try {
+    const registrar = req.user as Registrar;
+    const { semesterId } = req.params;
+    const parsedBody = EnrollmentFormSchema.parse(req.body);
+
+    const targetId = parseInt(semesterId, 10);
+
+    // Call the service function to set the enrollment date
+    await setEnrollmentDate(targetId, parsedBody);
+
+    const apiResponse = ApiResponse.success("Enrollment date set successfully", null);
+    res.status(apiResponse.statusCode).json(apiResponse);
+  } catch (error) {
+    const apiResponse = ApiResponse.fail(error instanceof Error ? error.message : "Failed to set enrollment date", 500);
     res.status(apiResponse.statusCode).json(apiResponse);
   }
 });
