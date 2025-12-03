@@ -1,16 +1,17 @@
+import dateService from "@/date/date.service";
 import {
   AcademicRecordModel,
-  StudentSemesterModel,
-  StudentSemesterEntryModel,
   CourseSectionModel,
-  UserModel,
   SemesterModel,
+  StudentSemesterEntryModel,
+  StudentSemesterModel,
+  UserModel,
 } from "@/db/models";
-import { EnrollmentStatus, CourseStatus } from "@shared/course";
+import { findEnrollmentDate, withinEnrollmentWindow } from "@/semester/semester.service";
+import { CourseStatus, EnrollmentStatus } from "@shared/course";
 import { UserRole } from "@shared/user";
 import mongoose from "mongoose";
 import { isGPNCAllowed } from "../../data/no-gpnc-courses";
-import dateService from "@/date/date.service";
 
 /**
  * Get student's registration summary for a semester
@@ -214,8 +215,7 @@ export async function enrollStudent(studentId: string, classNumber: number) {
     throw new Error("Semester not found");
   }
 
-  const currentDate = dateService.now();
-  if (currentDate > semester.lateRegistration) {
+  if (!(await withinEnrollmentWindow(section.semesterId, studentId))) {
     throw new Error(
       "The late registration deadline has passed. You can no longer enroll in courses for this semester.",
     );
@@ -542,17 +542,15 @@ async function updateCourseSectionStatus(sectionId: string, session?: mongoose.C
  * Get registration window for a student
  */
 export async function getRegistrationWindow(studentId: string, semesterId: number) {
-  // For now, return a simple window - can be enhanced later with class standing logic
-  const semester = await SemesterModel.findOne({ semesterId });
+  const enrollmentInfo = await findEnrollmentDate(semesterId, studentId);
 
-  if (!semester) {
-    throw new Error("Semester not found");
+  if (!enrollmentInfo) {
+    throw new Error("Enrollment information not found for the student in this semester");
   }
 
-  // Simple: registration is open from advancedRegistrationBegins to lateRegistration
   return {
-    start: semester.advancedRegistrationBegins,
-    end: semester.lateRegistration,
+    start: enrollmentInfo.startDate,
+    end: enrollmentInfo.endDate,
   };
 }
 

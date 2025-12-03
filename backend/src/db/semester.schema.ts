@@ -7,11 +7,9 @@ const EnrollmentDateSchema = new Schema(
     priorityCreditThreshold: { type: Number, required: true },
     highPriorityWindow: {
       startDate: { type: Date },
-      endDate: { type: Date },
     },
     lowPriorityWindow: {
       startDate: { type: Date },
-      endDate: { type: Date },
     },
   },
   { _id: false },
@@ -29,7 +27,7 @@ const SemesterSchema = new Schema({
   waitlistDate: { type: Date, required: true }, // Last day students can be added to a waitlist
   waitlistProcessEnd: { type: Date, required: true }, // Last day to be enrolled from waitlist
   GPNCSelectionEnd: { type: Date, required: true },
-  // lateRegistration: { type: Date, required: true }, // Last day to add/drop without withdrawal (after this, drops become withdrawals)
+  lateRegistration: { type: Date, required: true }, // Last day to add/drop without withdrawal (after this, drops become withdrawals)
   advancedRegistrationBegins: { type: Date, required: true },
   enrollmentDates: { type: [EnrollmentDateSchema], default: [] },
 });

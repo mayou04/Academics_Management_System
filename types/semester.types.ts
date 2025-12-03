@@ -14,24 +14,12 @@ const NullableDate = z.preprocess((arg) => {
 // Validation for a single window (Start/End)
 const WindowShape = {
   startDate: OptionalDateString,
-  endDate: OptionalDateString,
   // startDate: z.string().min(1, "Start date is required"),
   // endDate: z.string().min(1, "End date is required"),
 };
 
 // Validation for a single window (HTML Input friendly)
-const FormWindowSchema = z.object(WindowShape).refine(
-  (data) => {
-    if (data.startDate && data.endDate) {
-      return new Date(data.startDate) < new Date(data.endDate);
-    }
-    return true; // Pass if empty
-  },
-  {
-    message: "End date must be after start date",
-    path: ["endDate"],
-  },
-);
+const FormWindowSchema = z.object(WindowShape);
 
 // Validation for a single Standing Rule in the FORM
 export const EnrollmentDateFormSchema = z.object({
@@ -68,11 +56,9 @@ export const EnrollmentDateZodSchema = z.object({
   priorityCreditThreshold: z.number(),
   highPriorityWindow: z.object({
     startDate: NullableDate,
-    endDate: NullableDate,
   }),
   lowPriorityWindow: z.object({
     startDate: NullableDate,
-    endDate: NullableDate,
   }),
 });
 
@@ -86,7 +72,7 @@ export const SemesterZodSchema = z.object({
   waitlistProcessEnd: z.coerce.date(),
   waitlistDate: z.coerce.date(),
   GPNCSelectionEnd: z.coerce.date(),
-  // lateRegistration: z.coerce.date(),
+  lateRegistration: z.coerce.date(),
   advancedRegistrationBegins: z.coerce.date(),
   enrollmentDates: z.array(EnrollmentDateZodSchema),
 });
