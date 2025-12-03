@@ -23,7 +23,7 @@ export function setRequisiteFlags(node: Requisite, isPrereq: boolean, isCoreq: b
 
   switch (node.type) {
     case "COURSE":
-      node.isPrequisite = isPrereq;
+      node.isPrerequisite = isPrereq;
       node.isCorequisite = isCoreq;
       break;
     case "AND":
