@@ -8,7 +8,9 @@ import {
   dropStudent,
   getStudentRegistrationSummary,
   getRegistrationWindow,
+  selectGPNC,
 } from "./registration.service";
+import { StudentSemesterEntryModel, StudentSemesterModel, AcademicRecordModel } from "@/db/models";
 
 const registrationRouter: Router = express.Router();
 
@@ -173,6 +175,95 @@ registrationRouter.get(
         success: false,
         type: "simple",
         message: error instanceof Error ? error.message : "Failed to get registration window",
+        data: null,
+      });
+    }
+  },
+);
+
+// Schema for GPNC request
+const gpncSchema = z.object({
+  body: z.object({
+    entryId: z.string(),
+    thresholdGrade: z.string().nullable(),
+  }),
+  query: z.object({}),
+  params: z.object({}),
+});
+
+/**
+ * POST /api/registration/gpnc
+ * Select or remove GPNC option for a course
+ * Students can select for themselves, Registrars can select on behalf of students
+ */
+registrationRouter.post(
+  "/gpnc",
+  authenticate,
+  (req, res, next) => validateRequest(gpncSchema)(req, res, next),
+  async (req: Request, res: Response) => {
+    try {
+      // For registrars viewing as a student, we need to get the actual student ID from the entry
+      // For students, use their own ID
+      const { entryId, thresholdGrade } = req.body;
+
+      // Get the student ID - either from auth (if student) or from the entry ownership (if registrar)
+      let studentId = req.user!._id;
+
+      // If user is not a student, find the owner of this entry
+      if (req.user!.role !== UserRole.Student) {
+        // Registrars can perform GPNC on behalf of students
+        // Find the entry to get its owner
+        const entry = await StudentSemesterEntryModel.findById(entryId);
+        if (!entry) {
+          return res.status(404).json({
+            success: false,
+            type: "simple",
+            message: "Course entry not found",
+            data: null,
+          });
+        }
+
+        // Find which student owns this entry
+        const studentSemester = await StudentSemesterModel.findOne({ courses: entryId });
+        if (!studentSemester) {
+          return res.status(404).json({
+            success: false,
+            type: "simple",
+            message: "Student semester not found",
+            data: null,
+          });
+        }
+
+        const academicRecord = await AcademicRecordModel.findOne({
+          $or: [{ plannedSchedules: studentSemester._id }, { completedSemesters: studentSemester._id }],
+        });
+
+        if (!academicRecord) {
+          return res.status(404).json({
+            success: false,
+            type: "simple",
+            message: "Academic record not found",
+            data: null,
+          });
+        }
+
+        studentId = String((academicRecord as unknown as { user: unknown }).user);
+      }
+
+      const result = await selectGPNC(studentId, entryId, thresholdGrade);
+
+      return res.status(200).json({
+        success: true,
+        type: "simple",
+        message: result.message,
+        data: result.entry,
+      });
+    } catch (error) {
+      console.error("Error selecting GPNC:", error);
+      return res.status(400).json({
+        success: false,
+        type: "simple",
+        message: error instanceof Error ? error.message : "Failed to select GPNC",
         data: null,
       });
     }

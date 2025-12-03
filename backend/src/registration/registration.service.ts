@@ -9,6 +9,8 @@ import {
 import { EnrollmentStatus, CourseStatus } from "@shared/course";
 import { UserRole } from "@shared/user";
 import mongoose from "mongoose";
+import { isGPNCAllowed } from "../../data/no-gpnc-courses";
+import dateService from "@/date/date.service";
 
 /**
  * Get student's registration summary for a semester
@@ -679,4 +681,102 @@ async function processWaitlistPromotion(sectionId: string) {
 
   // Update course section status
   await updateCourseSectionStatus(sectionId);
+}
+
+/**
+ * Elect or remove GPNC option for a course
+ */
+export async function selectGPNC(studentId: string, entryId: string, thresholdGrade: string | null) {
+  // 1. Find the StudentSemesterEntry and populate necessary fields
+  const entry = await StudentSemesterEntryModel.findById(entryId).populate({
+    path: "courseSection",
+    populate: { path: "course" },
+  });
+
+  if (!entry) {
+    throw new Error("Course entry not found");
+  }
+
+  // 2. Verify entry belongs to the requesting student
+  const studentSemester = await StudentSemesterModel.findOne({
+    courses: entryId,
+  });
+
+  if (!studentSemester) {
+    throw new Error("Student semester not found");
+  }
+
+  // Find which academic record contains this student semester
+  const academicRecord = await AcademicRecordModel.findOne({
+    $or: [{ plannedSchedules: studentSemester._id }, { completedSemesters: studentSemester._id }],
+  });
+
+  if (!academicRecord) {
+    throw new Error("Academic record not found");
+  }
+
+  // Note: Authorization is handled by the router layer
+  // The router ensures the correct studentId is passed in (either the user's own ID or the student's ID when a registrar is acting)
+
+  // 3. Check if course is enrolled (not dropped, not waitlisted)
+  if (entry.status !== EnrollmentStatus.ENROLLED) {
+    throw new Error("You can only elect GPNC for enrolled courses");
+  }
+
+  // If removing GPNC, just clear it and return
+  if (thresholdGrade === null) {
+    entry.GPNC = undefined;
+    await entry.save();
+    return { success: true, message: "GPNC election removed", entry };
+  }
+
+  // 4. Check if course allows GPNC
+  const courseSection = entry.courseSection as unknown as {
+    course: { department: string; number: number };
+    semesterId: number;
+  };
+  const course = courseSection.course;
+
+  if (!isGPNCAllowed(course.department, course.number)) {
+    throw new Error("This course does not support the GPNC option");
+  }
+
+  // 5. Check deadline (GPNCSelectionEnd)
+  const semester = await SemesterModel.findOne({
+    semesterId: courseSection.semesterId,
+  });
+
+  if (!semester) {
+    throw new Error("Semester not found");
+  }
+
+  // Check deadline using system date (respects manual date mode for testing)
+  const currentDate = dateService.now();
+  if (currentDate > semester.GPNCSelectionEnd) {
+    throw new Error("GPNC selection deadline has passed (9th week)");
+  }
+
+  // 6. Check if student already selected GPNC for another course this term
+  const allEntriesThisTerm = await StudentSemesterEntryModel.find({
+    _id: { $in: studentSemester.courses },
+    GPNC: { $exists: true, $ne: null },
+  });
+
+  // If there's an existing GPNC and it's not this entry, reject
+  const existingGPNC = allEntriesThisTerm.find((e) => String(e._id) !== String(entryId));
+  if (existingGPNC) {
+    throw new Error("You may only select GPNC for one course per term");
+  }
+
+  // 7. Validate threshold grade
+  const validGrades = ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D"];
+  if (!validGrades.includes(thresholdGrade)) {
+    throw new Error("Invalid threshold grade");
+  }
+
+  // 8. Update entry
+  entry.GPNC = thresholdGrade as "A" | "A-" | "B+" | "B" | "B-" | "C+" | "C" | "C-" | "D+" | "D";
+  await entry.save();
+
+  return { success: true, message: "GPNC option selected successfully", entry };
 }

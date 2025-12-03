@@ -3,6 +3,7 @@ import { hasAdvisorAccessToCourse } from "@/utils/academicUnit.utils";
 import type { ApiRosterStudent, User } from "@app-types";
 import { ApiResponse } from "@shared/apiResponse";
 import { UserRole } from "@shared/user";
+import { getGradeValue } from "../../data/no-gpnc-courses";
 
 // Re-export for backwards compatibility
 export type RosterStudent = ApiRosterStudent;
@@ -268,10 +269,34 @@ export async function submitGrades(
 
       // const previousGrade = studentSemesterEntry.gradeSymbol; // TODO: Use for audit log
 
+      // Apply GPNC logic if student selected GPNC for this course
+      let finalGrade = gradeUpdate.newGrade;
+
+      if (studentSemesterEntry.GPNC) {
+        const thresholdGrade = studentSemesterEntry.GPNC;
+        const actualGrade = gradeUpdate.newGrade;
+
+        const actualValue = getGradeValue(actualGrade);
+        const thresholdValue = getGradeValue(thresholdGrade);
+
+        if (actualValue >= 0 && thresholdValue >= 0) {
+          if (actualGrade === "F") {
+            // Failed: Record NC (No Credit)
+            finalGrade = "NC";
+          } else if (actualValue >= thresholdValue) {
+            // Meets or exceeds threshold: Keep actual letter grade (counts toward GPA)
+            finalGrade = actualGrade;
+          } else {
+            // Below threshold but passing: Record P (Pass) (does not count toward GPA)
+            finalGrade = "P";
+          }
+        }
+      }
+
       // Update the grade
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      studentSemesterEntry.gradeSymbol = gradeUpdate.newGrade as any; // Type validated by frontend
-      
+      studentSemesterEntry.gradeSymbol = finalGrade as any; // Type validated by frontend
+
       // Change status to Completed when grade is assigned
       studentSemesterEntry.status = "Completed" as any;
 
