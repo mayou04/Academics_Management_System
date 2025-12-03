@@ -1,5 +1,11 @@
 import { Types } from "mongoose";
-import { StudentSemesterEntryModel, StudentSemesterModel, AccountHoldModel, WaiverModel } from "@/db/models";
+import {
+  StudentSemesterEntryModel,
+  StudentSemesterModel,
+  AccountHoldModel,
+  WaiverModel,
+  CourseSectionModel,
+} from "@/db/models";
 import { normalizeSectionNumber } from "./import.service";
 import { ImportStudentSemesterEntry, ImportPlannedClass, ImportAccountHold, ImportWaiver } from "./import.types";
 import { EnrollmentStatus } from "@shared/course";
@@ -35,7 +41,17 @@ export async function createStudentSemestersFromEntries(
           },
         });
       } else {
+        // Try to look up the course section by class number and semester
+        let courseSection = null;
+        if (_class._classNumber && semesterKey) {
+          courseSection = await CourseSectionModel.findOne({
+            classNumber: _class._classNumber,
+            semesterId: semesterKey,
+          });
+        }
+
         entry = new StudentSemesterEntryModel({
+          courseSection: courseSection?._id,
           status: _class.grade ? EnrollmentStatus.COMPLETED : EnrollmentStatus.ENROLLED,
           workload: _class.credits,
           attemptedCredits: _class.credits,

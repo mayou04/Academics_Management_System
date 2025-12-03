@@ -32,4 +32,32 @@ router.get("/", async (_req: Request, res: Response) => {
   }
 });
 
+/**
+ * GET /semesters/:semesterId
+ * Returns detailed semester information including all dates
+ */
+router.get("/:semesterId", async (req: Request, res: Response) => {
+  try {
+    const semesterId = parseInt(req.params.semesterId, 10);
+
+    if (isNaN(semesterId)) {
+      const apiResponse = ApiResponse.fail("Invalid semester ID", 400);
+      return res.status(apiResponse.statusCode).json(apiResponse);
+    }
+
+    const semester = await SemesterModel.findOne({ semesterId }).lean();
+
+    if (!semester) {
+      const apiResponse = ApiResponse.fail("Semester not found", 404);
+      return res.status(apiResponse.statusCode).json(apiResponse);
+    }
+
+    const apiResponse = ApiResponse.success("Semester retrieved successfully", semester);
+    res.status(apiResponse.statusCode).json(apiResponse);
+  } catch (error) {
+    const apiResponse = ApiResponse.fail(error instanceof Error ? error.message : "Failed to fetch semester", 500);
+    res.status(apiResponse.statusCode).json(apiResponse);
+  }
+});
+
 export default router;

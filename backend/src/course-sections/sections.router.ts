@@ -171,7 +171,7 @@ courseSectionRouter.get("/roster/:classNbr", authenticate, async (req: Request, 
 /**
  * POST /api/course-sections/:classNbr/grades
  * Submit grades for students in a course section
- * Body: { grades: [{ gradeEntryId: string, newGrade: string }] }
+ * Body: { grades: [{ studentSemesterEntryId: string, newGrade: string }] }
  */
 courseSectionRouter.post("/:classNbr/grades", async (req: Request, res: Response) => {
   try {
@@ -201,30 +201,33 @@ courseSectionRouter.post("/:classNbr/grades", async (req: Request, res: Response
 });
 
 /**
- * PUT /api/grade-entries/:gradeEntryId/replace-incomplete
+ * PUT /api/student-semester-entries/:studentSemesterEntryId/replace-incomplete
  * Replace an incomplete (I) grade with a final grade
  * Body: { newGrade: string }
  */
-courseSectionRouter.put("/grade-entries/:gradeEntryId/replace-incomplete", async (req: Request, res: Response) => {
-  try {
-    const { gradeEntryId } = req.params;
-    const { newGrade } = req.body as { newGrade: string };
+courseSectionRouter.put(
+  "/student-semester-entries/:studentSemesterEntryId/replace-incomplete",
+  async (req: Request, res: Response) => {
+    try {
+      const { studentSemesterEntryId } = req.params;
+      const { newGrade } = req.body as { newGrade: string };
 
-    if (!newGrade || typeof newGrade !== "string") {
-      res.status(400).json(ApiResponse.fail("Invalid request body: newGrade required", 400));
-      return;
+      if (!newGrade || typeof newGrade !== "string") {
+        res.status(400).json(ApiResponse.fail("Invalid request body: newGrade required", 400));
+        return;
+      }
+
+      // TODO: Get instructor ID from authenticated user session
+      const instructorId = "placeholder-instructor-id";
+
+      const result = await replaceIncompleteGrade(studentSemesterEntryId, newGrade, instructorId);
+      res.status(result.statusCode).json(result);
+    } catch (error) {
+      console.error("Error replacing incomplete grade:", error);
+      res.status(500).json(ApiResponse.fail("Internal server error", 500));
     }
-
-    // TODO: Get instructor ID from authenticated user session
-    const instructorId = "placeholder-instructor-id";
-
-    const result = await replaceIncompleteGrade(gradeEntryId, newGrade, instructorId);
-    res.status(result.statusCode).json(result);
-  } catch (error) {
-    console.error("Error replacing incomplete grade:", error);
-    res.status(500).json(ApiResponse.fail("Internal server error", 500));
-  }
-});
+  },
+);
 
 /**
  * PUT /api/course-sections/:classNbr/capacity
@@ -269,7 +272,7 @@ courseSectionRouter.put("/:classNbr/capacity", async (req: Request, res: Respons
     // Get current enrollment counts
     const enrolledCount = await StudentSemesterEntryModel.countDocuments({
       courseSection: section._id,
-      status: EnrollmentStatus.ENROLLED,
+      status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED] },
     });
 
     // Use section.waitlist.length for consistency (array is source of truth)
@@ -353,7 +356,7 @@ courseSectionRouter.put("/:classNbr/capacity", async (req: Request, res: Respons
     // Get final counts for response
     const finalEnrolledCount = await StudentSemesterEntryModel.countDocuments({
       courseSection: section._id,
-      status: EnrollmentStatus.ENROLLED,
+      status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED] },
     });
 
     res.status(200).json(

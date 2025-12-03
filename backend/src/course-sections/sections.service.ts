@@ -1,16 +1,15 @@
-import { CourseSectionModel, GradeEntryModel, StudentSemesterEntryModel } from "@/db/models";
+import { CourseSectionModel, StudentSemesterEntryModel } from "@/db/models";
 import { hasAdvisorAccessToCourse } from "@/utils/academicUnit.utils";
 import type { ApiRosterStudent, User } from "@app-types";
 import { ApiResponse } from "@shared/apiResponse";
 import { UserRole } from "@shared/user";
+import { getGradeValue } from "../../data/no-gpnc-courses";
 
 // Re-export for backwards compatibility
 export type RosterStudent = ApiRosterStudent;
 
 export interface GradeUpdate {
-  gradeEntryId?: string; // Optional - will be created if missing
-  studentSemesterEntryId: string; // Required - the enrollment record
-  studentId: string; // Required - the student user ID
+  studentSemesterEntryId: string; // Required - the enrollment record ID
   newGrade: string;
 }
 
@@ -112,12 +111,12 @@ export async function getSectionRoster(
     }
 
     // Fetch all enrolled students for this section using aggregation pipeline
-    // This includes students with and without grades
+    // This includes students with and without grades (both Enrolled and Completed status)
     const enrolledEntries = await StudentSemesterEntryModel.aggregate([
       {
         $match: {
           courseSection: section._id,
-          status: "Enrolled", // Only get enrolled students
+          status: { $in: ["Enrolled", "Completed"] }, // Get both enrolled and completed students
         },
       },
       {
@@ -168,29 +167,13 @@ export async function getSectionRoster(
       },
       { $unwind: "$user" },
       {
-        // Find the GradeEntry for this student (may not exist)
-        $lookup: {
-          from: "gradeentries",
-          let: { entryId: "$_id" },
-          pipeline: [
-            {
-              $match: {
-                $expr: { $eq: ["$studentSemesterEntry", "$$entryId"] },
-              },
-            },
-          ],
-          as: "gradeEntry",
-        },
-      },
-      {
         $project: {
-          studentSemesterEntryId: "$_id", // Save this before changing _id
+          studentSemesterEntryId: "$_id", // The ID used for grade submission
           _id: "$user._id",
           SBU_ID: "$user.SBU_ID",
           name: "$user.name",
           email: "$user.email",
           gradeSymbol: "$gradeSymbol",
-          gradeEntryId: { $arrayElemAt: ["$gradeEntry._id", 0] },
         },
       },
       {
@@ -205,7 +188,6 @@ export async function getSectionRoster(
       name: entry.name,
       email: entry.email,
       gradeSymbol: entry.gradeSymbol,
-      gradeEntryId: entry.gradeEntryId ? String(entry.gradeEntryId) : undefined,
       studentSemesterEntryId: String(entry.studentSemesterEntryId),
     }));
 
@@ -241,13 +223,19 @@ export async function getSectionEnrollmentCount(classNbr: number, semesterId?: n
       sectionQuery.semesterId = semesterId;
     }
 
-    const section = await CourseSectionModel.findOne(sectionQuery).select("gradeEntries").lean().exec();
+    const section = await CourseSectionModel.findOne(sectionQuery).select("_id").lean().exec();
 
     if (!section) {
       return 0;
     }
 
-    return section.gradeEntries?.length || 0;
+    // Count enrolled students via StudentSemesterEntry (includes both Enrolled and Completed)
+    const count = await StudentSemesterEntryModel.countDocuments({
+      courseSection: section._id,
+      status: { $in: ["Enrolled", "Completed"] },
+    });
+
+    return count;
   } catch (error) {
     console.error("Error fetching enrollment count:", error);
     return 0;
@@ -264,57 +252,56 @@ export async function getSectionEnrollmentCount(classNbr: number, semesterId?: n
 export async function submitGrades(
   _classNbr: number, // TODO: Could validate section exists
   grades: GradeUpdate[],
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   _instructorId: string, // TODO: Use for audit log
 ): Promise<ApiResponse<{ updated: number }>> {
   try {
     let updated = 0;
 
     for (const gradeUpdate of grades) {
-      let gradeEntry;
+      // Find the StudentSemesterEntry directly
+      const studentSemesterEntry = await StudentSemesterEntryModel.findById(gradeUpdate.studentSemesterEntryId);
 
-      // Try to find existing grade entry
-      if (gradeUpdate.gradeEntryId) {
-        gradeEntry = await GradeEntryModel.findById(gradeUpdate.gradeEntryId)
-          .populate("studentSemesterEntry")
-          .populate("student")
-          .exec();
-      }
-
-      // If no grade entry exists, create one
-      if (!gradeEntry) {
-        console.log(`Creating new GradeEntry for student ${gradeUpdate.studentId}`);
-        gradeEntry = await GradeEntryModel.create({
-          student: gradeUpdate.studentId,
-          studentSemesterEntry: gradeUpdate.studentSemesterEntryId,
-        });
-
-        // Populate the fields for consistency
-        gradeEntry = await GradeEntryModel.findById(gradeEntry._id)
-          .populate("studentSemesterEntry")
-          .populate("student")
-          .exec();
-
-        if (!gradeEntry) {
-          console.warn(`Failed to create grade entry for student ${gradeUpdate.studentId}, skipping`);
-          continue;
-        }
-      }
-
-      // Type guard for populated fields
-      if (typeof gradeEntry.studentSemesterEntry === "string") {
-        console.warn(`StudentSemesterEntry not populated for ${gradeUpdate.gradeEntryId}, skipping`);
+      if (!studentSemesterEntry) {
+        console.warn(`StudentSemesterEntry not found for ${gradeUpdate.studentSemesterEntryId}, skipping`);
         continue;
       }
 
-      // const previousGrade = gradeEntry.studentSemesterEntry.gradeSymbol; // TODO: Use for audit log
+      // const previousGrade = studentSemesterEntry.gradeSymbol; // TODO: Use for audit log
 
-      // Update the StudentSemesterEntry with the new grade
-      // IMPORTANT: Use .save() to trigger middleware that recalculates GPA
-      const studentSemesterEntry = await StudentSemesterEntryModel.findById(gradeEntry.studentSemesterEntry._id);
-      if (studentSemesterEntry) {
-        studentSemesterEntry.gradeSymbol = gradeUpdate.newGrade as any; // Type validated by frontend
-        await studentSemesterEntry.save(); // This triggers pre-save and post-save middleware
+      // Apply GPNC logic if student selected GPNC for this course
+      let finalGrade = gradeUpdate.newGrade;
+
+      if (studentSemesterEntry.GPNC) {
+        const thresholdGrade = studentSemesterEntry.GPNC;
+        const actualGrade = gradeUpdate.newGrade;
+
+        const actualValue = getGradeValue(actualGrade);
+        const thresholdValue = getGradeValue(thresholdGrade);
+
+        if (actualValue >= 0 && thresholdValue >= 0) {
+          if (actualGrade === "F") {
+            // Failed: Record NC (No Credit)
+            finalGrade = "NC";
+          } else if (actualValue >= thresholdValue) {
+            // Meets or exceeds threshold: Keep actual letter grade (counts toward GPA)
+            finalGrade = actualGrade;
+          } else {
+            // Below threshold but passing: Record P (Pass) (does not count toward GPA)
+            finalGrade = "P";
+          }
+        }
       }
+
+      // Update the grade
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      studentSemesterEntry.gradeSymbol = finalGrade as any; // Type validated by frontend
+
+      // Change status to Completed when grade is assigned
+      studentSemesterEntry.status = "Completed" as any;
+
+      // IMPORTANT: Use .save() to trigger middleware that recalculates GPA
+      await studentSemesterEntry.save(); // This triggers pre-save and post-save middleware
 
       // TODO: Add audit log entry for grade change
       // Should create entry in student's academicRecord.auditLog:
@@ -353,14 +340,15 @@ export async function submitGrades(
 
 /**
  * Replace an incomplete (I) grade with a final grade
- * @param gradeEntryId - The ID of the grade entry
+ * @param studentSemesterEntryId - The ID of the student semester entry
  * @param newGrade - The replacement grade (cannot be "I")
  * @param instructorId - The ID of the instructor replacing the grade (for audit log)
  * @returns ApiResponse with success/failure status
  */
 export async function replaceIncompleteGrade(
-  gradeEntryId: string,
+  studentSemesterEntryId: string,
   newGrade: string,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   _instructorId: string, // TODO: Use for audit log
 ): Promise<ApiResponse<null>> {
   try {
@@ -375,39 +363,21 @@ export async function replaceIncompleteGrade(
       };
     }
 
-    // Find the grade entry
-    const gradeEntry = await GradeEntryModel.findById(gradeEntryId)
-      .populate("studentSemesterEntry")
-      .populate("student")
-      .exec();
+    // Find the StudentSemesterEntry
+    const studentSemesterEntry = await StudentSemesterEntryModel.findById(studentSemesterEntryId);
 
-    if (!gradeEntry) {
-      return {
-        type: "simple",
-        success: false,
-        message: "Grade entry not found",
-        data: null,
-        statusCode: 404,
-      };
-    }
-
-    // Type guard for populated fields
-    if (typeof gradeEntry.studentSemesterEntry === "string") {
+    if (!studentSemesterEntry) {
       return {
         type: "simple",
         success: false,
         message: "Student semester entry not found",
         data: null,
-        statusCode: 500,
+        statusCode: 404,
       };
     }
 
-    // Get current grade (using 'grade' field which is the string value)
-    const semesterEntry = gradeEntry.studentSemesterEntry as unknown as { grade?: string };
-    const currentGrade = semesterEntry.grade;
-
     // Verify current grade is "I"
-    if (currentGrade !== "I") {
+    if (studentSemesterEntry.gradeSymbol !== "I") {
       return {
         type: "simple",
         success: false,
@@ -417,18 +387,12 @@ export async function replaceIncompleteGrade(
       };
     }
 
-    // Update the StudentSemesterEntry with the new grade
-    // IMPORTANT: Use .save() to trigger middleware that recalculates GPA
-    const studentSemesterEntry = await StudentSemesterEntryModel.findById(gradeEntry.studentSemesterEntry._id);
-    if (studentSemesterEntry) {
-      studentSemesterEntry.gradeSymbol = newGrade as any; // Type validated by caller
-      await studentSemesterEntry.save(); // This triggers pre-save and post-save middleware
-    }
+    // Update the grade
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    studentSemesterEntry.gradeSymbol = newGrade as any; // Type validated by caller
 
-    // Clear the incomplete deadline
-    await GradeEntryModel.findByIdAndUpdate(gradeEntryId, {
-      incompleteDeadline: null,
-    });
+    // IMPORTANT: Use .save() to trigger middleware that recalculates GPA
+    await studentSemesterEntry.save(); // This triggers pre-save and post-save middleware
 
     // TODO: Add audit log entry for incomplete replacement
     // Should create entry in student's academicRecord.auditLog

@@ -9,6 +9,8 @@ import {
 import { EnrollmentStatus, CourseStatus } from "@shared/course";
 import { UserRole } from "@shared/user";
 import mongoose from "mongoose";
+import { isGPNCAllowed } from "../../data/no-gpnc-courses";
+import dateService from "@/date/date.service";
 
 /**
  * Get student's registration summary for a semester
@@ -106,7 +108,7 @@ export async function getStudentRegistrationSummary(studentId: string, semesterI
         {
           $match: {
             courseSection: { $in: sectionIds },
-            status: EnrollmentStatus.ENROLLED,
+            status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED] },
           },
         },
         {
@@ -126,17 +128,36 @@ export async function getStudentRegistrationSummary(studentId: string, semesterI
   }
 
   // Add enrolled count to each courseSection
-  const coursesWithEnrollment = courses.map((c) => {
-    if (!c.courseSection) return c;
+  // Note: Imported/historical records may not have courseSection populated
+  // We only filter out entries that HAVE a courseSection but it's missing course data
+  const coursesWithEnrollment = courses
+    .filter((c) => {
+      // If courseSection exists but course isn't populated, filter it out
+      if (c.courseSection) {
+        const section = c.courseSection as { course?: unknown };
+        if (!section.course) {
+          console.log(`[DEBUG] Filtering out entry with courseSection but without populated course`);
+          return false;
+        }
+      }
+      // If courseSection is null/undefined (imported records), keep it - will be handled by frontend
+      return true;
+    })
+    .map((c) => {
+      // Only add enrollment count if courseSection exists
+      if (!c.courseSection) {
+        return c;
+      }
 
-    return {
-      ...c,
-      courseSection: {
-        ...c.courseSection,
-        enrolled: enrollmentMap.get(String(c.courseSection._id)) || 0,
-      },
-    };
-  });
+      const courseSection = c.courseSection!;
+      return {
+        ...c,
+        courseSection: {
+          ...courseSection,
+          enrolled: enrollmentMap.get(String(courseSection._id)) || 0,
+        },
+      };
+    });
 
   const enrolled = coursesWithEnrollment.filter((c) => c.status === EnrollmentStatus.ENROLLED);
   const waitlisted = coursesWithEnrollment.filter((c) => c.status === EnrollmentStatus.WAITLISTED);
@@ -185,6 +206,19 @@ export async function enrollStudent(studentId: string, classNumber: number) {
 
   if (!section) {
     throw new Error("Course section not found");
+  }
+
+  // Check if late registration deadline has passed
+  const semester = await SemesterModel.findOne({ semesterId: section.semesterId });
+  if (!semester) {
+    throw new Error("Semester not found");
+  }
+
+  const currentDate = dateService.now();
+  if (currentDate > semester.lateRegistration) {
+    throw new Error(
+      "The late registration deadline has passed. You can no longer enroll in courses for this semester.",
+    );
   }
 
   // Type assertion for populated field
@@ -395,19 +429,42 @@ export async function dropStudent(studentId: string, classNumber: number) {
     throw new Error("Not enrolled or waitlisted in this section");
   }
 
+  // Get semester to check deadlines
+  const semester = await SemesterModel.findOne({ semesterId: section.semesterId });
+  if (!semester) {
+    throw new Error("Semester not found");
+  }
+
+  // Check if dropping/withdrawing is still allowed
+  const currentDate = dateService.now();
+  if (currentDate > semester.courseWithdrawalEnd) {
+    throw new Error("The withdrawal deadline has passed. You can no longer drop or withdraw from this course.");
+  }
+
   const wasEnrolled = entry.status === EnrollmentStatus.ENROLLED;
   const previousStatus = entry.status;
 
-  // Update entry status to DROPPED
-  entry.status = EnrollmentStatus.DROPPED;
+  // Determine if this is a drop or withdrawal based on deadline
+  // After lateRegistration (after the last second of that day), it becomes a withdrawal
+  const isWithdrawal = currentDate > semester.lateRegistration;
+  const newStatus = isWithdrawal ? EnrollmentStatus.WITHDREW : EnrollmentStatus.DROPPED;
+
+  // Update entry status
+  entry.status = newStatus;
   entry.waitlistPosition = undefined;
+
+  // If withdrawal, automatically assign grade "W"
+  if (isWithdrawal) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    entry.gradeSymbol = "W" as any;
+  }
 
   // Add to pipeline history
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (entry as any).pipelineHistory.push({
-    status: EnrollmentStatus.DROPPED,
+    status: newStatus,
     timestamp: new Date(),
-    reason: `Dropped from ${previousStatus}`,
+    reason: isWithdrawal ? `Withdrew from ${previousStatus}` : `Dropped from ${previousStatus}`,
   });
 
   await entry.save();
@@ -461,7 +518,7 @@ async function updateCourseSectionStatus(sectionId: string, session?: mongoose.C
 
   const enrolledCountQuery = StudentSemesterEntryModel.countDocuments({
     courseSection: sectionId,
-    status: EnrollmentStatus.ENROLLED,
+    status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED] },
   });
   const enrolledCount = session ? await enrolledCountQuery.session(session) : await enrolledCountQuery;
 
@@ -519,14 +576,37 @@ async function runRegistrationPipeline(entryId: string, studentId: string) {
     throw new Error("Course section not found");
   }
 
+  // Get semester to check deadlines
+  const semester = await SemesterModel.findOne({ semesterId: section.semesterId });
+  if (!semester) {
+    throw new Error("Semester not found");
+  }
+
   // Step 0: Capacity Check (Fail Fast if full and no waitlist space)
   const enrolledCount = await StudentSemesterEntryModel.countDocuments({
     courseSection: section._id,
-    status: EnrollmentStatus.ENROLLED,
+    status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED] },
   });
 
   if (enrolledCount >= section.capacity) {
-    // Class is full - check waitlist capacity
+    // Class is full - check waitlist capacity and deadline
+    const currentDate = dateService.now();
+
+    // Check if waitlist deadline has passed
+    if (currentDate > semester.waitlistDate) {
+      entry.status = EnrollmentStatus.REJECTED;
+      entry.detectedErrors = ["Class is full and waitlist deadline has passed"];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (entry as any).pipelineHistory.push({
+        status: EnrollmentStatus.REJECTED,
+        timestamp: new Date(),
+        reason: "Class is full and waitlist deadline has passed",
+      });
+      await entry.save();
+      await updateCourseSectionStatus(section._id.toString());
+      return { status: EnrollmentStatus.REJECTED, errors: ["Class is full and waitlist deadline has passed"] };
+    }
+
     const waitlistCount = section.waitlist.length;
 
     if (waitlistCount >= section.waitlistCapacity) {
@@ -608,10 +688,20 @@ async function processWaitlistPromotion(sectionId: string) {
   const section = await CourseSectionModel.findById(sectionId);
   if (!section) return;
 
+  // Get semester to check waitlist process deadline
+  const semester = await SemesterModel.findOne({ semesterId: section.semesterId });
+  if (!semester) return;
+
+  // Check if waitlist process deadline has passed
+  const currentDate = dateService.now();
+  if (currentDate > semester.waitlistProcessEnd) {
+    return; // Cannot promote from waitlist after deadline
+  }
+
   // Check current enrollment count
   const enrolledCount = await StudentSemesterEntryModel.countDocuments({
     courseSection: sectionId,
-    status: EnrollmentStatus.ENROLLED,
+    status: { $in: [EnrollmentStatus.ENROLLED, EnrollmentStatus.COMPLETED] },
   });
 
   // Check if there's space available
@@ -660,4 +750,102 @@ async function processWaitlistPromotion(sectionId: string) {
 
   // Update course section status
   await updateCourseSectionStatus(sectionId);
+}
+
+/**
+ * Elect or remove GPNC option for a course
+ */
+export async function selectGPNC(studentId: string, entryId: string, thresholdGrade: string | null) {
+  // 1. Find the StudentSemesterEntry and populate necessary fields
+  const entry = await StudentSemesterEntryModel.findById(entryId).populate({
+    path: "courseSection",
+    populate: { path: "course" },
+  });
+
+  if (!entry) {
+    throw new Error("Course entry not found");
+  }
+
+  // 2. Verify entry belongs to the requesting student
+  const studentSemester = await StudentSemesterModel.findOne({
+    courses: entryId,
+  });
+
+  if (!studentSemester) {
+    throw new Error("Student semester not found");
+  }
+
+  // Find which academic record contains this student semester
+  const academicRecord = await AcademicRecordModel.findOne({
+    $or: [{ plannedSchedules: studentSemester._id }, { completedSemesters: studentSemester._id }],
+  });
+
+  if (!academicRecord) {
+    throw new Error("Academic record not found");
+  }
+
+  // Note: Authorization is handled by the router layer
+  // The router ensures the correct studentId is passed in (either the user's own ID or the student's ID when a registrar is acting)
+
+  // 3. Check if course is enrolled (not dropped, not waitlisted)
+  if (entry.status !== EnrollmentStatus.ENROLLED) {
+    throw new Error("You can only elect GPNC for enrolled courses");
+  }
+
+  // If removing GPNC, just clear it and return
+  if (thresholdGrade === null) {
+    entry.GPNC = undefined;
+    await entry.save();
+    return { success: true, message: "GPNC election removed", entry };
+  }
+
+  // 4. Check if course allows GPNC
+  const courseSection = entry.courseSection as unknown as {
+    course: { department: string; number: number };
+    semesterId: number;
+  };
+  const course = courseSection.course;
+
+  if (!isGPNCAllowed(course.department, course.number)) {
+    throw new Error("This course does not support the GPNC option");
+  }
+
+  // 5. Check deadline (GPNCSelectionEnd)
+  const semester = await SemesterModel.findOne({
+    semesterId: courseSection.semesterId,
+  });
+
+  if (!semester) {
+    throw new Error("Semester not found");
+  }
+
+  // Check deadline using system date (respects manual date mode for testing)
+  const currentDate = dateService.now();
+  if (currentDate > semester.GPNCSelectionEnd) {
+    throw new Error("GPNC selection deadline has passed (9th week)");
+  }
+
+  // 6. Check if student already selected GPNC for another course this term
+  const allEntriesThisTerm = await StudentSemesterEntryModel.find({
+    _id: { $in: studentSemester.courses },
+    GPNC: { $exists: true, $ne: null },
+  });
+
+  // If there's an existing GPNC and it's not this entry, reject
+  const existingGPNC = allEntriesThisTerm.find((e) => String(e._id) !== String(entryId));
+  if (existingGPNC) {
+    throw new Error("You may only select GPNC for one course per term");
+  }
+
+  // 7. Validate threshold grade
+  const validGrades = ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D"];
+  if (!validGrades.includes(thresholdGrade)) {
+    throw new Error("Invalid threshold grade");
+  }
+
+  // 8. Update entry
+  entry.GPNC = thresholdGrade as "A" | "A-" | "B+" | "B" | "B-" | "C+" | "C" | "C-" | "D+" | "D";
+  await entry.save();
+
+  return { success: true, message: "GPNC option selected successfully", entry };
 }

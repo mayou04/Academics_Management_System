@@ -3,6 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 // HIDDEN: Dialog imports - now using dropdown instead of modal
 // import {
@@ -34,8 +35,7 @@ interface RosterStudent {
   name: string;
   email: string;
   gradeSymbol?: string;
-  gradeEntryId?: string; // Optional - students without grades won't have this yet
-  studentSemesterEntryId: string; // Always present - the enrollment record
+  studentSemesterEntryId: string; // The enrollment record ID used for grade submission
 }
 
 /**
@@ -94,12 +94,12 @@ const InstructorRosterPage = () => {
   const [replaceIncompleteModal, setReplaceIncompleteModal] = useState<{
     open: boolean;
     studentName: string;
-    gradeEntryId: string;
+    studentSemesterEntryId: string;
     newGrade: string;
   }>({
     open: false,
     studentName: "",
-    gradeEntryId: "",
+    studentSemesterEntryId: "",
     newGrade: "A",
   });
 
@@ -121,6 +121,65 @@ const InstructorRosterPage = () => {
   // Sorting state
   const [sortBy, setSortBy] = useState<"id" | "name">("id");
   const [sortedStudents, setSortedStudents] = useState<RosterStudent[]>([]);
+
+  // Search state for filtering sections
+  const [searchQuery, setSearchQuery] = useState<string>("");
+
+  // Sort sections by term, subject, course number, then section code
+  const sortSections = (sectionsList: ApiCourseSectionRoster[]): ApiCourseSectionRoster[] => {
+    return [...sectionsList].sort((a, b) => {
+      // 1. Sort by term (year desc, then term: Fall > Spring > Winter > Summer)
+      if (a.semester.year !== b.semester.year) {
+        return b.semester.year - a.semester.year; // Most recent year first
+      }
+
+      const termOrder: Record<string, number> = { fall: 0, spring: 1, winter: 2, summer: 3 };
+      const termA = termOrder[a.semester.term.toLowerCase()] ?? 99;
+      const termB = termOrder[b.semester.term.toLowerCase()] ?? 99;
+      if (termA !== termB) {
+        return termA - termB;
+      }
+
+      // 2. Sort by subject alphabetically
+      const deptCompare = a.course.department.localeCompare(b.course.department);
+      if (deptCompare !== 0) {
+        return deptCompare;
+      }
+
+      // 3. Sort by course number
+      if (a.course.number !== b.course.number) {
+        return a.course.number - b.course.number;
+      }
+
+      // 4. Sort by section code (complex: no prefix first, then by prefix letter, then by number)
+      const codeA = String(a.section.code ?? "");
+      const codeB = String(b.section.code ?? "");
+
+      // Extract prefix (letters) and number from section code
+      const matchA = codeA.match(/^([A-Z]*)(\d+)$/);
+      const matchB = codeB.match(/^([A-Z]*)(\d+)$/);
+
+      if (matchA && matchB) {
+        const [, prefixA, numA] = matchA;
+        const [, prefixB, numB] = matchB;
+
+        // No prefix comes first
+        if (prefixA === "" && prefixB !== "") return -1;
+        if (prefixA !== "" && prefixB === "") return 1;
+
+        // Compare prefixes alphabetically
+        if (prefixA !== prefixB) {
+          return prefixA.localeCompare(prefixB);
+        }
+
+        // Compare numbers numerically
+        return parseInt(numA) - parseInt(numB);
+      }
+
+      // Fallback to string comparison
+      return codeA.localeCompare(codeB);
+    });
+  };
 
   // Fetch all sections for this instructor (across all semesters)
   useEffect(() => {
@@ -297,9 +356,8 @@ const InstructorRosterPage = () => {
       return;
     }
 
-    // Use gradeEntryId if available, otherwise use student._id as unique key
-    // This prevents multiple students from sharing the same key when they don't have gradeEntries
-    const uniqueKey = student.gradeEntryId || `student-${student._id}`;
+    // Use studentSemesterEntryId as unique key (always present)
+    const uniqueKey = student.studentSemesterEntryId;
 
     setGradeChanges((prev) => {
       const updated = new Map(prev);
@@ -323,11 +381,8 @@ const InstructorRosterPage = () => {
 
     try {
       // Map all grade changes to submission format
-      // Backend will create GradeEntry if it doesn't exist
       const grades = Array.from(gradeChanges.values()).map(({ student, newGrade }) => ({
-        gradeEntryId: student.gradeEntryId, // Optional - backend creates if missing
         studentSemesterEntryId: student.studentSemesterEntryId,
-        studentId: student._id,
         newGrade,
       }));
 
@@ -387,11 +442,11 @@ const InstructorRosterPage = () => {
   };
 
   // Open replace incomplete modal (HIDDEN - using dropdown instead, kept for commented code)
-  // const handleOpenReplaceIncomplete = (studentName: string, gradeEntryId: string) => {
+  // const handleOpenReplaceIncomplete = (studentName: string, studentSemesterEntryId: string) => {
   //   setReplaceIncompleteModal({
   //     open: true,
   //     studentName,
-  //     gradeEntryId,
+  //     studentSemesterEntryId,
   //     newGrade: "A",
   //   });
   // };
@@ -399,11 +454,11 @@ const InstructorRosterPage = () => {
   // Submit replacement for incomplete grade (HIDDEN - using dropdown instead, kept for commented code)
 
   // const handleReplaceIncomplete = async () => {
-  //   const { gradeEntryId, newGrade } = replaceIncompleteModal;
+  //   const { studentSemesterEntryId, newGrade } = replaceIncompleteModal;
 
   //   try {
   //     const response = await apiFetch<{ success: boolean; message: string }>(
-  //       `/course-sections/grade-entries/${gradeEntryId}/replace-incomplete`,
+  //       `/course-sections/student-semester-entries/${studentSemesterEntryId}/replace-incomplete`,
   //       {
   //         method: "PUT",
   //         body: JSON.stringify({ newGrade }),
@@ -422,7 +477,7 @@ const InstructorRosterPage = () => {
 
   //     if (apiResponse.success) {
   //       toast.success(apiResponse.message || "Incomplete grade replaced");
-  //       setReplaceIncompleteModal({ open: false, studentName: "", gradeEntryId: "", newGrade: "A" });
+  //       setReplaceIncompleteModal({ open: false, studentName: "", studentSemesterEntryId: "", newGrade: "A" });
   //       // Refresh roster
   //       window.location.reload();
   //     } else {
@@ -470,19 +525,33 @@ const InstructorRosterPage = () => {
 
   const pageTitle = selectedSection ? formatSectionNameWithTerm(selectedSection) : "My Class";
 
+  // Apply sorting and filtering to sections
+  const sortedAndFilteredSections = sortSections(sections).filter((section) => {
+    if (!searchQuery) return true;
+    const displayName = formatSectionNameWithTerm(section);
+    return displayName.toLowerCase().includes(searchQuery.toLowerCase());
+  });
+
   // TP: Copilot
   return (
     <div className="p-6 text-sm">
       <h1 className="text-2xl font-bold mb-4">{pageTitle}</h1>
 
-      {/* Dropdown for class selection */}
-      <div className="mb-4">
+      {/* Search and dropdown for class selection */}
+      <div className="mb-4 space-y-2">
+        <Input
+          type="text"
+          placeholder="Search classes by name (e.g., CSE 113.R09: Foundations of Computer Science I - Fall 2025)"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="w-full"
+        />
         <Select value={selectedSectionId} onValueChange={handleSectionChange}>
           <SelectTrigger>
             <SelectValue placeholder="Select a class" />
           </SelectTrigger>
           <SelectContent>
-            {sections.map((section) => {
+            {sortedAndFilteredSections.map((section) => {
               const sectionId = String(section.classNumber);
               return (
                 <SelectItem key={sectionId} value={sectionId} className="hover:bg-gray-200 cursor-pointer">
@@ -579,9 +648,7 @@ const InstructorRosterPage = () => {
                           {canEditGrade ? (
                             <Select
                               value={
-                                gradeChanges.get(student.gradeEntryId || `student-${student._id}`)?.newGrade ||
-                                student.gradeSymbol ||
-                                ""
+                                gradeChanges.get(student.studentSemesterEntryId)?.newGrade || student.gradeSymbol || ""
                               }
                               onValueChange={(value) => handleGradeChange(student, value, student.gradeSymbol)}
                             >
@@ -670,7 +737,7 @@ const InstructorRosterPage = () => {
                                 variant="outline"
                                 size="sm"
                                 className="hover:shadow-md hover:bg-gray-100 hover: transition-transform duration-150"
-                                onClick={() => handleOpenReplaceIncomplete(student.name, student.gradeEntryId)}
+                                onClick={() => handleOpenReplaceIncomplete(student.name, student.studentSemesterEntryId)}
                               >
                                 REPLACE I GRADE
                               </Button>
@@ -733,7 +800,7 @@ const InstructorRosterPage = () => {
               variant="outline"
               className="hover:shadow-md hover:bg-gray-100 hover: transition-transform duration-100"
               onClick={() =>
-                setReplaceIncompleteModal({ open: false, studentName: "", gradeEntryId: "", newGrade: "A" })
+                setReplaceIncompleteModal({ open: false, studentName: "", studentSemesterEntryId: "", newGrade: "A" })
               }
             >
               Cancel
