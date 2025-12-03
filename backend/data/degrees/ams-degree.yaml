@@ -86,6 +86,7 @@
               minCount: 6
               department: "AMS"
               minNumber: 301
+              exclusions: ["AMS 301"]
         - type: COURSE
           courseId: "AMS 300"
           description: "Fulfills the WRTD requirement. Other WRTD courses are also acceptable."
