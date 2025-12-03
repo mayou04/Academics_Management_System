@@ -48,17 +48,17 @@ app.use([captureResponseBody, requestFileLogger, requestConsoleLogger, addReques
 
 await initMongoose();
 await setupDatabase({
-  users: ["default", "student_full_1", "registrars"],
+  users: [/*"default", "student_full_1",*/ "registrars"],
   rooms: ["room1", "room2"],
   academicCalendars: [1258, 1265],
   degrees: ["ams_degree", "bio_degree", "cse_degree", "pol_degree", "psy_degree", "graduation_requirements"],
   courses: [
     "ams",
     "arh",
-    "bio",
+    // "bio",
     "che",
     "chi",
-    "cse",
+    // "cse",
     "eco",
     "egl",
     "his",
@@ -74,13 +74,13 @@ await setupDatabase({
     {
       key: "fall2025",
       semesterId: 1258, // Fall 2025
-      subjects: ["CSE", "AMS", "BIO", "ECO", "POL", "PSY"],
+      subjects: [/*"CSE", "BIO", */ "AMS", "ECO", "POL", "PSY"],
       replaceExisting: true,
     },
     {
       key: "spring2026",
       semesterId: 1265, // Spring 2026
-      subjects: ["CSE", "AMS", "BIO", "ECO", "POL", "PSY"],
+      subjects: [/*"CSE", "BIO", */ "AMS", "ECO", "POL", "PSY"],
       replaceExisting: true,
     },
   ],

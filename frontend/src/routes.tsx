@@ -96,7 +96,7 @@ const routes: RouteObject[] = [
             element: <RoleBasedRoute allowedRoles={[UserRole.AcademicAdvisor, UserRole.Registrar]} />,
             children: [
               {
-                path: "search",
+                path: "user-search",
                 children: [
                   {
                     index: true,

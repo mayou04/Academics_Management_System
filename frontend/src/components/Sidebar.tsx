@@ -46,7 +46,7 @@ const navLinks = {
     { text: "Class Search", icon: Search, path: "/class-search" },
   ],
   [UserRole.AcademicAdvisor]: [
-    { text: "User Search", icon: Users, path: "/user-search" },
+    { text: "User Search", icon: Search, path: "/user-search" },
     { text: "Class Search", icon: Search, path: "/class-search" },
     { text: "Roster", icon: LayoutList, path: "/advisor/roster" },
     { text: "Plan Review", icon: UserCheck, path: "/advisor/review" },
@@ -58,7 +58,7 @@ const navLinks = {
     { text: "Course Catalog", icon: BookOpen, path: "/course-catalog" },
     { text: "Class Search", icon: Search, path: "/class-search" },
     { text: "Date Settings", icon: Clock, path: "/settings/date" },
-    { text: "User Search", icon: Users, path: "/user-search" },
+    { text: "User Search", icon: User, path: "/user-search" },
   ],
 };
 
@@ -122,7 +122,7 @@ const Sidebar = () => {
       <div className="p-4 mt-auto">
         <Separator className="my-2" />
         <NavLink
-          to={user?.SBU_ID ? `/search/${user.SBU_ID}` : "/profile"}
+          to={user?.SBU_ID ? `/user-search/${user.SBU_ID}` : "/profile"}
           className="flex items-center gap-2 mb-2 p-2 rounded-lg hover:bg-secondary-light transition-colors"
         >
           <Avatar>
