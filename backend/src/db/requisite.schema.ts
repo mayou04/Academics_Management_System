@@ -1,5 +1,6 @@
 import { Schema, model } from "mongoose";
 import { ComparisonOps } from "@shared/_legacy";
+import { gradesTable } from "@shared/grades";
 
 // Base schema for any node in the AST. It's not used directly but helps structure the recursive definition.
 // Discriminator queries use the "type" field for node type identification
@@ -67,7 +68,7 @@ export const ContextNodeSchema = new Schema({
 
 // Applies a constraint, like a minimum grade.
 export const ConstraintNodeSchema = new Schema({
-  minGrade: { type: String, required: true },
+  minGrade: { type: String, enum: Object.keys(gradesTable), required: true },
   child: { type: RequisiteSchema, required: true },
 });
 
